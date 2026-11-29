@@ -42,40 +42,47 @@ import { motionPreference } from './motion.js';
 // goes further still. Each glitch takes a random value in STRENGTH.
 const STRENGTH = [0.2, 2];
 
-// How often and how long every glitch runs, as factors on the waits and frame counts
-// below. Each wait is divided by RATE, so a higher one glitches more often; each glitch's
-// number of frames is multiplied by LENGTH, so a higher one lasts longer at the same
-// speed. Glitches set off by what happens on the page (the pointer, reveals, tooltips,
-// the ledger) come as it happens, and surges keep their own timing.
+// How often and how long every glitch runs, as factors on the waits and lengths below.
+// Each wait is divided by RATE, so a higher one glitches more often; each glitch's number
+// of frames (the globe's tear: its time, GLOBE_MS) is multiplied by LENGTH, so a higher
+// one lasts longer at the same speed. Glitches set off by what happens on the page (the
+// pointer, reveals, tooltips, the ledger) come as it happens, and surges keep their own
+// timing.
 const RATE = 1;
 const LENGTH = 1;
 
 // Surges: the wait between two and how long one lasts, both in ms, and how many times as
 // strong every glitch is meanwhile. Durations follow the strength only up to the top of
 // STRENGTH, so a surge hits harder without lasting longer.
-const SURGE_WAIT_MS = [10000, 20000];
-const SURGE_MS = [1500, 4000];
+const SURGE_WAIT_MS = [2000, 10000];
+const SURGE_MS = [2000, 4000];
 const SURGE_FACTOR = 10;
 
 // The wait between two glitches of each kind, in ms (see glitchAtRandom).
-const TEAR_WAIT_MS = [1000, 5000];
+const TEAR_WAIT_MS = [2000, 10000];
 const SCREEN_WAIT_MS = [1000, 5000];
 const TEXT_WAIT_MS = [100, 500];
 const SVG_WAIT_MS = [100, 500];
 const GLOBE_WAIT_MS = [1000, 5000];
 const MARKER_WAIT_MS = [100, 500];
 
-// How long glitches last. Tears (inline SVGs and background art included), screen and
-// globe glitches take a number of frames in FRAMES, ms each in FRAME_MS. Text glitches and
-// SVG icons breaking up take one frame per TEXT_FRAME_MS or SVG_FRAME_MS, and a number of
-// frames in TEXT_FRAMES or SVG_FRAMES, from the first at no strength to the second at full
-// strength.
-const FRAMES = [2, 5];
-const FRAME_MS = [40, 110];
+// How long glitches last, set by kind rather than by clock: a tear runs the same frames
+// whether the tear, SVG or marker clock, a globe glitch, a reveal or a tooltip set it
+// off. Tears (inline SVGs and background art included) take a number of frames in
+// TEAR_FRAMES, ms each in TEAR_FRAME_MS, and screen glitches likewise in SCREEN_FRAMES
+// and SCREEN_FRAME_MS. The globe's tear lasts a number of ms in GLOBE_MS: globe.js draws
+// it anew on each frame of its own. Text glitches and SVG icons breaking up take one
+// frame per TEXT_FRAME_MS or ICON_FRAME_MS, and a number of frames in TEXT_FRAMES or
+// ICON_FRAMES, from the first at no strength to the second at full strength.
+const TEAR_FRAMES = [2, 5];
+const TEAR_FRAME_MS = [40, 110];
+const SCREEN_FRAMES = [2, 5];
+const SCREEN_FRAME_MS = [40, 110];
+const GLOBE_MS = [100, 450];
 const TEXT_FRAMES = [5, 16];
 const TEXT_FRAME_MS = 35;
-const SVG_FRAMES = [5, 14];
-const SVG_FRAME_MS = 35;
+const ICON_FRAMES = [5, 14];
+const ICON_FRAME_MS = 35;
 
 // Sizes at full strength. Tears: the row shift and the ghost's offset, in px. Screen
 // glitches: the height range of a bar, in px. Text: the longest stretch of one text that
@@ -86,9 +93,9 @@ const TEAR_PX = 28;
 const GHOST_PX = 6;
 const BAR_HEIGHT_PX = [1, 16];
 const TEXT_STRETCH_CHARS = [6, 40];
-const SVG_SHIFT_PX = 10;
-const SVG_JITTER_PX = 5;
-const SVG_JITTER_SHARE = 0.35;
+const ICON_SHIFT_PX = 10;
+const ICON_JITTER_PX = 5;
+const ICON_JITTER_SHARE = 0.35;
 
 // Reveals: while a panel or a chart comes in, its animations stutter, all in step. Once
 // per REVEAL_TICK_MS they freeze (a chance of REVEAL_FREEZE_CHANCE), jump back or ahead
@@ -150,16 +157,16 @@ const TEXT_GLYPHS = '█ABCDEFGHIJKLMNOPQRSTUVWXYZ█';
 // background art (ART_HOSTS: the hosts of the faint artwork rule in base.css, which this
 // list follows), which tear. The inline copy an icon is swapped for while it breaks up
 // (SVG_COPY, its class) is never picked. Each SVG glitch picks one of these kinds at
-// random, then one of that kind on screen. In an icon, it moves up to SHAPES_PER_SVG of
-// its SHAPES and scrambles up to TEXTS_PER_SVG of its texts.
+// random, then one of that kind on screen. In an icon, it moves up to SHAPES_PER_ICON of
+// its SHAPES and scrambles up to TEXTS_PER_ICON of its texts.
 const SVG_COPY = 'svg-glitch-copy';
 const SVG_INLINE_TARGETS = `svg:not(.${SVG_COPY}, ${NO_GLITCH} *)`;
 const SVG_ICON_TARGETS = `img[src$=".svg"]:not(${NO_GLITCH} *)`;
 const ART_HOSTS = '.div-win.has-icon, .chart-plot, .treemap, .loading-spinner';
 const SVG_KINDS = [SVG_INLINE_TARGETS, SVG_ICON_TARGETS, ART_HOSTS];
 const SHAPES = 'path, polyline, polygon, line, rect, circle, ellipse';
-const SHAPES_PER_SVG = 16;
-const TEXTS_PER_SVG = 3;
+const SHAPES_PER_ICON = 16;
+const TEXTS_PER_ICON = 3;
 
 // The globe markers.
 const MARKERS = '.globe-marker';
@@ -222,8 +229,10 @@ const lastingStrength = strength => Math.min(strength, STRENGTH[1]);
 // A number of frames, times LENGTH, and never none.
 const lengthened = frames => Math.max(1, Math.round(frames * LENGTH));
 
-// ms per frame of one tear, screen or globe glitch, as many frames as FRAMES allows.
-const glitchFrames = () => Array.from({ length: lengthened(randomIntIn(FRAMES)) }, () => randomIntIn(FRAME_MS));
+// ms per frame of one tear or screen glitch: a number of frames in frames, times LENGTH,
+// each a number of ms in frameMs.
+const glitchFrames = (frames, frameMs) =>
+    Array.from({ length: lengthened(randomIntIn(frames)) }, () => randomIntIn(frameMs));
 
 function glitchesAllowed() {
     return !document.body.classList.contains('vfx-off-glitch')
@@ -364,7 +373,7 @@ function runTear(box, strength, apply, restore) {
     let settle;
     const tear = new Promise(resolve => { settle = resolve; });
 
-    const frameTimes = glitchFrames();
+    const frameTimes = glitchFrames(TEAR_FRAMES, TEAR_FRAME_MS);
     let frame = 0;
     (function nextFrame() {
         if (frame === frameTimes.length) {
@@ -484,7 +493,7 @@ function placeBar(bar, strength) {
 function glitchScreen(strength) {
     if (screenGlitching) return;
     screenGlitching = true;
-    const frameTimes = glitchFrames();
+    const frameTimes = glitchFrames(SCREEN_FRAMES, SCREEN_FRAME_MS);
 
     let frame = 0;
     (function nextFrame() {
@@ -623,7 +632,7 @@ function corruptibleAttributes(shape) {
 }
 
 function jitterNumbers(text, amount) {
-    return text.replace(NUMBER, number => (Math.random() < SVG_JITTER_SHARE
+    return text.replace(NUMBER, number => (Math.random() < ICON_JITTER_SHARE
         ? String(+(Number(number) + signed() * amount).toFixed(2))
         : number));
 }
@@ -631,25 +640,25 @@ function jitterNumbers(text, amount) {
 function corruptedValue(name, original, fade, units) {
     if (name === 'transform') {
         // Mostly sideways, like the rest of the glitch.
-        const dx = signed() * SVG_SHIFT_PX * fade * units;
-        const dy = signed() * SVG_SHIFT_PX * fade * units * 0.3;
+        const dx = signed() * ICON_SHIFT_PX * fade * units;
+        const dy = signed() * ICON_SHIFT_PX * fade * units * 0.3;
         return `translate(${dx.toFixed(2)} ${dy.toFixed(2)})${original ? ` ${original}` : ''}`;
     }
-    return jitterNumbers(original || '', SVG_JITTER_PX * fade * units);
+    return jitterNumbers(original || '', ICON_JITTER_PX * fade * units);
 }
 
 // Corrupts some shapes and texts of an icon's copy, less on each frame, then calls done,
 // which puts the icon back in its place. The copy is thrown away then, so its shapes are
 // not put back.
-function corruptSvg(svg, strength, done) {
-    const units = unitsPerPx(svg);
-    const shapes = pickWhere(svg.querySelectorAll(SHAPES), SHAPES_PER_SVG).map(shape => ({
+function corruptCopy(copy, strength, done) {
+    const units = unitsPerPx(copy);
+    const shapes = pickWhere(copy.querySelectorAll(SHAPES), SHAPES_PER_ICON).map(shape => ({
         shape,
         original: Object.fromEntries(corruptibleAttributes(shape).map(name => [name, shape.getAttribute(name)]))
     }));
-    pickWhere(svg.querySelectorAll('text'), TEXTS_PER_SVG).forEach(text => scrambleText(text, strength));
+    pickWhere(copy.querySelectorAll('text'), TEXTS_PER_ICON).forEach(text => scrambleText(text, strength));
 
-    const frames = lengthened(SVG_FRAMES[0] + (SVG_FRAMES[1] - SVG_FRAMES[0]) * lastingStrength(strength));
+    const frames = lengthened(ICON_FRAMES[0] + (ICON_FRAMES[1] - ICON_FRAMES[0]) * lastingStrength(strength));
     let frame = 0;
     const timer = setInterval(() => {
         frame++;
@@ -664,7 +673,7 @@ function corruptSvg(svg, strength, done) {
                 shape.setAttribute(name, corruptedValue(name, value, fade, units));
             });
         });
-    }, SVG_FRAME_MS);
+    }, ICON_FRAME_MS);
 }
 
 // Parsed SVG files by URL, each fetched once. null when the file could not be used.
@@ -753,7 +762,7 @@ async function corruptIcon(img, strength) {
         filter: style.filter
     });
     img.replaceWith(copy);
-    corruptSvg(copy, strength, () => {
+    corruptCopy(copy, strength, () => {
         if (copy.isConnected) copy.replaceWith(img);
         corrupting.delete(img);
     });
@@ -770,7 +779,7 @@ function glitchSvg(element, strength = glitchStrength()) {
 
 // The kinds in random order, so a kind with nothing on screen passes its turn to another.
 // Icons break up; inline SVGs and background art tear.
-function corruptSomething(strength) {
+function glitchSomeSvg(strength) {
     for (const kind of pickWhere(SVG_KINDS, SVG_KINDS.length)) {
         const [target] = pickOnScreen(kind, 1);
         if (!target) continue;
@@ -788,7 +797,7 @@ function flareAndTear(marker, strength) {
 }
 
 function glitchGlobe(strength) {
-    const duration = glitchFrames().reduce((sum, ms) => sum + ms, 0);
+    const duration = randomIn(GLOBE_MS) * LENGTH;
     window.dispatchEvent(new CustomEvent('globeglitch', { detail: { strength, duration } }));
     pickOnScreen(MARKERS, Infinity).forEach((marker) => {
         setTimeout(() => flareAndTear(marker, strength), Math.random() * duration);
@@ -932,7 +941,7 @@ document.addEventListener('pointerover', (event) => {
 glitchAtRandom(tearSomething, TEAR_WAIT_MS);
 glitchAtRandom(glitchScreen, SCREEN_WAIT_MS);
 glitchAtRandom(scrambleSomething, TEXT_WAIT_MS);
-glitchAtRandom(corruptSomething, SVG_WAIT_MS);
+glitchAtRandom(glitchSomeSvg, SVG_WAIT_MS);
 glitchAtRandom(glitchGlobe, GLOBE_WAIT_MS);
 glitchAtRandom(tearMarker, MARKER_WAIT_MS);
 surgeAtRandom();
