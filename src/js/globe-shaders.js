@@ -4,6 +4,7 @@
  * The vertex shader blends an equirectangular flat map and an orthographic
  * globe by uMorph. The fragment shader decodes the 16-bit heightmap packed
  * into R/G, colors ocean and land, and draws contours, coastline and hillshade.
+ * During a glitch it also tears the globe and lays a gray ghost of it beside itself.
  */
 
 import { DEG_R } from './globe-gl.js';
@@ -12,6 +13,20 @@ import { DEG_R } from './globe-gl.js';
 // coastline. elev-1080.webp flattens deep ocean on that assumption, so keep it
 // equal to COAST_BAND_M in tools/make-elevation-webp.py. Requires sea level >= 0.
 const COAST_BAND_M = 2000;
+
+// Glitch: screen rows of a random height between these, in device pixels; the
+// share of rows thrown sideways and blacked out at full strength; the largest
+// sideways throw and ghost offset, in device pixels; and the ghost's opacity.
+const GLITCH_ROW_PX_MIN = 3;
+const GLITCH_ROW_PX_MAX = 28;
+const GLITCH_TORN_SHARE = 0.45;
+const GLITCH_DROPOUT_SHARE = 0.12;
+const GLITCH_SHIFT_PX = 40;
+const GLITCH_GHOST_PX = 6;
+const GLITCH_GHOST_ALPHA = 0.5;
+
+// GLSL float literal: a whole number needs its decimal point.
+const glslFloat = (value) => value.toFixed(4);
 
 export const MESH_VS = `#version 300 es
 precision highp float;
@@ -49,6 +64,10 @@ uniform float uSeaLevel;
 uniform float uInterval;
 uniform float uAlpha;
 uniform float uMetersPerPx;
+// Glitch (globe.js): its strength (0 between glitches), and a new seed for every
+// glitch frame.
+uniform float uGlitch;
+uniform float uGlitchSeed;
 out vec4 fragColor;
 
 uniform vec3 uOceanColor;
@@ -82,8 +101,12 @@ float lineAA(float f, float w) {
   return 1.0 - smoothstep(0.0, w, d);
 }
 
-void main() {
-  float e = elevAt(vLonLat);
+// Pseudo-random number from 0 to 1 for any input.
+float hash(float n) { return fract(sin(n) * 43758.5453); }
+
+// The surface at one map point: its color (not premultiplied) and coverage, before uAlpha.
+vec4 shade(vec2 ll) {
+  float e = elevAt(ll);
   float rel = e - uSeaLevel;
   bool water = rel < 0.0;
 
@@ -106,7 +129,7 @@ void main() {
   float relCoast = max(rel, -${COAST_BAND_M.toFixed(1)});
   float coast = 1.0 - smoothstep(0.0, 1.0, abs(relCoast) / max(fwidth(relCoast), 1e-7));
 
-  vec2 gf = vLonLat / 15.0;
+  vec2 gf = ll / 15.0;
   vec2 gg = abs(fract(gf + 0.5) - 0.5) / max(fwidth(gf), vec2(1e-7));
   float grat = 1.0 - smoothstep(0.0, 1.0, min(gg.x, gg.y));
   float gridAlpha = grat * 1.0;
@@ -123,5 +146,35 @@ void main() {
   vec3 finalColor = (
     coastColor * coastCoverage + baseColor * baseAlpha * (1.0 - coastCoverage)
   ) / max(finalAlpha, 1e-6);
-  fragColor = vec4(finalColor, finalAlpha * uAlpha);
+  return vec4(finalColor, finalAlpha);
+}
+
+void main() {
+  // How far one screen pixel to the right moves on the map. Taken first, outside any
+  // branch, where derivatives are always defined.
+  vec2 llPerPx = dFdx(vLonLat);
+
+  vec4 c;
+  if (uGlitch > 0.0) {
+    // Glitch: cut the screen into rows of a random height, throw some of them sideways
+    // and black out a few, and lay a faint gray ghost of the picture over it, pulled
+    // sideways.
+    float rowPx = mix(${glslFloat(GLITCH_ROW_PX_MIN)}, ${glslFloat(GLITCH_ROW_PX_MAX)}, hash(uGlitchSeed));
+    float row = floor(gl_FragCoord.y / rowPx);
+    float torn = step(1.0 - uGlitch * ${glslFloat(GLITCH_TORN_SHARE)}, hash(row * 1.731 + uGlitchSeed));
+    float throwPx = (hash(row * 3.117 + uGlitchSeed) * 2.0 - 1.0) * ${glslFloat(GLITCH_SHIFT_PX)};
+    vec2 ll = vLonLat + llPerPx * torn * throwPx * uGlitch;
+    vec4 base = shade(ll);
+    vec4 ghost = shade(ll + llPerPx * ${glslFloat(GLITCH_GHOST_PX)} * uGlitch);
+    float ghostAlpha = ghost.a * ${glslFloat(GLITCH_GHOST_ALPHA)};
+    float ghostGray = dot(ghost.rgb, vec3(0.2126, 0.7152, 0.0722)); // Rec. 709 luma
+    float alpha = ghostAlpha + base.a * (1.0 - ghostAlpha);
+    vec3 covered = vec3(ghostGray) * ghostAlpha + base.rgb * base.a * (1.0 - ghostAlpha);
+    c = vec4(covered / max(alpha, 1e-6), alpha);
+    float dropout = step(1.0 - uGlitch * ${glslFloat(GLITCH_DROPOUT_SHARE)}, hash(row * 5.371 + uGlitchSeed));
+    c.a *= 1.0 - dropout;
+  } else {
+    c = shade(vLonLat);
+  }
+  fragColor = vec4(c.rgb, c.a * uAlpha);
 }`;

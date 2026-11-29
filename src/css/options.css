@@ -54,13 +54,13 @@
     content: "";
     width: 8px;
     height: 8px;
-    background: var(--clr-ph1);
+    background: var(--clr-body);
     transform: scale(0);
     transition: transform var(--transition-time) ease;
 }
 .options-check input[type="checkbox"]:checked::before { transform: scale(1); }
 .options-check input[type="checkbox"]:focus-visible {
-    outline: 1px solid var(--clr-ph1);
+    outline: 1px solid var(--clr-body);
     outline-offset: 2px;
 }
 .options-check:hover input[type="checkbox"] { border-color: var(--clr-data); }

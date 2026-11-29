@@ -16,35 +16,38 @@ p {
     color: var(--clr-p);
     margin-block: 1em;
 }
+/* Headings and keyword highlights. Their lines are only as tall as the font, which also
+   keeps a highlight within its paragraph's line height, so it never makes its line
+   taller. */
 h1, h2, .ph1, .ph2, .ph3 {
     font-weight: bold;
     letter-spacing: var(--letter-spacing);
     text-transform: uppercase;
+    line-height: 1;
 }
 
 h1 {
     font-size: var(--fnt-size-h1);
-    line-height: 1;
 }
 h2 {
     font-size: var(--fnt-size-h2);
-    line-height: 1;
     color: var(--clr-h2);
 }
 
-/* Keyword highlights (loc.js). line-height: 1 keeps them within the paragraph's line
-   height, so a highlight never makes its line taller. */
+/* Keyword highlights (loc.js), strongest first. .ph1 is shown in reverse: the base color
+   (--clr-ph1, tokens.css) on a bar in the text color, drawn as a gradient so it can be
+   shorter than the text and centered on it. Its left padding matches the letter spacing
+   that follows every letter, the last one too, so the word sits centered on the bar. */
 .ph1 {
     font-size: var(--fnt-size-h2);
     color: var(--clr-ph1);
-    line-height: 1;
+    background: linear-gradient(var(--clr-body), var(--clr-body)) center / 100% 70% no-repeat;
+    padding-left: var(--letter-spacing);
 }
 .ph2 {
     font-size: var(--fnt-size-h3);
     color: var(--clr-ph2);
-    line-height: 1;
 }
 .ph3 {
     color: var(--clr-ph3);
-    line-height: 1;
 }

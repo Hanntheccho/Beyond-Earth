@@ -23,6 +23,7 @@ import './js/pois.js';
 import './js/audio.js';
 import './js/panel-toggle.js';
 import './js/theme-toggle.js';
+import './js/glitch.js';
 import './js/options-menu.js';
 import './js/display-options.js';
 import './js/main-visibility.js';

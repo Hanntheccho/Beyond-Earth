@@ -61,7 +61,9 @@
     vector-effect: non-scaling-stroke;
 }
 
-/* A row flashes when its direction flips (ledger.js adds .is-flashing). */
+/* A row flashes when its direction flips (ledger.js adds .is-flashing). glitch.js
+   glitches the flash by these animations' names (LEDGER_FLASHES there): keep them in
+   sync. */
 @keyframes ledger-flash-positive {
     0% { background: color-mix(in srgb, var(--clr-positive), transparent 98%); }
     60% { background: color-mix(in srgb, var(--clr-positive), transparent 90%); }

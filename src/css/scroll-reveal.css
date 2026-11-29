@@ -1,4 +1,6 @@
-/* scroll-reveal.css - Scroll-reveal entrance states (see src/js/scroll-reveal.js). */
+/* scroll-reveal.css - Scroll-reveal entrance states (see src/js/scroll-reveal.js).
+   glitch.js glitches these entrances by their classes and opacity transitions
+   (REVEAL_PANEL and the rest there): keep the two in sync. */
 
 .scroll-reveal-ready .scroll-reveal {
     opacity: 0;

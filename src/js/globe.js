@@ -174,6 +174,16 @@ function main() {
     seaLevel = ev.detail.meters;
     dirty = true;
   });
+  // Each globe glitch (glitch.js) tears the globe (globe-shaders.js) with a new seed
+  // on every frame until it ends.
+  let glitchStrength = 0;
+  let glitchUntil = 0;
+  let glitchSeed = 0;
+  window.addEventListener('globeglitch', (ev) => {
+    glitchStrength = ev.detail.strength;
+    glitchUntil = performance.now() + ev.detail.duration;
+    dirty = true;
+  });
   // Markers are only positioned while the globe is emphasized (the marker layer is
   // invisible and inert otherwise), so redraw once when that class changes.
   new MutationObserver(() => { dirty = true; })
@@ -260,6 +270,8 @@ function main() {
     gl.uniform1f(mesh.u.uSeaLevel, seaLevel);
     gl.uniform1f(mesh.u.uInterval, autoInterval(view.s));
     gl.uniform1f(mesh.u.uMetersPerPx, 111320 / (view.s * dpr));
+    gl.uniform1f(mesh.u.uGlitch, glitchStrength);
+    gl.uniform1f(mesh.u.uGlitchSeed, glitchSeed);
 
     const theme = document.body.classList.contains('light-theme') ? 'light' : 'dark';
     const c = GLOBE_COLORS[theme];
@@ -304,6 +316,13 @@ function main() {
       && morphT(view.s) >= AUTO_SPIN_MIN_MORPH) {
       const dt = (now - lastFrame) / 1000;
       view.lon = wrapLon(view.lon + SPIN_DEG_PER_SEC * dt);
+      dirty = true;
+    }
+    if (now < glitchUntil) {
+      glitchSeed = Math.random() * 1000;
+      dirty = true;
+    } else if (glitchStrength > 0) {
+      glitchStrength = 0; // one clean frame once the glitch is over
       dirty = true;
     }
     lastFrame = now;

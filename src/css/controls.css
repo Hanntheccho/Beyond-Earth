@@ -37,7 +37,7 @@ input[type="range"]::-webkit-slider-thumb {
     appearance: none;
     width: 12px;
     height: 12px;
-    background: var(--clr-ph1);
+    background: var(--clr-body);
     border: none;
     border-radius: 0;
     cursor: pointer;
@@ -45,7 +45,7 @@ input[type="range"]::-webkit-slider-thumb {
 input[type="range"]::-moz-range-thumb {
     width: 12px;
     height: 12px;
-    background: var(--clr-ph1);
+    background: var(--clr-body);
     border: none;
     border-radius: 0;
     cursor: pointer;

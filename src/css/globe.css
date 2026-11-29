@@ -74,7 +74,7 @@
     border: var(--border-thin);
     background: var(--clr-background);
     box-shadow: var(--box-shadow);
-    color: var(--clr-ph1);
+    color: var(--clr-body);
     content: attr(data-label);
     text-align: center;
     text-indent: var(--letter-spacing);
@@ -102,6 +102,9 @@
     opacity: .2;
 }
 .globe-marker img:hover { opacity: 1; }
+/* A marker torn along with the globe (glitch.js) flares up to full sight, like a
+   spike in the signal. One glitching on its own keeps its faint look. */
+.globe-marker.is-flaring img { opacity: 1; }
 .globe-marker:hover,
 .globe-marker:focus-visible { z-index: 3; }
 

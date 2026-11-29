@@ -71,7 +71,7 @@
     --clr-border: color-mix(in srgb, var(--clr-body), transparent 90%);
     --clr-h1: var(--clr-body);
     --clr-h2: var(--clr-body);
-    --clr-ph1: var(--clr-body);
+    --clr-ph1: var(--clr);
     --clr-ph2: color-mix(in srgb, var(--clr-body) 90%, var(--clr));
     --clr-ph3: color-mix(in srgb, var(--clr-body) 80%, var(--clr));
     --clr-p: color-mix(in srgb, var(--clr-body) 70%, var(--clr));

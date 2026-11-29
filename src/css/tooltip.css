@@ -22,6 +22,8 @@
     overscroll-behavior: contain;
     animation: tooltip-show-up var(--transition-time) ease-out both;
 }
+/* glitch.js glitches the entrance by this animation's name (TOOLTIP_SHOW there): keep
+   them in sync. */
 @keyframes tooltip-show-up {
     from { opacity: 0; transform: translateY(5px); }
     to { opacity: 1; transform: translateY(0); }

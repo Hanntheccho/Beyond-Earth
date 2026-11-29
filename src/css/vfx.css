@@ -1,4 +1,5 @@
-/* vfx.css - Full-screen effects: scanlines, vignette, halftone. */
+/* vfx.css - Full-screen effects: scanlines, vignette, halftone, and the glitches
+   (glitch.js). */
 
 .vfx-overlay,
 .vfx-scanline,
@@ -41,7 +42,59 @@
     filter: var(--img-filter);
 }
 
-/* Each effect can be turned off from the options menu. */
+/* ------------------------------------------------------------------ glitches */
+/* glitch.js runs no glitch with reduced motion. */
+
+/* Glitch bars: thin strips of broken signal across the whole screen, shown only during a
+   screen glitch. glitch.js places them at random rows, picks their ink and sets their
+   dash pattern on every frame. The inks are shades of gray: the text color, strong or
+   faint, and the page background (void), which blots out what lies under it. Above the
+   content, below the scanlines and vignette (same z-index, earlier in the page). */
+.vfx-glitch-bar {
+    position: fixed;
+    top: var(--bar-top, 0);
+    left: 0;
+    z-index: var(--z-vfx);
+    width: 100%;
+    height: var(--bar-height, 0);
+    pointer-events: none;
+    /* A hairline along the top edge, over two dash patterns on different periods, which
+       slide opposite ways (--bar-shift), so together they never look regular. */
+    background:
+        linear-gradient(var(--bar-ink), var(--bar-ink)) top / 100% 1px no-repeat,
+        repeating-linear-gradient(
+            90deg,
+            var(--bar-ink) 0 var(--bar-dash, 0),
+            transparent 0 calc(var(--bar-dash, 0) + var(--bar-gap, 0))
+        ),
+        repeating-linear-gradient(
+            90deg,
+            transparent 0 calc(var(--bar-gap, 0) * .7),
+            var(--bar-ink) 0 calc(var(--bar-gap, 0) * .7 + var(--bar-dash, 0) / 3),
+            transparent 0 calc(var(--bar-gap, 0) * 1.9 + var(--bar-dash, 0))
+        );
+    background-position-x: 0, var(--bar-shift, 0), calc(var(--bar-shift, 0) * -1.7);
+}
+.vfx-glitch-bar[data-ink="body"] { --bar-ink: color-mix(in srgb, var(--clr-body) 55%, transparent); }
+.vfx-glitch-bar[data-ink="faint"] { --bar-ink: color-mix(in srgb, var(--clr-body) 25%, transparent); }
+.vfx-glitch-bar[data-ink="void"] { --bar-ink: color-mix(in srgb, var(--clr-body-background) 85%, transparent); }
+
+/* Background art being corrupted (glitch.js): an inline copy of it stands in for the
+   ::before art, which is hidden meanwhile. */
+.is-art-glitching::before {
+    visibility: hidden;
+}
+/* Holds the SVG filters. Out of the flow, as an inline SVG would add a line box. Not
+   hidden with display: none, which turns its filters off in some browsers. */
+.vfx-filters {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+/* Each effect can be turned off from the options menu. glitch.js checks vfx-off-glitch
+   itself, so no glitch runs at all. */
 .vfx-off-scanline .vfx-scanline,
 .vfx-off-halftone .vfx-halftone,
 .vfx-off-vignette .vfx-vignette {

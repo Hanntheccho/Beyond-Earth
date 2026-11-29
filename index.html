@@ -40,18 +40,49 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;700&display=swap">
 </head>
 <body>
-    <!-- Loading Screen: covers the page until it is ready (loading-screen.js) -->
+    <!-- Loading Screen: covers the page until it is ready, while the title builds up
+         (loading-screen.js) -->
     <div id="loading-screen">
         <div class="loading-spinner" aria-hidden="true"></div>
-        <span>BYOND UNiTY :HTML</span>
+        <span class="loading-title">BYOND UNiTY :HTML</span>
         <div class="loading-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="loading-bar-fill"></div>
         </div>
     </div>
 
-    <!-- Screen Effects: halftone, scanline and vignette overlays (vfx.css) -->
-    <div id="vfx-container" aria-hidden="true">
+    <!-- Screen Effects: halftone, glitch, scanline and vignette overlays (vfx.css). They
+         are the effects themselves, so no glitch ever picks them (data-no-glitch). -->
+    <div id="vfx-container" aria-hidden="true" data-no-glitch>
         <div class="vfx-halftone"></div>
+        <!-- Glitches (glitch.js): bars across the screen, and the filter that tears an
+             element. glitch.js tears each element through its own copy of the filter,
+             sized to it, and sets the noise seed, the shift and the ghost per frame.
+             The noise is a stack of horizontal rows (no change along x). The table keeps
+             the rows near the middle of the noise in place, jitters the next ones and
+             throws the outermost far sideways. A faint gray ghost of the torn element,
+             pulled sideways, is then laid over it; the element keeps its own colors. -->
+        <div class="vfx-glitch-bar" hidden></div>
+        <div class="vfx-glitch-bar" hidden></div>
+        <div class="vfx-glitch-bar" hidden></div>
+        <svg class="vfx-filters" width="0" height="0" focusable="false">
+            <filter id="vfx-glitch" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0 0.05" numOctaves="1" seed="0" result="noise"/>
+                <feComponentTransfer in="noise" result="rows">
+                    <feFuncR type="discrete" tableValues="0 0.15 0.3 0.42 0.5 0.5 0.58 0.7 0.85 1"/>
+                    <feFuncG type="discrete" tableValues="0.5"/>
+                </feComponentTransfer>
+                <feDisplacementMap in="SourceGraphic" in2="rows" scale="0" xChannelSelector="R" yChannelSelector="G" result="torn"/>
+                <feColorMatrix in="torn" type="saturate" values="0" result="gray"/>
+                <feOffset in="gray" dx="0" result="shifted"/>
+                <feComponentTransfer in="shifted" result="ghost">
+                    <feFuncA type="linear" slope="0.5"/>
+                </feComponentTransfer>
+                <feMerge>
+                    <feMergeNode in="torn"/>
+                    <feMergeNode in="ghost"/>
+                </feMerge>
+            </filter>
+        </svg>
         <div class="vfx-overlay">
             <div class="vfx-scanline"></div>
             <div class="vfx-vignette"></div>
@@ -131,6 +162,12 @@
             <label class="options-check">
                 <input type="checkbox" data-vfx-toggle="vignette" checked>
                 <span class="options-label">VIGNETTE</span>
+            </label>
+        </div>
+        <div class="options-row">
+            <label class="options-check">
+                <input type="checkbox" data-vfx-toggle="glitch" checked>
+                <span class="options-label">GLITCHES</span>
             </label>
         </div>
 

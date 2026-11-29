@@ -72,7 +72,7 @@
 ) {
     border-color: var(--btn-pressed-border-color, var(--clr-pressed-border));
     background-color: var(--btn-pressed-background, var(--clr-pressed-background));
-    color: var(--btn-pressed-color, var(--clr-ph1));
+    color: var(--btn-pressed-color, var(--clr-body));
 }
 
 /* ------------------------------------------------------------- variants */
