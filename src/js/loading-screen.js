@@ -17,8 +17,8 @@ const MAX_WAIT_MS = 10000;
 
 // Title build-up: the glyphs shown in place of letters still to come, each picked at
 // random (characters the monospace font draws at the width of any letter, so the title
-// never reflows; kept the same as TEXT_GLYPHS in glitch.js), the number of frames it
-// takes, and ms per frame.
+// never reflows; kept the same as TEXT_GLYPHS in glitch.js, which says which ones must
+// also be loaded with the font), the number of frames it takes, and ms per frame.
 const TITLE_GLYPHS = '█ABCDEFGHIJKLMNOPQRSTUVWXYZ█';
 const TITLE_FRAMES = 14;
 const TITLE_FRAME_MS = 35;

@@ -2,7 +2,7 @@
 // shows the element with that id and hides the other panels of the same group
 // (elements with the same data-panel-group but no data-panel-target). A tab (a button
 // with aria-pressed) is pressed while its panel is on screen, whichever button showed
-// it; a button that only leads to a panel, such as the [❯❯❯] key in a treemap's nav
+// it; a button that only leads to a panel, such as the [›››] key in a treemap's nav
 // bar, has no aria-pressed and gets none. When the button pressed sat in a panel it
 // hid, the focus goes on to the first button of the same group in the panel shown, so
 // the keyboard can keep going.

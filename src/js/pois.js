@@ -8,8 +8,8 @@
 // the panels are inserted right after it. The elements carry the same classes
 // loc.js already fills ("poiXXX" for the title, "poiXXX-desc" for the text), and
 // loc.js waits for them to be built (localizeAfter) before it localizes the page.
-// Each panel starts with a nav bar (src/css/buttons.css) that names its POI: its [❮❮❮]
-// key goes back to the POI shown before, and its [❯❯❯] key shows a random other one.
+// Each panel starts with a nav bar (src/css/buttons.css) that names its POI: its [‹‹‹]
+// key goes back to the POI shown before, and its [›››] key shows a random other one.
 // Both press that POI's button, so the switch goes through panel-toggle.js and loc.js
 // like any other.
 // A POI with a "background" shows its icon behind its panel text at that size (the
@@ -61,13 +61,13 @@ import { getPois } from './poi-data.js';
     function buildNavBar(id) {
         const bar = document.createElement('div');
         bar.className = 'nav-bar';
-        const back = buildNavKey('back', '[❮❮❮]');
+        const back = buildNavKey('back', '[‹‹‹]');
         back.hidden = true;
         back.addEventListener('click', () => goBack(back));
         const name = document.createElement('div');
         name.className = 'nav-bar-name';
         name.append(buildLabel(id));
-        const random = buildNavKey('random', '[❯❯❯]');
+        const random = buildNavKey('random', '[›››]');
         random.setAttribute('aria-label', 'Show a random point of interest');
         random.addEventListener('click', () => showRandom(random));
         backKeys.push(back);

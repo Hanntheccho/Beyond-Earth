@@ -36,8 +36,12 @@
     <link rel="stylesheet" href="src/css/loading-screen.css">
     <link rel="stylesheet" href="src/css/reduced-motion.css">
 
-    <!-- Font: Source Code Pro -->
+    <!-- Font: Source Code Pro. The second link adds characters the page shows that the
+         font's usual subsets lack (the glitches' █), each listed in text=, so they keep
+         the font's width and height on every device. validate.mjs warns about any other
+         such character; text= only helps for one the font has. -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;700&text=%E2%96%88&display=swap">
 </head>
 <body>
     <!-- Loading Screen: covers the page until it is ready, while the title builds up
@@ -193,15 +197,15 @@
                         <div id="quote-div" class="poi-desc quote"><span class="quote-txt"></span></div>
                     </div>
 
-                    <!-- Points of interest: buttons filled by pois.js, which puts a panel per POI after them. Each panel's nav bar names its POI: [❮❮❮] goes back to the POI shown before it and [❯❯❯] shows a random one -->
+                    <!-- Points of interest: buttons filled by pois.js, which puts a panel per POI after them. Each panel's nav bar names its POI: [‹‹‹] goes back to the POI shown before it and [›››] shows a random one -->
                     <div class="div-win btn-group" data-poi-buttons></div>
 
                     <!-- Scenario charts and their summary ledger in one window. Its nav bar names the chart on screen, and its keys show the previous and next chart (chart.js) -->
                     <div class="div-win chart-window">
                         <div class="nav-bar">
-                            <button type="button" class="btn-nav" data-chart-step="-1" hidden>[❮❮❮]</button>
+                            <button type="button" class="btn-nav" data-chart-step="-1" hidden>[‹‹‹]</button>
                             <div class="nav-bar-name" data-chart-name role="heading" aria-level="2" aria-live="polite"></div>
-                            <button type="button" class="btn-nav is-next" data-chart-step="1" hidden>[❯❯❯]</button>
+                            <button type="button" class="btn-nav is-next" data-chart-step="1" hidden>[›››]</button>
                         </div>
                         <div data-chart-panels></div>
                         <div class="div-win-top"><span>MÜNINSTEK EcoData & Model · 2070 to 2200 outlook</span></div>
@@ -216,10 +220,10 @@
         <article class="data-view" id="data-view" hidden>
             <div class="div-submain">
                 <section id="data-view-panel">
-                    <!-- Each treemap's nav bar names the level on screen, and its [❮❮❮] key goes up a level (treemap.js) -->
+                    <!-- Each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->
                     <div class="div-win" data-treemap-panel>
                         <div class="nav-bar">
-                            <button type="button" class="btn-nav" data-treemap-back hidden>[❮❮❮]</button>
+                            <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
                             <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
                         </div>
                         <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
@@ -231,7 +235,7 @@
 
                     <div class="div-win" data-treemap-panel>
                         <div class="nav-bar">
-                            <button type="button" class="btn-nav" data-treemap-back hidden>[❮❮❮]</button>
+                            <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
                             <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
                         </div>
                         <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="false" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>

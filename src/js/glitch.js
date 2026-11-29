@@ -134,8 +134,11 @@ const BAR_SHIFT_PX = [-200, 200];
 // shown in place of corrupted characters, each picked at random, so one written twice
 // comes up twice as often. Each must be a character the monospace font draws at the
 // width of any letter, so the text never reflows: no spaces, nothing double width, and
-// nothing outside the basic plane (no emoji), which a pick would split in half. The
-// loading title's build-up has its own set (TITLE_GLYPHS, loading-screen.js).
+// nothing outside the basic plane (no emoji), which a pick would split in half. A glyph
+// beyond basic Latin must also be loaded with the font (text= in index.html's second
+// font link), or it is drawn in a fallback font that can be wider or taller and shift
+// the text, on phones most of all. The loading title's build-up has its own set
+// (TITLE_GLYPHS, loading-screen.js).
 const TEXT_SKIP = `[aria-live], ${NO_GLITCH}, textarea, select`;
 const TEXT_TRIES = 200;
 const TEXT_GLYPHS = '█ABCDEFGHIJKLMNOPQRSTUVWXYZ█';

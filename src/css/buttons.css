@@ -9,8 +9,8 @@
                    .icon-mask). A button with neither variant is a text key.
      .btn-plain    on a button: no key look at all, for buttons that read as part of
                    what surrounds them (inline POI links, globe markers).
-     .btn-nav      on a button: a bare glyph that steps back, such as [❮❮❮]. With
-                   .is-next it steps forward instead, such as [❯❯❯].
+     .btn-nav      on a button: a bare glyph that steps back, such as [‹‹‹]. With
+                   .is-next it steps forward instead, such as [›››].
      .icon-mask    an icon drawn in the text color from an image's shape (--icon).
      .btn-group    on a container: its buttons in a row that wraps, or stacked in a
                    column with .is-column.

@@ -921,6 +921,79 @@ function checkStylesheets(html) {
     });
 }
 
+// --------------------------------------------------------------- font coverage
+
+// The page is set in Source Code Pro from Google Fonts, which serves the font in subsets
+// by script; the browser loads a subset once a character in it shows. FONT_RANGES lists
+// what those subsets cover (the unicode-range lines of the font's Google Fonts
+// stylesheet). Any other character, unless index.html requests it on its own in the
+// text= of a Google Fonts link, is drawn in a fallback font that differs between devices
+// and can be wider or taller, so the text around it shifts (scrambled text on phones, most
+// of all). text= only helps for a character the font has; for one it lacks, use another.
+// Checked: the page, the data and text files, the scripts and the stylesheets, their
+// comments aside.
+const FONT_RANGES = [
+    // latin
+    '0000-00FF', '0131', '0152-0153', '02BB-02BC', '02C6', '02DA', '02DC', '0304', '0308', '0329',
+    '2000-206F', '20AC', '2122', '2191', '2193', '2212', '2215', 'FEFF', 'FFFD',
+    // latin-ext
+    '0100-02BA', '02BD-02C5', '02C7-02CC', '02CE-02D7', '02DD-02FF', '1D00-1DBF', '1E00-1E9F',
+    '1EF2-1EFF', '2020', '20A0-20AB', '20AD-20C4', '2113', '2C60-2C7F', 'A720-A7FF',
+    // vietnamese
+    '0102-0103', '0110-0111', '0128-0129', '0168-0169', '01A0-01A1', '01AF-01B0', '0300-0301',
+    '0303-0304', '0308-0309', '0323', '1EA0-1EF9',
+    // greek, greek-ext
+    '0370-0377', '037A-037F', '0384-038A', '038C', '038E-03A1', '03A3-03FF', '1F00-1FFF',
+    // cyrillic, cyrillic-ext
+    '0400-045F', '0490-0491', '04B0-04B1', '2116', '0460-052F', '1C80-1C8A', '20B4', '2DE0-2DFF',
+    'A640-A69F', 'FE2E-FE2F'
+].map(range => range.split('-').map(hex => parseInt(hex, 16))).map(([low, high = low]) => [low, high]);
+
+const inFontRanges = code => FONT_RANGES.some(([low, high]) => code >= low && code <= high);
+const withoutCodeComments = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+function listJsonDeep(dir) {
+    if (!exists(abs(dir))) return [];
+    return fs.readdirSync(abs(dir), { withFileTypes: true }).flatMap(entry => {
+        const rel = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) return listJsonDeep(rel);
+        return entry.name.endsWith('.json') ? [rel] : [];
+    });
+}
+
+function checkFontCoverage(html) {
+    if (!html) return;
+    const requested = new Set();
+    for (const match of html.replace(/&amp;/g, '&').matchAll(/fonts\.googleapis\.com\/[^"']*?[?&]text=([^"'&]+)/g)) {
+        try {
+            [...decodeURIComponent(match[1])].forEach(char => requested.add(char));
+        } catch {
+            warn('font', `index.html: a Google Fonts link has a text= that is not valid URL text (${match[1]})`);
+        }
+    }
+
+    const sources = [
+        ['index.html', html.replace(/<!--[\s\S]*?-->/g, '')],
+        ...listJsonDeep('data').map(rel => [rel, read(abs(rel))]),
+        ...['src/default.js', ...listJs('src/js'), ...listCss('src/css')]
+            .filter(rel => exists(abs(rel)))
+            .map(rel => [rel, withoutCodeComments(read(abs(rel)))])
+    ];
+    const missing = new Map(); // character -> files it is in
+    sources.forEach(([rel, text]) => {
+        for (const char of text) {
+            const code = char.codePointAt(0);
+            if (code <= 0x7F || inFontRanges(code) || requested.has(char)) continue;
+            if (!missing.has(char)) missing.set(char, new Set());
+            missing.get(char).add(rel);
+        }
+    });
+    missing.forEach((files, char) => {
+        const code = char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+        warn('font', `"${char}" (U+${code}) in ${[...files].join(', ')} is outside the font's subsets and not in the text= of a Google Fonts link in index.html, so it is drawn in a fallback font that can shift the text around it`);
+    });
+}
+
 // --------------------------------------------------------------------- modules
 
 // Names a module exports: `export function/const/let/class name` and `export { a, b as c }`.
@@ -1003,6 +1076,7 @@ const loc = checkLocalization();
 checkPois(loc);
 const html = checkHtmlAndAssets(loc);
 checkStylesheets(html);
+checkFontCoverage(html);
 checkTreemaps(html);
 checkFeeds(html);
 checkChartWindow(html);
