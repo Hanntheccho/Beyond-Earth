@@ -12,8 +12,8 @@
 //   frames, each frame at new rows, with new inks and dash patterns.
 // - Text: a stretch of text on screen breaks into random glyphs and settles back into
 //   place one character at a time, left to right, like a terminal decoding a signal.
-// - SVGs: an inline SVG, an SVG icon or the SVG art behind an element breaks apart and
-//   snaps back into shape.
+// - SVGs: an inline SVG or an SVG icon breaks apart and snaps back into shape. The faint
+//   art behind some elements takes turns with them, but tears like an element instead.
 // - The globe: the 'globeglitch' window event (detail { strength, duration (ms) }) tells
 //   globe.js to tear it in its shader, and its markers on screen tear along with it, each
 //   at its own moment within that time, flaring up meanwhile (is-flaring, globe.css).
@@ -144,14 +144,14 @@ const TEXT_TRIES = 200;
 const TEXT_GLYPHS = '█ABCDEFGHIJKLMNOPQRSTUVWXYZ█';
 
 // SVGs: the inline SVGs (but not the copies made here), the SVG icons, and the elements
-// with SVG background art: the hosts of the faint artwork rule in base.css, which this
-// list follows. Each glitch picks one of these kinds at random, then one of that kind on
-// screen. In one SVG, it moves up to SHAPES_PER_SVG of its SHAPES and scrambles up to
-// TEXTS_PER_SVG of its texts.
+// with faint background art (ART_HOSTS: the hosts of the faint artwork rule in base.css,
+// which this list follows), whose art tears instead. Each SVG glitch picks one of these
+// kinds at random, then one of that kind on screen. In one SVG, it moves up to
+// SHAPES_PER_SVG of its SHAPES and scrambles up to TEXTS_PER_SVG of its texts.
 const SVG_INLINE_TARGETS = `svg:not(.svg-glitch-copy, ${NO_GLITCH} *)`;
 const SVG_ICON_TARGETS = `img[src$=".svg"]:not(${NO_GLITCH} *)`;
-const SVG_ART_HOSTS = '.div-win.has-icon, .chart-plot, .treemap, .loading-spinner';
-const SVG_KINDS = [SVG_INLINE_TARGETS, SVG_ICON_TARGETS, SVG_ART_HOSTS];
+const ART_HOSTS = '.div-win.has-icon, .chart-plot, .treemap, .loading-spinner';
+const SVG_KINDS = [SVG_INLINE_TARGETS, SVG_ICON_TARGETS, ART_HOSTS];
 const SHAPES = 'path, polyline, polygon, line, rect, circle, ellipse';
 const SHAPES_PER_SVG = 16;
 const TEXTS_PER_SVG = 3;
@@ -187,7 +187,6 @@ const LEDGER_HOSTS = '[data-ledger]';
 const LEDGER_FLASHES = ['ledger-flash-positive', 'ledger-flash-negative'];
 
 const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
-const SVG_URL = /url\(\s*["']?([^"')]+?\.svg(?:[?#][^"')]*)?)["']?\s*\)/i;
 
 const template = document.getElementById('vfx-glitch');
 const bars = [...document.querySelectorAll('.vfx-glitch-bar')];
@@ -330,10 +329,10 @@ function takeFilter() {
     };
 }
 
-// Sizes the filter's region to the element, with room on the sides for the farthest row
-// shift and ghost at this strength, so nothing thrown sideways is cut off.
-function fitFilter({ filter }, element, strength) {
-    const box = element.getBoundingClientRect();
+// Sizes the filter's region to what it tears (box: its width and height in px), with room
+// on the sides for the farthest row shift and ghost at this strength, so nothing thrown
+// sideways is cut off.
+function fitFilter({ filter }, box, strength) {
     const marginX = ((TEAR_PX + GHOST_PX) * strength + TEAR_PAD_PX) / Math.max(1, box.width);
     const marginY = TEAR_PAD_PX / Math.max(1, box.height);
     filter.setAttribute('x', String(-marginX));
@@ -349,6 +348,31 @@ function drawTear(copy, strength) {
     copy.ghost?.setAttribute('dx', ghost.toFixed(1));
 }
 
+// Runs one tear: fits a copy of the filter to box, hands apply its url to put in a filter,
+// draws a few frames, then calls restore and keeps the copy for later. Returns a promise
+// that settles at the end.
+function runTear(box, strength, apply, restore) {
+    const copy = takeFilter();
+    fitFilter(copy, box, strength);
+    apply(`url(#${copy.filter.id})`);
+    let settle;
+    const tear = new Promise(resolve => { settle = resolve; });
+
+    const frameTimes = glitchFrames();
+    let frame = 0;
+    (function nextFrame() {
+        if (frame === frameTimes.length) {
+            restore();
+            spareFilters.push(copy);
+            settle();
+            return;
+        }
+        drawTear(copy, strength);
+        setTimeout(nextFrame, frameTimes[frame++]);
+    })();
+    return tear;
+}
+
 // Tears the target (or its part, see TORN_PARTS) for a few frames and returns a promise
 // that settles once it is whole again. One already torn keeps that tear, whose promise
 // is returned. The filter copy comes after the element's own filters, so those still
@@ -358,29 +382,38 @@ function tearElement(target, strength) {
     if (tears.has(element)) return tears.get(element);
     if (!template || !(strength > 0) || !glitchesAllowed()) return Promise.resolve();
 
-    const copy = takeFilter();
-    fitFilter(copy, element, strength);
     const ownFilter = element.style.filter;
     const filters = getComputedStyle(element).filter;
-    element.style.filter = `${filters === 'none' ? '' : `${filters} `}url(#${copy.filter.id})`;
-    let settle;
-    const tear = new Promise(resolve => { settle = resolve; });
+    const tear = runTear(element.getBoundingClientRect(), strength, (url) => {
+        element.style.filter = `${filters === 'none' ? '' : `${filters} `}${url}`;
+    }, () => {
+        element.style.filter = ownFilter;
+        tears.delete(element);
+    });
     tears.set(element, tear);
-
-    const frameTimes = glitchFrames();
-    let frame = 0;
-    (function nextFrame() {
-        if (frame === frameTimes.length) {
-            element.style.filter = ownFilter;
-            tears.delete(element);
-            spareFilters.push(copy);
-            settle();
-            return;
-        }
-        drawTear(copy, strength);
-        setTimeout(nextFrame, frameTimes[frame++]);
-    })();
     return tear;
+}
+
+// Hosts whose background art is being torn right now.
+const artTears = new WeakSet();
+
+// Tears the faint art an element draws behind its content (the background of its ::before,
+// see ART_HOSTS), like any element, and leaves the content alone: the tear goes in
+// --art-filter, which the art's rule in base.css adds to its filter.
+function tearArt(host, strength) {
+    if (artTears.has(host) || !template || !(strength > 0) || !glitchesAllowed()) return;
+    const art = getComputedStyle(host, '::before');
+    const box = { width: parseFloat(art.width), height: parseFloat(art.height) };
+    if (art.content === 'none' || !(box.width > 0 && box.height > 0)) return;
+    const filters = art.filter;
+
+    artTears.add(host);
+    runTear(box, strength, (url) => {
+        host.style.setProperty('--art-filter', `${filters === 'none' ? '' : `${filters} `}${url}`);
+    }, () => {
+        host.style.removeProperty('--art-filter');
+        artTears.delete(host);
+    });
 }
 
 // Whether the element holds an absolute or fixed element placed against something
@@ -537,20 +570,18 @@ function decodeText(element) {
 
 // ----------------------------------------------------------------------- SVGs
 
-// Three kinds of SVG are corrupted:
+// Two kinds of SVG are corrupted:
 // - Inline SVGs, or one part of one (a treemap tile), in place. A shape that another
 //   script redraws meanwhile is left as that script drew it.
 // - SVG icons (<img>: the header keys, the globe markers). While an icon is corrupted it
 //   is swapped for an inline copy of its file, so its own paths can move, and it is put
-//   back afterwards. An icon being torn is left alone, as its copy would take the tear's
+//   back afterwards. The copy's ids are renamed, so they never clash with ids elsewhere
+//   on the page. An icon being torn is left alone, as its copy would take the tear's
 //   filter along.
-// - SVG art drawn behind an element as the background of its ::before. An inline copy of
-//   the file is laid over the spot where the art is drawn, while the ::before is hidden,
-//   and taken away afterwards.
-// The copies' ids are renamed, so they never clash with ids elsewhere on the page.
+// The faint art behind some elements takes its turns here too, but tears instead
+// (tearArt): moving its shapes looks wrong on it.
 
-// Shapes, icons and art hosts being corrupted right now, so two corruptions never stack
-// on one.
+// Shapes and icons being corrupted right now, so two corruptions never stack on one.
 const corrupting = new WeakSet();
 
 // SVG user units per screen px, from the viewBox of the SVG the element is in.
@@ -659,14 +690,6 @@ function loadSvgFile(src) {
     return svgFiles.get(src);
 }
 
-// Width over height of an SVG file's drawing, from its viewBox (or its size).
-function ratioOf(svg) {
-    const box = svg.viewBox?.baseVal;
-    if (box && box.width && box.height) return box.width / box.height;
-    const width = parseFloat(svg.getAttribute('width'));
-    const height = parseFloat(svg.getAttribute('height'));
-    return width && height ? width / height : 1;
-}
 
 // Gives every id in a copy a unique prefix, and points its references (url(#id) and
 // href="#id") at the new ids.
@@ -728,93 +751,23 @@ async function corruptIcon(img, strength) {
     });
 }
 
-// Where a ::before draws its background art, in px from its host's padding box: its box
-// (from its insets) and, inside it, the image's size and position. Covers what the art
-// uses: one layer, no repeat, a size in percent, px, auto, contain or cover, and a
-// position in percent or px. null when the ::before has no box.
-function artBox(art, ratio) {
-    const box = ['left', 'top', 'width', 'height'].map(name => parseFloat(art[name]));
-    if (!box.every(Number.isFinite)) return null;
-    const [left, top, width, height] = box;
-    const length = (value, of) => (value.endsWith('%') ? parseFloat(value) / 100 * of : parseFloat(value));
-
-    let w;
-    let h;
-    const size = art.backgroundSize.split(',')[0].trim();
-    if (size === 'contain' || size === 'cover') {
-        w = (size === 'contain' ? Math.min : Math.max)(width, height * ratio);
-        h = w / ratio;
-    } else {
-        const [x = 'auto', y = 'auto'] = size.split(/\s+/);
-        w = x === 'auto' ? null : length(x, width);
-        h = y === 'auto' ? null : length(y, height);
-        if (w === null && h === null) {
-            w = Math.min(width, height * ratio); // no size given: fit, like contain
-            h = w / ratio;
-        } else if (w === null) {
-            w = h * ratio;
-        } else if (h === null) {
-            h = w / ratio;
-        }
-    }
-    const [x = '50%', y = '50%'] = art.backgroundPosition.split(',')[0].trim().split(/\s+/);
-    return { left: left + length(x, width - w), top: top + length(y, height - h), width: w, height: h };
-}
-
-// Lays a corrupted copy of the host's background art over the spot where its ::before
-// draws it, with the same stacking, opacity and filter, and hides the ::before meanwhile
-// (is-art-glitching, vfx.css). The copy goes first in the host, as the ::before does, so
-// it stays under the content that shares its stacking level.
-async function corruptArt(host, strength) {
-    const src = SVG_URL.exec(getComputedStyle(host, '::before').backgroundImage)?.[1];
-    if (!src) return;
-    corrupting.add(host);
-    const file = await loadSvgFile(src);
-    const art = getComputedStyle(host, '::before');
-    const box = file && artBox(art, ratioOf(file));
-    if (!box || !host.isConnected || !glitchesAllowed()) {
-        corrupting.delete(host);
-        return;
-    }
-    const copy = makeCopy(file);
-    Object.assign(copy.style, {
-        position: 'absolute',
-        left: `${box.left}px`,
-        top: `${box.top}px`,
-        width: `${box.width}px`,
-        height: `${box.height}px`,
-        zIndex: art.zIndex,
-        opacity: art.opacity,
-        filter: art.filter
-    });
-    host.prepend(copy);
-    host.classList.add('is-art-glitching');
-    corruptSvg(copy, strength, () => {
-        copy.remove();
-        host.classList.remove('is-art-glitching');
-        corrupting.delete(host);
-    });
-}
-
-// Corrupts one SVG element, icon or element with background art. Told apart by tag and
-// namespace rather than by class, which also holds for elements from another document or
-// script context. Any other element is taken as a host of background art, and is left
-// alone if its ::before draws no SVG.
+// Corrupts one SVG element or SVG icon. Told apart by tag and namespace rather than by
+// class, which also holds for elements from another document or script context.
 function glitchSvg(element, strength = glitchStrength()) {
     if (!glitchesAllowed() || corrupting.has(element)) return;
     if (element.localName === 'img') corruptIcon(element, strength);
     else if (element.namespaceURI === SVG_NS) corruptSvg(element, strength);
-    else corruptArt(element, strength);
 }
 
 // The kinds in random order, so a kind with nothing on screen passes its turn to another.
+// Background art tears; the others break up.
 function corruptSomething(strength) {
     for (const kind of pickWhere(SVG_KINDS, SVG_KINDS.length)) {
         const [target] = pickOnScreen(kind, 1);
-        if (target) {
-            glitchSvg(target, strength);
-            return;
-        }
+        if (!target) continue;
+        if (kind === ART_HOSTS) tearArt(target, strength);
+        else glitchSvg(target, strength);
+        return;
     }
 }
 

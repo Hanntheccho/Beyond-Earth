@@ -41,7 +41,8 @@ body::after {
 }
 
 /* Faint artwork centered behind a panel. Each component sets its own
-   background-image and background-size. */
+   background-image and background-size. While glitch.js tears the art, it puts the tear
+   in --art-filter, set on the panel. */
 .chart-plot::before,
 .treemap::before,
 .loading-spinner::before,
@@ -54,5 +55,5 @@ body::after {
     background-position: center;
     background-repeat: no-repeat;
     opacity: var(--opacity-faint);
-    filter: var(--img-filter);
+    filter: var(--art-filter, var(--img-filter));
 }

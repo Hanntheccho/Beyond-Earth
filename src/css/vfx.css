@@ -79,11 +79,6 @@
 .vfx-glitch-bar[data-ink="faint"] { --bar-ink: color-mix(in srgb, var(--clr-body) 25%, transparent); }
 .vfx-glitch-bar[data-ink="void"] { --bar-ink: color-mix(in srgb, var(--clr-body-background) 85%, transparent); }
 
-/* Background art being corrupted (glitch.js): an inline copy of it stands in for the
-   ::before art, which is hidden meanwhile. */
-.is-art-glitching::before {
-    visibility: hidden;
-}
 /* Holds the SVG filters. Out of the flow, as an inline SVG would add a line box. Not
    hidden with display: none, which turns its filters off in some browsers. */
 .vfx-filters {

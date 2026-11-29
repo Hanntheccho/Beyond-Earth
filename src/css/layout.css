@@ -69,7 +69,6 @@
     margin: var(--space-m);
     padding: var(--space-m);
     border: var(--border);
-    border-left-width: var(--border-left);
 }
 
 /* Status bar above a panel's content: the ledgers (ledger.js adds the total), the
