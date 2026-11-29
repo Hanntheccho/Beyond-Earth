@@ -74,8 +74,8 @@ const MARKER_WAIT_MS = [100, 500];
 // it anew on each frame of its own. Text glitches and SVG icons breaking up take one
 // frame per TEXT_FRAME_MS or ICON_FRAME_MS, and a number of frames in TEXT_FRAMES or
 // ICON_FRAMES, from the first at no strength to the second at full strength.
-const TEAR_FRAMES = [2, 5];
-const TEAR_FRAME_MS = [40, 110];
+const TEAR_FRAMES = [1, 2];
+const TEAR_FRAME_MS = [100, 500];
 const SCREEN_FRAMES = [2, 5];
 const SCREEN_FRAME_MS = [40, 110];
 const GLOBE_MS = [100, 450];
@@ -89,8 +89,8 @@ const ICON_FRAME_MS = 35;
 // breaks, in characters, from the first at no strength to the second at full strength.
 // SVG icons: the sideways jump of a shape and the jitter of its points, in screen px, and
 // the share of a shape's points that jitter on each frame.
-const TEAR_PX = 28;
-const GHOST_PX = 6;
+const TEAR_PX = 280;
+const GHOST_PX = 60;
 const BAR_HEIGHT_PX = [1, 16];
 const TEXT_STRETCH_CHARS = [6, 40];
 const ICON_SHIFT_PX = 10;
