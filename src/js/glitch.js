@@ -110,11 +110,12 @@ const LEDGER_CHANCE = 0.3;
 const NO_GLITCH = '[data-no-glitch]';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// Tears: each tears one element on screen, picked among them in random order, trying at
-// most TEAR_TRIES of them. Never one inside an SVG (the SVG glitches tear those), and
-// none larger than TEAR_MAX_AREA, as a share of the screen's area: a filter over a
-// page-long wrapper costs much and shows little. TEAR_PAD_PX is the room, in px, a tear's
-// filter leaves around the element besides, for what is drawn just outside it (shadows).
+// Tears: each tears one element on screen, picked among those not hidden in random
+// order, trying at most TEAR_TRIES of them. Never one inside an SVG (the SVG glitches
+// tear those), and none larger than TEAR_MAX_AREA, as a share of the screen's area: a
+// filter over a page-long wrapper costs much and shows little. TEAR_PAD_PX is the room,
+// in px, a tear's filter leaves around the element besides, for what is drawn just
+// outside it (shadows).
 const TEAR_TRIES = 300;
 const TEAR_MAX_AREA = 0.5;
 const TEAR_PAD_PX = 16;
@@ -132,7 +133,7 @@ const BAR_SHIFT_PX = [-200, 200];
 
 // Text: where it is never corrupted (live regions, so screen readers do not announce
 // noise, and form fields). Each glitch corrupts one text node on screen, picked among all
-// those in the page in random order, trying at most TEXT_TRIES of them. TEXT_GLYPHS are
+// those not hidden in random order, trying at most TEXT_TRIES of them. TEXT_GLYPHS are
 // shown in place of corrupted characters, each picked at random, so one written twice
 // comes up twice as often. Each must be a character the monospace font draws at the
 // width of any letter, so the text never reflows: no spaces, nothing double width, and
@@ -446,8 +447,21 @@ function canTear(element, onScreen = true) {
     return (!onScreen || isOnScreen(element)) && !holdsLooseElement(element);
 }
 
+// The elements a tear may pick from: those in the page but its hidden parts (the hidden
+// attribute) and what is inside an SVG, which canTear would always turn down.
+function tearCandidates() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, {
+        acceptNode: element => (element.hidden || element.ownerSVGElement
+            ? NodeFilter.FILTER_REJECT
+            : NodeFilter.FILTER_ACCEPT)
+    });
+    const elements = [];
+    while (walker.nextNode()) elements.push(walker.currentNode);
+    return elements;
+}
+
 function tearSomething(strength) {
-    const [element] = pickWhere(document.body.querySelectorAll('*'), 1, canTear, TEAR_TRIES);
+    const [element] = pickWhere(tearCandidates(), 1, canTear, TEAR_TRIES);
     if (element) tearElement(element, strength);
 }
 
@@ -493,13 +507,17 @@ function glitchScreen(strength) {
 // Text nodes being scrambled right now.
 const scrambling = new WeakSet();
 
-// The text nodes in root that hold more than whitespace.
+// The text nodes in root that hold more than whitespace, but none in its hidden parts (the
+// hidden attribute: the inactive view, closed panels and menus), which never show.
 function textNodesIn(root) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+        acceptNode: (node) => {
+            if (node.nodeType !== Node.TEXT_NODE) return node.hidden ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+            return /\S/.test(node.data) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+        }
+    });
     const nodes = [];
-    while (walker.nextNode()) {
-        if (/\S/.test(walker.currentNode.data)) nodes.push(walker.currentNode);
-    }
+    while (walker.nextNode()) nodes.push(walker.currentNode);
     return nodes;
 }
 
