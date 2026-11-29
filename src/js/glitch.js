@@ -84,13 +84,15 @@ const TEXT_FRAME_MS = 35;
 const ICON_FRAMES = [5, 14];
 const ICON_FRAME_MS = 35;
 
-// Sizes at full strength. Tears: the row shift and the ghost's offset, in px. Screen
-// glitches: the height range of a bar, in px. Text: the longest stretch of one text that
-// breaks, in characters, from the first at no strength to the second at full strength.
-// SVG icons: the sideways jump of a shape and the jitter of its points, in screen px, and
-// the share of a shape's points that jitter on each frame.
+// Sizes at full strength. Tears: the row shift and the ghost's offset, in px, and the
+// ghost's opacity, which stays the same at any strength. Screen glitches: the height
+// range of a bar, in px. Text: the longest stretch of one text that breaks, in
+// characters, from the first at no strength to the second at full strength. SVG icons:
+// the sideways jump of a shape and the jitter of its points, in screen px, and the share
+// of a shape's points that jitter on each frame.
 const TEAR_PX = 280;
 const GHOST_PX = 60;
+const GHOST_ALPHA = 0.5;
 const BAR_HEIGHT_PX = [1, 16];
 const TEXT_STRETCH_CHARS = [6, 40];
 const ICON_SHIFT_PX = 10;
@@ -203,12 +205,18 @@ const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
 
 const template = document.getElementById('vfx-glitch');
 const bars = [...document.querySelectorAll('.vfx-glitch-bar')];
+// What sets the ghost's opacity in the filter. GHOST_ALPHA goes on it once, here, so every
+// copy of the filter starts with it.
+const ghostFade = template?.querySelector('[result="ghost"] > feFuncA');
 
 if (!template) {
     console.warn('The glitch filter (#vfx-glitch) is missing: nothing can be torn.');
 } else if (!template.querySelector('feOffset')) {
     console.warn('The glitch filter (#vfx-glitch) has no feOffset: tears will show no ghost.');
+} else if (!ghostFade) {
+    console.warn('The glitch filter (#vfx-glitch) has no feFuncA in its ghost: GHOST_ALPHA cannot fade it.');
 }
+ghostFade?.setAttribute('slope', String(GHOST_ALPHA));
 
 // --------------------------------------------------------------------- rules
 
