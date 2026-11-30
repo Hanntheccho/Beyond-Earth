@@ -41,8 +41,9 @@ h2 {
 .ph1 {
     font-size: var(--fnt-size-h2);
     color: var(--clr-ph1);
-    background: linear-gradient(var(--clr-body), var(--clr-body)) center / 100% 70% no-repeat;
+    background: linear-gradient(var(--clr-body), var(--clr-body)) center / 100% var(--fnt-size-h3) no-repeat;
     padding-left: var(--letter-spacing);
+    font-weight: normal;
 }
 .ph2 {
     font-size: var(--fnt-size-h3);
