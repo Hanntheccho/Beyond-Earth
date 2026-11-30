@@ -5,16 +5,15 @@
 //
 // Every kind of glitch runs on a clock of its own (glitchAtRandom), at random moments, so
 // no two kinds come in step:
-// - Tears: an element on screen, anything from a word to a panel, is run through its own
-//   copy of the #vfx-glitch filter (index.html), which throws its rows sideways and lays
-//   a faint gray ghost over it.
+// - Tears: an element on screen, anything from a word to a panel or an inline SVG (a
+//   chart, a sparkline, a treemap), or the faint art behind some elements, is run
+//   through its own copy of the #vfx-glitch filter (index.html), which throws its rows
+//   sideways and lays a faint gray ghost over it.
 // - Screen glitches: the glitch bars (.vfx-glitch-bar) flash across the screen for a few
 //   frames, each frame at new rows, with new inks and dash patterns.
 // - Text: a stretch of text on screen breaks into random glyphs and settles back into
 //   place one character at a time, left to right, like a terminal decoding a signal.
-// - SVGs: an SVG icon breaks apart and snaps back into shape. Inline SVGs (charts,
-//   sparklines, treemaps) and the faint art behind some elements take turns with the
-//   icons, but tear like an element instead.
+// - SVG icons: one on screen breaks apart and snaps back into shape.
 // - The globe: the 'globeglitch' window event (detail { strength, duration (ms) }) tells
 //   globe.js to tear it in its shader, and its markers on screen tear along with it, each
 //   at its own moment within that time, flaring up meanwhile (is-flaring, globe.css).
@@ -62,13 +61,13 @@ const SURGE_FACTOR = 10;
 const TEAR_WAIT_MS = [2000, 10000];
 const SCREEN_WAIT_MS = [1000, 5000];
 const TEXT_WAIT_MS = [100, 500];
-const SVG_WAIT_MS = [100, 500];
+const ICON_WAIT_MS = [100, 500];
 const GLOBE_WAIT_MS = [1000, 5000];
 const MARKER_WAIT_MS = [100, 500];
 
 // How long glitches last, set by kind rather than by clock: a tear runs the same frames
-// whether the tear, SVG or marker clock, a globe glitch, a reveal or a tooltip set it
-// off. Tears (inline SVGs and background art included) take a number of frames in
+// whatever set it off, a clock, a globe glitch, a reveal, a tooltip or the pointer.
+// Tears (inline SVGs and background art included) take a number of frames in
 // TEAR_FRAMES, ms each in TEAR_FRAME_MS, and screen glitches likewise in SCREEN_FRAMES
 // and SCREEN_FRAME_MS. The globe's tear lasts a number of ms in GLOBE_MS: globe.js draws
 // it anew on each frame of its own. Text glitches and SVG icons breaking up take one
@@ -119,18 +118,21 @@ const LEDGER_CHANCE = 0.3;
 const NO_GLITCH = '[data-no-glitch]';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// Tears: each tears one element on screen, picked among those not hidden in random
-// order, trying at most TEAR_TRIES of them. Never one inside an SVG (the SVG glitches
-// tear those), and none larger than TEAR_MAX_AREA, as a share of the screen's area: a
-// filter over a page-long wrapper costs much and shows little. TEAR_PAD_PX is the room,
-// in px, a tear's filter leaves around the element besides, for what is drawn just
-// outside it (shadows).
+// Tears: each tears one element on screen, or the faint art behind one, picked among
+// those not hidden in random order, trying at most TEAR_TRIES of them. An inline SVG is
+// picked like any element, but never a part of one: only the pointer tears those (a
+// treemap tile). No element larger than TEAR_MAX_AREA, as a share of the screen's area,
+// is picked: a filter over a page-long wrapper costs much and shows little. The art is
+// that of ART_HOSTS, the hosts of the faint artwork rule in base.css, which this list
+// follows. TEAR_PAD_PX is the room, in px, a tear's filter leaves around what it tears
+// besides, for what is drawn just outside it (shadows).
 const TEAR_TRIES = 300;
 const TEAR_MAX_AREA = 0.5;
 const TEAR_PAD_PX = 16;
+const ART_HOSTS = '.div-win.has-icon, .chart-plot, .treemap, .loading-spinner';
 // Elements torn through one part of them rather than whole, as [element selector, part
-// selector]: a globe marker through its icon, or the inline copy an SVG glitch swaps in
-// for it, so the label it shows on hover (globe.css) is not cut by the tear.
+// selector]: a globe marker through its icon, or the inline copy the icon is swapped for
+// while it breaks up, so the label it shows on hover (globe.css) is not cut by the tear.
 const TORN_PARTS = [['.globe-marker', ':scope > img, :scope > svg']];
 
 // Screen glitches: the bars' inks (one [data-ink] rule each in vfx.css), and their dash,
@@ -154,17 +156,11 @@ const TEXT_SKIP = `[aria-live], ${NO_GLITCH}, textarea, select`;
 const TEXT_TRIES = 200;
 const TEXT_GLYPHS = '█ABCDEFGHIJKLMNOPQRSTUVWXYZ█';
 
-// SVGs: the SVG icons, which break up, and the inline SVGs and the elements with faint
-// background art (ART_HOSTS: the hosts of the faint artwork rule in base.css, which this
-// list follows), which tear. The inline copy an icon is swapped for while it breaks up
-// (SVG_COPY, its class) is never picked. Each SVG glitch picks one of these kinds at
-// random, then one of that kind on screen. In an icon, it moves up to SHAPES_PER_ICON of
-// its SHAPES and scrambles up to TEXTS_PER_ICON of its texts.
+// SVG icons: the <img> SVGs that break up (ICON_TARGETS). While one breaks up, it is
+// swapped for an inline copy of its file, whose class is SVG_COPY. A glitch moves up to
+// SHAPES_PER_ICON of an icon's SHAPES and scrambles up to TEXTS_PER_ICON of its texts.
 const SVG_COPY = 'svg-glitch-copy';
-const SVG_INLINE_TARGETS = `svg:not(.${SVG_COPY}, ${NO_GLITCH} *)`;
-const SVG_ICON_TARGETS = `img[src$=".svg"]:not(${NO_GLITCH} *)`;
-const ART_HOSTS = '.div-win.has-icon, .chart-plot, .treemap, .loading-spinner';
-const SVG_KINDS = [SVG_INLINE_TARGETS, SVG_ICON_TARGETS, ART_HOSTS];
+const ICON_TARGETS = `img[src$=".svg"]:not(${NO_GLITCH}, ${NO_GLITCH} *)`;
 const SHAPES = 'path, polyline, polygon, line, rect, circle, ellipse';
 const SHAPES_PER_ICON = 16;
 const TEXTS_PER_ICON = 3;
@@ -463,22 +459,36 @@ function canTear(element, onScreen = true) {
     return (!onScreen || isOnScreen(element)) && !holdsLooseElement(element);
 }
 
-// The elements a tear may pick from: those in the page but its hidden parts (the hidden
-// attribute) and what is inside an SVG, which canTear would always turn down.
+// Whether a tear may go on the faint art behind host: not art torn already, nor art
+// inside anything marked data-no-glitch, and only while its host is on screen.
+function canTearArt(host) {
+    return !artTears.has(host) && !host.closest(NO_GLITCH) && isOnScreen(host);
+}
+
+// What a tear may pick from: the elements in the page but its hidden parts (the hidden
+// attribute) and what is inside an SVG, which canTear would always turn down, and the
+// faint art of each of ART_HOSTS among them, as { artOf: host }.
 function tearCandidates() {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, {
         acceptNode: element => (element.hidden || element.ownerSVGElement
             ? NodeFilter.FILTER_REJECT
             : NodeFilter.FILTER_ACCEPT)
     });
-    const elements = [];
-    while (walker.nextNode()) elements.push(walker.currentNode);
-    return elements;
+    const candidates = [];
+    while (walker.nextNode()) {
+        const element = walker.currentNode;
+        candidates.push(element);
+        if (element.matches(ART_HOSTS)) candidates.push({ artOf: element });
+    }
+    return candidates;
 }
 
+// Tears one element on screen, or the faint art behind one.
 function tearSomething(strength) {
-    const [element] = pickWhere(tearCandidates(), 1, canTear, TEAR_TRIES);
-    if (element) tearElement(element, strength);
+    const [picked] = pickWhere(tearCandidates(), 1,
+        candidate => (candidate.artOf ? canTearArt(candidate.artOf) : canTear(candidate)), TEAR_TRIES);
+    if (picked?.artOf) tearArt(picked.artOf, strength);
+    else if (picked) tearElement(picked, strength);
 }
 
 // ---------------------------------------------------------- screen glitches
@@ -614,9 +624,9 @@ function decodeText(element) {
 // and it is put back afterwards. The copy's ids are renamed, so they never clash with ids
 // elsewhere on the page. An icon being torn is left alone, as its copy would take the
 // tear's filter along.
-// Inline SVGs, or a part of one (a treemap tile), and the faint art behind some elements
-// take their turns here too, but tear instead (tearElement, tearArt): moving their shapes
-// apart looks wrong on them.
+// Inline SVGs, or a part of one (a treemap tile), tear instead when the pointer or a
+// chart's drawing glitches them (glitchSvg): moving their shapes apart looks wrong on
+// them.
 
 // Icons being corrupted right now, so two corruptions never stack on one.
 const corrupting = new WeakSet();
@@ -784,16 +794,10 @@ function glitchSvg(element, strength = glitchStrength()) {
     else if (element.namespaceURI === SVG_NS) tearElement(element, strength);
 }
 
-// The kinds in random order, so a kind with nothing on screen passes its turn to another.
-// Icons break up; inline SVGs and background art tear.
-function glitchSomeSvg(strength) {
-    for (const kind of pickWhere(SVG_KINDS, SVG_KINDS.length)) {
-        const [target] = pickOnScreen(kind, 1);
-        if (!target) continue;
-        if (kind === ART_HOSTS) tearArt(target, strength);
-        else glitchSvg(target, strength);
-        return;
-    }
+// Breaks up one SVG icon on screen.
+function breakSomeIcon(strength) {
+    const [icon] = pickOnScreen(ICON_TARGETS, 1);
+    if (icon) corruptIcon(icon, strength);
 }
 
 // ---------------------------------------------------------------------- globe
@@ -948,7 +952,7 @@ document.addEventListener('pointerover', (event) => {
 glitchAtRandom(tearSomething, TEAR_WAIT_MS);
 glitchAtRandom(glitchScreen, SCREEN_WAIT_MS);
 glitchAtRandom(scrambleSomething, TEXT_WAIT_MS);
-glitchAtRandom(glitchSomeSvg, SVG_WAIT_MS);
+glitchAtRandom(breakSomeIcon, ICON_WAIT_MS);
 glitchAtRandom(glitchGlobe, GLOBE_WAIT_MS);
 glitchAtRandom(tearMarker, MARKER_WAIT_MS);
 surgeAtRandom();
