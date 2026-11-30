@@ -7,21 +7,8 @@
 // The bar under the title fills by the share of the work that is done; screen readers
 // also hear what it is still waiting for. The console gets one line with the time each
 // task finished, counted from when the page started loading.
-//
-// The title builds up as the screen appears: it starts as random glyphs, which settle
-// into its letters one by one, left to right, like a terminal decoding a signal. With
-// reduced motion it shows as it is.
-import { motionPreference } from './motion.js';
 
 const MAX_WAIT_MS = 10000;
-
-// Title build-up: the glyphs shown in place of letters still to come, each picked at
-// random (characters the monospace font draws at the width of any letter, so the title
-// never reflows; kept the same as TEXT_GLYPHS in glitch.js, which says which ones must
-// also be loaded with the font), the number of frames it takes, and ms per frame.
-const TITLE_GLYPHS = '█ABCDEFGHIJKLMNOPQRSTUVWXYZ█';
-const TITLE_FRAMES = 14;
-const TITLE_FRAME_MS = 35;
 
 // Rough share of the loading work per task, by relative download size, so the bar moves
 // by how much is left rather than by how many tasks are left. Tasks not listed here get
@@ -103,27 +90,6 @@ function show(timedOut) {
     }
     resolveShown();
 }
-
-function buildUpTitle() {
-    const text = loadingScreen?.querySelector('.loading-title')?.firstChild;
-    if (text?.nodeType !== Node.TEXT_NODE || motionPreference.matches) return;
-    const letters = Array.from(text.data);
-    let frame = 0;
-    function draw() {
-        const settled = Math.floor(letters.length * frame / TITLE_FRAMES);
-        text.data = letters.map((letter, index) => (index < settled || /\s/.test(letter)
-            ? letter
-            : TITLE_GLYPHS[Math.floor(Math.random() * TITLE_GLYPHS.length)])).join('');
-    }
-    draw();
-    const timer = setInterval(() => {
-        frame++;
-        draw();
-        if (frame >= TITLE_FRAMES) clearInterval(timer);
-    }, TITLE_FRAME_MS);
-}
-
-buildUpTitle();
 
 const pageLoaded = new Promise(resolve => {
     if (document.readyState === 'complete') resolve();
