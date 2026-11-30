@@ -58,10 +58,10 @@ const SURGE_MS = [2000, 4000];
 const SURGE_FACTOR = 10;
 
 // The wait between two glitches of each kind, in ms (see glitchAtRandom).
-const TEAR_WAIT_MS = [2000, 10000];
+const TEAR_WAIT_MS = [1000, 5000];
 const SCREEN_WAIT_MS = [1000, 5000];
 const TEXT_WAIT_MS = [100, 500];
-const ICON_WAIT_MS = [100, 500];
+const ICON_WAIT_MS = [100, 5000];
 const GLOBE_WAIT_MS = [1000, 5000];
 const MARKER_WAIT_MS = [100, 500];
 
@@ -127,7 +127,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 // follows. TEAR_PAD_PX is the room, in px, a tear's filter leaves around what it tears
 // besides, for what is drawn just outside it (shadows).
 const TEAR_TRIES = 300;
-const TEAR_MAX_AREA = 0.5;
+const TEAR_MAX_AREA = 0.98;
 const TEAR_PAD_PX = 16;
 const ART_HOSTS = '.div-win.has-icon, .chart-plot, .treemap, .loading-spinner';
 // Elements torn through one part of them rather than whole, as [element selector, part
@@ -188,7 +188,7 @@ const CHART_TAG = 'chart-fade';
 // decode one by one, and how long after it opens tooltips.js may still fill its text in,
 // in ms (each new filling decodes too).
 const TOOLTIP_SHOW = 'tooltip-show-up';
-const TOOLTIP_BLOCKS = 'p, h1, h2, h3, li';
+const TOOLTIP_BLOCKS = 'p, h1, h2';
 const TOOLTIP_FILL_MS = 1000;
 
 // Ledgers: their hosts, whose rows ledger.js re-sorts in place and slides to their new
