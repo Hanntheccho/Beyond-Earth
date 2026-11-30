@@ -434,6 +434,15 @@ function tearArt(host, strength) {
     });
 }
 
+// The element an absolute one is placed against: its offsetParent, or, for an SVG
+// element, which has none, its nearest positioned ancestor (a chart's SVG: its plot).
+function placedAgainst(inner) {
+    if ('offsetParent' in inner) return inner.offsetParent;
+    let up = inner.parentElement;
+    while (up && getComputedStyle(up).position === 'static') up = up.parentElement;
+    return up;
+}
+
 // Whether the element holds an absolute or fixed element placed against something
 // outside it: a filter makes its element the containing block of every such element
 // inside, so that one would jump while it is torn. Hidden parts are skipped.
@@ -444,7 +453,7 @@ function holdsLooseElement(element) {
     while (walker.nextNode()) {
         const inner = walker.currentNode;
         const { position } = getComputedStyle(inner);
-        if (position === 'fixed' || (position === 'absolute' && !element.contains(inner.offsetParent))) return true;
+        if (position === 'fixed' || (position === 'absolute' && !element.contains(placedAgainst(inner)))) return true;
     }
     return false;
 }
