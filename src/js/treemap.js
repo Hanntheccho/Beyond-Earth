@@ -28,7 +28,10 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
     // root of the tile's label area, so text grows with the tile's value whatever its
     // shape, and is tried from there downwards in LABEL_SIZE_STEP pixel steps until the
     // label fits. A tile whose label only fits below MIN_LABEL_SIZE pixels shows no label.
+    // Treemaps labelled with tags (data-use-tags="true") start at TAG_LABEL_SIZE instead,
+    // as tags are shorter than names and would otherwise leave wide margins.
     const LABEL_SIZE = 0.14;
+    const TAG_LABEL_SIZE = 0.2;
     const LABEL_SIZE_STEP = 0.25;
     const MIN_LABEL_SIZE = 1;
     // Spacing between wrapped label lines, as a fraction of the font size.
@@ -111,14 +114,14 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
 
     // Largest font size at which the label (the wrapped name, then the change on its own
     // line) fits the tile, with the line width the name wraps at, or null when it only
-    // fits below MIN_LABEL_SIZE.
-    function fitLabel(words, changeText, w, h) {
+    // fits below MIN_LABEL_SIZE. labelSize is LABEL_SIZE or TAG_LABEL_SIZE.
+    function fitLabel(words, changeText, w, h, labelSize) {
         const availableWidth = w * (1 - 2 * LABEL_PADDING);
         const availableHeight = h * (1 - 2 * LABEL_PADDING);
         // No line can be narrower than the longest word, as wrapping only breaks at spaces.
         const longestWordLength = words.reduce((longest, word) => Math.max(longest, word.length), changeText.length);
         const maxSizeByLabelWidth = availableWidth / (longestWordLength * CHAR_WIDTH);
-        const largestSize = Math.min(Math.sqrt(availableWidth * availableHeight) * LABEL_SIZE, maxSizeByLabelWidth);
+        const largestSize = Math.min(Math.sqrt(availableWidth * availableHeight) * labelSize, maxSizeByLabelWidth);
         for (let size = largestSize; size >= MIN_LABEL_SIZE; size -= LABEL_SIZE_STEP) {
             const maxChars = Math.max(1, Math.floor(availableWidth / (size * CHAR_WIDTH)));
             // The name's lines plus the change's.
@@ -138,6 +141,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
         const keyOf = node => node.tag || node.name;
         const backButton = options.backButton || null;
         const nameElement = options.nameElement || null;
+        const labelSize = options.useTags ? TAG_LABEL_SIZE : LABEL_SIZE;
         backButton?.addEventListener('click', () => { path.pop(); render(); });
 
         // Persistent render state: tiles survive between ticks and only get new targets.
@@ -344,7 +348,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
                 tile.from = { ...tile.cur };
                 tile.to = target;
                 tile.t0 = now;
-                tile.fit = fitLabel(tile.words, percentFormat.format(change), w, h);
+                tile.fit = fitLabel(tile.words, percentFormat.format(change), w, h, labelSize);
 
                 const name = getName(item);
                 tile.group.setAttribute('aria-label', `${name}: ${numberFormat.format(value)}${tile.canDrill ? ', open details' : ''}`);
@@ -385,6 +389,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
                 feedId: host.dataset.treemap,
                 backButton: panel?.querySelector('[data-treemap-back]') || null,
                 nameElement,
+                useTags: host.dataset.useTags === 'true',
                 accessible: true
             });
         }
