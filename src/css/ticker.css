@@ -27,10 +27,11 @@
     bottom: var(--row-height);
     left: 0;
     z-index: var(--z-ticker);
-    width: calc(var(--space-m) * 4);
+    width: var(--btn-size);
     height: auto;
     margin: var(--space-s);
     font-size: var(--fnt-size-bttn);
+    opacity: var(--opacity-faint);
     pointer-events: none; /* never blocks clicks on the page under it */
 }
 .ticker-line { flex: none; }
