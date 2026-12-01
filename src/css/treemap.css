@@ -48,8 +48,8 @@
     initial-value: 0;
 }
 .treemap {
-    --treemap-fill-opacity-full: .24;
-    --treemap-fill-opacity-hover: .08;
+    --treemap-fill-opacity-full: calc(var(--fill-opacity-faint) * 4);
+    --treemap-fill-opacity-hover: calc(var(--fill-opacity-faint) * 2);
 }
 .treemap-tile {
     color: var(--treemap-color, var(--clr-neutrale));
