@@ -2,9 +2,9 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   width="64.999908mm"
-   height="20.00016mm"
-   viewBox="0 0 64.999908 20.00016"
+   width="56mm"
+   height="20mm"
+   viewBox="0 0 56.000001 20"
    version="1.1"
    id="svg1"
    inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
@@ -23,9 +23,9 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#505050"
      inkscape:document-units="mm"
-     inkscape:zoom="0.7071068"
-     inkscape:cx="4.9497473"
-     inkscape:cy="347.18942"
+     inkscape:zoom="2"
+     inkscape:cx="94.25"
+     inkscape:cy="128.25"
      inkscape:window-width="1920"
      inkscape:window-height="991"
      inkscape:window-x="-9"
@@ -38,31 +38,30 @@
      inkscape:groupmode="layer"
      inkscape:label="Image"
      id="g2"
-     transform="matrix(0.2,0.2,-0.2,0.2,1.016e-4,-2.58061)">
+     transform="matrix(0.2,0.2,-0.2,0.2,12.5861,-2.580612)">
     <g
        id="g23"
        inkscape:label="BYOND">
       <g
-         id="g19"
-         transform="translate(-25,25)"
-         inkscape:label="D">
+         id="g8"
+         inkscape:label="D"
+         transform="translate(83.535005,-83.535005)">
         <path
            id="rect2-6"
-           style="display:inline;fill:#ffffff;stroke-width:5.50971;stroke-linejoin:round;stroke-opacity:0.920611"
-           d="m 178.95108,-146.04925 30.00075,30.00076 v -30.00076 z" />
+           style="display:inline;fill:#ffffff;stroke-width:5.50964;stroke-linejoin:round;stroke-opacity:0.920611"
+           d="m 16.451277,16.451775 30.00075,30.00076 -3.8e-4,-30.00038 z"
+           inkscape:label="path20" />
         <path
-           id="rect1"
+           id="path16"
            style="display:inline;fill:#ffffff;stroke-width:5.76598;stroke-linejoin:round;stroke-opacity:0.920611"
-           d="m 168.95128,-156.04822 4.99969,4.99969 h 40.00014 v 40.00014 l 4.9997,4.9997 v -49.99953 z" />
+           d="m 31.451276,-18.548216 v 50 h 50 v -50 z m 5,5 h 40 v 40 h -40 z"
+           transform="translate(-25,25.000001)" />
       </g>
-      <path
-         id="rect15"
-         style="fill:#ffffff;stroke-width:3.7791;stroke-linejoin:round;stroke-opacity:0.920611"
-         d="m 118.9515,-106.04845 v 3.53599 46.464 h 4.99974 v -41.46426 l 40.00051,40.00051 v 0.003 l 1.46116,1.46116 h 0.003 3.53599 v -3.53601 l 1e-5,-46.46399 h -4.99976 v 41.46425 l -40.00051,-40.0005 v -0.003 l -1.46116,-1.46117 h -0.003 z"
-         inkscape:label="N" />
       <g
          id="g18"
-         inkscape:label="O">
+         inkscape:label="O"
+         transform="translate(-23.96523,23.96523)"
+         style="display:inline">
         <path
            id="path13"
            style="fill:#ffffff;stroke-width:5.76598;stroke-linejoin:round;stroke-opacity:0.920611"
@@ -76,30 +75,19 @@
            y="-46.048454" />
       </g>
       <g
-         id="g25"
-         inkscape:label="Y">
+         id="g21"
+         inkscape:label="B"
+         transform="translate(-6.4649955,6.4649955)">
         <path
-           id="path11"
-           style="fill:#ffffff;stroke-width:5.76598;stroke-linejoin:round;stroke-opacity:0.920611"
-           d="m 12.701514,0.2015539 50.000824,-0.0013 V -49.799278 l -5.00099,5.000986 0.0013,39.9988511 H 17.702501 Z"
-           inkscape:label="path20" />
+           id="path20"
+           style="display:inline;fill:#ffffff;stroke-width:5.50964;stroke-linejoin:round;stroke-opacity:0.920611"
+           inkscape:label="path20"
+           d="M 16.450429,16.451406 29.683471,29.684448 42.916514,16.451406 Z m 16.76771,16.76771 13.233043,13.233043 V 19.986074 Z" />
         <path
-           id="path25"
-           style="display:none;fill:#ffffff;stroke-width:4.21204;stroke-linejoin:round;stroke-opacity:0.920611"
-           inkscape:label="path19"
-           d="M 55.934434,-3.0313676 85.934419,26.968631 89.469418,23.433632 59.469419,-6.566369 Z" />
-      </g>
-      <g
-         id="g20"
-         inkscape:label="B">
-        <path
-           id="path17"
-           style="fill:#ffffff;stroke-width:5.50971;stroke-linejoin:round;stroke-opacity:0.920611"
-           d="M 16.450663,16.451171 29.683706,29.684214 42.916748,16.451171 Z m 16.769003,16.769003 13.23175,13.23175 V 19.988423 Z" />
-        <path
-           id="path18"
+           id="path21"
            style="display:inline;fill:#ffffff;stroke-width:5.76598;stroke-linejoin:round;stroke-opacity:0.920611"
-           d="m 6.4512738,6.4517817 4.9996952,4.9996953 h 40.000142 v 40.000142 l 4.999695,4.999695 V 6.4517817 Z" />
+           d="m 31.451276,-18.548216 v 50 h 50 v -50 z m 5,5 h 40 v 40 h -40 z"
+           transform="translate(-25,25.000001)" />
       </g>
     </g>
   </g>
