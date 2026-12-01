@@ -157,8 +157,9 @@ const TEXT_TRIES = 200;
 const TEXT_GLYPHS = '█ABCDEFGHIJKLMNOPQRSTUVWXYZ█';
 
 // SVG icons: the <img> SVGs that break up (ICON_TARGETS). While one breaks up, it is
-// swapped for an inline copy of its file, whose class is SVG_COPY. A glitch moves up to
-// SHAPES_PER_ICON of an icon's SHAPES and scrambles up to TEXTS_PER_ICON of its texts.
+// swapped for an inline copy of its file, which has the icon's classes and SVG_COPY. A
+// glitch moves up to SHAPES_PER_ICON of an icon's SHAPES and scrambles up to
+// TEXTS_PER_ICON of its texts.
 const SVG_COPY = 'svg-glitch-copy';
 const ICON_TARGETS = `img[src$=".svg"]:not(${NO_GLITCH}, ${NO_GLITCH} *)`;
 const SHAPES = 'path, polyline, polygon, line, rect, circle, ellipse';
@@ -767,8 +768,10 @@ function makeCopy(file) {
 }
 
 // Swaps the icon for a corrupted copy of its file, drawn in the icon's box with its
-// opacity and filter, and puts the icon back once the corruption has faded. An icon that
-// is corrupted already, or torn, now or by the time its file is loaded, is left alone.
+// opacity and filter, and puts the icon back once the corruption has faded. The copy
+// takes the icon's classes too, so the rules that place the icon (fixed, say) place the
+// copy the same way, rather than dropping it into the flow. An icon that is corrupted
+// already, or torn, now or by the time its file is loaded, is left alone.
 async function corruptIcon(img, strength) {
     if (corrupting.has(img) || isTorn(img)) return;
     corrupting.add(img);
@@ -778,6 +781,7 @@ async function corruptIcon(img, strength) {
         return;
     }
     const copy = makeCopy(file);
+    copy.classList.add(...img.classList);
     const style = getComputedStyle(img);
     Object.assign(copy.style, {
         display: style.display === 'inline' ? 'inline-block' : style.display,
