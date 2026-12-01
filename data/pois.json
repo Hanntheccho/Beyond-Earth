@@ -8,7 +8,7 @@
   {
     "id": "poiMIT",
     "icon": "assets/mit.svg",
-    "background": { "size": 40 },
+    "background": { "size": 50 },
     "globe": { "lat": 49, "lon": 12, "altitudeKm": 100, "size": 20 }
   },
   {
@@ -32,7 +32,7 @@
   {
     "id": "poiGPGP",
     "icon": "assets/GPGP.svg",
-    "background": { "size": 50 },
+    "background": { "size": 60 },
     "children": [
       "poiGPGP001", "poiGPGP002", "poiGPGP003"
     ],
