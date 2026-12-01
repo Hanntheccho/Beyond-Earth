@@ -1,5 +1,5 @@
 /*
- * globe-gl.js - WebGL and elevation helpers for the globe (see src/js/globe.js).
+ * globe-gl.js - WebGL and image helpers for the globe (see src/js/globe.js).
  * Pure functions with no shared state.
  */
 
@@ -37,8 +37,8 @@ export function makeProgram(gl, vs, fs) {
 
 // ------------------------------------------------------------- data load
 
-// url is resolved from src/js/, this file's directory.
-export async function decodeElevation(url) {
+// The decoded image, ready to upload. url is resolved from src/js/, this file's directory.
+export async function loadImage(url) {
   // Load through an image element so the globe also works when the site is
   // opened directly from disk, where fetch() cannot read file:// URLs.
   const img = new Image();
@@ -46,28 +46,8 @@ export async function decodeElevation(url) {
   try {
     await img.decode();
   } catch (err) {
-    throw new Error(`Could not decode elevation image ${img.src}: ${err.message}`);
+    throw new Error(`Could not decode image ${img.src}: ${err.message}`);
   }
-  let bmp;
-  if (typeof createImageBitmap === 'function') {
-    try {
-      bmp = await createImageBitmap(img, {
-        premultiplyAlpha: 'none',
-        colorSpaceConversion: 'none',
-      });
-    } catch (_) {
-      // Safari versions that reject these options use the canvas fallback.
-    }
-  }
-  const W = bmp ? bmp.width : img.naturalWidth;
-  const H = bmp ? bmp.height : img.naturalHeight;
-  if (bmp) return { W, H, bmp };
-
-  const cnv = typeof OffscreenCanvas !== 'undefined'
-    ? new OffscreenCanvas(W, H)
-    : Object.assign(document.createElement('canvas'), { width: W, height: H });
-  const ctx = cnv.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0);
-  const px = ctx.getImageData(0, 0, W, H).data;
-  return { W, H, px };
+  return img;
 }
+

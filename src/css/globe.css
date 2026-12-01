@@ -1,4 +1,4 @@
-/* globe.css - Globe preview, markers, sea-level control (see src/js/globe.js, globe-markers.js). */
+/* globe.css - Globe preview, markers, coordinate readout (see src/js/globe.js, globe-markers.js). */
 
 .globe-preview {
     position: fixed;
@@ -108,10 +108,10 @@
 .globe-marker:hover,
 .globe-marker:focus-visible { z-index: 3; }
 
-.globe-coordinates,
-.sea-level {
+.globe-coordinates {
     position: absolute;
     bottom: var(--space-s);
+    left: var(--space-s);
     z-index: 3;
     padding: 6px 9px;
     border: var(--border-thin);
@@ -119,18 +119,6 @@
     color: var(--clr-data);
     font-size: var(--fnt-size-data);
     box-shadow: var(--box-shadow);
-}
-.globe-coordinates {
-    left: var(--space-s);
     pointer-events: none;
 }
-.sea-level {
-    left: 50%;
-    display: none;
-    align-items: center;
-    gap: var(--gap-m);
-    transform: translateX(-50%);
-}
-.globe-canvas.is-emphasized ~ .sea-level { display: flex; }
-.sea-level input { width: var(--slider-width); }
-.sea-level-readout { min-width: 14ch; }
+

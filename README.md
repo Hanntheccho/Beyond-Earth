@@ -4,7 +4,7 @@ Interactive scenario briefing for the world after the Great Mistake of 2070. A s
 
 ## What it shows
 
-- Interactive globe with hotspots and a sea-level view
+- Interactive globe with hotspots
 - Faction profiles and points of interest
 - Bloc, corp, and good treemaps and ledgers (shown as World, Market, and Resource values)
 - Scenario outlook from 2070 to 2200
@@ -19,9 +19,9 @@ Interactive scenario briefing for the world after the Great Mistake of 2070. A s
 | `assets/` | Icons, faction marks, and audio |
 | `docs/legacy/` | Legacy worldbuilding text, not loaded by the site |
 | `tools/validate.mjs` | Data checks (`npm run validate`) |
-| `tools/make-elevation-webp.py` | Rebuilds `data/elev-1080.webp` from `data/elev-1080.png` (Python, Pillow, NumPy) |
+| `tools/make-coast-mask.mjs` | Rebuilds `data/coast-1080.png` from `data/elev-1080.png` (`node tools/make-coast-mask.mjs`) |
 
-The globe loads `data/elev-1080.webp`, a lossless copy of the PNG heightmap with deep ocean flattened. After editing the PNG, rerun the script. The PNG stays as the original and as a fallback.
+The globe loads `data/coast-1080.png`, a land and sea mask built from the heightmap `data/elev-1080.png` at the scenario's final sea level. After editing the heightmap or that sea level, rerun the script. The page never loads the heightmap itself.
 
 No build step and no script dependencies: every module is plain JavaScript in `src/js`, loaded from `src/default.js`.
 

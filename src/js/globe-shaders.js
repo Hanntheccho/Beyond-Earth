@@ -2,17 +2,15 @@
  * globe-shaders.js - GLSL for the globe mesh (see src/js/globe.js).
  *
  * The vertex shader blends an equirectangular flat map and an orthographic
- * globe by uMorph. The fragment shader decodes the 16-bit heightmap packed
- * into R/G, colors ocean and land, and draws contours, coastline and hillshade.
+ * globe by uMorph. The fragment shader reads the coast mask, tints the land and
+ * draws the coastline and graticule; the sea stays clear.
  * During a glitch it also tears the globe and lays a gray ghost of it beside itself.
  */
 
 import { DEG_R } from './globe-gl.js';
 
-// Water deeper than this (below the current sea level) does not affect the
-// coastline. elev-1080.webp flattens deep ocean on that assumption, so keep it
-// equal to COAST_BAND_M in tools/make-elevation-webp.py. Requires sea level >= 0.
-const COAST_BAND_M = 2000;
+// Opacity of the land tint.
+const LAND_ALPHA = 0.1;
 
 // Glitch: screen rows of a random height between these, in device pixels; the
 // share of rows thrown sideways and blacked out at full strength; the largest
@@ -58,95 +56,42 @@ void main() {
 export const MESH_FS = `#version 300 es
 precision highp float;
 in vec2 vLonLat;
-uniform sampler2D uTex;
-uniform vec2 uTexSize;
-uniform float uSeaLevel;
-uniform float uInterval;
+// Coast mask (tools/make-coast-mask.mjs): sea below the middle of its range, land
+// above, and the coastline where it crosses the middle.
+uniform sampler2D uCoast;
 uniform float uAlpha;
-uniform float uMetersPerPx;
 // Glitch (globe.js): its strength (0 between glitches), and a new seed for every
 // glitch frame.
 uniform float uGlitch;
 uniform float uGlitchSeed;
 out vec4 fragColor;
 
-uniform vec3 uOceanColor;
 uniform vec3 uLandColor;
-uniform vec3 uContourColor;
 uniform vec3 uGridColor;
 uniform vec3 uCoastColor;
-
-float decode(vec4 c) { return c.r * 65280.0 + c.g * 255.0 - 11000.0; }
-
-float elevAt(vec2 ll) {
-  float W = uTexSize.x, H = uTexSize.y;
-  float fx = (ll.x + 180.0) / 360.0 * W;
-  float fy = (90.0 - ll.y) / 180.0 * H;
-  fx -= W * floor(fx / W);
-  fy = clamp(fy, 0.0, H - 1.0001);
-  float x0 = floor(fx), y0 = floor(fy);
-  vec2 f = vec2(fx - x0, fy - y0);
-  int ix0 = int(x0), iy0 = int(y0);
-  int ix1 = ix0 + 1 == int(W) ? 0 : ix0 + 1;
-  int iy1 = min(iy0 + 1, int(H) - 1);
-  float e00 = decode(texelFetch(uTex, ivec2(ix0, iy0), 0));
-  float e10 = decode(texelFetch(uTex, ivec2(ix1, iy0), 0));
-  float e01 = decode(texelFetch(uTex, ivec2(ix0, iy1), 0));
-  float e11 = decode(texelFetch(uTex, ivec2(ix1, iy1), 0));
-  return mix(mix(e00, e10, f.x), mix(e01, e11, f.x), f.y);
-}
-
-float lineAA(float f, float w) {
-  float d = abs(fract(f + 0.5) - 0.5) / max(fwidth(f), 1e-7);
-  return 1.0 - smoothstep(0.0, w, d);
-}
 
 // Pseudo-random number from 0 to 1 for any input.
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 
+// top laid over under; neither color is premultiplied.
+vec4 over(vec4 top, vec4 under) {
+  float a = top.a + under.a * (1.0 - top.a);
+  return vec4((top.rgb * top.a + under.rgb * under.a * (1.0 - top.a)) / max(a, 1e-6), a);
+}
+
 // The surface at one map point: its color (not premultiplied) and coverage, before uAlpha.
 vec4 shade(vec2 ll) {
-  float e = elevAt(ll);
-  float rel = e - uSeaLevel;
-  bool water = rel < 0.0;
-
-  vec3 col = water ? uOceanColor : uLandColor;
-
-  if (!water) {
-    vec2 g = vec2(dFdx(e), dFdy(e)) / max(uMetersPerPx, 1.0);
-    vec3 n = normalize(vec3(-g.x, -g.y, 1.8));
-    float lit = clamp(dot(n, normalize(vec3(-0.55, 0.62, 0.72))), 0.0, 1.0);
-    col *= 0.68 + 0.32 * (0.35 + 1.15 * lit);
-
-    float f = rel / uInterval;
-    float fadeMinor = 1.0 - smoothstep(0.30, 0.65, fwidth(f));
-    float fadeMajor = 1.0 - smoothstep(0.30, 0.65, fwidth(f) / 5.0);
-    col = mix(col, uContourColor, lineAA(f, 1.0) * 0.78 * fadeMinor);
-    col = mix(col, uContourColor, lineAA(f / 5.0, 1.25) * 0.95 * fadeMajor);
-  }
-
-  // Clamp the water side so deep (flattened) ocean cannot add offshore lines.
-  float relCoast = max(rel, -${COAST_BAND_M.toFixed(1)});
-  float coast = 1.0 - smoothstep(0.0, 1.0, abs(relCoast) / max(fwidth(relCoast), 1e-7));
+  // Positive on land, negative at sea. The mask repeats around the globe.
+  float rel = texture(uCoast, vec2(ll.x / 360.0 + 0.5, 0.5 - ll.y / 180.0)).r - 0.5;
+  float coast = 1.0 - smoothstep(0.0, 1.0, abs(rel) / max(fwidth(rel), 1e-7));
 
   vec2 gf = ll / 15.0;
   vec2 gg = abs(fract(gf + 0.5) - 0.5) / max(fwidth(gf), vec2(1e-7));
-  float grat = 1.0 - smoothstep(0.0, 1.0, min(gg.x, gg.y));
-  float gridAlpha = grat * 1.0;
-  vec3 gridColor = uGridColor;
+  float grid = 1.0 - smoothstep(0.0, 1.0, min(gg.x, gg.y));
 
-  float surfaceAlpha = water ? 0.0 : 0.1;
-  float baseAlpha = gridAlpha + surfaceAlpha * (1.0 - gridAlpha);
-  vec3 baseColor = (
-    gridColor * gridAlpha + col * surfaceAlpha * (1.0 - gridAlpha)
-  ) / max(baseAlpha, 1e-6);
-  float coastCoverage = coast * 1.0;
-  vec3 coastColor = uCoastColor;
-  float finalAlpha = coastCoverage + baseAlpha * (1.0 - coastCoverage);
-  vec3 finalColor = (
-    coastColor * coastCoverage + baseColor * baseAlpha * (1.0 - coastCoverage)
-  ) / max(finalAlpha, 1e-6);
-  return vec4(finalColor, finalAlpha);
+  vec4 c = vec4(uLandColor, rel < 0.0 ? 0.0 : ${glslFloat(LAND_ALPHA)});
+  c = over(vec4(uGridColor, grid), c);
+  return over(vec4(uCoastColor, coast), c);
 }
 
 void main() {
@@ -178,3 +123,4 @@ void main() {
   }
   fragColor = vec4(c.rgb, c.a * uAlpha);
 }`;
+

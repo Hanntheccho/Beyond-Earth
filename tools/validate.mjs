@@ -579,19 +579,18 @@ function checkScenario() {
         unknownSeries(era, 'era', era.label);
     });
 
-    // Without the slider the globe uses this constant, so it should match the chart.
-    const globePath = abs('src/js/globe.js');
+    // The globe's coastline is built at the sea level in tools/make-coast-mask.mjs, so it
+    // should match where the chart ends.
+    const maskTool = abs('tools/make-coast-mask.mjs');
     const sea = Array.isArray(pointsBySeries.seaLevel) ? pointsBySeries.seaLevel.slice().sort((a, b) => a.year - b.year) : [];
-    const match = exists(globePath) && /const\s+DEFAULT_SEA_LEVEL\s*=\s*([\d.]+)/.exec(read(globePath));
-    if (match && sea.length && Number(match[1]) !== sea[sea.length - 1].value) {
-        warn('globe', `DEFAULT_SEA_LEVEL is ${match[1]} but the last seaLevel value is ${sea[sea.length - 1].value}`);
-    }
-
-    // elev-1080.webp flattens deep ocean, which is only invisible while the sea
-    // level never drops below 0 m.
-    const negative = sea.filter(p => Number(p.value) < 0);
-    if (negative.length) {
-        error('globe', `seaLevel has values below 0 m (${negative.map(p => `${p.year}: ${p.value}`).join(', ')}); the flattened ocean in elev-1080.webp would show. Rebuild it from the PNG with a deeper band, or keep sea level >= 0`);
+    if (sea.length) {
+        const match = exists(maskTool) && /^const\s+SEA_LEVEL_M\s*=\s*(-?[\d.]+)/m.exec(read(maskTool));
+        const last = sea[sea.length - 1].value;
+        if (!match) {
+            warn('globe', 'SEA_LEVEL_M was not found in tools/make-coast-mask.mjs, so the globe coastline was not checked against seaLevel');
+        } else if (Number(match[1]) !== last) {
+            warn('globe', `SEA_LEVEL_M is ${match[1]} in tools/make-coast-mask.mjs but the last seaLevel value is ${last}; change it and rebuild data/coast-1080.png`);
+        }
     }
 }
 
@@ -640,34 +639,20 @@ function checkHtmlAndAssets(loc) {
     }
 
     if (exists(abs('src/js/globe.js'))) {
-        // globe.js resolves these against its own location, src/js/.
+        // globe.js resolves COAST_URL against its own location, src/js/.
         const globeCode = read(abs('src/js/globe.js'));
-        const list = /const\s+ELEVATION_URLS\s*=\s*\[([^\]]*)\]/.exec(globeCode);
-        const urls = list ? [...list[1].matchAll(/'([^']+)'/g)].map(m => m[1]) : [];
-        if (!list) warn('globe', 'ELEVATION_URLS was not found in globe.js, so elevation files were not checked');
-        urls.forEach((url, index) => {
-            if (exists(path.resolve(abs('src/js'), url))) return;
-            const message = `globe.js loads "${url}" (resolved from src/js/) which does not exist`;
-            if (index === 0) error('assets', message);
-            else warn('assets', `${message}; it is only the fallback`);
-        });
-
-        // The WebP is generated from the PNG; flag a PNG edited without a rebuild.
-        const png = abs('data/elev-1080.png');
-        const webp = abs('data/elev-1080.webp');
-        if (exists(png) && exists(webp) && fs.statSync(png).mtimeMs > fs.statSync(webp).mtimeMs) {
-            warn('globe', 'data/elev-1080.png is newer than data/elev-1080.webp; rebuild it with tools/make-elevation-webp.py');
+        const coastUrl = /const\s+COAST_URL\s*=\s*'([^']+)'/.exec(globeCode)?.[1];
+        if (!coastUrl) {
+            warn('globe', 'COAST_URL was not found in globe.js, so the coast mask file was not checked');
+        } else if (!exists(path.resolve(abs('src/js'), coastUrl))) {
+            error('assets', `globe.js loads "${coastUrl}" (resolved from src/js/) which does not exist; build it with node tools/make-coast-mask.mjs`);
         }
 
-        // The shader clamp and the generator must agree on the coast band.
-        const script = abs('tools/make-elevation-webp.py');
-        const shaderPath = abs('src/js/globe-shaders.js');
-        const jsBand = exists(shaderPath) && /const\s+COAST_BAND_M\s*=\s*([\d.]+)/.exec(read(shaderPath));
-        const pyBand = exists(script) && /^COAST_BAND_M\s*=\s*([\d.]+)/m.exec(read(script));
-        if (!jsBand) warn('globe', 'COAST_BAND_M was not found in src/js/globe-shaders.js, so the coast band was not checked against tools/make-elevation-webp.py');
-        else if (!pyBand) warn('globe', 'COAST_BAND_M was not found in tools/make-elevation-webp.py, so the coast band was not checked');
-        if (jsBand && pyBand && Number(jsBand[1]) !== Number(pyBand[1])) {
-            error('globe', `COAST_BAND_M is ${jsBand[1]} in globe-shaders.js but ${pyBand[1]} in tools/make-elevation-webp.py; deep ocean edits would show on the coastline`);
+        // The coast mask is generated from the heightmap; flag a heightmap edited without a rebuild.
+        const heightmap = abs('data/elev-1080.png');
+        const mask = abs('data/coast-1080.png');
+        if (exists(heightmap) && exists(mask) && fs.statSync(heightmap).mtimeMs > fs.statSync(mask).mtimeMs) {
+            warn('globe', 'data/elev-1080.png is newer than data/coast-1080.png; rebuild it with node tools/make-coast-mask.mjs');
         }
     }
 

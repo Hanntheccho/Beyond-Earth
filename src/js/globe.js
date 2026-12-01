@@ -1,67 +1,46 @@
 import { motionPreference } from './motion.js';
-import { DEG_R, makeProgram, decodeElevation } from './globe-gl.js';
+import { DEG_R, makeProgram, loadImage } from './globe-gl.js';
 import { MESH_VS, MESH_FS } from './globe-shaders.js';
 import { createGlobeMarkers } from './globe-markers.js';
 import { getPois } from './poi-data.js';
 import { getLocalization } from './loc.js';
 import { holdLoadingScreen } from './loading-screen.js';
 /*
- * Interactive Earth sea-level globe renderer.
+ * Interactive Earth globe renderer.
  * Adapted from MIT-licensed source.
  *
  * Rendering: a lon/lat grid mesh is projected either as an equirectangular
  * flat map (drawn in wrapping copies for seamless horizontal panning) or as
  * an orthographic globe; the vertex shader blends the two by uMorph, so
- * zooming out "rolls" the map onto a sphere. The fragment shader decodes a
- * 16-bit elevation heightmap packed into the R/G channels of a PNG, colors
- * ocean and land, and draws screen-space contour lines, coastline, and hillshade.
+ * zooming out "rolls" the map onto a sphere. The fragment shader reads a land
+ * and sea mask, tints the land and draws the coastline and graticule.
  *
- * Split across: globe-shaders.js (GLSL), globe-gl.js (GL and elevation helpers),
+ * Split across: globe-shaders.js (GLSL), globe-gl.js (GL and image helpers),
  * globe-markers.js (hotspot buttons). This file owns the view, render loop and input.
  *
- * The terrain is the largest file the page needs, so it starts downloading as soon
- * as this module runs, and the loading screen waits until it is ready to draw.
+ * The coast mask starts downloading as soon as this module runs, and the loading
+ * screen waits until it is ready to draw.
  */
 
-'use strict';
-
-const DEFAULT_SEA_LEVEL = 50; // the present-day value, keeps today's look as the fallback
-
-// Resolved from src/js/. The WebP is the shipped file; the PNG is the untouched
-// original, only fetched if the WebP cannot be decoded.
-const ELEVATION_URLS = ['../../data/elev-1080.webp', '../../data/elev-1080.png'];
+// Resolved from src/js/. Built from the heightmap by tools/make-coast-mask.mjs.
+const COAST_URL = '../../data/coast-1080.png';
 
 const GLOBE_COLORS = {
-  dark: { ocean: [0.1, 0.1, 0.1], land: [0.4, 0.4, 0.4], contour: [1,1,1], grid: [0.2,0.2,0.2], coast: [0.9,0.9,0.9] },
-  light: { ocean: [0.8, 0.8, 0.8], land: [0.6, 0.6, 0.6], contour: [0,0,0], grid: [0.7,0.7,0.7], coast: [0.1,0.1,0.1] }
+  dark: { land: [0.4, 0.4, 0.4], grid: [0.2,0.2,0.2], coast: [0.9,0.9,0.9] },
+  light: { land: [0.6, 0.6, 0.6], grid: [0.7,0.7,0.7], coast: [0.1,0.1,0.1] }
 };
 
-// ---------------------------------------------------------- terrain load
+// ------------------------------------------------------------ coast load
 
-// The decoded heightmap, or null when every file failed (already logged).
-async function loadElevation() {
-  for (const [index, url] of ELEVATION_URLS.entries()) {
-    try {
-      return await decodeElevation(url);
-    } catch (err) {
-      const last = index === ELEVATION_URLS.length - 1;
-      if (last) console.error('Failed to load globe elevation data.', err);
-      else console.warn(`Globe elevation ${url} failed; trying the next file.`, err);
-    }
-  }
+// The decoded coast mask, or null when it failed to load (already logged).
+const coastReady = loadImage(COAST_URL).catch((err) => {
+  console.error('Failed to load the globe coast mask.', err);
   return null;
-}
+});
 
-const elevationReady = loadElevation();
-
-// Ends the loading screen's wait once the terrain is on the GPU, or once it cannot be.
-let terrainShown;
-holdLoadingScreen('terrain', new Promise(resolve => { terrainShown = resolve; }));
-
-function giveUpTerrain() {
-  terrainShown();
-  elevationReady.then(decoded => decoded?.bmp?.close());
-}
+// Ends the loading screen's wait once the coast is on the GPU, or once it cannot be.
+let coastShown;
+holdLoadingScreen('globe', new Promise(resolve => { coastShown = resolve; }));
 
 // ------------------------------------------------------------------ main
 
@@ -70,7 +49,7 @@ function main() {
   const markerLayer = document.getElementById('globe-markers');
   if (!markerLayer) {
     console.error('The globe marker layer is missing; markers cannot be displayed.');
-    giveUpTerrain();
+    coastShown();
     return;
   }
   const gl = canvas.getContext('webgl2', {
@@ -81,15 +60,20 @@ function main() {
   });
   if (!gl) {
     console.error('WebGL2 is not available; the globe cannot render.');
-    giveUpTerrain();
+    coastShown();
     return;
   }
 
+  // One program, one vertex array and one texture: each is bound once and stays bound.
   const mesh = makeProgram(gl, MESH_VS, MESH_FS);
+  gl.useProgram(mesh.prog);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   // lon/lat grid mesh
   const SEG_X = 24, SEG_Y = 12;
-  let meshVao;
   {
     const verts = new Float32Array((SEG_X + 1) * (SEG_Y + 1) * 2);
     let vi = 0;
@@ -108,8 +92,7 @@ function main() {
         idx[ii++] = b; idx[ii++] = c; idx[ii++] = d;
       }
     }
-    meshVao = gl.createVertexArray();
-    gl.bindVertexArray(meshVao);
+    gl.bindVertexArray(gl.createVertexArray());
     const vbo = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
@@ -121,35 +104,23 @@ function main() {
   }
   const MESH_COUNT = SEG_X * SEG_Y * 6;
 
-  // elevation texture
-  const elevTex = gl.createTexture();
-  let data = null;
-  function uploadElevation(d) {
-    data = { W: d.W, H: d.H };
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, elevTex);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  // Coast mask texture: one channel, filtered by the GPU, repeating around the globe.
+  let coastLoaded = false;
+  function uploadCoast(img) {
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    if (d.bmp) {
-      try {
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, d.bmp);
-      } finally {
-        d.bmp.close();
-      }
-    } else {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, d.W, d.H, 0, gl.RGBA, gl.UNSIGNED_BYTE,
-        new Uint8Array(d.px.buffer, d.px.byteOffset, d.px.length));
-    }
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    coastLoaded = true;
     dirty = true;
   }
 
   // --------------------------------------------------------- view state
 
-  const params = new URLSearchParams(canvas.dataset.view || location.search);
+  const params = new URLSearchParams(canvas.dataset.view);
   const num = (k, d) => (params.has(k) && isFinite(+params.get(k)) ? +params.get(k) : d);
 
   const markers = createGlobeMarkers(markerLayer, canvas);
@@ -160,20 +131,14 @@ function main() {
   canvas.parentElement.append(coordinateReadout);
   let pointerPosition = null;
 
-  let vw = 0, vh = 0, dpr = 1;
+  let vw = 0, vh = 0;
   const reducedMotion = motionPreference;
   const view = {
     lon: num('lon', 105),
     lat: num('lat', 25),
     s: num('z', 0), // px per degree; 0 -> globe fit, resolved on first resize
   };
-  let interacted = num('spin', 1) === 0;
   let dirty = true;
-  let seaLevel = Number.isFinite(window.__seaLevel) ? window.__seaLevel : DEFAULT_SEA_LEVEL;
-  window.addEventListener('sealevelchange', (ev) => {
-    seaLevel = ev.detail.meters;
-    dirty = true;
-  });
   // Each globe glitch (glitch.js) tears the globe (globe-shaders.js) with a new seed
   // on every frame until it ends.
   let glitchStrength = 0;
@@ -185,10 +150,11 @@ function main() {
     dirty = true;
   });
   // Markers are only positioned while the globe is emphasized (the marker layer is
-  // invisible and inert otherwise), so redraw once when that class changes.
-  new MutationObserver(() => { dirty = true; })
-    .observe(canvas, { attributes: true, attributeFilter: ['class'] });
-  let dataError = false;
+  // invisible and inert otherwise), and the colors follow the theme class on the body,
+  // so redraw once when either class changes.
+  const redrawOnClass = new MutationObserver(() => { dirty = true; });
+  redrawOnClass.observe(canvas, { attributes: true, attributeFilter: ['class'] });
+  redrawOnClass.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   let lastFrame = performance.now();
   const SPIN_DEG_PER_SEC = 3.6; // constant angular velocity
   const AUTO_SPIN_MIN_MORPH = 0.8;
@@ -218,7 +184,7 @@ function main() {
   }
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     vw = canvas.clientWidth;
     vh = canvas.clientHeight;
     canvas.width = Math.round(vw * dpr);
@@ -227,57 +193,27 @@ function main() {
     clampView();
     dirty = true;
   }
-  window.addEventListener('resize', resize);
-  if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(resize).observe(canvas);
-  }
+  new ResizeObserver(resize).observe(canvas);
   resize();
 
   // ------------------------------------------------------------- render
 
-  function autoInterval(s) {
-    if (s < 3) return 1000;
-    if (s < 10) return 500;
-    if (s < 30) return 200;
-    if (s < 80) return 100;
-    return 50;
-  }
-
   function draw() {
     const t = morphT(view.s);
     updateCoordinateReadout();
+    if (!coastLoaded) return;
+
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.BLEND);
-
-    if (!data) return;
-
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
-    gl.clearDepth(1);
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.BLEND);
-    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-    gl.useProgram(mesh.prog);
-    gl.bindVertexArray(meshVao);
-    gl.uniform1i(mesh.u.uTex, 0);
-    gl.uniform2f(mesh.u.uTexSize, data.W, data.H);
     gl.uniform2f(mesh.u.uCenter, view.lon, view.lat);
     gl.uniform1f(mesh.u.uScale, view.s);
     gl.uniform1f(mesh.u.uMorph, t);
     gl.uniform2f(mesh.u.uViewport, vw, vh);
-    gl.uniform1f(mesh.u.uSeaLevel, seaLevel);
-    gl.uniform1f(mesh.u.uInterval, autoInterval(view.s));
-    gl.uniform1f(mesh.u.uMetersPerPx, 111320 / (view.s * dpr));
     gl.uniform1f(mesh.u.uGlitch, glitchStrength);
     gl.uniform1f(mesh.u.uGlitchSeed, glitchSeed);
 
-    const theme = document.body.classList.contains('light-theme') ? 'light' : 'dark';
-    const c = GLOBE_COLORS[theme];
-    gl.uniform3fv(mesh.u.uOceanColor, c.ocean);
+    const c = GLOBE_COLORS[document.body.classList.contains('light-theme') ? 'light' : 'dark'];
     gl.uniform3fv(mesh.u.uLandColor, c.land);
-    gl.uniform3fv(mesh.u.uContourColor, c.contour);
     gl.uniform3fv(mesh.u.uGridColor, c.grid);
     gl.uniform3fv(mesh.u.uCoastColor, c.coast);
 
@@ -312,7 +248,7 @@ function main() {
     const minFrameMs = canvas.classList.contains('is-emphasized') || zoomAnim
       ? FRAME_MS_FOCUSED : FRAME_MS_BACKDROP;
     if (now - lastFrame < minFrameMs) return;
-    if (data && !dataError && !reducedMotion.matches
+    if (coastLoaded && !reducedMotion.matches
       && morphT(view.s) >= AUTO_SPIN_MIN_MORPH) {
       const dt = (now - lastFrame) / 1000;
       view.lon = wrapLon(view.lon + SPIN_DEG_PER_SEC * dt);
@@ -339,8 +275,9 @@ function main() {
     if (dirty) {
       dirty = false;
       draw();
-      if (data) canvas.classList.add('is-loaded');
-      scheduleUrlUpdate();
+      // Only once: classList.add() rewrites the class attribute even when the class is
+      // already there, and the observer above would answer that with another redraw.
+      if (coastLoaded && !canvas.classList.contains('is-loaded')) canvas.classList.add('is-loaded');
     }
   }
 
@@ -353,11 +290,9 @@ function main() {
 
   // -------------------------------------------------------- interaction
 
+  // The view never unrolls far enough at sMax for the flat map to dominate, so this
+  // only inverts the globe projection.
   function screenToLonLat(px, py) {
-    const t = morphT(view.s);
-    if (t < 0.5) {
-      return [wrapLon(view.lon + (px - vw / 2) / view.s), view.lat - (py - vh / 2) / view.s];
-    }
     const R = view.s * DEG_R;
     const X = (px - vw / 2) / R, Y = -(py - vh / 2) / R;
     const r2 = X * X + Y * Y;
@@ -388,21 +323,15 @@ function main() {
   globePreview.addEventListener('pointermove', (ev) => {
     const bounds = canvas.getBoundingClientRect();
     pointerPosition = { x: ev.clientX - bounds.left, y: ev.clientY - bounds.top };
-    dirty = true;
+    updateCoordinateReadout(); // only the text changes, so the globe is not redrawn
   });
   globePreview.addEventListener('pointerleave', () => {
     pointerPosition = null;
     coordinateReadout.hidden = true;
   });
 
-  function zoomAt(px, py, factor) {
-    const t = morphT(view.s);
-    const before = t < 0.5 ? screenToLonLat(px, py) : null;
-    view.s = Math.min(sMax, Math.max(sMin(), view.s * factor));
-    if (before && morphT(view.s) < 0.5) {
-      view.lon = before[0] - (px - vw / 2) / view.s;
-      view.lat = before[1] + (py - vh / 2) / view.s;
-    }
+  function zoomBy(factor) {
+    view.s *= factor;
     clampView();
     dirty = true;
   }
@@ -411,7 +340,6 @@ function main() {
   let pinchDist = 0;
 
   canvas.addEventListener('pointerdown', (ev) => {
-    interacted = true;
     try { canvas.setPointerCapture(ev.pointerId); } catch (_) { /* synthetic events */ }
     pointers.set(ev.pointerId, [ev.clientX, ev.clientY]);
     if (pointers.size === 2) {
@@ -434,9 +362,7 @@ function main() {
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (pinchDist > 0 && d > 0) {
-        zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinchDist);
-      }
+      if (pinchDist > 0 && d > 0) zoomBy(d / pinchDist);
       pinchDist = d;
     }
   });
@@ -454,22 +380,18 @@ function main() {
 
   canvas.addEventListener('wheel', (ev) => {
     ev.preventDefault();
-    interacted = true;
-    zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * 0.0016));
+    zoomBy(Math.exp(-ev.deltaY * 0.0016));
   }, { passive: false });
 
-  canvas.addEventListener('dblclick', (ev) => {
-    interacted = true;
-    zoomAt(ev.clientX, ev.clientY, 1.7);
-  });
+  canvas.addEventListener('dblclick', () => zoomBy(1.7));
 
   window.addEventListener('keydown', (ev) => {
     if (!canvas.classList.contains('is-emphasized')) return;
     if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return;
     const pan = 60 / view.s;
     let handled = true;
-    if (ev.key === '+' || ev.key === '=') zoomAt(vw / 2, vh / 2, 1.35);
-    else if (ev.key === '-') zoomAt(vw / 2, vh / 2, 1 / 1.35);
+    if (ev.key === '+' || ev.key === '=') zoomBy(1.35);
+    else if (ev.key === '-') zoomBy(1 / 1.35);
     else if (ev.key === 'ArrowLeft') view.lon -= pan;
     else if (ev.key === 'ArrowRight') view.lon += pan;
     else if (ev.key === 'ArrowUp') view.lat += pan;
@@ -477,30 +399,13 @@ function main() {
     else if (ev.key === 'Home') animateZoomTo(sMin());
     else handled = false;
     if (handled) {
-      interacted = true;
       clampView();
       dirty = true;
       ev.preventDefault();
     }
   });
 
-  // ----------------------------------------------------------------- UI
-
-  // shareable URL
-  let urlTimer = 0;
-  function scheduleUrlUpdate() {
-    if (canvas.dataset.updateUrl === 'false') return;
-    clearTimeout(urlTimer);
-    urlTimer = setTimeout(() => {
-      const p = new URLSearchParams();
-      p.set('lon', view.lon.toFixed(2));
-      p.set('lat', view.lat.toFixed(2));
-      p.set('z', view.s.toFixed(2));
-      history.replaceState(null, '', '?' + p.toString());
-    }, 500);
-  }
-
-  // ---------------------------------------------------------- markers, terrain
+  // ---------------------------------------------------------- markers, coast
   (async () => {
     try {
       // POIs with a globe block get a marker, labeled with their localized name. Without
@@ -524,20 +429,17 @@ function main() {
     }
   })();
 
-  // Uploading marks the view dirty, so the next frame draws the terrain. The wait ends
+  // Uploading marks the view dirty, so the next frame draws the globe. The wait ends
   // at the upload rather than that frame, which a background tab would never run.
-  elevationReady.then(decoded => {
-    if (!decoded) {
-      dataError = true;
-    } else {
+  coastReady.then(img => {
+    if (img) {
       try {
-        uploadElevation(decoded);
+        uploadCoast(img);
       } catch (err) {
-        console.error('Failed to upload globe elevation data.', err);
-        dataError = true;
+        console.error('Failed to upload the globe coast mask.', err);
       }
     }
-    terrainShown();
+    coastShown();
   });
 
   canvas.addEventListener('webglcontextlost', (ev) => {
@@ -555,8 +457,9 @@ function start() {
     main();
   } catch (err) {
     console.error('The globe could not start.', err);
-    giveUpTerrain();
+    coastShown();
   }
 }
 if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 500 });
 else setTimeout(start, 0);
+

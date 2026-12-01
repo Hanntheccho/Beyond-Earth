@@ -2,7 +2,7 @@
 
 `scenario-data.json` holds the fictional global indicators behind the scenario charts. The values are narrative estimates, not model output, and pre-modern values are especially approximate. The dip after the Great Mistake represents temporary nuclear-winter cooling, followed by recovery as ash settles.
 
-`src/js/chart.js` draws one chart per series that has points, shown one at a time above the summary ledger. `src/js/globe-sea-level.js` also reads the `seaLevel` points for the globe's year slider.
+`src/js/chart.js` draws one chart per series that has points, shown one at a time above the summary ledger.
 
 ## series
 
@@ -27,6 +27,5 @@ One entry per indicator, keyed by series id.
 One list of `{ "year", "value" }` points per series id, in any order (the chart sorts them).
 
 - From the Antarctic Collapse on, `seaLevel` follows the ice lost since then, in proportion to the drop in `iceVolume`, so it slows and settles as the ice sheets do.
-- The last `seaLevel` value should equal `DEFAULT_SEA_LEVEL` in `src/js/globe.js`, which the globe uses when there is no slider.
-- `seaLevel` must never go below 0, or the flattened ocean in `data/elev-1080.webp` would show (see `tools/make-elevation-webp.py`).
+- The last `seaLevel` value should equal `SEA_LEVEL_M` in `tools/make-coast-mask.mjs`, the sea level the globe's coastline is built at. After changing it, rerun that script.
 

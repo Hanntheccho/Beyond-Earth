@@ -14,7 +14,6 @@ import './js/simulation.js';
 import './js/globe.js';
 import './js/treemap.js';
 import './js/chart.js';
-import './js/globe-sea-level.js';
 import './js/globe-markers-link.js';
 
 // 3. UI Components & Logic
