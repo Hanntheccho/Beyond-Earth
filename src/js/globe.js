@@ -1,6 +1,6 @@
 import { motionPreference } from './motion.js';
 import { DEG_R, makeProgram, loadImage } from './globe-gl.js';
-import { MESH_VS, MESH_FS } from './globe-shaders.js';
+import { GLOBE_VS, GLOBE_FS } from './globe-shaders.js';
 import { createGlobeMarkers } from './globe-markers.js';
 import { getPois } from './poi-data.js';
 import { getLocalization } from './loc.js';
@@ -9,11 +9,9 @@ import { holdLoadingScreen } from './loading-screen.js';
  * Interactive Earth globe renderer.
  * Adapted from MIT-licensed source.
  *
- * Rendering: a lon/lat grid mesh is projected either as an equirectangular
- * flat map (drawn in wrapping copies for seamless horizontal panning) or as
- * an orthographic globe; the vertex shader blends the two by uMorph, so
- * zooming out "rolls" the map onto a sphere. The fragment shader reads a land
- * and sea mask, tints the land and draws the coastline and graticule.
+ * Rendering: an orthographic globe, drawn as one square around it. The fragment shader
+ * inverts the projection to find the lon/lat under each pixel, then reads a land and sea
+ * mask, tints the land and draws the coastline and graticule. Zooming scales the globe.
  *
  * Split across: globe-shaders.js (GLSL), globe-gl.js (GL and image helpers),
  * globe-markers.js (hotspot buttons). This file owns the view, render loop and input.
@@ -52,9 +50,11 @@ function main() {
     coastShown();
     return;
   }
+  // The shader antialiases the globe's edge and nothing overlaps, so neither
+  // multisampling nor a depth buffer is needed.
   const gl = canvas.getContext('webgl2', {
-    antialias: true,
-    depth: true,
+    antialias: false,
+    depth: false,
     alpha: true,
     powerPreference: 'high-performance',
   });
@@ -64,45 +64,10 @@ function main() {
     return;
   }
 
-  // One program, one vertex array and one texture: each is bound once and stays bound.
-  const mesh = makeProgram(gl, MESH_VS, MESH_FS);
-  gl.useProgram(mesh.prog);
-  gl.enable(gl.DEPTH_TEST);
-  gl.depthFunc(gl.LEQUAL);
-  gl.enable(gl.BLEND);
-  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-  // lon/lat grid mesh
-  const SEG_X = 24, SEG_Y = 12;
-  {
-    const verts = new Float32Array((SEG_X + 1) * (SEG_Y + 1) * 2);
-    let vi = 0;
-    for (let y = 0; y <= SEG_Y; y++) {
-      for (let x = 0; x <= SEG_X; x++) {
-        verts[vi++] = -180 + (360 * x) / SEG_X;
-        verts[vi++] = 90 - (180 * y) / SEG_Y;
-      }
-    }
-    const idx = new Uint32Array(SEG_X * SEG_Y * 6);
-    let ii = 0;
-    for (let y = 0; y < SEG_Y; y++) {
-      for (let x = 0; x < SEG_X; x++) {
-        const a = y * (SEG_X + 1) + x, b = a + 1, c = a + SEG_X + 1, d = c + 1;
-        idx[ii++] = a; idx[ii++] = c; idx[ii++] = b;
-        idx[ii++] = b; idx[ii++] = c; idx[ii++] = d;
-      }
-    }
-    gl.bindVertexArray(gl.createVertexArray());
-    const vbo = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const ibo = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-  }
-  const MESH_COUNT = SEG_X * SEG_Y * 6;
+  // One program and one texture: each is bound once and stays bound. The program needs
+  // no vertex buffers (see globe-shaders.js).
+  const { prog, u } = makeProgram(gl, GLOBE_VS, GLOBE_FS);
+  gl.useProgram(prog);
 
   // Coast mask texture: one channel, filtered by the GPU, repeating around the globe.
   let coastLoaded = false;
@@ -131,7 +96,7 @@ function main() {
   canvas.parentElement.append(coordinateReadout);
   let pointerPosition = null;
 
-  let vw = 0, vh = 0;
+  let vw = 0, vh = 0, dpr = 1;
   const reducedMotion = motionPreference;
   const view = {
     lon: num('lon', 105),
@@ -157,39 +122,29 @@ function main() {
   redrawOnClass.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   let lastFrame = performance.now();
   const SPIN_DEG_PER_SEC = 3.6; // constant angular velocity
-  const AUTO_SPIN_MIN_MORPH = 0.8;
   // While content covers the globe it is only a faint backdrop (see .globe-canvas.is-loaded
   // in globe.css), so it redraws less often. It runs at the full rate while the globe is the
   // focus or an animation is playing. The spin uses real elapsed time, so its speed is the same.
   const FRAME_MS_FOCUSED = 33;  // ms per frame while the globe is the focus
   const FRAME_MS_BACKDROP = 80; // ms per frame while it is a backdrop
 
+  const sMin = 240 / DEG_R; // the globe fit
   const sMax = 7;
-  const sMin = () => 240 / DEG_R;
-  const morphT = (s) => {
-    const e0 = sMin() * 1.15, e1 = sMin() * 2.6;
-    const x = Math.min(1, Math.max(0, (s - e0) / (e1 - e0)));
-    return 1 - x * x * (3 - 2 * x);
-  };
   const wrapLon = (x) => ((((x + 180) % 360) + 360) % 360) - 180;
 
   function clampView() {
-    view.s = Math.min(sMax, Math.max(sMin(), view.s));
-    const t = morphT(view.s);
-    const hh = vh / 2 / view.s;
-    const flatLimit = Math.max(0, 90 - hh);
-    const limit = flatLimit * (1 - t) + 90 * t;
-    view.lat = Math.min(limit, Math.max(-limit, view.lat));
+    view.s = Math.min(sMax, Math.max(sMin, view.s));
+    view.lat = Math.min(90, Math.max(-90, view.lat));
     view.lon = wrapLon(view.lon);
   }
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     vw = canvas.clientWidth;
     vh = canvas.clientHeight;
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
-    if (view.s === 0) view.s = sMin();
+    if (view.s === 0) view.s = sMin;
     clampView();
     dirty = true;
   }
@@ -199,34 +154,23 @@ function main() {
   // ------------------------------------------------------------- render
 
   function draw() {
-    const t = morphT(view.s);
     updateCoordinateReadout();
     if (!coastLoaded) return;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.uniform2f(mesh.u.uCenter, view.lon, view.lat);
-    gl.uniform1f(mesh.u.uScale, view.s);
-    gl.uniform1f(mesh.u.uMorph, t);
-    gl.uniform2f(mesh.u.uViewport, vw, vh);
-    gl.uniform1f(mesh.u.uGlitch, glitchStrength);
-    gl.uniform1f(mesh.u.uGlitchSeed, glitchSeed);
+    gl.uniform2f(u.uViewport, canvas.width, canvas.height);
+    gl.uniform2f(u.uCenter, view.lon, view.lat);
+    gl.uniform1f(u.uRadius, view.s * DEG_R * dpr);
+    gl.uniform1f(u.uGlitch, glitchStrength);
+    gl.uniform1f(u.uGlitchSeed, glitchSeed);
 
     const c = GLOBE_COLORS[document.body.classList.contains('light-theme') ? 'light' : 'dark'];
-    gl.uniform3fv(mesh.u.uLandColor, c.land);
-    gl.uniform3fv(mesh.u.uGridColor, c.grid);
-    gl.uniform3fv(mesh.u.uCoastColor, c.coast);
+    gl.uniform3fv(u.uLandColor, c.land);
+    gl.uniform3fv(u.uGridColor, c.grid);
+    gl.uniform3fv(u.uCoastColor, c.coast);
 
-    const halfW = vw / 2 / view.s;
-    for (let k = -3; k <= 3; k++) {
-      if (k !== 0 && t > 0.95) continue;
-      const lo = k * 360 - 180 - view.lon, hi = k * 360 + 180 - view.lon;
-      if (hi < -halfW || lo > halfW) continue;
-      gl.uniform1f(mesh.u.uCopyOffset, k * 360);
-      gl.uniform1f(mesh.u.uAlpha, k === 0 ? 1 : 1 - t);
-      gl.drawElements(gl.TRIANGLES, MESH_COUNT, gl.UNSIGNED_INT, 0);
-    }
-    markers.render(view, vw, vh, t, halfW);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    markers.render(view, vw, vh);
   }
 
   // ---------------------------------------------------------- animation
@@ -248,8 +192,7 @@ function main() {
     const minFrameMs = canvas.classList.contains('is-emphasized') || zoomAnim
       ? FRAME_MS_FOCUSED : FRAME_MS_BACKDROP;
     if (now - lastFrame < minFrameMs) return;
-    if (coastLoaded && !reducedMotion.matches
-      && morphT(view.s) >= AUTO_SPIN_MIN_MORPH) {
+    if (coastLoaded && !reducedMotion.matches) {
       const dt = (now - lastFrame) / 1000;
       view.lon = wrapLon(view.lon + SPIN_DEG_PER_SEC * dt);
       dirty = true;
@@ -290,8 +233,7 @@ function main() {
 
   // -------------------------------------------------------- interaction
 
-  // The view never unrolls far enough at sMax for the flat map to dominate, so this
-  // only inverts the globe projection.
+  // The inverse of the globe's orthographic projection, as in shade() in globe-shaders.js.
   function screenToLonLat(px, py) {
     const R = view.s * DEG_R;
     const X = (px - vw / 2) / R, Y = -(py - vh / 2) / R;
@@ -396,7 +338,7 @@ function main() {
     else if (ev.key === 'ArrowRight') view.lon += pan;
     else if (ev.key === 'ArrowUp') view.lat += pan;
     else if (ev.key === 'ArrowDown') view.lat -= pan;
-    else if (ev.key === 'Home') animateZoomTo(sMin());
+    else if (ev.key === 'Home') animateZoomTo(sMin);
     else handled = false;
     if (handled) {
       clampView();
