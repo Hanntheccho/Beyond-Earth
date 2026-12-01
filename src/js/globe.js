@@ -16,29 +16,29 @@ import { holdLoadingScreen } from './loading-screen.js';
  * Split across: globe-shaders.js (GLSL), globe-gl.js (GL and image helpers),
  * globe-markers.js (hotspot buttons). This file owns the view, render loop and input.
  *
- * The coast mask starts downloading as soon as this module runs, and the loading
+ * The land mask starts downloading as soon as this module runs, and the loading
  * screen waits until it is ready to draw.
  */
 
-// Resolved from src/js/. Built from the heightmap by tools/make-coast-mask.mjs.
-const COAST_URL = '../../data/coast-1080.png';
+// Resolved from src/js/. Built from the heightmap by tools/make-land-mask.mjs.
+const LAND_MASK_URL = '../../data/globe-land-mask.png';
 
 const GLOBE_COLORS = {
   dark: { land: [0.4, 0.4, 0.4], grid: [0.2,0.2,0.2], coast: [0.9,0.9,0.9] },
   light: { land: [0.6, 0.6, 0.6], grid: [0.7,0.7,0.7], coast: [0.1,0.1,0.1] }
 };
 
-// ------------------------------------------------------------ coast load
+// -------------------------------------------------------- land mask load
 
-// The decoded coast mask, or null when it failed to load (already logged).
-const coastReady = loadImage(COAST_URL).catch((err) => {
-  console.error('Failed to load the globe coast mask.', err);
+// The decoded land mask, or null when it failed to load (already logged).
+const landMaskReady = loadImage(LAND_MASK_URL).catch((err) => {
+  console.error('Failed to load the globe land mask.', err);
   return null;
 });
 
-// Ends the loading screen's wait once the coast is on the GPU, or once it cannot be.
-let coastShown;
-holdLoadingScreen('globe', new Promise(resolve => { coastShown = resolve; }));
+// Ends the loading screen's wait once the land mask is on the GPU, or once it cannot be.
+let landMaskShown;
+holdLoadingScreen('globe', new Promise(resolve => { landMaskShown = resolve; }));
 
 // ------------------------------------------------------------------ main
 
@@ -47,7 +47,7 @@ function main() {
   const markerLayer = document.getElementById('globe-markers');
   if (!markerLayer) {
     console.error('The globe marker layer is missing; markers cannot be displayed.');
-    coastShown();
+    landMaskShown();
     return;
   }
   // The shader antialiases the globe's edge and nothing overlaps, so neither
@@ -60,7 +60,7 @@ function main() {
   });
   if (!gl) {
     console.error('WebGL2 is not available; the globe cannot render.');
-    coastShown();
+    landMaskShown();
     return;
   }
 
@@ -69,9 +69,9 @@ function main() {
   const { prog, u } = makeProgram(gl, GLOBE_VS, GLOBE_FS);
   gl.useProgram(prog);
 
-  // Coast mask texture: one channel, filtered by the GPU, repeating around the globe.
-  let coastLoaded = false;
-  function uploadCoast(img) {
+  // Land mask texture: one channel, filtered by the GPU, repeating around the globe.
+  let landMaskLoaded = false;
+  function uploadLandMask(img) {
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img);
@@ -79,7 +79,7 @@ function main() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    coastLoaded = true;
+    landMaskLoaded = true;
     dirty = true;
   }
 
@@ -123,8 +123,9 @@ function main() {
   let lastFrame = performance.now();
   const SPIN_DEG_PER_SEC = 3.6; // constant angular velocity
   // While content covers the globe it is only a faint backdrop (see .globe-canvas.is-loaded
-  // in globe.css), so it redraws less often. It runs at the full rate while the globe is the
-  // focus or an animation is playing. The spin uses real elapsed time, so its speed is the same.
+  // in globe.css), so it redraws less often. It redraws more often while the globe is the
+  // focus or an animation is playing, and on every display frame while it is grabbed, so it
+  // keeps up with the pointer. The spin uses real elapsed time, so its speed is the same.
   const FRAME_MS_FOCUSED = 33;  // ms per frame while the globe is the focus
   const FRAME_MS_BACKDROP = 80; // ms per frame while it is a backdrop
 
@@ -155,7 +156,7 @@ function main() {
 
   function draw() {
     updateCoordinateReadout();
-    if (!coastLoaded) return;
+    if (!landMaskLoaded) return;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u.uViewport, canvas.width, canvas.height);
@@ -189,10 +190,12 @@ function main() {
   function frame(now) {
     if (hidden) return; // pause when tab hidden
     requestAnimationFrame(frame);
-    const minFrameMs = canvas.classList.contains('is-emphasized') || zoomAnim
-      ? FRAME_MS_FOCUSED : FRAME_MS_BACKDROP;
+    const grabbed = pointers.size > 0;
+    const minFrameMs = grabbed ? 0
+      : canvas.classList.contains('is-emphasized') || zoomAnim ? FRAME_MS_FOCUSED : FRAME_MS_BACKDROP;
     if (now - lastFrame < minFrameMs) return;
-    if (coastLoaded && !reducedMotion.matches) {
+    // The spin pauses while the globe is grabbed, so it never pulls against the drag.
+    if (landMaskLoaded && !reducedMotion.matches && !grabbed) {
       const dt = (now - lastFrame) / 1000;
       view.lon = wrapLon(view.lon + SPIN_DEG_PER_SEC * dt);
       dirty = true;
@@ -220,7 +223,7 @@ function main() {
       draw();
       // Only once: classList.add() rewrites the class attribute even when the class is
       // already there, and the observer above would answer that with another redraw.
-      if (coastLoaded && !canvas.classList.contains('is-loaded')) canvas.classList.add('is-loaded');
+      if (landMaskLoaded && !canvas.classList.contains('is-loaded')) canvas.classList.add('is-loaded');
     }
   }
 
@@ -347,7 +350,7 @@ function main() {
     }
   });
 
-  // ---------------------------------------------------------- markers, coast
+  // ------------------------------------------------------ markers, land mask
   (async () => {
     try {
       // POIs with a globe block get a marker, labeled with their localized name. Without
@@ -373,15 +376,15 @@ function main() {
 
   // Uploading marks the view dirty, so the next frame draws the globe. The wait ends
   // at the upload rather than that frame, which a background tab would never run.
-  coastReady.then(img => {
+  landMaskReady.then(img => {
     if (img) {
       try {
-        uploadCoast(img);
+        uploadLandMask(img);
       } catch (err) {
-        console.error('Failed to upload the globe coast mask.', err);
+        console.error('Failed to upload the globe land mask.', err);
       }
     }
-    coastShown();
+    landMaskShown();
   });
 
   canvas.addEventListener('webglcontextlost', (ev) => {
@@ -399,7 +402,7 @@ function start() {
     main();
   } catch (err) {
     console.error('The globe could not start.', err);
-    coastShown();
+    landMaskShown();
   }
 }
 if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 500 });

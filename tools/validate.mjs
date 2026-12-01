@@ -579,17 +579,17 @@ function checkScenario() {
         unknownSeries(era, 'era', era.label);
     });
 
-    // The globe's coastline is built at the sea level in tools/make-coast-mask.mjs, so it
+    // The globe's coastline is built at the sea level in tools/make-land-mask.mjs, so it
     // should match where the chart ends.
-    const maskTool = abs('tools/make-coast-mask.mjs');
+    const maskTool = abs('tools/make-land-mask.mjs');
     const sea = Array.isArray(pointsBySeries.seaLevel) ? pointsBySeries.seaLevel.slice().sort((a, b) => a.year - b.year) : [];
     if (sea.length) {
         const match = exists(maskTool) && /^const\s+SEA_LEVEL_M\s*=\s*(-?[\d.]+)/m.exec(read(maskTool));
         const last = sea[sea.length - 1].value;
         if (!match) {
-            warn('globe', 'SEA_LEVEL_M was not found in tools/make-coast-mask.mjs, so the globe coastline was not checked against seaLevel');
+            warn('globe', 'SEA_LEVEL_M was not found in tools/make-land-mask.mjs, so the globe coastline was not checked against seaLevel');
         } else if (Number(match[1]) !== last) {
-            warn('globe', `SEA_LEVEL_M is ${match[1]} in tools/make-coast-mask.mjs but the last seaLevel value is ${last}; change it and rebuild data/coast-1080.png`);
+            warn('globe', `SEA_LEVEL_M is ${match[1]} in tools/make-land-mask.mjs but the last seaLevel value is ${last}; change it and rebuild data/globe-land-mask.png`);
         }
     }
 }
@@ -639,20 +639,20 @@ function checkHtmlAndAssets(loc) {
     }
 
     if (exists(abs('src/js/globe.js'))) {
-        // globe.js resolves COAST_URL against its own location, src/js/.
+        // globe.js resolves LAND_MASK_URL against its own location, src/js/.
         const globeCode = read(abs('src/js/globe.js'));
-        const coastUrl = /const\s+COAST_URL\s*=\s*'([^']+)'/.exec(globeCode)?.[1];
-        if (!coastUrl) {
-            warn('globe', 'COAST_URL was not found in globe.js, so the coast mask file was not checked');
-        } else if (!exists(path.resolve(abs('src/js'), coastUrl))) {
-            error('assets', `globe.js loads "${coastUrl}" (resolved from src/js/) which does not exist; build it with node tools/make-coast-mask.mjs`);
+        const landMaskUrl = /const\s+LAND_MASK_URL\s*=\s*'([^']+)'/.exec(globeCode)?.[1];
+        if (!landMaskUrl) {
+            warn('globe', 'LAND_MASK_URL was not found in globe.js, so the land mask file was not checked');
+        } else if (!exists(path.resolve(abs('src/js'), landMaskUrl))) {
+            error('assets', `globe.js loads "${landMaskUrl}" (resolved from src/js/) which does not exist; build it with node tools/make-land-mask.mjs`);
         }
 
-        // The coast mask is generated from the heightmap; flag a heightmap edited without a rebuild.
-        const heightmap = abs('data/elev-1080.png');
-        const mask = abs('data/coast-1080.png');
+        // The land mask is generated from the heightmap; flag a heightmap edited without a rebuild.
+        const heightmap = abs('data/globe-heightmap.png');
+        const mask = abs('data/globe-land-mask.png');
         if (exists(heightmap) && exists(mask) && fs.statSync(heightmap).mtimeMs > fs.statSync(mask).mtimeMs) {
-            warn('globe', 'data/elev-1080.png is newer than data/coast-1080.png; rebuild it with node tools/make-coast-mask.mjs');
+            warn('globe', 'data/globe-heightmap.png is newer than data/globe-land-mask.png; rebuild it with node tools/make-land-mask.mjs');
         }
     }
 

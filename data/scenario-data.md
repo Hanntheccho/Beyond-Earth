@@ -27,5 +27,5 @@ One entry per indicator, keyed by series id.
 One list of `{ "year", "value" }` points per series id, in any order (the chart sorts them).
 
 - From the Antarctic Collapse on, `seaLevel` follows the ice lost since then, in proportion to the drop in `iceVolume`, so it slows and settles as the ice sheets do.
-- The last `seaLevel` value should equal `SEA_LEVEL_M` in `tools/make-coast-mask.mjs`, the sea level the globe's coastline is built at. After changing it, rerun that script.
+- The last `seaLevel` value should equal `SEA_LEVEL_M` in `tools/make-land-mask.mjs`, the sea level the globe's coastline is built at. After changing it, rerun that script.
 

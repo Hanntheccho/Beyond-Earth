@@ -3,7 +3,7 @@
  *
  * The vertex shader covers the square around the globe. The fragment shader inverts
  * the orthographic projection to find the point of the globe under each pixel, reads
- * the coast mask there, tints the land and draws the coastline and graticule; the sea
+ * the land mask there, tints the land and draws the coastline and graticule; the sea
  * and the space around the globe stay clear.
  * During a glitch it also tears the globe and lays a gray ghost of it beside itself.
  */
@@ -48,9 +48,9 @@ precision highp float;
 uniform vec2 uCenter;
 uniform float uRadius;
 uniform vec2 uViewport;
-// Coast mask (tools/make-coast-mask.mjs): sea below the middle of its range, land
+// Land mask (tools/make-land-mask.mjs): sea below the middle of its range, land
 // above, and the coastline where it crosses the middle.
-uniform sampler2D uCoast;
+uniform sampler2D uLandMask;
 // Glitch (globe.js): its strength (0 between glitches), and a new seed for every
 // glitch frame.
 uniform float uGlitch;
@@ -93,7 +93,7 @@ vec4 shade(vec2 px) {
   vec2 llPerPx = vec2(degrees(length(dFdx(compass)) + length(dFdy(compass))), fwidth(ll.y));
 
   // Positive on land, negative at sea. The mask repeats around the globe.
-  float rel = texture(uCoast, vec2(ll.x / 360.0 + 0.5, 0.5 - ll.y / 180.0)).r - 0.5;
+  float rel = texture(uLandMask, vec2(ll.x / 360.0 + 0.5, 0.5 - ll.y / 180.0)).r - 0.5;
   float coast = 1.0 - smoothstep(0.0, 1.0, abs(rel) / max(fwidth(rel), 1e-7));
 
   vec2 gridDist = abs(fract(ll / ${glslFloat(GRID_DEG)} + 0.5) - 0.5);

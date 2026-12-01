@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Builds data/coast-1080.png, the globe's land and sea mask, from the heightmap
-// data/elev-1080.png. Run it from anywhere after editing the heightmap or SEA_LEVEL_M:
+// Builds data/globe-land-mask.png, the globe's land and sea mask, from the heightmap
+// data/globe-heightmap.png. Run it from anywhere after editing the heightmap or SEA_LEVEL_M:
 //
-//   node tools/make-coast-mask.mjs
+//   node tools/make-land-mask.mjs
 //
 // Needs a Node version with zlib.crc32, and no packages: it reads and writes the PNGs itself.
 //
@@ -27,8 +27,8 @@ const METRES_PER_STEP = 1;
 const MIDDLE = 255 / 2; // between the bytes for just below and at the sea level
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const HEIGHTMAP = path.join(ROOT, 'data', 'elev-1080.png');
-const MASK = path.join(ROOT, 'data', 'coast-1080.png');
+const HEIGHTMAP = path.join(ROOT, 'data', 'globe-heightmap.png');
+const MASK = path.join(ROOT, 'data', 'globe-land-mask.png');
 
 // The pixels of an 8-bit, non-interlaced RGB or RGBA PNG, row after row.
 function readPng(file) {
