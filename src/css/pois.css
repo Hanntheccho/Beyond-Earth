@@ -16,7 +16,7 @@
 /* The scrolling text box inside a POI panel. The quote box in index.html uses it too,
    with .quote undoing the square shape. */
 .poi-desc {
-    aspect-ratio: 1/1;
+    aspect-ratio: 1;
     overflow-y: auto;
     scrollbar-gutter: stable;
     padding: 0 var(--space-m);
