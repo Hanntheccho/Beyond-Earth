@@ -5,13 +5,17 @@
     --clr: black;
     --clr-body: white;
     --clr-background-transparency: 12%;
-    /* Status hues. Each theme derives --clr-positive and the rest from these. */
+    /* Status hues. Each theme derives --clr-positive and the rest from these. The dark
+       theme lifts positive and negative toward white, as the light theme darkens them
+       toward black: a pure primary lives in a single color channel, so on black the
+       chromatic aberration (vfx.css) would only move it instead of splitting it into
+       fringes. Neutrale is a gray, which has all three channels already. */
     --clr-positive-base: #00ff00;
     --clr-negative-base: #ff0000;
     --clr-neutrale-base: #808080;
-    --clr-positive: var(--clr-positive-base);
-    --clr-negative: var(--clr-negative-base);
-    --clr-neutrale: var(--clr-neutrale-base);
+    --clr-positive: color-mix(in srgb, var(--clr-positive-base) 80%, white);
+    --clr-negative: color-mix(in srgb, var(--clr-negative-base) 80%, white);
+    --clr-neutrale: color-mix(in srgb, var(--clr-neutrale-base) 80%, white);
     --max-width: 800px;
     --border-left: 12px;
     --transition-time-quick: 120ms;
