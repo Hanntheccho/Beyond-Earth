@@ -93,7 +93,7 @@
                  a negative one puts the red on the left. -->
             <filter id="vfx-aberration" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
                 <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
-                <feOffset dx="2" result="red"/>
+                <feOffset dx="1" dy="1" result="red"/>
                 <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cyan"/>
                 <feBlend in="red" in2="cyan" mode="screen"/>
             </filter>
