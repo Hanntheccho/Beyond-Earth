@@ -54,11 +54,17 @@
 
     /* Page-wide stacking order, lowest first. z-index values inside an element that
        makes its own stacking context (isolation, a transform...) stay local. */
-    --z-ticker: 1000;
+    --z-vignette: 900;
     --z-tooltip: 1100;
     --z-header: 1200;
     --z-loading-screen: 2000;
-    --z-vfx: 3000;
+    --z-glitch-bar: 3000;
+    --z-scanline: 3100;
+
+    /* Stacking order inside .div-main, which makes its own stacking context (layout.css).
+       These only order the page's content among itself: the page-wide list above sees
+       all of it at .div-main's own level. */
+    --z-ticker: 1000;
 }
 
 /* Tokens derived from the base colors. A custom property is worked out where it is
@@ -86,3 +92,4 @@
     --border-thin: 1px solid var(--clr-border);
     --box-shadow: 0 0 16px var(--box-shadow-clr);
 }
+

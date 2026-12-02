@@ -143,7 +143,6 @@ function showTooltip(trigger) {
         : null;
     popup.innerHTML = localizationKey ? localizationData[localizationKey] : tooltipValue;
     popup.setAttribute('role', 'tooltip');
-    popup.style.zIndex = String(1100 + tooltipEntries.length * 20);
 
     const entry = { trigger, popup, parent, closeTimer: null };
     popup.addEventListener('pointerenter', () => {
@@ -152,6 +151,7 @@ function showTooltip(trigger) {
     });
     popup.addEventListener('pointerleave', () => closeTooltip(entry));
 
+    // At the end of the body, so a nested tooltip stacks over its parent (tooltip.css).
     document.body.appendChild(popup);
     trigger.setAttribute('aria-describedby', popup.id);
     tooltipEntries.push(entry);
@@ -225,3 +225,4 @@ document.addEventListener('focusout', event => {
     const entry = trigger && tooltipEntryFor(trigger);
     if (entry) closeTooltip(entry);
 });
+

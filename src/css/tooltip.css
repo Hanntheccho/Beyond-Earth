@@ -5,6 +5,8 @@
     display: inline-block;
     z-index: 1;
 }
+/* All tooltips share --z-tooltip: tooltips.js appends each popup at the end of the
+   body, so a nested tooltip always lands over its parent. */
 .tooltip-popup {
     position: absolute;
     z-index: var(--z-tooltip);
@@ -35,3 +37,4 @@
 .has-tooltip:focus-visible {
     z-index: 20;
 }
+

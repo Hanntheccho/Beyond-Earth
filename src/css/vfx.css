@@ -1,7 +1,6 @@
 /* vfx.css - Full-screen effects: scanlines, vignette, halftone, chromatic aberration,
    and the glitches (glitch.js). */
 
-.vfx-overlay,
 .vfx-scanline,
 .vfx-vignette,
 .vfx-halftone {
@@ -13,12 +12,11 @@
     height: 100lvh; /* constant size, ignores the address bar */
     pointer-events: none;
 }
-.vfx-overlay {
-    z-index: var(--z-vfx);
-    isolation: isolate;
-}
+/* Over the content but under the tooltips, header controls and options menu, so those
+   stay clear at the screen's edges. The ticker stays under it too: it sits inside
+   .div-main's stacking context, so its --z-ticker only counts there. */
 .vfx-vignette {
-    z-index: 2; /* above the scanlines, inside .vfx-overlay */
+    z-index: var(--z-vignette);
     background:
         radial-gradient(
             ellipse at 50% 50%,
@@ -30,7 +28,7 @@
     filter: var(--img-filter);
 }
 .vfx-scanline {
-    z-index: 1;
+    z-index: var(--z-scanline);
     background: repeating-linear-gradient(0deg, red 0px, red 1px, green 1px, green 2px, blue 2px, blue 3px);
     opacity: .08;
 }
@@ -48,13 +46,13 @@
 /* Glitch bars: thin strips of broken signal across the whole screen, shown only during a
    screen glitch. glitch.js places them at random rows, picks their ink and sets their
    dash pattern on every frame. The inks are shades of gray: the text color, strong or
-   faint, and the page background (void), which blots out what lies under it. Above the
-   content, below the scanlines and vignette (same z-index, earlier in the page). */
+   faint, and the page background (void), which blots out what lies under it. Over
+   everything but the scanlines, the header and loading screen included. */
 .vfx-glitch-bar {
     position: fixed;
     top: var(--bar-top, 0);
     left: 0;
-    z-index: var(--z-vfx);
+    z-index: var(--z-glitch-bar);
     width: 100%;
     height: var(--bar-height, 0);
     pointer-events: none;
@@ -106,3 +104,4 @@ html {
 html:has(> body.vfx-off-aberration) {
     filter: none;
 }
+
