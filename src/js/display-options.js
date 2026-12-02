@@ -1,4 +1,4 @@
-// display-options.js - Screen effect toggles (scanlines, halftone, vignette, glitches) and the reduce motion toggle.
+// display-options.js - Screen effect toggles (scanlines, halftone, vignette, aberration, glitches) and the reduce motion toggle.
 import {
     motionPreference,
     saveReducedMotionPreference,

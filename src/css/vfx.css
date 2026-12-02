@@ -1,5 +1,5 @@
-/* vfx.css - Full-screen effects: scanlines, vignette, halftone, and the glitches
-   (glitch.js). */
+/* vfx.css - Full-screen effects: scanlines, vignette, halftone, chromatic aberration,
+   and the glitches (glitch.js). */
 
 .vfx-overlay,
 .vfx-scanline,
@@ -94,4 +94,15 @@
 .vfx-off-halftone .vfx-halftone,
 .vfx-off-vignette .vfx-vignette {
     display: none;
+}
+
+/* Chromatic aberration: the #vfx-aberration filter (index.html) over the whole rendered
+   page. On the root element, a filter does not become the box that position: fixed
+   elements are placed in, so the header, ticker and overlays stay put. Its off switch
+   is on the body like the others, so the root finds it with :has(). */
+html {
+    filter: url(#vfx-aberration);
+}
+html:has(> body.vfx-off-aberration) {
+    filter: none;
 }

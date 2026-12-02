@@ -87,6 +87,18 @@
                     <feMergeNode in="ghost"/>
                 </feMerge>
             </filter>
+            <!-- Chromatic aberration over the whole page (vfx.css): the red channel shifted one
+                 way, the blue the other, the green left in place, then screened back together.
+                 The feOffset dx values set the shift. -->
+            <filter id="vfx-aberration" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+                <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+                <feOffset dx="1" result="red"/>
+                <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green"/>
+                <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+                <feOffset dx="-1" result="blue"/>
+                <feBlend in="red" in2="green" mode="screen" result="red-green"/>
+                <feBlend in="red-green" in2="blue" mode="screen"/>
+            </filter>
         </svg>
         <div class="vfx-overlay">
             <div class="vfx-scanline"></div>
@@ -167,6 +179,12 @@
             <label class="options-check">
                 <input type="checkbox" data-vfx-toggle="vignette" checked>
                 <span class="options-label">VIGNETTE</span>
+            </label>
+        </div>
+        <div class="options-row">
+            <label class="options-check">
+                <input type="checkbox" data-vfx-toggle="aberration" checked>
+                <span class="options-label">ABERRATION</span>
             </label>
         </div>
         <div class="options-row">
