@@ -10,11 +10,10 @@
 //   filter (index.html), which throws its rows sideways.
 // - Screen glitches: the glitch bars (.vfx-glitch-bar) flash across the screen for a few
 //   frames, each frame at new rows, with new inks and dash patterns.
-// - Aberration jolts: for a few frames, the page swaps its red and cyan split
-//   (#vfx-aberration in index.html) for a three-way one (#vfx-aberration-rgb), its
-//   red and blue thrown to new places on each frame, sideways and up or down, each its
-//   own way; then it swaps back. None run while the aberration is turned off
-//   (body.vfx-off-aberration).
+// - Aberration jolts: for a few frames, the red and blue of the page's chromatic
+//   aberration (#vfx-aberration-rgb in index.html) are thrown to new places on each
+//   frame, sideways and up or down, each its own way; then they go back to rest. None
+//   run while the aberration is turned off (body.vfx-off-aberration).
 // - Text: a stretch of text on screen breaks into random glyphs and settles back into
 //   place one character at a time, left to right, like a terminal decoding a signal.
 // - The globe: the 'globeglitch' window event (detail { strength, duration (ms) }) tells
@@ -136,10 +135,6 @@ const BAR_DASH_PX = [8, 160];
 const BAR_GAP_PX = [4, 220];
 const BAR_SHIFT_PX = [-200, 200];
 
-// Aberration jolts: the class on the root element that puts the page on the jolt filter
-// (vfx.css).
-const JOLT_CLASS = 'is-aberration-jolting';
-
 // Text: where it is never corrupted (live regions, so screen readers do not announce
 // noise, and form fields). Each glitch corrupts one text node on screen, picked among all
 // those not hidden in random order, trying at most TEXT_TRIES of them. TEXT_GLYPHS are
@@ -181,14 +176,14 @@ const LEDGER_FLASHES = ['ledger-flash-positive', 'ledger-flash-negative'];
 
 const template = document.getElementById('vfx-glitch');
 const bars = [...document.querySelectorAll('.vfx-glitch-bar')];
-// The jolt filter's shifts of its red and blue.
-const [joltRed, joltBlue] = document.querySelectorAll('#vfx-aberration-rgb > feOffset');
+// The aberration filter's shifts of its red and blue.
+const [redShift, blueShift] = document.querySelectorAll('#vfx-aberration-rgb > feOffset');
 
 if (!template) {
     console.warn('The glitch filter (#vfx-glitch) is missing: nothing can be torn.');
 }
-if (!joltBlue) {
-    console.warn('The jolt filter (#vfx-aberration-rgb) or one of its two feOffsets (red, then blue) is missing: the aberration cannot jolt.');
+if (!blueShift) {
+    console.warn('The aberration filter (#vfx-aberration-rgb) or one of its two feOffsets (red, then blue) is missing: the aberration cannot jolt.');
 }
 
 // --------------------------------------------------------------------- rules
@@ -465,20 +460,19 @@ function glitchScreen(strength) {
 
 let aberrationJolting = false;
 
-// Puts the page on the jolt filter for a few frames, its red and blue thrown to new
-// places on each, sideways and up or down, each its own way, then back on the resting
-// split. Skipped while the aberration is turned off, as nothing would show.
+// Throws the aberration's red and blue to new places on each of a few frames, sideways
+// and up or down, each its own way, then puts them back to rest where index.html has
+// them. Skipped while the aberration is turned off, as nothing would show.
 function joltAberration(strength) {
-    if (!joltBlue || aberrationJolting
+    if (!blueShift || aberrationJolting
         || document.body.classList.contains('vfx-off-aberration')) return;
     aberrationJolting = true;
-    document.documentElement.classList.add(JOLT_CLASS);
+    const offsets = [redShift.dx, redShift.dy, blueShift.dx, blueShift.dy];
+    const rest = offsets.map(offset => offset.baseVal);
     playFrames(ABERRATION_FRAMES, ABERRATION_FRAME_MS, () => {
-        [joltRed, joltBlue].forEach(shift => ['dx', 'dy'].forEach((axis) => {
-            shift.setAttribute(axis, (strength * ABERRATION_PX * swing()).toFixed(1));
-        }));
+        offsets.forEach((offset) => { offset.baseVal = strength * ABERRATION_PX * swing(); });
     }, () => {
-        document.documentElement.classList.remove(JOLT_CLASS);
+        offsets.forEach((offset, i) => { offset.baseVal = rest[i]; });
         aberrationJolting = false;
     });
 }

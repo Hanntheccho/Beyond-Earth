@@ -75,26 +75,16 @@
                 </feComponentTransfer>
                 <feDisplacementMap in="SourceGraphic" in2="rows" scale="0" xChannelSelector="R" yChannelSelector="G"/>
             </filter>
-            <!-- Chromatic aberration over the whole page (vfx.css): the red channel shifted
-                 sideways, the green and blue (cyan) left in place, then screened back
-                 together. The feOffset dx and dy set the gap between the red and cyan
-                 fringes, sideways and up or down; a negative dx puts the red on the left,
-                 a negative dy above. -->
-            <filter id="vfx-aberration" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
-                <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
-                <feOffset dx="1" dy="1" result="red"/>
-                <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cyan"/>
-                <feBlend in="red" in2="cyan" mode="screen"/>
-            </filter>
-            <!-- Aberration jolts (glitch.js): the three-way split the page switches to for
-                 a jolt's few frames (vfx.css). The red and blue channels are each shifted
-                 by their own feOffset, red first, then blue, and the green is left in
-                 place, then all three are screened back together. glitch.js sets both
-                 shifts on every frame, the first as the page switches over, so the ones
-                 written here never show. -->
+            <!-- Chromatic aberration over the whole page (vfx.css): the red and blue
+                 channels each shifted by their own feOffset, red first, then blue, and
+                 the green left in place, then all three screened back together. Each
+                 feOffset's dx and dy set where its fringe sits from the green, sideways
+                 and up or down; a negative dx puts it on the left, a negative dy above.
+                 An aberration jolt (glitch.js) throws both fringes elsewhere for a few
+                 frames, then puts them back as written here. -->
             <filter id="vfx-aberration-rgb" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
                 <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
-                <feOffset dx="0" dy="0" result="red"/>
+                <feOffset dx="1" dy="1" result="red"/>
                 <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green"/>
                 <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
                 <feOffset dx="0" dy="0" result="blue"/>

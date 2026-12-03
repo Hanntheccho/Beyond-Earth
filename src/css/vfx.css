@@ -94,16 +94,11 @@
     display: none;
 }
 
-/* Chromatic aberration: the #vfx-aberration filter (index.html) over the whole rendered
-   page. On the root element, a filter does not become the box that position: fixed
-   elements are placed in, so the header, ticker and overlays stay put. For an
-   aberration jolt, glitch.js puts the page on the three-way split instead
-   (#vfx-aberration-rgb). The off switch is on the body like the others, so the root
-   finds it with :has(); it outranks a jolt as well. */
+/* Chromatic aberration: the #vfx-aberration-rgb filter (index.html) over the whole
+   rendered page. On the root element, a filter does not become the box that
+   position: fixed elements are placed in, so the header, ticker and overlays stay put.
+   The off switch is on the body like the others, so the root finds it with :has(). */
 html {
-    filter: url(#vfx-aberration);
-}
-html.is-aberration-jolting {
     filter: url(#vfx-aberration-rgb);
 }
 html:has(> body.vfx-off-aberration) {
