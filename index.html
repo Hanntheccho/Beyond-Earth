@@ -58,14 +58,11 @@
         <div class="vfx-halftone"></div>
         <!-- Glitches (glitch.js): bars across the screen, and the filter that tears an
              element. glitch.js tears each element through its own copy of the filter,
-             sized to it, and sets the noise seed, the shift and the ghost's offset per
-             frame. The noise is a stack of horizontal rows (no change along x), whose
-             height glitch.js fits to each element (TEAR_ROW_SHARE) in place of the
-             baseFrequency here. The table keeps the rows near the middle of the noise in
-             place, jitters the next ones and throws the outermost far sideways. A faint
-             ghost of the torn element, in its own colors and pulled sideways, is then
-             laid over it. The ghost's opacity, the slope of its alpha, is GHOST_ALPHA,
-             which glitch.js sets here. -->
+             sized to it, and sets the noise seed and the shift per frame. The noise is a
+             stack of horizontal rows (no change along x), whose height glitch.js fits to
+             each element (TEAR_ROW_SHARE) in place of the baseFrequency here. The table
+             keeps the rows near the middle of the noise in place, jitters the next ones
+             and throws the outermost far sideways. -->
         <div class="vfx-glitch-bar" hidden></div>
         <div class="vfx-glitch-bar" hidden></div>
         <div class="vfx-glitch-bar" hidden></div>
@@ -76,15 +73,7 @@
                     <feFuncR type="discrete" tableValues="0 0.15 0.3 0.42 0.5 0.5 0.58 0.7 0.85 1"/>
                     <feFuncG type="discrete" tableValues="0.5"/>
                 </feComponentTransfer>
-                <feDisplacementMap in="SourceGraphic" in2="rows" scale="0" xChannelSelector="R" yChannelSelector="G" result="torn"/>
-                <feOffset in="torn" dx="0" result="shifted"/>
-                <feComponentTransfer in="shifted" result="ghost">
-                    <feFuncA type="linear" slope="0"/>
-                </feComponentTransfer>
-                <feMerge>
-                    <feMergeNode in="torn"/>
-                    <feMergeNode in="ghost"/>
-                </feMerge>
+                <feDisplacementMap in="SourceGraphic" in2="rows" scale="0" xChannelSelector="R" yChannelSelector="G"/>
             </filter>
             <!-- Chromatic aberration over the whole page (vfx.css): the red channel shifted
                  sideways, the green and blue (cyan) left in place, then screened back

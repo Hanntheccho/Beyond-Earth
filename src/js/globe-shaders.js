@@ -5,7 +5,7 @@
  * the orthographic projection to find the point of the globe under each pixel, reads
  * the land mask there, tints the land and draws the coastline and graticule; the sea
  * and the space around the globe stay clear.
- * During a glitch it also tears the globe and lays a ghost of it beside itself.
+ * During a glitch it also tears the globe.
  */
 
 // Opacity of the land tint.
@@ -14,15 +14,13 @@ const LAND_ALPHA = 0.1;
 const GRID_DEG = 15;
 
 // Glitch: screen rows of a random height between these, in device pixels; the
-// share of rows thrown sideways and blacked out at full strength; the largest
-// sideways throw and ghost offset, in device pixels; and the ghost's opacity.
+// share of rows thrown sideways and blacked out at full strength; and the largest
+// sideways throw, in device pixels.
 const GLITCH_ROW_PX_MIN = 3;
 const GLITCH_ROW_PX_MAX = 28;
 const GLITCH_TORN_SHARE = 0.45;
 const GLITCH_DROPOUT_SHARE = 0.12;
 const GLITCH_SHIFT_PX = 40;
-const GLITCH_GHOST_PX = 6;
-const GLITCH_GHOST_ALPHA = 0.5;
 
 // GLSL float literal: a whole number needs its decimal point.
 const glslFloat = (value) => value.toFixed(4);
@@ -37,7 +35,7 @@ void main() {
   // top right.
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0 - 1.0;
   float reach = uRadius + 1.0;
-  vec2 halfSize = vec2(reach + uGlitch * ${glslFloat(GLITCH_SHIFT_PX + GLITCH_GHOST_PX)}, reach);
+  vec2 halfSize = vec2(reach + uGlitch * ${glslFloat(GLITCH_SHIFT_PX)}, reach);
   gl_Position = vec4(corner * halfSize * 2.0 / uViewport, 0.0, 1.0);
 }`;
 
@@ -110,15 +108,13 @@ void main() {
   vec4 c;
   if (uGlitch > 0.0) {
     // Glitch: cut the screen into rows of a random height, throw some of them sideways
-    // and black out a few, and lay a faint ghost of the picture over it, pulled
-    // sideways.
+    // and black out a few.
     float rowPx = mix(${glslFloat(GLITCH_ROW_PX_MIN)}, ${glslFloat(GLITCH_ROW_PX_MAX)}, hash(uGlitchSeed));
     float row = floor(gl_FragCoord.y / rowPx);
     float torn = step(1.0 - uGlitch * ${glslFloat(GLITCH_TORN_SHARE)}, hash(row * 1.731 + uGlitchSeed));
     float throwPx = (hash(row * 3.117 + uGlitchSeed) * 2.0 - 1.0) * ${glslFloat(GLITCH_SHIFT_PX)};
     vec2 px = gl_FragCoord.xy + vec2(torn * throwPx * uGlitch, 0.0);
-    vec4 ghost = shade(px + vec2(${glslFloat(GLITCH_GHOST_PX)} * uGlitch, 0.0));
-    c = over(vec4(ghost.rgb, ghost.a * ${glslFloat(GLITCH_GHOST_ALPHA)}), shade(px));
+    c = shade(px);
     float dropout = step(1.0 - uGlitch * ${glslFloat(GLITCH_DROPOUT_SHARE)}, hash(row * 5.371 + uGlitchSeed));
     c.a *= 1.0 - dropout;
   } else {

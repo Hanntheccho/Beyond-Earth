@@ -7,7 +7,7 @@
 // no two kinds come in step:
 // - Tears: an element on screen, anything from a word to a panel or an inline SVG (a
 //   chart, a sparkline, a treemap), is run through its own copy of the #vfx-glitch
-//   filter (index.html), which throws its rows sideways and lays a faint ghost over it.
+//   filter (index.html), which throws its rows sideways.
 // - Screen glitches: the glitch bars (.vfx-glitch-bar) flash across the screen for a few
 //   frames, each frame at new rows, with new inks and dash patterns.
 // - Aberration jolts: for a few frames, the page swaps its red and cyan split
@@ -83,17 +83,14 @@ const GLOBE_MS = [100, 500];
 const TEXT_FRAMES = [5, 16];
 const TEXT_FRAME_MS = 35;
 
-// Tears at full strength: the farthest a row moves, as a share of the torn element's
-// width, kept within TEAR_PX (in px), and the ghost's offset, as a share of that; how
-// tall the noise's rows are, which the filter cuts into the torn rows, as a share of the
-// element's height, kept within TEAR_ROW_PX (in px); and the ghost's opacity. The last
-// two stay the same at any strength. So a tear keeps to the size of what it tears.
+// Tears: the farthest a row moves at full strength, as a share of the torn element's
+// width, kept within TEAR_PX (in px); and how tall the noise's rows are, which the filter
+// cuts into the torn rows, as a share of the element's height, kept within TEAR_ROW_PX
+// (in px), the same at any strength. So a tear keeps to the size of what it tears.
 const TEAR_SHARE = 0.5;
 const TEAR_PX = [8, 140];
-const GHOST_SHARE = 0.4;
 const TEAR_ROW_SHARE = 0.25;
 const TEAR_ROW_PX = [6, 20];
-const GHOST_ALPHA = 0.5;
 
 // Sizes at full strength. Screen glitches: the height range of a bar, in px. Aberration
 // jolts: the farthest the red and the blue are thrown, along each axis, in px. Text: the
@@ -186,18 +183,10 @@ const template = document.getElementById('vfx-glitch');
 const bars = [...document.querySelectorAll('.vfx-glitch-bar')];
 // The jolt filter's shifts of its red and blue.
 const [joltRed, joltBlue] = document.querySelectorAll('#vfx-aberration-rgb > feOffset');
-// What sets the ghost's opacity in the filter. GHOST_ALPHA goes on it once, here, so every
-// copy of the filter starts with it.
-const ghostFade = template?.querySelector('[result="ghost"] > feFuncA');
 
 if (!template) {
     console.warn('The glitch filter (#vfx-glitch) is missing: nothing can be torn.');
-} else if (!template.querySelector('feOffset')) {
-    console.warn('The glitch filter (#vfx-glitch) has no feOffset: tears will show no ghost.');
-} else if (!ghostFade) {
-    console.warn('The glitch filter (#vfx-glitch) has no feFuncA in its ghost: GHOST_ALPHA cannot fade it.');
 }
-ghostFade?.setAttribute('slope', String(GHOST_ALPHA));
 if (!joltBlue) {
     console.warn('The jolt filter (#vfx-aberration-rgb) or one of its two feOffsets (red, then blue) is missing: the aberration cannot jolt.');
 }
@@ -334,8 +323,7 @@ function takeFilter() {
     return {
         filter,
         noise: filter.querySelector('feTurbulence'),
-        rowShift: filter.querySelector('feDisplacementMap'),
-        ghost: filter.querySelector('feOffset')
+        rowShift: filter.querySelector('feDisplacementMap')
     };
 }
 
@@ -346,10 +334,10 @@ function tearReach(box, strength) {
 }
 
 // Fits the filter to what it tears (box: its width and height in px): room on the sides
-// of its region for the farthest row and its ghost (reach, see tearReach), so nothing
-// thrown sideways is cut off; and the height of the noise's rows (see TEAR_ROW_SHARE).
+// of its region for the farthest row (reach, see tearReach), so nothing thrown sideways
+// is cut off; and the height of the noise's rows (see TEAR_ROW_SHARE).
 function fitFilter({ filter, noise }, box, reach) {
-    const marginX = (reach * (1 + GHOST_SHARE) + TEAR_PAD_PX) / Math.max(1, box.width);
+    const marginX = (reach + TEAR_PAD_PX) / Math.max(1, box.width);
     const marginY = TEAR_PAD_PX / Math.max(1, box.height);
     filter.setAttribute('x', String(-marginX));
     filter.setAttribute('y', String(-marginY));
@@ -359,14 +347,12 @@ function fitFilter({ filter, noise }, box, reach) {
     noise?.setAttribute('baseFrequency', `0 ${(1 / rowPx).toFixed(4)}`);
 }
 
-// One frame of a tear: new rows, the farthest thrown up to reach, and the ghost pulled to
-// one side by a share of it.
+// One frame of a tear: new rows, the farthest thrown up to reach.
 function drawTear(copy, reach) {
     copy.noise?.setAttribute('seed', String(randomIntIn([1, 10000])));
     // The displacement map moves a row by scale * (value - 0.5), so the outermost rows
     // move at most the reach.
     copy.rowShift?.setAttribute('scale', (2 * reach * randomIn([0.4, 1])).toFixed(1));
-    copy.ghost?.setAttribute('dx', (reach * GHOST_SHARE * swing()).toFixed(1));
 }
 
 // Tears the element for a few frames and returns a promise that settles once it is whole
