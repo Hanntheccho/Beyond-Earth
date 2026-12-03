@@ -5,7 +5,7 @@
  * the orthographic projection to find the point of the globe under each pixel, reads
  * the land mask there, tints the land and draws the coastline and graticule; the sea
  * and the space around the globe stay clear.
- * During a glitch it also tears the globe and lays a gray ghost of it beside itself.
+ * During a glitch it also tears the globe and lays a ghost of it beside itself.
  */
 
 // Opacity of the land tint.
@@ -110,7 +110,7 @@ void main() {
   vec4 c;
   if (uGlitch > 0.0) {
     // Glitch: cut the screen into rows of a random height, throw some of them sideways
-    // and black out a few, and lay a faint gray ghost of the picture over it, pulled
+    // and black out a few, and lay a faint ghost of the picture over it, pulled
     // sideways.
     float rowPx = mix(${glslFloat(GLITCH_ROW_PX_MIN)}, ${glslFloat(GLITCH_ROW_PX_MAX)}, hash(uGlitchSeed));
     float row = floor(gl_FragCoord.y / rowPx);
@@ -118,8 +118,7 @@ void main() {
     float throwPx = (hash(row * 3.117 + uGlitchSeed) * 2.0 - 1.0) * ${glslFloat(GLITCH_SHIFT_PX)};
     vec2 px = gl_FragCoord.xy + vec2(torn * throwPx * uGlitch, 0.0);
     vec4 ghost = shade(px + vec2(${glslFloat(GLITCH_GHOST_PX)} * uGlitch, 0.0));
-    float ghostGray = dot(ghost.rgb, vec3(0.2126, 0.7152, 0.0722)); // Rec. 709 luma
-    c = over(vec4(vec3(ghostGray), ghost.a * ${glslFloat(GLITCH_GHOST_ALPHA)}), shade(px));
+    c = over(vec4(ghost.rgb, ghost.a * ${glslFloat(GLITCH_GHOST_ALPHA)}), shade(px));
     float dropout = step(1.0 - uGlitch * ${glslFloat(GLITCH_DROPOUT_SHARE)}, hash(row * 5.371 + uGlitchSeed));
     c.a *= 1.0 - dropout;
   } else {

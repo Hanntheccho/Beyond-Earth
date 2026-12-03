@@ -1,21 +1,20 @@
 // glitch.js - Glitches: brief breaks in the signal all over the page, all run from here.
 // None run with the GLITCHES screen effect turned off (body.vfx-off-glitch,
 // display-options.js), with reduced motion, or while the page is hidden
-// (glitchesAllowed). What they add is all in shades of gray; only the aberration jolts
-// bring color, by pulling the page's own color split further apart.
+// (glitchesAllowed).
 //
 // Every kind of glitch runs on a clock of its own (glitchAtRandom), at random moments, so
 // no two kinds come in step:
 // - Tears: an element on screen, anything from a word to a panel or an inline SVG (a
 //   chart, a sparkline, a treemap), or the faint art behind some elements, is run
 //   through its own copy of the #vfx-glitch filter (index.html), which throws its rows
-//   sideways and lays a faint gray ghost over it.
+//   sideways and lays a faint ghost over it.
 // - Screen glitches: the glitch bars (.vfx-glitch-bar) flash across the screen for a few
 //   frames, each frame at new rows, with new inks and dash patterns.
 // - Aberration jolts: the chromatic aberration over the page (#vfx-aberration in
-//   index.html) jolts for a few frames, its red thrown sideways to a new place on each,
-//   then settles back to the shift the markup gives it. None run while the aberration is
-//   turned off (body.vfx-off-aberration).
+//   index.html) jolts for a few frames, its red thrown to a new place on each, sideways
+//   and up or down, then settles back to the shift the markup gives it. None run while
+//   the aberration is turned off (body.vfx-off-aberration).
 // - Text: a stretch of text on screen breaks into random glyphs and settles back into
 //   place one character at a time, left to right, like a terminal decoding a signal.
 // - SVG icons: one on screen breaks apart and snaps back into shape.
@@ -94,8 +93,8 @@ const ICON_FRAME_MS = 35;
 
 // Sizes at full strength. Tears: the row shift and the ghost's offset, in px, and the
 // ghost's opacity, which stays the same at any strength. Screen glitches: the height
-// range of a bar, in px. Aberration jolts: the farthest the red is thrown sideways from
-// where it rests, in px. Text: the longest stretch of one text that breaks, in
+// range of a bar, in px. Aberration jolts: the farthest the red is thrown from where it
+// rests, along each axis, in px. Text: the longest stretch of one text that breaks, in
 // characters, from the first at no strength to the second at full strength. SVG icons:
 // the sideways jump of a shape and the jitter of its points, in screen px, and the share
 // of a shape's points that jitter on each frame.
@@ -554,27 +553,31 @@ function glitchScreen(strength) {
 
 let aberrationJolting = false;
 
-// Throws the aberration's red sideways for a few frames, to a new place on each, then puts
-// back the shift the markup gives it. Skipped while the aberration is turned off, as
-// nothing would show.
+// Throws the aberration's red for a few frames, to a new place on each, sideways and up
+// or down, then puts back the shift the markup gives it. Skipped while the aberration is
+// turned off, as nothing would show.
 function joltAberration(strength) {
     if (!aberrationShift || aberrationJolting
         || document.body.classList.contains('vfx-off-aberration')) return;
     aberrationJolting = true;
-    const restingDx = aberrationShift.getAttribute('dx');
-    const resting = Number(restingDx) || 0;
+    // Each axis of the shift as the markup has it: [attribute, value, or null if unset].
+    const resting = ['dx', 'dy'].map(axis => [axis, aberrationShift.getAttribute(axis)]);
     const frameTimes = glitchFrames(ABERRATION_FRAMES, ABERRATION_FRAME_MS);
 
     let frame = 0;
     (function nextFrame() {
         if (frame === frameTimes.length) {
-            if (restingDx === null) aberrationShift.removeAttribute('dx');
-            else aberrationShift.setAttribute('dx', restingDx);
+            resting.forEach(([axis, value]) => {
+                if (value === null) aberrationShift.removeAttribute(axis);
+                else aberrationShift.setAttribute(axis, value);
+            });
             aberrationJolting = false;
             return;
         }
-        const jump = strength * ABERRATION_PX * randomIn([0.3, 1]) * (Math.random() < 0.5 ? -1 : 1);
-        aberrationShift.setAttribute('dx', (resting + jump).toFixed(1));
+        resting.forEach(([axis, value]) => {
+            const jump = strength * ABERRATION_PX * randomIn([0.3, 1]) * (Math.random() < 0.5 ? -1 : 1);
+            aberrationShift.setAttribute(axis, ((Number(value) || 0) + jump).toFixed(1));
+        });
         setTimeout(nextFrame, frameTimes[frame++]);
     })();
 }

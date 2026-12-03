@@ -45,9 +45,9 @@
 
 /* Glitch bars: thin strips of broken signal across the whole screen, shown only during a
    screen glitch. glitch.js places them at random rows, picks their ink and sets their
-   dash pattern on every frame. The inks are shades of gray: the text color, strong or
-   faint, and the page background (void), which blots out what lies under it. Over
-   everything but the scanlines, the header and loading screen included. */
+   dash pattern on every frame. The inks are the text color, strong or faint, and the
+   page background (void), which blots out what lies under it. Over everything but the
+   scanlines, the header and loading screen included. */
 .vfx-glitch-bar {
     position: fixed;
     top: var(--bar-top, 0);

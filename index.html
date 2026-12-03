@@ -61,10 +61,9 @@
              sized to it, and sets the noise seed, the shift and the ghost's offset per
              frame. The noise is a stack of horizontal rows (no change along x). The table
              keeps the rows near the middle of the noise in place, jitters the next ones
-             and throws the outermost far sideways. A faint gray ghost of the torn element,
-             pulled sideways, is then laid over it; the element keeps its own colors. The
-             ghost's opacity, the slope of its alpha, is GHOST_ALPHA, which glitch.js sets
-             here. -->
+             and throws the outermost far sideways. A faint ghost of the torn element, in
+             its own colors and pulled sideways, is then laid over it. The ghost's
+             opacity, the slope of its alpha, is GHOST_ALPHA, which glitch.js sets here. -->
         <div class="vfx-glitch-bar" hidden></div>
         <div class="vfx-glitch-bar" hidden></div>
         <div class="vfx-glitch-bar" hidden></div>
@@ -76,8 +75,7 @@
                     <feFuncG type="discrete" tableValues="0.5"/>
                 </feComponentTransfer>
                 <feDisplacementMap in="SourceGraphic" in2="rows" scale="0" xChannelSelector="R" yChannelSelector="G" result="torn"/>
-                <feColorMatrix in="torn" type="saturate" values="0" result="gray"/>
-                <feOffset in="gray" dx="0" result="shifted"/>
+                <feOffset in="torn" dx="0" result="shifted"/>
                 <feComponentTransfer in="shifted" result="ghost">
                     <feFuncA type="linear" slope="0"/>
                 </feComponentTransfer>
@@ -88,9 +86,10 @@
             </filter>
             <!-- Chromatic aberration over the whole page (vfx.css): the red channel shifted
                  sideways, the green and blue (cyan) left in place, then screened back
-                 together. The feOffset dx sets the gap between the red and cyan fringes;
-                 a negative one puts the red on the left. glitch.js jolts the dx now and
-                 then, and puts this value back. -->
+                 together. The feOffset dx and dy set the gap between the red and cyan
+                 fringes, sideways and up or down; a negative dx puts the red on the left,
+                 a negative dy above. glitch.js jolts both now and then, and puts them back
+                 as they are here. -->
             <filter id="vfx-aberration" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
                 <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
                 <feOffset dx="1" dy="1" result="red"/>
