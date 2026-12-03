@@ -83,15 +83,22 @@ const GLOBE_MS = [100, 450];
 const TEXT_FRAMES = [5, 16];
 const TEXT_FRAME_MS = 35;
 
-// Sizes at full strength. Tears: the row shift and the ghost's offset, in px, and the
-// ghost's opacity, which stays the same at any strength. Screen glitches: the height
-// range of a bar, in px. Aberration jolts: the farthest the red and the blue are thrown
-// from where they rest, along each axis, in px. Text: the longest stretch of one text
-// that breaks, in characters, from the first at no strength to the second at full
-// strength.
-const TEAR_PX = 280;
-const GHOST_PX = 60;
+// Tears at full strength: the farthest a row moves, as a share of the torn element's
+// width, kept within TEAR_PX (in px), and the ghost's offset, as a share of that; how
+// tall the noise's rows are, which the filter cuts into the torn rows, as a share of the
+// element's height, kept within TEAR_ROW_PX (in px); and the ghost's opacity. The last
+// two stay the same at any strength. So a tear keeps to the size of what it tears.
+const TEAR_SHARE = 0.5;
+const TEAR_PX = [8, 140];
+const GHOST_SHARE = 0.4;
+const TEAR_ROW_SHARE = 0.25;
+const TEAR_ROW_PX = [6, 20];
 const GHOST_ALPHA = 0.5;
+
+// Sizes at full strength. Screen glitches: the height range of a bar, in px. Aberration
+// jolts: the farthest the red and the blue are thrown from where they rest, along each
+// axis, in px. Text: the longest stretch of one text that breaks, in characters, from the
+// first at no strength to the second at full strength.
 const BAR_HEIGHT_PX = [1, 16];
 const ABERRATION_PX = 100;
 const TEXT_STRETCH_CHARS = [6, 40];
@@ -203,6 +210,9 @@ const randomIn = ([min, max]) => min + Math.random() * (max - min);
 const randomIntIn = ([min, max]) => Math.floor(randomIn([min, max + 1]));
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const signed = () => Math.random() * 2 - 1;
+const within = (value, [min, max]) => Math.min(Math.max(value, min), max);
+// A random share of a jump's full size, never near none, either way.
+const swing = () => randomIn([0.3, 1]) * (Math.random() < 0.5 ? -1 : 1);
 
 let surging = false;
 
@@ -216,10 +226,21 @@ const lastingStrength = strength => Math.min(strength, STRENGTH[1]);
 // A number of frames, times LENGTH, and never none.
 const lengthened = frames => Math.max(1, Math.round(frames * LENGTH));
 
-// ms per frame of one tear, screen glitch or aberration jolt: a number of frames in
-// frames, times LENGTH, each a number of ms in frameMs.
-const glitchFrames = (frames, frameMs) =>
-    Array.from({ length: lengthened(randomIntIn(frames)) }, () => randomIntIn(frameMs));
+// Plays one tear, screen glitch or aberration jolt: a number of frames in frames, times
+// LENGTH, each lasting a number of ms in frameMs. draw runs as each frame starts, and end
+// once the last is over.
+function playFrames(frames, frameMs, draw, end) {
+    let left = lengthened(randomIntIn(frames));
+    (function nextFrame() {
+        if (left === 0) {
+            end();
+            return;
+        }
+        left--;
+        draw();
+        setTimeout(nextFrame, randomIntIn(frameMs));
+    })();
+}
 
 function glitchesAllowed() {
     return !document.body.classList.contains('vfx-off-glitch')
@@ -320,23 +341,34 @@ function takeFilter() {
     };
 }
 
-// Sizes the filter's region to what it tears (box: its width and height in px), with room
-// on the sides for the farthest row shift and ghost at this strength, so nothing thrown
-// sideways is cut off.
-function fitFilter({ filter }, box, strength) {
-    const marginX = ((TEAR_PX + GHOST_PX) * strength + TEAR_PAD_PX) / Math.max(1, box.width);
+// How far the farthest row of a tear moves, in px: a share of the torn element's width
+// (from box), within TEAR_PX, times the strength, so a strong tear still throws past it.
+function tearReach(box, strength) {
+    return strength * within(box.width * TEAR_SHARE, TEAR_PX);
+}
+
+// Fits the filter to what it tears (box: its width and height in px): room on the sides
+// of its region for the farthest row and its ghost (reach, see tearReach), so nothing
+// thrown sideways is cut off; and the height of the noise's rows (see TEAR_ROW_SHARE).
+function fitFilter({ filter, noise }, box, reach) {
+    const marginX = (reach * (1 + GHOST_SHARE) + TEAR_PAD_PX) / Math.max(1, box.width);
     const marginY = TEAR_PAD_PX / Math.max(1, box.height);
     filter.setAttribute('x', String(-marginX));
     filter.setAttribute('y', String(-marginY));
     filter.setAttribute('width', String(1 + 2 * marginX));
     filter.setAttribute('height', String(1 + 2 * marginY));
+    const rowPx = within(box.height * TEAR_ROW_SHARE, TEAR_ROW_PX);
+    noise?.setAttribute('baseFrequency', `0 ${(1 / rowPx).toFixed(4)}`);
 }
 
-function drawTear(copy, strength) {
-    const ghost = strength * GHOST_PX * randomIn([0.3, 1]) * (Math.random() < 0.5 ? -1 : 1);
+// One frame of a tear: new rows, the farthest thrown up to reach, and the ghost pulled to
+// one side by a share of it.
+function drawTear(copy, reach) {
     copy.noise?.setAttribute('seed', String(randomIntIn([1, 10000])));
-    copy.rowShift?.setAttribute('scale', (strength * TEAR_PX * randomIn([0.4, 1])).toFixed(1));
-    copy.ghost?.setAttribute('dx', ghost.toFixed(1));
+    // The displacement map moves a row by scale * (value - 0.5), so the outermost rows
+    // move at most the reach.
+    copy.rowShift?.setAttribute('scale', (2 * reach * randomIn([0.4, 1])).toFixed(1));
+    copy.ghost?.setAttribute('dx', (reach * GHOST_SHARE * swing()).toFixed(1));
 }
 
 // Tears the element for a few frames and returns a promise that settles once it is whole
@@ -349,26 +381,21 @@ function tearElement(element, strength) {
 
     const ownFilter = element.style.filter;
     const filters = getComputedStyle(element).filter;
+    const box = element.getBoundingClientRect();
+    const reach = tearReach(box, strength);
     const copy = takeFilter();
-    fitFilter(copy, element.getBoundingClientRect(), strength);
+    fitFilter(copy, box, reach);
     element.style.filter = `${filters === 'none' ? '' : `${filters} `}url(#${copy.filter.id})`;
     let settle;
     const tear = new Promise(resolve => { settle = resolve; });
     tears.set(element, tear);
 
-    const frameTimes = glitchFrames(TEAR_FRAMES, TEAR_FRAME_MS);
-    let frame = 0;
-    (function nextFrame() {
-        if (frame === frameTimes.length) {
-            element.style.filter = ownFilter;
-            tears.delete(element);
-            spareFilters.push(copy);
-            settle();
-            return;
-        }
-        drawTear(copy, strength);
-        setTimeout(nextFrame, frameTimes[frame++]);
-    })();
+    playFrames(TEAR_FRAMES, TEAR_FRAME_MS, () => drawTear(copy, reach), () => {
+        element.style.filter = ownFilter;
+        tears.delete(element);
+        spareFilters.push(copy);
+        settle();
+    });
     return tear;
 }
 
@@ -444,18 +471,10 @@ function placeBar(bar, strength) {
 function glitchScreen(strength) {
     if (screenGlitching) return;
     screenGlitching = true;
-    const frameTimes = glitchFrames(SCREEN_FRAMES, SCREEN_FRAME_MS);
-
-    let frame = 0;
-    (function nextFrame() {
-        if (frame === frameTimes.length) {
-            bars.forEach(bar => { bar.hidden = true; });
-            screenGlitching = false;
-            return;
-        }
-        bars.forEach(bar => placeBar(bar, strength));
-        setTimeout(nextFrame, frameTimes[frame++]);
-    })();
+    playFrames(SCREEN_FRAMES, SCREEN_FRAME_MS, () => bars.forEach(bar => placeBar(bar, strength)), () => {
+        bars.forEach(bar => { bar.hidden = true; });
+        screenGlitching = false;
+    });
 }
 
 // ----------------------------------------------------------- aberration jolts
@@ -473,22 +492,16 @@ function joltAberration(strength) {
     // blue from none, so that at rest the jolt filter matches the resting split.
     const redRest = ['dx', 'dy'].map(axis => Number(aberrationRest?.getAttribute(axis)) || 0);
     const shifts = [[joltRed, redRest], [joltBlue, [0, 0]]];
-    const frameTimes = glitchFrames(ABERRATION_FRAMES, ABERRATION_FRAME_MS);
     document.documentElement.classList.add(JOLT_CLASS);
 
-    let frame = 0;
-    (function nextFrame() {
-        if (frame === frameTimes.length) {
-            document.documentElement.classList.remove(JOLT_CLASS);
-            aberrationJolting = false;
-            return;
-        }
+    playFrames(ABERRATION_FRAMES, ABERRATION_FRAME_MS, () => {
         shifts.forEach(([shift, rest]) => ['dx', 'dy'].forEach((axis, index) => {
-            const jump = strength * ABERRATION_PX * randomIn([0.3, 1]) * (Math.random() < 0.5 ? -1 : 1);
-            shift.setAttribute(axis, (rest[index] + jump).toFixed(1));
+            shift.setAttribute(axis, (rest[index] + strength * ABERRATION_PX * swing()).toFixed(1));
         }));
-        setTimeout(nextFrame, frameTimes[frame++]);
-    })();
+    }, () => {
+        document.documentElement.classList.remove(JOLT_CLASS);
+        aberrationJolting = false;
+    });
 }
 
 // ----------------------------------------------------------------------- text

@@ -59,11 +59,13 @@
         <!-- Glitches (glitch.js): bars across the screen, and the filter that tears an
              element. glitch.js tears each element through its own copy of the filter,
              sized to it, and sets the noise seed, the shift and the ghost's offset per
-             frame. The noise is a stack of horizontal rows (no change along x). The table
-             keeps the rows near the middle of the noise in place, jitters the next ones
-             and throws the outermost far sideways. A faint ghost of the torn element, in
-             its own colors and pulled sideways, is then laid over it. The ghost's
-             opacity, the slope of its alpha, is GHOST_ALPHA, which glitch.js sets here. -->
+             frame. The noise is a stack of horizontal rows (no change along x), whose
+             height glitch.js fits to each element (TEAR_ROW_SHARE) in place of the
+             baseFrequency here. The table keeps the rows near the middle of the noise in
+             place, jitters the next ones and throws the outermost far sideways. A faint
+             ghost of the torn element, in its own colors and pulled sideways, is then
+             laid over it. The ghost's opacity, the slope of its alpha, is GHOST_ALPHA,
+             which glitch.js sets here. -->
         <div class="vfx-glitch-bar" hidden></div>
         <div class="vfx-glitch-bar" hidden></div>
         <div class="vfx-glitch-bar" hidden></div>
