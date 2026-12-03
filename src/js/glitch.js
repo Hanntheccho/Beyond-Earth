@@ -23,9 +23,7 @@
 //   globe.js to tear it in its shader, and its markers on screen tear along with it, each
 //   at its own moment within that time, flaring up meanwhile (is-flaring, globe.css).
 // - Single markers: one globe marker on screen tears on its own and keeps its faint look.
-// Whatever can be pressed also glitches as the pointer arrives on it: its SVG glitches (an
-// icon breaks up, a treemap tile tears), or, when it has none, its text scrambles. And
-// now and then a surge comes: for a moment, every glitch is SURGE_FACTOR times as strong.
+// Now and then a surge comes: for a moment, every glitch is SURGE_FACTOR times as strong.
 //
 // Panels and charts glitch as they come in (scroll-reveal.js, chart.js): their reveal
 // animations stutter, the text coming in decodes from glyphs, a panel tears as it
@@ -49,16 +47,15 @@ const STRENGTH = [0.2, 2];
 // How often and how long every glitch runs, as factors on the waits and lengths below.
 // Each wait is divided by RATE, so a higher one glitches more often; each glitch's number
 // of frames (the globe's tear: its time, GLOBE_MS) is multiplied by LENGTH, so a higher
-// one lasts longer at the same speed. Glitches set off by what happens on the page (the
-// pointer, reveals, tooltips, the ledger) come as it happens, and surges keep their own
-// timing.
+// one lasts longer at the same speed. Glitches set off by what happens on the page
+// (reveals, tooltips, the ledger) come as it happens, and surges keep their own timing.
 const RATE = 1;
 const LENGTH = 1;
 
 // Surges: the wait between two and how long one lasts, both in ms, and how many times as
 // strong every glitch is meanwhile. Durations follow the strength only up to the top of
 // STRENGTH, so a surge hits harder without lasting longer.
-const SURGE_WAIT_MS = [2000, 10000];
+const SURGE_WAIT_MS = [5000, 10000];
 const SURGE_MS = [2000, 4000];
 const SURGE_FACTOR = 10;
 
@@ -67,12 +64,12 @@ const TEAR_WAIT_MS = [1000, 5000];
 const SCREEN_WAIT_MS = [1000, 5000];
 const ABERRATION_WAIT_MS = [2000, 10000];
 const TEXT_WAIT_MS = [100, 500];
-const ICON_WAIT_MS = [100, 5000];
+const ICON_WAIT_MS = [100, 1000];
 const GLOBE_WAIT_MS = [1000, 5000];
 const MARKER_WAIT_MS = [100, 500];
 
 // How long glitches last, set by kind rather than by clock: a tear runs the same frames
-// whatever set it off, a clock, a globe glitch, a reveal, a tooltip or the pointer.
+// whatever set it off, a clock, a globe glitch, a reveal or a tooltip.
 // Tears (inline SVGs and background art included) take a number of frames in
 // TEAR_FRAMES, ms each in TEAR_FRAME_MS; screen glitches likewise in SCREEN_FRAMES and
 // SCREEN_FRAME_MS, and aberration jolts in ABERRATION_FRAMES and ABERRATION_FRAME_MS.
@@ -127,16 +124,15 @@ const LEDGER_CHANCE = 0.3;
 // ---------------------------------------------------------- targets and looks
 
 const NO_GLITCH = '[data-no-glitch]';
-const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Tears: each tears one element on screen, or the faint art behind one, picked among
 // those not hidden in random order, trying at most TEAR_TRIES of them. An inline SVG is
-// picked like any element, but never a part of one: only the pointer tears those (a
-// treemap tile). No element larger than TEAR_MAX_AREA, as a share of the screen's area,
-// is picked: a filter over a page-long wrapper costs much and shows little. The art is
-// that of ART_HOSTS, the hosts of the faint artwork rule in base.css, which this list
-// follows. TEAR_PAD_PX is the room, in px, a tear's filter leaves around what it tears
-// besides, for what is drawn just outside it (shadows).
+// picked like any element, but never a part of one: it tears whole. No element larger
+// than TEAR_MAX_AREA, as a share of the screen's area, is picked: a filter over a
+// page-long wrapper costs much and shows little. The art is that of ART_HOSTS, the hosts
+// of the faint artwork rule in base.css, which this list follows. TEAR_PAD_PX is the
+// room, in px, a tear's filter leaves around what it tears besides, for what is drawn
+// just outside it (shadows).
 const TEAR_TRIES = 300;
 const TEAR_MAX_AREA = 0.98;
 const TEAR_PAD_PX = 16;
@@ -172,10 +168,8 @@ const TEXT_TRIES = 200;
 const TEXT_GLYPHS = '█ABCDEFGHIJKLMNOPQRSTUVWXYZ█';
 
 // SVG icons: the <img> SVGs that break up (ICON_TARGETS). While one breaks up, it is
-// swapped for an inline copy of its file, which has the icon's classes and SVG_COPY. A
-// glitch moves up to SHAPES_PER_ICON of an icon's SHAPES and scrambles up to
-// TEXTS_PER_ICON of its texts.
-const SVG_COPY = 'svg-glitch-copy';
+// swapped for an inline copy of its file. A glitch moves up to SHAPES_PER_ICON of an
+// icon's SHAPES and scrambles up to TEXTS_PER_ICON of its texts.
 const ICON_TARGETS = `img[src$=".svg"]:not(${NO_GLITCH}, ${NO_GLITCH} *)`;
 const SHAPES = 'path, polyline, polygon, line, rect, circle, ellipse';
 const SHAPES_PER_ICON = 16;
@@ -183,12 +177,6 @@ const TEXTS_PER_ICON = 3;
 
 // The globe markers.
 const MARKERS = '.globe-marker';
-
-// What glitches as the pointer arrives on it, and where its SVG is: an SVG icon or inline
-// SVG inside it (not an icon's copy, while that icon breaks up), or the element itself
-// when it is part of an SVG (a treemap tile).
-const HOVER_TARGETS = 'button, [role="button"], .treemap-tile';
-const HOVER_SVG = `img[src$=".svg"], svg:not(.${SVG_COPY})`;
 
 // Reveals: the classes and animation names of scroll-reveal.js and chart.js (see
 // scroll-reveal.css and chart.css). A panel comes in as it gets REVEAL_SHOWN next to
@@ -656,7 +644,7 @@ function scrambleRuns(runs, strength) {
 }
 
 // Scrambles all the text in one element.
-function scrambleText(element, strength = glitchStrength()) {
+function scrambleText(element, strength) {
     if (!glitchesAllowed() || element.closest(TEXT_SKIP)) return;
     scrambleRuns(textNodesIn(element).filter(canScramble).map(node => runOf(node)), strength);
 }
@@ -689,9 +677,8 @@ function decodeText(element) {
 // and it is put back afterwards. The copy's ids are renamed, so they never clash with ids
 // elsewhere on the page. An icon being torn is left alone, as its copy would take the
 // tear's filter along.
-// Inline SVGs, or a part of one (a treemap tile), tear instead when the pointer or a
-// chart's drawing glitches them (glitchSvg): moving their shapes apart looks wrong on
-// them.
+// Inline SVGs tear instead, like any other element: moving their shapes apart looks
+// wrong on them.
 
 // Icons being corrupted right now, so two corruptions never stack on one.
 const corrupting = new WeakSet();
@@ -814,7 +801,6 @@ function renameIds(svg) {
 function makeCopy(file) {
     const copy = document.importNode(file, true);
     renameIds(copy);
-    copy.setAttribute('class', SVG_COPY);
     copy.setAttribute('aria-hidden', 'true');
     copy.setAttribute('focusable', 'false');
     copy.style.overflow = 'visible';
@@ -824,9 +810,10 @@ function makeCopy(file) {
 
 // Swaps the icon for a corrupted copy of its file, drawn in the icon's box with its
 // opacity and filter, and puts the icon back once the corruption has faded. The copy
-// takes the icon's classes too, so the rules that place the icon (fixed, say) place the
-// copy the same way, rather than dropping it into the flow. An icon that is corrupted
-// already, or torn, now or by the time its file is loaded, is left alone.
+// takes the icon's classes in place of its file's own, so the rules that place the icon
+// (fixed, say) place the copy the same way, rather than dropping it into the flow. An
+// icon that is corrupted already, or torn, now or by the time its file is loaded, is
+// left alone.
 async function corruptIcon(img, strength) {
     if (corrupting.has(img) || isTorn(img)) return;
     corrupting.add(img);
@@ -836,7 +823,7 @@ async function corruptIcon(img, strength) {
         return;
     }
     const copy = makeCopy(file);
-    copy.classList.add(...img.classList);
+    copy.setAttribute('class', img.className);
     const style = getComputedStyle(img);
     Object.assign(copy.style, {
         display: style.display === 'inline' ? 'inline-block' : style.display,
@@ -851,15 +838,6 @@ async function corruptIcon(img, strength) {
         if (copy.isConnected) copy.replaceWith(img);
         corrupting.delete(img);
     });
-}
-
-// Glitches one SVG: an SVG icon breaks up, and an inline SVG, or a part of one (a treemap
-// tile), tears. Told apart by tag and namespace, which, unlike instanceof, also holds for
-// elements from another document or script context.
-function glitchSvg(element, strength = glitchStrength()) {
-    if (!glitchesAllowed() || element.closest(NO_GLITCH)) return;
-    if (element.localName === 'img') corruptIcon(element, strength);
-    else if (element.namespaceURI === SVG_NS) tearElement(element, strength);
 }
 
 // Breaks up one SVG icon on screen.
@@ -999,20 +977,8 @@ document.querySelectorAll(LEDGER_HOSTS).forEach(host => resorts.observe(host, { 
 
 document.addEventListener('animationend', (event) => {
     if (event.pseudoElement || event.animationName !== CHART_DRAW || !glitchesAllowed()) return;
-    glitchSvg(event.target.ownerSVGElement || event.target);
-});
-
-// -------------------------------------------------------------------- pointer
-
-// As the pointer arrives on a target from outside it. A touch leaves no pointer resting
-// on anything, so it starts none.
-document.addEventListener('pointerover', (event) => {
-    const target = event.target.closest?.(HOVER_TARGETS);
-    if (!target || event.pointerType === 'touch' || target.contains(event.relatedTarget)
-        || target.closest(NO_GLITCH)) return;
-    const svg = target.namespaceURI === SVG_NS ? target : target.querySelector(HOVER_SVG);
-    if (svg) glitchSvg(svg);
-    else scrambleText(target);
+    const chart = event.target.ownerSVGElement || event.target;
+    if (!chart.closest(NO_GLITCH)) tearElement(chart, glitchStrength());
 });
 
 // --------------------------------------------------------------------- clocks
