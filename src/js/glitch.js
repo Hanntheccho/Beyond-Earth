@@ -88,9 +88,9 @@ const TEXT_FRAME_MS = 35;
 // cuts into the torn rows, as a share of the element's height, kept within TEAR_ROW_PX
 // (in px), the same at any strength. So a tear keeps to the size of what it tears.
 const TEAR_SHARE = 0.5;
-const TEAR_PX = [8, 140];
+const TEAR_PX = [8, 400];
 const TEAR_ROW_SHARE = 0.25;
-const TEAR_ROW_PX = [6, 20];
+const TEAR_ROW_PX = [6, 300];
 
 // Sizes at full strength. Screen glitches: the height range of a bar, in px. Aberration
 // jolts: the farthest the red and the blue are thrown, along each axis, in px. Text: the
