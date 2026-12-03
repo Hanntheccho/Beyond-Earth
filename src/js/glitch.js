@@ -58,9 +58,9 @@ const SURGE_MS = [2000, 4000];
 const SURGE_FACTOR = 10;
 
 // The wait between two glitches of each kind, in ms (see glitchAtRandom).
-const TEAR_WAIT_MS = [1000, 5000];
+const TEAR_WAIT_MS = [100, 500];
 const SCREEN_WAIT_MS = [1000, 5000];
-const ABERRATION_WAIT_MS = [2000, 10000];
+const ABERRATION_WAIT_MS = [1000, 10000];
 const TEXT_WAIT_MS = [100, 500];
 const GLOBE_WAIT_MS = [1000, 5000];
 const MARKER_WAIT_MS = [100, 500];
@@ -78,7 +78,7 @@ const TEAR_FRAME_MS = [100, 500];
 const SCREEN_FRAMES = [2, 5];
 const SCREEN_FRAME_MS = [40, 110];
 const ABERRATION_FRAMES = [1, 2];
-const ABERRATION_FRAME_MS = [200, 1000];
+const ABERRATION_FRAME_MS = [100, 500];
 const GLOBE_MS = [100, 500];
 const TEXT_FRAMES = [5, 16];
 const TEXT_FRAME_MS = 35;
