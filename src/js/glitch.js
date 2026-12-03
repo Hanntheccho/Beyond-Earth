@@ -1,7 +1,8 @@
 // glitch.js - Glitches: brief breaks in the signal all over the page, all run from here.
 // None run with the GLITCHES screen effect turned off (body.vfx-off-glitch,
 // display-options.js), with reduced motion, or while the page is hidden
-// (glitchesAllowed). What they add is all in shades of gray.
+// (glitchesAllowed). What they add is all in shades of gray; only the aberration jolts
+// bring color, by pulling the page's own color split further apart.
 //
 // Every kind of glitch runs on a clock of its own (glitchAtRandom), at random moments, so
 // no two kinds come in step:
@@ -11,6 +12,10 @@
 //   sideways and lays a faint gray ghost over it.
 // - Screen glitches: the glitch bars (.vfx-glitch-bar) flash across the screen for a few
 //   frames, each frame at new rows, with new inks and dash patterns.
+// - Aberration jolts: the chromatic aberration over the page (#vfx-aberration in
+//   index.html) jolts for a few frames, its red thrown sideways to a new place on each,
+//   then settles back to the shift the markup gives it. None run while the aberration is
+//   turned off (body.vfx-off-aberration).
 // - Text: a stretch of text on screen breaks into random glyphs and settles back into
 //   place one character at a time, left to right, like a terminal decoding a signal.
 // - SVG icons: one on screen breaks apart and snaps back into shape.
@@ -60,6 +65,7 @@ const SURGE_FACTOR = 10;
 // The wait between two glitches of each kind, in ms (see glitchAtRandom).
 const TEAR_WAIT_MS = [1000, 5000];
 const SCREEN_WAIT_MS = [1000, 5000];
+const ABERRATION_WAIT_MS = [1000, 5000];
 const TEXT_WAIT_MS = [100, 500];
 const ICON_WAIT_MS = [100, 5000];
 const GLOBE_WAIT_MS = [1000, 5000];
@@ -68,15 +74,18 @@ const MARKER_WAIT_MS = [100, 500];
 // How long glitches last, set by kind rather than by clock: a tear runs the same frames
 // whatever set it off, a clock, a globe glitch, a reveal, a tooltip or the pointer.
 // Tears (inline SVGs and background art included) take a number of frames in
-// TEAR_FRAMES, ms each in TEAR_FRAME_MS, and screen glitches likewise in SCREEN_FRAMES
-// and SCREEN_FRAME_MS. The globe's tear lasts a number of ms in GLOBE_MS: globe.js draws
-// it anew on each frame of its own. Text glitches and SVG icons breaking up take one
-// frame per TEXT_FRAME_MS or ICON_FRAME_MS, and a number of frames in TEXT_FRAMES or
-// ICON_FRAMES, from the first at no strength to the second at full strength.
+// TEAR_FRAMES, ms each in TEAR_FRAME_MS; screen glitches likewise in SCREEN_FRAMES and
+// SCREEN_FRAME_MS, and aberration jolts in ABERRATION_FRAMES and ABERRATION_FRAME_MS.
+// The globe's tear lasts a number of ms in GLOBE_MS: globe.js draws it anew on each
+// frame of its own. Text glitches and SVG icons breaking up take one frame per
+// TEXT_FRAME_MS or ICON_FRAME_MS, and a number of frames in TEXT_FRAMES or ICON_FRAMES,
+// from the first at no strength to the second at full strength.
 const TEAR_FRAMES = [1, 2];
-const TEAR_FRAME_MS = [100, 500];
+const TEAR_FRAME_MS = [100, 200];
 const SCREEN_FRAMES = [2, 5];
 const SCREEN_FRAME_MS = [40, 110];
+const ABERRATION_FRAMES = [1, 2];
+const ABERRATION_FRAME_MS = [100, 200];
 const GLOBE_MS = [100, 450];
 const TEXT_FRAMES = [5, 16];
 const TEXT_FRAME_MS = 35;
@@ -85,7 +94,8 @@ const ICON_FRAME_MS = 35;
 
 // Sizes at full strength. Tears: the row shift and the ghost's offset, in px, and the
 // ghost's opacity, which stays the same at any strength. Screen glitches: the height
-// range of a bar, in px. Text: the longest stretch of one text that breaks, in
+// range of a bar, in px. Aberration jolts: the farthest the red is thrown sideways from
+// where it rests, in px. Text: the longest stretch of one text that breaks, in
 // characters, from the first at no strength to the second at full strength. SVG icons:
 // the sideways jump of a shape and the jitter of its points, in screen px, and the share
 // of a shape's points that jitter on each frame.
@@ -93,6 +103,7 @@ const TEAR_PX = 280;
 const GHOST_PX = 60;
 const GHOST_ALPHA = 0.5;
 const BAR_HEIGHT_PX = [1, 16];
+const ABERRATION_PX = 60;
 const TEXT_STRETCH_CHARS = [6, 40];
 const ICON_SHIFT_PX = 10;
 const ICON_JITTER_PX = 5;
@@ -201,6 +212,8 @@ const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
 
 const template = document.getElementById('vfx-glitch');
 const bars = [...document.querySelectorAll('.vfx-glitch-bar')];
+// The aberration filter's shift of the red, which the aberration jolts move.
+const aberrationShift = document.querySelector('#vfx-aberration > feOffset');
 // What sets the ghost's opacity in the filter. GHOST_ALPHA goes on it once, here, so every
 // copy of the filter starts with it.
 const ghostFade = template?.querySelector('[result="ghost"] > feFuncA');
@@ -213,6 +226,9 @@ if (!template) {
     console.warn('The glitch filter (#vfx-glitch) has no feFuncA in its ghost: GHOST_ALPHA cannot fade it.');
 }
 ghostFade?.setAttribute('slope', String(GHOST_ALPHA));
+if (!aberrationShift) {
+    console.warn('The aberration filter (#vfx-aberration) or its feOffset is missing: the aberration cannot jolt.');
+}
 
 // --------------------------------------------------------------------- rules
 
@@ -233,8 +249,8 @@ const lastingStrength = strength => Math.min(strength, STRENGTH[1]);
 // A number of frames, times LENGTH, and never none.
 const lengthened = frames => Math.max(1, Math.round(frames * LENGTH));
 
-// ms per frame of one tear or screen glitch: a number of frames in frames, times LENGTH,
-// each a number of ms in frameMs.
+// ms per frame of one tear, screen glitch or aberration jolt: a number of frames in
+// frames, times LENGTH, each a number of ms in frameMs.
 const glitchFrames = (frames, frameMs) =>
     Array.from({ length: lengthened(randomIntIn(frames)) }, () => randomIntIn(frameMs));
 
@@ -530,6 +546,35 @@ function glitchScreen(strength) {
             return;
         }
         bars.forEach(bar => placeBar(bar, strength));
+        setTimeout(nextFrame, frameTimes[frame++]);
+    })();
+}
+
+// ----------------------------------------------------------- aberration jolts
+
+let aberrationJolting = false;
+
+// Throws the aberration's red sideways for a few frames, to a new place on each, then puts
+// back the shift the markup gives it. Skipped while the aberration is turned off, as
+// nothing would show.
+function joltAberration(strength) {
+    if (!aberrationShift || aberrationJolting
+        || document.body.classList.contains('vfx-off-aberration')) return;
+    aberrationJolting = true;
+    const restingDx = aberrationShift.getAttribute('dx');
+    const resting = Number(restingDx) || 0;
+    const frameTimes = glitchFrames(ABERRATION_FRAMES, ABERRATION_FRAME_MS);
+
+    let frame = 0;
+    (function nextFrame() {
+        if (frame === frameTimes.length) {
+            if (restingDx === null) aberrationShift.removeAttribute('dx');
+            else aberrationShift.setAttribute('dx', restingDx);
+            aberrationJolting = false;
+            return;
+        }
+        const jump = strength * ABERRATION_PX * randomIn([0.3, 1]) * (Math.random() < 0.5 ? -1 : 1);
+        aberrationShift.setAttribute('dx', (resting + jump).toFixed(1));
         setTimeout(nextFrame, frameTimes[frame++]);
     })();
 }
@@ -964,8 +1009,10 @@ document.addEventListener('pointerover', (event) => {
 
 glitchAtRandom(tearSomething, TEAR_WAIT_MS);
 glitchAtRandom(glitchScreen, SCREEN_WAIT_MS);
+glitchAtRandom(joltAberration, ABERRATION_WAIT_MS);
 glitchAtRandom(scrambleSomething, TEXT_WAIT_MS);
 glitchAtRandom(breakSomeIcon, ICON_WAIT_MS);
 glitchAtRandom(glitchGlobe, GLOBE_WAIT_MS);
 glitchAtRandom(tearMarker, MARKER_WAIT_MS);
 surgeAtRandom();
+

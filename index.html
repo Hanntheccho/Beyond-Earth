@@ -16,7 +16,6 @@
          waits for its first file before it fetches the rest). The link order is the
          cascade order: tokens first, reduced-motion.css last. -->
     <link rel="stylesheet" href="src/css/tokens.css">
-    <link rel="stylesheet" href="src/css/tokens-light.css">
     <link rel="stylesheet" href="src/css/base.css">
     <link rel="stylesheet" href="src/css/buttons.css">
     <link rel="stylesheet" href="src/css/controls.css">
@@ -90,7 +89,8 @@
             <!-- Chromatic aberration over the whole page (vfx.css): the red channel shifted
                  sideways, the green and blue (cyan) left in place, then screened back
                  together. The feOffset dx sets the gap between the red and cyan fringes;
-                 a negative one puts the red on the left. -->
+                 a negative one puts the red on the left. glitch.js jolts the dx now and
+                 then, and puts this value back. -->
             <filter id="vfx-aberration" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
                 <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
                 <feOffset dx="1" dy="1" result="red"/>

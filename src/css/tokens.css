@@ -1,12 +1,14 @@
-/* tokens.css - Design tokens shared by every component. */
+/* tokens.css - Design tokens shared by every component: the dark theme's values (:root),
+   the colors both themes derive the same way, and the light theme's changes
+   (.light-theme). */
 
 :root {
-    /* Base colors: the light theme swaps these two (tokens-light.css). */
+    /* Base colors: the light theme swaps these two (.light-theme, at the end). */
     --clr: black;
     --clr-body: white;
     --clr-background-transparency: 12%;
     /* Status hues, the same in both themes. The status colors are derived from them in
-       the theme block below. */
+       the shared block below (:root, .light-theme). */
     --clr-positive-base: #00ff00;
     --clr-negative-base: #ff0000;
     --clr-neutrale-base: #808080;
@@ -96,5 +98,20 @@
     /* Floating readouts and menus: the options menu, globe readouts, marker labels. */
     --border-thin: 1px solid var(--clr-border);
     --box-shadow: 0 0 16px var(--box-shadow-clr);
+}
+
+/* Light theme (body.light-theme). Swaps the base colors, and the derived tokens above
+   follow; only the tokens that need other values on white are set here. Last in the
+   file, so it can override a derived token too. */
+.light-theme {
+    --clr: white;
+    --clr-body: black;
+    --clr-background-transparency: 10%;
+
+    /* Lighter shadow */
+    --box-shadow-clr: color-mix(in srgb, black 20%, transparent);
+
+    /* The icons and background art are white, so invert them */
+    --img-filter: invert(1);
 }
 
