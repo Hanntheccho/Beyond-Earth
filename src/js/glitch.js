@@ -74,12 +74,12 @@ const MARKER_WAIT_MS = [100, 500];
 // frame of its own. Text glitches take one frame per TEXT_FRAME_MS, and a number of
 // frames in TEXT_FRAMES, from the first at no strength to the second at full strength.
 const TEAR_FRAMES = [1, 2];
-const TEAR_FRAME_MS = [100, 200];
+const TEAR_FRAME_MS = [100, 500];
 const SCREEN_FRAMES = [2, 5];
 const SCREEN_FRAME_MS = [40, 110];
 const ABERRATION_FRAMES = [1, 2];
-const ABERRATION_FRAME_MS = [200, 400];
-const GLOBE_MS = [100, 450];
+const ABERRATION_FRAME_MS = [200, 1000];
+const GLOBE_MS = [100, 500];
 const TEXT_FRAMES = [5, 16];
 const TEXT_FRAME_MS = 35;
 
