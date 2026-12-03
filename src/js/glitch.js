@@ -6,9 +6,8 @@
 // Every kind of glitch runs on a clock of its own (glitchAtRandom), at random moments, so
 // no two kinds come in step:
 // - Tears: an element on screen, anything from a word to a panel or an inline SVG (a
-//   chart, a sparkline, a treemap), or the faint art behind some elements, is run
-//   through its own copy of the #vfx-glitch filter (index.html), which throws its rows
-//   sideways and lays a faint ghost over it.
+//   chart, a sparkline, a treemap), is run through its own copy of the #vfx-glitch
+//   filter (index.html), which throws its rows sideways and lays a faint ghost over it.
 // - Screen glitches: the glitch bars (.vfx-glitch-bar) flash across the screen for a few
 //   frames, each frame at new rows, with new inks and dash patterns.
 // - Aberration jolts: for a few frames, the page swaps its red and cyan split
@@ -18,7 +17,6 @@
 //   (body.vfx-off-aberration).
 // - Text: a stretch of text on screen breaks into random glyphs and settles back into
 //   place one character at a time, left to right, like a terminal decoding a signal.
-// - SVG icons: one on screen breaks apart and snaps back into shape.
 // - The globe: the 'globeglitch' window event (detail { strength, duration (ms) }) tells
 //   globe.js to tear it in its shader, and its markers on screen tear along with it, each
 //   at its own moment within that time, flaring up meanwhile (is-flaring, globe.css).
@@ -64,19 +62,17 @@ const TEAR_WAIT_MS = [1000, 5000];
 const SCREEN_WAIT_MS = [1000, 5000];
 const ABERRATION_WAIT_MS = [2000, 10000];
 const TEXT_WAIT_MS = [100, 500];
-const ICON_WAIT_MS = [100, 1000];
 const GLOBE_WAIT_MS = [1000, 5000];
 const MARKER_WAIT_MS = [100, 500];
 
 // How long glitches last, set by kind rather than by clock: a tear runs the same frames
 // whatever set it off, a clock, a globe glitch, a reveal or a tooltip.
-// Tears (inline SVGs and background art included) take a number of frames in
-// TEAR_FRAMES, ms each in TEAR_FRAME_MS; screen glitches likewise in SCREEN_FRAMES and
-// SCREEN_FRAME_MS, and aberration jolts in ABERRATION_FRAMES and ABERRATION_FRAME_MS.
+// Tears take a number of frames in TEAR_FRAMES, ms each in TEAR_FRAME_MS; screen
+// glitches likewise in SCREEN_FRAMES and SCREEN_FRAME_MS, and aberration jolts in
+// ABERRATION_FRAMES and ABERRATION_FRAME_MS.
 // The globe's tear lasts a number of ms in GLOBE_MS: globe.js draws it anew on each
-// frame of its own. Text glitches and SVG icons breaking up take one frame per
-// TEXT_FRAME_MS or ICON_FRAME_MS, and a number of frames in TEXT_FRAMES or ICON_FRAMES,
-// from the first at no strength to the second at full strength.
+// frame of its own. Text glitches take one frame per TEXT_FRAME_MS, and a number of
+// frames in TEXT_FRAMES, from the first at no strength to the second at full strength.
 const TEAR_FRAMES = [1, 2];
 const TEAR_FRAME_MS = [100, 200];
 const SCREEN_FRAMES = [2, 5];
@@ -86,25 +82,19 @@ const ABERRATION_FRAME_MS = [200, 400];
 const GLOBE_MS = [100, 450];
 const TEXT_FRAMES = [5, 16];
 const TEXT_FRAME_MS = 35;
-const ICON_FRAMES = [5, 14];
-const ICON_FRAME_MS = 35;
 
 // Sizes at full strength. Tears: the row shift and the ghost's offset, in px, and the
 // ghost's opacity, which stays the same at any strength. Screen glitches: the height
 // range of a bar, in px. Aberration jolts: the farthest the red and the blue are thrown
 // from where they rest, along each axis, in px. Text: the longest stretch of one text
 // that breaks, in characters, from the first at no strength to the second at full
-// strength. SVG icons: the sideways jump of a shape and the jitter of its points, in
-// screen px, and the share of a shape's points that jitter on each frame.
+// strength.
 const TEAR_PX = 280;
 const GHOST_PX = 60;
 const GHOST_ALPHA = 0.5;
 const BAR_HEIGHT_PX = [1, 16];
 const ABERRATION_PX = 100;
 const TEXT_STRETCH_CHARS = [6, 40];
-const ICON_SHIFT_PX = 10;
-const ICON_JITTER_PX = 5;
-const ICON_JITTER_SHARE = 0.35;
 
 // Reveals: while a panel or a chart comes in, its animations stutter, all in step. Once
 // per REVEAL_TICK_MS they freeze (a chance of REVEAL_FREEZE_CHANCE), jump back or ahead
@@ -125,22 +115,15 @@ const LEDGER_CHANCE = 0.3;
 
 const NO_GLITCH = '[data-no-glitch]';
 
-// Tears: each tears one element on screen, or the faint art behind one, picked among
-// those not hidden in random order, trying at most TEAR_TRIES of them. An inline SVG is
-// picked like any element, but never a part of one: it tears whole. No element larger
-// than TEAR_MAX_AREA, as a share of the screen's area, is picked: a filter over a
-// page-long wrapper costs much and shows little. The art is that of ART_HOSTS, the hosts
-// of the faint artwork rule in base.css, which this list follows. TEAR_PAD_PX is the
-// room, in px, a tear's filter leaves around what it tears besides, for what is drawn
-// just outside it (shadows).
+// Tears: each tears one element on screen, picked among those not hidden in random order,
+// trying at most TEAR_TRIES of them. An inline SVG is picked like any element, but never
+// a part of one: it tears whole. No element larger than TEAR_MAX_AREA, as a share of the
+// screen's area, is picked: a filter over a page-long wrapper costs much and shows
+// little. TEAR_PAD_PX is the room, in px, a tear's filter leaves around what it tears
+// besides, for what is drawn just outside it (shadows).
 const TEAR_TRIES = 300;
 const TEAR_MAX_AREA = 0.98;
 const TEAR_PAD_PX = 16;
-const ART_HOSTS = '.div-win.has-icon, .chart-plot, .treemap, .loading-spinner';
-// Elements torn through one part of them rather than whole, as [element selector, part
-// selector]: a globe marker through its icon, or the inline copy the icon is swapped for
-// while it breaks up, so the label it shows on hover (globe.css) is not cut by the tear.
-const TORN_PARTS = [['.globe-marker', ':scope > img, :scope > svg']];
 
 // Screen glitches: the bars' inks (one [data-ink] rule each in vfx.css), and their dash,
 // gap and slide ranges, in px.
@@ -167,14 +150,6 @@ const TEXT_SKIP = `[aria-live], ${NO_GLITCH}, textarea, select`;
 const TEXT_TRIES = 200;
 const TEXT_GLYPHS = '█ABCDEFGHIJKLMNOPQRSTUVWXYZ█';
 
-// SVG icons: the <img> SVGs that break up (ICON_TARGETS). While one breaks up, it is
-// swapped for an inline copy of its file. A glitch moves up to SHAPES_PER_ICON of an
-// icon's SHAPES and scrambles up to TEXTS_PER_ICON of its texts.
-const ICON_TARGETS = `img[src$=".svg"]:not(${NO_GLITCH}, ${NO_GLITCH} *)`;
-const SHAPES = 'path, polyline, polygon, line, rect, circle, ellipse';
-const SHAPES_PER_ICON = 16;
-const TEXTS_PER_ICON = 3;
-
 // The globe markers.
 const MARKERS = '.globe-marker';
 
@@ -199,8 +174,6 @@ const TOOLTIP_FILL_MS = 1000;
 // places, and the animations a row flashes with (ledger.css).
 const LEDGER_HOSTS = '[data-ledger]';
 const LEDGER_FLASHES = ['ledger-flash-positive', 'ledger-flash-negative'];
-
-const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
 
 const template = document.getElementById('vfx-glitch');
 const bars = [...document.querySelectorAll('.vfx-glitch-bar')];
@@ -334,17 +307,6 @@ let filterCount = 0;
 // The tear running on each torn element: a promise that settles as it ends.
 const tears = new Map();
 
-// The part of an element that a tear goes through: the element itself, unless TORN_PARTS
-// names a part of it.
-function tornPartOf(element) {
-    const part = TORN_PARTS.find(([selector]) => element.matches(selector))?.[1];
-    return (part && element.querySelector(part)) || element;
-}
-
-function isTorn(element) {
-    return tears.has(tornPartOf(element));
-}
-
 function takeFilter() {
     if (spareFilters.length) return spareFilters.pop();
     const filter = template.cloneNode(true);
@@ -377,21 +339,29 @@ function drawTear(copy, strength) {
     copy.ghost?.setAttribute('dx', ghost.toFixed(1));
 }
 
-// Runs one tear: fits a copy of the filter to box, hands apply its url to put in a filter,
-// draws a few frames, then calls restore and keeps the copy for later. Returns a promise
-// that settles at the end.
-function runTear(box, strength, apply, restore) {
+// Tears the element for a few frames and returns a promise that settles once it is whole
+// again. One already torn keeps that tear, whose promise is returned. The tear goes
+// through a copy of the filter, fitted to the element and laid after its own filters, so
+// those still apply; the copy is kept for later once the tear ends.
+function tearElement(element, strength) {
+    if (tears.has(element)) return tears.get(element);
+    if (!template || !(strength > 0) || !glitchesAllowed()) return Promise.resolve();
+
+    const ownFilter = element.style.filter;
+    const filters = getComputedStyle(element).filter;
     const copy = takeFilter();
-    fitFilter(copy, box, strength);
-    apply(`url(#${copy.filter.id})`);
+    fitFilter(copy, element.getBoundingClientRect(), strength);
+    element.style.filter = `${filters === 'none' ? '' : `${filters} `}url(#${copy.filter.id})`;
     let settle;
     const tear = new Promise(resolve => { settle = resolve; });
+    tears.set(element, tear);
 
     const frameTimes = glitchFrames(TEAR_FRAMES, TEAR_FRAME_MS);
     let frame = 0;
     (function nextFrame() {
         if (frame === frameTimes.length) {
-            restore();
+            element.style.filter = ownFilter;
+            tears.delete(element);
             spareFilters.push(copy);
             settle();
             return;
@@ -400,49 +370,6 @@ function runTear(box, strength, apply, restore) {
         setTimeout(nextFrame, frameTimes[frame++]);
     })();
     return tear;
-}
-
-// Tears the target (or its part, see TORN_PARTS) for a few frames and returns a promise
-// that settles once it is whole again. One already torn keeps that tear, whose promise
-// is returned. The filter copy comes after the element's own filters, so those still
-// apply.
-function tearElement(target, strength) {
-    const element = tornPartOf(target);
-    if (tears.has(element)) return tears.get(element);
-    if (!template || !(strength > 0) || !glitchesAllowed()) return Promise.resolve();
-
-    const ownFilter = element.style.filter;
-    const filters = getComputedStyle(element).filter;
-    const tear = runTear(element.getBoundingClientRect(), strength, (url) => {
-        element.style.filter = `${filters === 'none' ? '' : `${filters} `}${url}`;
-    }, () => {
-        element.style.filter = ownFilter;
-        tears.delete(element);
-    });
-    tears.set(element, tear);
-    return tear;
-}
-
-// Hosts whose background art is being torn right now.
-const artTears = new WeakSet();
-
-// Tears the faint art an element draws behind its content (the background of its ::before,
-// see ART_HOSTS), like any element, and leaves the content alone: the tear goes in
-// --art-filter, which the art's rule in base.css adds to its filter.
-function tearArt(host, strength) {
-    if (artTears.has(host) || !template || !(strength > 0) || !glitchesAllowed()) return;
-    const art = getComputedStyle(host, '::before');
-    const box = { width: parseFloat(art.width), height: parseFloat(art.height) };
-    if (art.content === 'none' || !(box.width > 0 && box.height > 0)) return;
-    const filters = art.filter;
-
-    artTears.add(host);
-    runTear(box, strength, (url) => {
-        host.style.setProperty('--art-filter', `${filters === 'none' ? '' : `${filters} `}${url}`);
-    }, () => {
-        host.style.removeProperty('--art-filter');
-        artTears.delete(host);
-    });
 }
 
 // The element an absolute one is placed against: its offsetParent, or, for an SVG
@@ -473,21 +400,14 @@ function holdsLooseElement(element) {
 // anything marked data-no-glitch, none larger than TEAR_MAX_AREA, and none holding a loose
 // element. With onScreen, it must be on screen too.
 function canTear(element, onScreen = true) {
-    if (isTorn(element) || element.ownerSVGElement || element.closest(NO_GLITCH)) return false;
+    if (tears.has(element) || element.ownerSVGElement || element.closest(NO_GLITCH)) return false;
     const box = element.getBoundingClientRect();
     if (box.width * box.height > TEAR_MAX_AREA * window.innerWidth * window.innerHeight) return false;
     return (!onScreen || isOnScreen(element)) && !holdsLooseElement(element);
 }
 
-// Whether a tear may go on the faint art behind host: not art torn already, nor art
-// inside anything marked data-no-glitch, and only while its host is on screen.
-function canTearArt(host) {
-    return !artTears.has(host) && !host.closest(NO_GLITCH) && isOnScreen(host);
-}
-
 // What a tear may pick from: the elements in the page but its hidden parts (the hidden
-// attribute) and what is inside an SVG, which canTear would always turn down, and the
-// faint art of each of ART_HOSTS among them, as { artOf: host }.
+// attribute) and what is inside an SVG, which canTear would always turn down.
 function tearCandidates() {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, {
         acceptNode: element => (element.hidden || element.ownerSVGElement
@@ -495,20 +415,14 @@ function tearCandidates() {
             : NodeFilter.FILTER_ACCEPT)
     });
     const candidates = [];
-    while (walker.nextNode()) {
-        const element = walker.currentNode;
-        candidates.push(element);
-        if (element.matches(ART_HOSTS)) candidates.push({ artOf: element });
-    }
+    while (walker.nextNode()) candidates.push(walker.currentNode);
     return candidates;
 }
 
-// Tears one element on screen, or the faint art behind one.
+// Tears one element on screen.
 function tearSomething(strength) {
-    const [picked] = pickWhere(tearCandidates(), 1,
-        candidate => (candidate.artOf ? canTearArt(candidate.artOf) : canTear(candidate)), TEAR_TRIES);
-    if (picked?.artOf) tearArt(picked.artOf, strength);
-    else if (picked) tearElement(picked, strength);
+    const [picked] = pickWhere(tearCandidates(), 1, canTear, TEAR_TRIES);
+    if (picked) tearElement(picked, strength);
 }
 
 // ---------------------------------------------------------- screen glitches
@@ -643,12 +557,6 @@ function scrambleRuns(runs, strength) {
     }, TEXT_FRAME_MS);
 }
 
-// Scrambles all the text in one element.
-function scrambleText(element, strength) {
-    if (!glitchesAllowed() || element.closest(TEXT_SKIP)) return;
-    scrambleRuns(textNodesIn(element).filter(canScramble).map(node => runOf(node)), strength);
-}
-
 function scrambleSomething(strength) {
     const longest = Math.round(TEXT_STRETCH_CHARS[0] + (TEXT_STRETCH_CHARS[1] - TEXT_STRETCH_CHARS[0]) * strength);
     const nodes = pickWhere(textNodesIn(document.body), 1, node => canScramble(node) && isOnScreen(node), TEXT_TRIES);
@@ -668,182 +576,6 @@ function decodeText(element) {
         runs.push(run);
     }
     scrambleRuns(runs, Math.max(1, glitchStrength()));
-}
-
-// ----------------------------------------------------------------------- SVGs
-
-// Only SVG icons (<img>: the header keys, the globe markers) are corrupted. While an icon
-// is corrupted it is swapped for an inline copy of its file, so its own paths can move,
-// and it is put back afterwards. The copy's ids are renamed, so they never clash with ids
-// elsewhere on the page. An icon being torn is left alone, as its copy would take the
-// tear's filter along.
-// Inline SVGs tear instead, like any other element: moving their shapes apart looks
-// wrong on them.
-
-// Icons being corrupted right now, so two corruptions never stack on one.
-const corrupting = new WeakSet();
-
-// SVG user units per screen px, from the SVG's viewBox.
-function unitsPerPx(svg) {
-    const box = svg.viewBox?.baseVal;
-    const width = svg.getBoundingClientRect().width;
-    return box && box.width && width ? box.width / width : 1;
-}
-
-// The attributes a shape's corruption writes: always its transform, plus its points
-// where they can be jittered safely. Path data with arcs keeps its points, as moving an
-// arc's flags would break the whole path.
-function corruptibleAttributes(shape) {
-    const names = ['transform'];
-    if (shape.localName === 'polyline' || shape.localName === 'polygon') names.push('points');
-    if (shape.localName === 'path' && !/[aA]/.test(shape.getAttribute('d') || '')) names.push('d');
-    return names;
-}
-
-function jitterNumbers(text, amount) {
-    return text.replace(NUMBER, number => (Math.random() < ICON_JITTER_SHARE
-        ? String(+(Number(number) + signed() * amount).toFixed(2))
-        : number));
-}
-
-function corruptedValue(name, original, fade, units) {
-    if (name === 'transform') {
-        // Mostly sideways, like the rest of the glitch.
-        const dx = signed() * ICON_SHIFT_PX * fade * units;
-        const dy = signed() * ICON_SHIFT_PX * fade * units * 0.3;
-        return `translate(${dx.toFixed(2)} ${dy.toFixed(2)})${original ? ` ${original}` : ''}`;
-    }
-    return jitterNumbers(original || '', ICON_JITTER_PX * fade * units);
-}
-
-// Corrupts some shapes and texts of an icon's copy, less on each frame, then calls done,
-// which puts the icon back in its place. The copy is thrown away then, so its shapes are
-// not put back.
-function corruptCopy(copy, strength, done) {
-    const units = unitsPerPx(copy);
-    const shapes = pickWhere(copy.querySelectorAll(SHAPES), SHAPES_PER_ICON).map(shape => ({
-        shape,
-        original: Object.fromEntries(corruptibleAttributes(shape).map(name => [name, shape.getAttribute(name)]))
-    }));
-    pickWhere(copy.querySelectorAll('text'), TEXTS_PER_ICON).forEach(text => scrambleText(text, strength));
-
-    const frames = lengthened(ICON_FRAMES[0] + (ICON_FRAMES[1] - ICON_FRAMES[0]) * lastingStrength(strength));
-    let frame = 0;
-    const timer = setInterval(() => {
-        frame++;
-        if (frame >= frames) {
-            clearInterval(timer);
-            done();
-            return;
-        }
-        const fade = strength * (1 - frame / frames);
-        shapes.forEach(({ shape, original }) => {
-            Object.entries(original).forEach(([name, value]) => {
-                shape.setAttribute(name, corruptedValue(name, value, fade, units));
-            });
-        });
-    }, ICON_FRAME_MS);
-}
-
-// Parsed SVG files by URL, each fetched once. null when the file could not be used.
-const svgFiles = new Map();
-let svgCopyCount = 0;
-
-function loadSvgFile(src) {
-    if (!svgFiles.has(src)) {
-        svgFiles.set(src, fetch(src)
-            .then(response => {
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                return response.text();
-            })
-            .then(text => {
-                const file = new DOMParser().parseFromString(text, 'image/svg+xml');
-                const svg = file.documentElement;
-                if (svg.localName !== 'svg' || file.querySelector('parsererror')) throw new Error('not an SVG file');
-                // The file is only artwork: nothing in a copy of it may run.
-                svg.querySelectorAll('script, foreignObject').forEach(node => node.remove());
-                [svg, ...svg.querySelectorAll('*')].forEach(node => {
-                    [...node.attributes].forEach(attribute => {
-                        if (/^on/i.test(attribute.name)) node.removeAttribute(attribute.name);
-                    });
-                });
-                return svg;
-            })
-            .catch(error => {
-                console.warn(`The SVG ${src} cannot be glitched, so it is left as it is.`, error);
-                return null;
-            }));
-    }
-    return svgFiles.get(src);
-}
-
-// Gives every id in a copy a unique prefix, and points its references (url(#id) and
-// href="#id") at the new ids.
-function renameIds(svg) {
-    const prefix = `svg-glitch-${++svgCopyCount}-`;
-    const elements = [svg, ...svg.querySelectorAll('*')];
-    const ids = new Set(elements.filter(element => element.id).map(element => element.id));
-    if (!ids.size) return;
-    elements.forEach(element => {
-        if (element.id) element.id = prefix + element.id;
-        [...element.attributes].forEach(attribute => {
-            let value = attribute.value.replace(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/g,
-                (match, id) => (ids.has(id) ? `url(#${prefix}${id})` : match));
-            if (attribute.localName === 'href' && value.startsWith('#') && ids.has(value.slice(1))) {
-                value = `#${prefix}${value.slice(1)}`;
-            }
-            if (value !== attribute.value) attribute.value = value;
-        });
-    });
-}
-
-// An inline copy of an SVG file, to stand in for the artwork drawn from it.
-function makeCopy(file) {
-    const copy = document.importNode(file, true);
-    renameIds(copy);
-    copy.setAttribute('aria-hidden', 'true');
-    copy.setAttribute('focusable', 'false');
-    copy.style.overflow = 'visible';
-    copy.style.pointerEvents = 'none';
-    return copy;
-}
-
-// Swaps the icon for a corrupted copy of its file, drawn in the icon's box with its
-// opacity and filter, and puts the icon back once the corruption has faded. The copy
-// takes the icon's classes in place of its file's own, so the rules that place the icon
-// (fixed, say) place the copy the same way, rather than dropping it into the flow. An
-// icon that is corrupted already, or torn, now or by the time its file is loaded, is
-// left alone.
-async function corruptIcon(img, strength) {
-    if (corrupting.has(img) || isTorn(img)) return;
-    corrupting.add(img);
-    const file = await loadSvgFile(img.currentSrc || img.src);
-    if (!file || !img.isConnected || !glitchesAllowed() || isTorn(img)) {
-        corrupting.delete(img);
-        return;
-    }
-    const copy = makeCopy(file);
-    copy.setAttribute('class', img.className);
-    const style = getComputedStyle(img);
-    Object.assign(copy.style, {
-        display: style.display === 'inline' ? 'inline-block' : style.display,
-        width: `${img.offsetWidth}px`,
-        height: `${img.offsetHeight}px`,
-        verticalAlign: style.verticalAlign,
-        opacity: style.opacity,
-        filter: style.filter
-    });
-    img.replaceWith(copy);
-    corruptCopy(copy, strength, () => {
-        if (copy.isConnected) copy.replaceWith(img);
-        corrupting.delete(img);
-    });
-}
-
-// Breaks up one SVG icon on screen.
-function breakSomeIcon(strength) {
-    const [icon] = pickOnScreen(ICON_TARGETS, 1);
-    if (icon) corruptIcon(icon, strength);
 }
 
 // ---------------------------------------------------------------------- globe
@@ -987,7 +719,6 @@ glitchAtRandom(tearSomething, TEAR_WAIT_MS);
 glitchAtRandom(glitchScreen, SCREEN_WAIT_MS);
 glitchAtRandom(joltAberration, ABERRATION_WAIT_MS);
 glitchAtRandom(scrambleSomething, TEXT_WAIT_MS);
-glitchAtRandom(breakSomeIcon, ICON_WAIT_MS);
 glitchAtRandom(glitchGlobe, GLOBE_WAIT_MS);
 glitchAtRandom(tearMarker, MARKER_WAIT_MS);
 surgeAtRandom();
