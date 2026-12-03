@@ -96,9 +96,9 @@ const TEAR_ROW_PX = [6, 20];
 const GHOST_ALPHA = 0.5;
 
 // Sizes at full strength. Screen glitches: the height range of a bar, in px. Aberration
-// jolts: the farthest the red and the blue are thrown from where they rest, along each
-// axis, in px. Text: the longest stretch of one text that breaks, in characters, from the
-// first at no strength to the second at full strength.
+// jolts: the farthest the red and the blue are thrown, along each axis, in px. Text: the
+// longest stretch of one text that breaks, in characters, from the first at no strength
+// to the second at full strength.
 const BAR_HEIGHT_PX = [1, 16];
 const ABERRATION_PX = 100;
 const TEXT_STRETCH_CHARS = [6, 40];
@@ -184,9 +184,7 @@ const LEDGER_FLASHES = ['ledger-flash-positive', 'ledger-flash-negative'];
 
 const template = document.getElementById('vfx-glitch');
 const bars = [...document.querySelectorAll('.vfx-glitch-bar')];
-// The resting shift of the aberration's red, where its jolts start, and the jolt filter's
-// shifts of its red and blue.
-const aberrationRest = document.querySelector('#vfx-aberration > feOffset');
+// The jolt filter's shifts of its red and blue.
 const [joltRed, joltBlue] = document.querySelectorAll('#vfx-aberration-rgb > feOffset');
 // What sets the ghost's opacity in the filter. GHOST_ALPHA goes on it once, here, so every
 // copy of the filter starts with it.
@@ -488,15 +486,10 @@ function joltAberration(strength) {
     if (!joltBlue || aberrationJolting
         || document.body.classList.contains('vfx-off-aberration')) return;
     aberrationJolting = true;
-    // Where each shift's jumps start, per axis: the red from its resting shift and the
-    // blue from none, so that at rest the jolt filter matches the resting split.
-    const redRest = ['dx', 'dy'].map(axis => Number(aberrationRest?.getAttribute(axis)) || 0);
-    const shifts = [[joltRed, redRest], [joltBlue, [0, 0]]];
     document.documentElement.classList.add(JOLT_CLASS);
-
     playFrames(ABERRATION_FRAMES, ABERRATION_FRAME_MS, () => {
-        shifts.forEach(([shift, rest]) => ['dx', 'dy'].forEach((axis, index) => {
-            shift.setAttribute(axis, (rest[index] + strength * ABERRATION_PX * swing()).toFixed(1));
+        [joltRed, joltBlue].forEach(shift => ['dx', 'dy'].forEach((axis) => {
+            shift.setAttribute(axis, (strength * ABERRATION_PX * swing()).toFixed(1));
         }));
     }, () => {
         document.documentElement.classList.remove(JOLT_CLASS);

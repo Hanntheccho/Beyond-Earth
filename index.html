@@ -90,8 +90,7 @@
                  sideways, the green and blue (cyan) left in place, then screened back
                  together. The feOffset dx and dy set the gap between the red and cyan
                  fringes, sideways and up or down; a negative dx puts the red on the left,
-                 a negative dy above. Aberration jolts (glitch.js, #vfx-aberration-rgb
-                 below) start from this shift. -->
+                 a negative dy above. -->
             <filter id="vfx-aberration" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
                 <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
                 <feOffset dx="1" dy="1" result="red"/>
@@ -102,8 +101,8 @@
                  a jolt's few frames (vfx.css). The red and blue channels are each shifted
                  by their own feOffset, red first, then blue, and the green is left in
                  place, then all three are screened back together. glitch.js sets both
-                 shifts on every frame, from the resting shift of #vfx-aberration for the
-                 red and from none for the blue, so at rest the two filters match. -->
+                 shifts on every frame, the first as the page switches over, so the ones
+                 written here never show. -->
             <filter id="vfx-aberration-rgb" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
                 <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
                 <feOffset dx="0" dy="0" result="red"/>
