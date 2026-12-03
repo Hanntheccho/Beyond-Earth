@@ -904,6 +904,16 @@ function checkStylesheets(html) {
             warn('css', `${rel} uses var(${name}) without a fallback, but ${name} is never set, so those declarations are ignored`);
         }
     });
+
+    // A url(#id), such as an SVG filter, that names no element in index.html applies
+    // nothing, which shows no error in the browser either.
+    cssTexts.forEach(([rel, text]) => {
+        for (const match of text.matchAll(/url\(\s*["']?#([\w-]+)["']?\s*\)/g)) {
+            if (!new RegExp(`\\sid=["']${match[1]}["']`).test(html)) {
+                warn('css', `${rel} uses url(#${match[1]}), but index.html has no element with that id, so it applies nothing`);
+            }
+        }
+    });
 }
 
 // --------------------------------------------------------------- font coverage

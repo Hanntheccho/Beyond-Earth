@@ -88,13 +88,28 @@
                  sideways, the green and blue (cyan) left in place, then screened back
                  together. The feOffset dx and dy set the gap between the red and cyan
                  fringes, sideways and up or down; a negative dx puts the red on the left,
-                 a negative dy above. glitch.js jolts both now and then, and puts them back
-                 as they are here. -->
+                 a negative dy above. Aberration jolts (glitch.js, #vfx-aberration-rgb
+                 below) start from this shift. -->
             <filter id="vfx-aberration" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
                 <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
                 <feOffset dx="1" dy="1" result="red"/>
                 <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cyan"/>
                 <feBlend in="red" in2="cyan" mode="screen"/>
+            </filter>
+            <!-- Aberration jolts (glitch.js): the three-way split the page switches to for
+                 a jolt's few frames (vfx.css). The red and blue channels are each shifted
+                 by their own feOffset, red first, then blue, and the green is left in
+                 place, then all three are screened back together. glitch.js sets both
+                 shifts on every frame, from the resting shift of #vfx-aberration for the
+                 red and from none for the blue, so at rest the two filters match. -->
+            <filter id="vfx-aberration-rgb" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+                <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+                <feOffset dx="0" dy="0" result="red"/>
+                <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green"/>
+                <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+                <feOffset dx="0" dy="0" result="blue"/>
+                <feBlend in="red" in2="green" mode="screen" result="red-green"/>
+                <feBlend in="red-green" in2="blue" mode="screen"/>
             </filter>
         </svg>
         <div class="vfx-vignette"></div>

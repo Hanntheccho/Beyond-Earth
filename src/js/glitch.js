@@ -11,10 +11,11 @@
 //   sideways and lays a faint ghost over it.
 // - Screen glitches: the glitch bars (.vfx-glitch-bar) flash across the screen for a few
 //   frames, each frame at new rows, with new inks and dash patterns.
-// - Aberration jolts: the chromatic aberration over the page (#vfx-aberration in
-//   index.html) jolts for a few frames, its red thrown to a new place on each, sideways
-//   and up or down, then settles back to the shift the markup gives it. None run while
-//   the aberration is turned off (body.vfx-off-aberration).
+// - Aberration jolts: for a few frames, the page swaps its red and cyan split
+//   (#vfx-aberration in index.html) for a three-way one (#vfx-aberration-rgb), its
+//   red and blue thrown to new places on each frame, sideways and up or down, each its
+//   own way; then it swaps back. None run while the aberration is turned off
+//   (body.vfx-off-aberration).
 // - Text: a stretch of text on screen breaks into random glyphs and settles back into
 //   place one character at a time, left to right, like a terminal decoding a signal.
 // - SVG icons: one on screen breaks apart and snaps back into shape.
@@ -64,7 +65,7 @@ const SURGE_FACTOR = 10;
 // The wait between two glitches of each kind, in ms (see glitchAtRandom).
 const TEAR_WAIT_MS = [1000, 5000];
 const SCREEN_WAIT_MS = [1000, 5000];
-const ABERRATION_WAIT_MS = [1000, 5000];
+const ABERRATION_WAIT_MS = [2000, 10000];
 const TEXT_WAIT_MS = [100, 500];
 const ICON_WAIT_MS = [100, 5000];
 const GLOBE_WAIT_MS = [1000, 5000];
@@ -84,7 +85,7 @@ const TEAR_FRAME_MS = [100, 200];
 const SCREEN_FRAMES = [2, 5];
 const SCREEN_FRAME_MS = [40, 110];
 const ABERRATION_FRAMES = [1, 2];
-const ABERRATION_FRAME_MS = [100, 200];
+const ABERRATION_FRAME_MS = [200, 400];
 const GLOBE_MS = [100, 450];
 const TEXT_FRAMES = [5, 16];
 const TEXT_FRAME_MS = 35;
@@ -93,16 +94,16 @@ const ICON_FRAME_MS = 35;
 
 // Sizes at full strength. Tears: the row shift and the ghost's offset, in px, and the
 // ghost's opacity, which stays the same at any strength. Screen glitches: the height
-// range of a bar, in px. Aberration jolts: the farthest the red is thrown from where it
-// rests, along each axis, in px. Text: the longest stretch of one text that breaks, in
-// characters, from the first at no strength to the second at full strength. SVG icons:
-// the sideways jump of a shape and the jitter of its points, in screen px, and the share
-// of a shape's points that jitter on each frame.
+// range of a bar, in px. Aberration jolts: the farthest the red and the blue are thrown
+// from where they rest, along each axis, in px. Text: the longest stretch of one text
+// that breaks, in characters, from the first at no strength to the second at full
+// strength. SVG icons: the sideways jump of a shape and the jitter of its points, in
+// screen px, and the share of a shape's points that jitter on each frame.
 const TEAR_PX = 280;
 const GHOST_PX = 60;
 const GHOST_ALPHA = 0.5;
 const BAR_HEIGHT_PX = [1, 16];
-const ABERRATION_PX = 60;
+const ABERRATION_PX = 100;
 const TEXT_STRETCH_CHARS = [6, 40];
 const ICON_SHIFT_PX = 10;
 const ICON_JITTER_PX = 5;
@@ -151,6 +152,10 @@ const BAR_INKS = ['body', 'faint', 'void'];
 const BAR_DASH_PX = [8, 160];
 const BAR_GAP_PX = [4, 220];
 const BAR_SHIFT_PX = [-200, 200];
+
+// Aberration jolts: the class on the root element that puts the page on the jolt filter
+// (vfx.css).
+const JOLT_CLASS = 'is-aberration-jolting';
 
 // Text: where it is never corrupted (live regions, so screen readers do not announce
 // noise, and form fields). Each glitch corrupts one text node on screen, picked among all
@@ -211,8 +216,10 @@ const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
 
 const template = document.getElementById('vfx-glitch');
 const bars = [...document.querySelectorAll('.vfx-glitch-bar')];
-// The aberration filter's shift of the red, which the aberration jolts move.
-const aberrationShift = document.querySelector('#vfx-aberration > feOffset');
+// The resting shift of the aberration's red, where its jolts start, and the jolt filter's
+// shifts of its red and blue.
+const aberrationRest = document.querySelector('#vfx-aberration > feOffset');
+const [joltRed, joltBlue] = document.querySelectorAll('#vfx-aberration-rgb > feOffset');
 // What sets the ghost's opacity in the filter. GHOST_ALPHA goes on it once, here, so every
 // copy of the filter starts with it.
 const ghostFade = template?.querySelector('[result="ghost"] > feFuncA');
@@ -225,8 +232,8 @@ if (!template) {
     console.warn('The glitch filter (#vfx-glitch) has no feFuncA in its ghost: GHOST_ALPHA cannot fade it.');
 }
 ghostFade?.setAttribute('slope', String(GHOST_ALPHA));
-if (!aberrationShift) {
-    console.warn('The aberration filter (#vfx-aberration) or its feOffset is missing: the aberration cannot jolt.');
+if (!joltBlue) {
+    console.warn('The jolt filter (#vfx-aberration-rgb) or one of its two feOffsets (red, then blue) is missing: the aberration cannot jolt.');
 }
 
 // --------------------------------------------------------------------- rules
@@ -553,31 +560,31 @@ function glitchScreen(strength) {
 
 let aberrationJolting = false;
 
-// Throws the aberration's red for a few frames, to a new place on each, sideways and up
-// or down, then puts back the shift the markup gives it. Skipped while the aberration is
-// turned off, as nothing would show.
+// Puts the page on the jolt filter for a few frames, its red and blue thrown to new
+// places on each, sideways and up or down, each its own way, then back on the resting
+// split. Skipped while the aberration is turned off, as nothing would show.
 function joltAberration(strength) {
-    if (!aberrationShift || aberrationJolting
+    if (!joltBlue || aberrationJolting
         || document.body.classList.contains('vfx-off-aberration')) return;
     aberrationJolting = true;
-    // Each axis of the shift as the markup has it: [attribute, value, or null if unset].
-    const resting = ['dx', 'dy'].map(axis => [axis, aberrationShift.getAttribute(axis)]);
+    // Where each shift's jumps start, per axis: the red from its resting shift and the
+    // blue from none, so that at rest the jolt filter matches the resting split.
+    const redRest = ['dx', 'dy'].map(axis => Number(aberrationRest?.getAttribute(axis)) || 0);
+    const shifts = [[joltRed, redRest], [joltBlue, [0, 0]]];
     const frameTimes = glitchFrames(ABERRATION_FRAMES, ABERRATION_FRAME_MS);
+    document.documentElement.classList.add(JOLT_CLASS);
 
     let frame = 0;
     (function nextFrame() {
         if (frame === frameTimes.length) {
-            resting.forEach(([axis, value]) => {
-                if (value === null) aberrationShift.removeAttribute(axis);
-                else aberrationShift.setAttribute(axis, value);
-            });
+            document.documentElement.classList.remove(JOLT_CLASS);
             aberrationJolting = false;
             return;
         }
-        resting.forEach(([axis, value]) => {
+        shifts.forEach(([shift, rest]) => ['dx', 'dy'].forEach((axis, index) => {
             const jump = strength * ABERRATION_PX * randomIn([0.3, 1]) * (Math.random() < 0.5 ? -1 : 1);
-            aberrationShift.setAttribute(axis, ((Number(value) || 0) + jump).toFixed(1));
-        });
+            shift.setAttribute(axis, (rest[index] + jump).toFixed(1));
+        }));
         setTimeout(nextFrame, frameTimes[frame++]);
     })();
 }
