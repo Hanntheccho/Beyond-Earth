@@ -5,17 +5,11 @@
     --clr: black;
     --clr-body: white;
     --clr-background-transparency: 12%;
-    /* Status hues. Each theme derives --clr-positive and the rest from these. The dark
-       theme lifts positive and negative toward white, as the light theme darkens them
-       toward black: a pure primary lives in a single color channel, so on black the
-       chromatic aberration (vfx.css) would only move it instead of splitting it into
-       fringes. Neutrale is a gray, which has all three channels already. */
+    /* Status hues, the same in both themes. The status colors are derived from them in
+       the theme block below. */
     --clr-positive-base: #00ff00;
     --clr-negative-base: #ff0000;
     --clr-neutrale-base: #808080;
-    --clr-positive: color-mix(in srgb, var(--clr-positive-base) 80%, white);
-    --clr-negative: color-mix(in srgb, var(--clr-negative-base) 80%, white);
-    --clr-neutrale: color-mix(in srgb, var(--clr-neutrale-base) 80%, white);
     --max-width: 800px;
     --border-left: 12px;
     --transition-time-quick: 120ms;
@@ -88,6 +82,13 @@
     --clr-cite: var(--clr-body);
     --clr-data: color-mix(in srgb, var(--clr-body) 60%, var(--clr));
     --clr-background: color-mix(in srgb, var(--clr-body-background), transparent var(--clr-background-transparency));
+    /* Status colors: the status hues mixed toward the text color, so lighter in the dark
+       theme and darker, for contrast, in the light one. Lifting them on black also
+       matters for the chromatic aberration (vfx.css): a pure primary lives in a single
+       color channel, so there it would only move instead of splitting into fringes. */
+    --clr-positive: color-mix(in srgb, var(--clr-positive-base) 80%, var(--clr-body));
+    --clr-negative: color-mix(in srgb, var(--clr-negative-base) 80%, var(--clr-body));
+    --clr-neutrale: color-mix(in srgb, var(--clr-neutrale-base) 80%, var(--clr-body));
     /* The on state of buttons: pressed, open or current (buttons.css). */
     --clr-pressed-border: color-mix(in srgb, var(--clr-border), var(--clr-body) 60%);
     --clr-pressed-background: color-mix(in srgb, var(--clr-background), var(--clr-body) 20%);

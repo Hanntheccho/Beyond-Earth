@@ -7,14 +7,10 @@
     --clr-body: black;
     --clr-background-transparency: 10%;
 
-    /* Darker status colors for contrast on white */
-    --clr-positive: color-mix(in srgb, var(--clr-positive-base) 80%, black);
-    --clr-negative: color-mix(in srgb, var(--clr-negative-base) 80%, black);
-    --clr-neutrale: color-mix(in srgb, var(--clr-neutrale-base) 80%, black);
-
     /* Lighter shadow */
     --box-shadow-clr: color-mix(in srgb, black 20%, transparent);
 
     /* The icons and background art are white, so invert them */
     --img-filter: invert(1);
 }
+

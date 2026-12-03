@@ -45,3 +45,4 @@ if (motionToggle) {
         saveReducedMotionPreference(motionToggle.checked);
     });
 }
+
