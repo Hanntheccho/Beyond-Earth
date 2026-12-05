@@ -6,7 +6,8 @@
     isolation: isolate;
     box-sizing: border-box;
     max-width: var(--max-width);
-    min-height: 100vh;
+    min-height: 100vh;  /* fallback for old browsers */
+    min-height: 100lvh; /* constant size, ignores the address bar */
     margin: 0 auto;
     padding-bottom: calc(var(--fnt-size-bttn) * 2 + var(--space-m) / 2);
     box-shadow: 0 0 600px var(--box-shadow-clr), 0 0 600px var(--box-shadow-clr);
