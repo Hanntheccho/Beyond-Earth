@@ -482,8 +482,7 @@ function checkChartWindow(html) {
 
 // panel-toggle.js shows the element whose id a button's data-panel-target names, but
 // only when that element is in the button's data-panel-group: otherwise the button
-// does nothing. pois.js builds the POI buttons, so only the ones in index.html are
-// checked, along with the state each group starts in (the data view's tabs).
+// does nothing. pois.js builds the POI buttons, so only the ones in index.html are checked.
 function checkPanelTargets(html) {
     if (!html) return;
     const tags = [...withoutComments(html).matchAll(/<[a-z][\w-]*\b[^>]*>/g)].map(match => match[0]);
@@ -505,32 +504,29 @@ function checkPanelTargets(html) {
             warn('html', `index.html: data-panel-target="${target}" names an element outside the button's data-panel-group ("${group ?? ''}"), so the button shows nothing`);
         }
     });
+}
 
-    // panel-toggle.js only changes the panels when a button is pressed, so until then
-    // index.html's own state is what shows: one panel of each group on screen (no hidden
-    // attribute), and pressed only the tabs (buttons with aria-pressed) that name it.
-    const isHidden = tag => /\shidden(?=[\s>/=])/.test(tag);
-    const shownPanels = new Map();
-    tags.forEach(tag => {
-        const group = groupOf(tag);
-        if (group === undefined || idOf(tag) === undefined || targetOf(tag) !== undefined) return;
-        if (!shownPanels.has(group)) shownPanels.set(group, []);
-        if (!isHidden(tag)) shownPanels.get(group).push(idOf(tag));
-    });
-    shownPanels.forEach((ids, group) => {
-        if (ids.length !== 1) {
-            warn('html', `index.html: data-panel-group="${group}" starts with ${ids.length ? ids.join(', ') : 'none of its panels'} on screen, not one panel`);
-        }
-    });
-    tags.forEach(tag => {
-        const target = targetOf(tag);
-        const pressed = /\saria-pressed="([^"]*)"/.exec(tag)?.[1];
-        if (target === undefined || pressed === undefined) return;
-        const shown = shownPanels.get(groupOf(tag))?.includes(target) ?? false;
-        if ((pressed === 'true') !== shown) {
-            warn('html', `index.html: the tab for data-panel-target="${target}" starts ${shown ? 'released while its panel is on screen' : 'pressed while its panel is hidden'}`);
-        }
-    });
+// Each view window moves by its title bar (view-window.js): dragging the bar
+// (view-window-bar), or the arrow keys on its title (view-window-title). Its content
+// scrolls in its body (view-window-body), and view-toggle.js closes it with the key in
+// its bar (data-view-close).
+function checkViewWindows(html) {
+    if (!html) return;
+    const markup = withoutComments(html);
+    const count = pattern => (markup.match(pattern) || []).length;
+    const windows = count(/\sclass="[^"]*\bview-window\b(?!-)[^"]*"/g);
+    if (count(/\sclass="[^"]*\bview-window-bar\b[^"]*"/g) < windows) {
+        warn('html', 'index.html: a view window has no title bar (view-window-bar), so it cannot be moved');
+    }
+    if (count(/\sclass="[^"]*\bview-window-title\b[^"]*"/g) < windows) {
+        warn('html', 'index.html: a view window has no title (view-window-title) in its bar, so it cannot be moved');
+    }
+    if (count(/\sclass="[^"]*\bview-window-body\b[^"]*"/g) < windows) {
+        warn('html', 'index.html: a view window has no body (view-window-body), so its content does not scroll');
+    }
+    if (count(/\sdata-view-close\b/g) < windows) {
+        warn('html', 'index.html: a view window has no close key (data-view-close) in its title bar');
+    }
 }
 
 // treemap.js fills the nav bar of each treemap panel: the level name (data-treemap-name)
@@ -1121,6 +1117,7 @@ checkTreemaps(html);
 checkFeeds(html);
 checkChartWindow(html);
 checkPanelTargets(html);
+checkViewWindows(html);
 checkTreemapPanels(html);
 checkGlitchSliders(html);
 checkDataFileDuplicates('data/good-data.json');

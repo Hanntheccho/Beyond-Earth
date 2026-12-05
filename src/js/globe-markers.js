@@ -47,9 +47,6 @@ export function createGlobeMarkers(layer, canvas) {
 
   // view: { lon, lat, s }; vw/vh: viewport in CSS px.
   function render(view, vw, vh) {
-    // Markers are only positioned while the globe is emphasized (the layer is
-    // invisible and inert otherwise).
-    if (!canvas.classList.contains('is-emphasized')) return;
     // Markers are hidden by CSS while the globe is grabbed; they update once it is released.
     if (canvas.classList.contains('dragging')) return;
     const phi0 = view.lat / DEG_R;

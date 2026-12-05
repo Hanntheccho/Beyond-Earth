@@ -6,7 +6,11 @@
 
 /* ------------------------------------------------------------- buttons */
 /* POI buttons: text keys in a wrapping .btn-group (buttons.css), in a window of their
-   own above the POI panels; layout.css spaces that window like the other rows of keys. */
+   own above the POI panels. */
+.div-win[data-poi-buttons] {
+    --btn-gap: calc(var(--gap-s) / 2);
+    padding: var(--space-s);
+}
 
 /* ------------------------------------------------------------- description */
 /* The scrolling text box inside a POI panel. The quote box in index.html uses it too,

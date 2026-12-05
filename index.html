@@ -96,14 +96,6 @@
         <div class="vfx-scanline"></div>
     </div>
 
-    <!-- Globe: background map and its hotspot markers (globe.js) -->
-    <section id="background-stage" aria-label="Global Visualization">
-        <div class="globe-preview">
-            <canvas id="map" class="globe-canvas" data-view="lon=-30&lat=15" aria-hidden="true"></canvas>
-            <div id="globe-markers" class="globe-marker-layer" role="group" aria-label="Globe hotspots" aria-hidden="true" inert></div>
-        </div>
-    </section>
-
     <!-- Header: toggle column and background title (header.css) -->
     <header class="app-header">
         <!-- Toggle column: content, options, briefing view and data view -->
@@ -114,7 +106,7 @@
             <button id="options-toggle" class="options-toggle btn-icon" type="button" aria-label="Open options" aria-controls="options-menu" aria-expanded="false">
                 <img src="assets/btn/btn05.svg" alt="">
             </button>
-            <button id="briefing-view-toggle" class="briefing-view-toggle btn-icon" type="button" aria-label="Show briefing view" aria-controls="briefing-view" aria-pressed="true">
+            <button id="briefing-view-toggle" class="briefing-view-toggle btn-icon" type="button" aria-label="Hide briefing view" aria-controls="briefing-view" aria-pressed="true">
                 <img src="assets/btn/btn03.svg" alt="">
             </button>
             <button id="data-view-toggle" class="data-view-toggle btn-icon" type="button" aria-label="Show data view" aria-controls="data-view" aria-pressed="false">
@@ -124,7 +116,7 @@
         <img class="back-title" src="assets/BYOND.svg" alt="" aria-hidden="true">
     </header>
 
-    <!-- Options Menu: theme, audio, screen effects and motion (options-menu.js) -->
+    <!-- Options Menu: theme, audio, screen effects and motion (options-menu.js); dragging its top bar moves it until it closes -->
     <div id="options-menu" class="options-menu" role="dialog" aria-label="Options" hidden>
         <span class="div-win-top">:options</span>
 
@@ -210,13 +202,15 @@
         </div>
     </div>
 
-    <!-- Main Content: hidden and shown by the content toggle -->
+    <!-- Main Content: the two view windows over the globe (layout.css), hidden and shown by the content toggle. Each window opens and closes with its own key (view-toggle.js) and moves by its title bar (view-window.js): dragging the bar, or the arrow keys on its title; a double-click on the bar, or Enter on the title, puts it back -->
     <main class="div-main" id="main-content">
-        <h1 class="main-title">[BYOND UNiTY :HTML]</h1>
-
-        <!-- Briefing View: quote and points of interest -->
-        <article class="scenario-briefing" id="briefing-view">
-            <div class="div-submain">
+        <!-- Briefing View, a window: quote, points of interest and scenario charts -->
+        <article class="view-window scenario-briefing" id="briefing-view">
+            <div class="view-window-bar">
+                <span class="view-window-title" tabindex="0" role="button" aria-label="Briefing window: arrow keys move it, Enter puts it back">:briefing</span>
+                <button type="button" class="btn-nav" data-view-close aria-label="Close briefing view">[×]</button>
+            </div>
+            <div class="view-window-body">
                 <section id="main-view-panel" data-panel-group="main" aria-hidden="false">
                     <div class="div-win">
                         <div id="quote-div" class="poi-desc quote"><span class="quote-txt"></span></div>
@@ -224,70 +218,59 @@
 
                     <!-- Points of interest: buttons filled by pois.js, which puts a panel per POI after them. Each panel's nav bar names its POI: [‹‹‹] goes back to the POI shown before it and [›››] shows a random one -->
                     <div class="div-win btn-group" data-poi-buttons></div>
+
+                    <!-- Scenario charts and their summary ledger in one window. Its nav bar names the chart on screen, and its keys show the previous and next chart (chart.js) -->
+                    <div class="div-win chart-window">
+                        <div class="nav-bar">
+                            <button type="button" class="btn-nav" data-chart-step="-1" hidden>[‹‹‹]</button>
+                            <div class="nav-bar-name" data-chart-name role="heading" aria-level="2" aria-live="polite"></div>
+                            <button type="button" class="btn-nav is-next" data-chart-step="1" hidden>[›››]</button>
+                        </div>
+                        <div data-chart-panels></div>
+                        <div class="div-win-top"><span>MÜNINSTEK EcoData & Model · 2070 to 2200 outlook</span></div>
+                        <div class="ledger" data-chart-summary></div>
+                    </div>
                 </section>
             </div>
         </article>
 
-        <!-- Data View: tabs, one on screen at a time (panel-toggle.js): outlook (the scenario charts and their summary ledger), blocs and corps (each a treemap and its ledger) and goods (a ledger); a ledger row's tooltip lists the goods that push it.
+        <!-- Data View, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger; a ledger row's tooltip lists the goods that push it.
              data-sort orders a ledger by "value" or "change"; data-compact leaves out unit and value, which the row tooltip gives instead (ledger.js) -->
-        <article class="data-view" id="data-view" hidden>
-            <div class="div-submain">
+        <article class="view-window data-view" id="data-view" hidden>
+            <div class="view-window-bar">
+                <span class="view-window-title" tabindex="0" role="button" aria-label="Data window: arrow keys move it, Enter puts it back">:data</span>
+                <button type="button" class="btn-nav" data-view-close aria-label="Close data view">[×]</button>
+            </div>
+            <div class="view-window-body">
                 <section id="data-view-panel">
-                    <div class="div-win btn-group" role="group" aria-label="Data view tabs">
-                        <button type="button" data-panel-group="data" data-panel-target="data-outlook" aria-pressed="true">Outlook</button>
-                        <button type="button" data-panel-group="data" data-panel-target="data-blocs" aria-pressed="false">Blocs</button>
-                        <button type="button" data-panel-group="data" data-panel-target="data-corps" aria-pressed="false">Corps</button>
-                        <button type="button" data-panel-group="data" data-panel-target="data-goods" aria-pressed="false">Goods</button>
+                    <!-- Each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->
+                    <div class="div-win" data-treemap-panel>
+                        <div class="nav-bar">
+                            <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
+                            <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
+                        </div>
+                        <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
+                    </div>
+                    <div class="div-win">
+                        <div class="div-win-top"><span>MONDAYMARKET · blocs</span></div>
+                        <div class="ledger" data-ledger="blocs" data-sort="value"></div>
                     </div>
 
-                    <!-- Outlook: the scenario charts and their summary ledger in one window. Its nav bar names the chart on screen, and its keys show the previous and next chart (chart.js) -->
-                    <div id="data-outlook" data-panel-group="data" aria-hidden="false">
-                        <div class="div-win chart-window">
-                            <div class="nav-bar">
-                                <button type="button" class="btn-nav" data-chart-step="-1" hidden>[‹‹‹]</button>
-                                <div class="nav-bar-name" data-chart-name role="heading" aria-level="2" aria-live="polite"></div>
-                                <button type="button" class="btn-nav is-next" data-chart-step="1" hidden>[›››]</button>
-                            </div>
-                            <div data-chart-panels></div>
-                            <div class="div-win-top"><span>MÜNINSTEK EcoData & Model · 2070 to 2200 outlook</span></div>
-                            <div class="ledger" data-chart-summary></div>
+                    <div class="div-win" data-treemap-panel>
+                        <div class="nav-bar">
+                            <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
+                            <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
                         </div>
+                        <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
+                    </div>
+                    <div class="div-win">
+                        <div class="div-win-top"><span>MONDAYMARKET · corps</span></div>
+                        <div class="ledger" data-ledger="corps" data-sort="value"></div>
                     </div>
 
-                    <!-- Blocs and corps: each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->
-                    <div id="data-blocs" data-panel-group="data" aria-hidden="true" hidden>
-                        <div class="div-win" data-treemap-panel>
-                            <div class="nav-bar">
-                                <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
-                                <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
-                            </div>
-                            <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
-                        </div>
-                        <div class="div-win">
-                            <div class="div-win-top"><span>MONDAYMARKET · blocs</span></div>
-                            <div class="ledger" data-ledger="blocs" data-sort="value"></div>
-                        </div>
-                    </div>
-
-                    <div id="data-corps" data-panel-group="data" aria-hidden="true" hidden>
-                        <div class="div-win" data-treemap-panel>
-                            <div class="nav-bar">
-                                <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
-                                <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
-                            </div>
-                            <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
-                        </div>
-                        <div class="div-win">
-                            <div class="div-win-top"><span>MONDAYMARKET · corps</span></div>
-                            <div class="ledger" data-ledger="corps" data-sort="value"></div>
-                        </div>
-                    </div>
-
-                    <div id="data-goods" data-panel-group="data" aria-hidden="true" hidden>
-                        <div class="div-win">
-                            <div class="div-win-top"><span>MONDAYMARKET · goods</span></div>
-                            <div class="ledger" data-ledger="goods" data-sort="change" data-compact></div>
-                        </div>
+                    <div class="div-win">
+                        <div class="div-win-top"><span>MONDAYMARKET · goods</span></div>
+                        <div class="ledger" data-ledger="goods" data-sort="change" data-compact></div>
                     </div>
                 </section>
             </div>
@@ -296,6 +279,14 @@
 
     <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide, and it stays on screen while the content is hidden. It declares the goods feed, which the goods ledgers and the ledger tooltips in the data view read too; a click toggles the data view -->
     <div class="ticker" data-feed="goods" data-url="data/good-data.json"><div class="ticker-line"><span class="ticker-txt"></span></div></div>
+
+    <!-- Globe: the map behind everything and its hotspot markers (globe.js), always live. Drawn behind the content by its z-index, but last in the markup, so the Tab key reaches the header and the view windows first. The canvas takes the keys while it has the focus -->
+    <section id="background-stage" aria-label="Global Visualization">
+        <div class="globe-preview">
+            <canvas id="map" class="globe-canvas" data-view="lon=-30&lat=15" tabindex="0" role="application" aria-label="Globe: arrow keys turn it, + and - zoom, Home zooms out"></canvas>
+            <div id="globe-markers" class="globe-marker-layer" role="group" aria-label="Globe hotspots"></div>
+        </div>
+    </section>
 
     <!-- Audio: background music and the UI click sound (audio.js) -->
     <audio id="music" loop preload="none"><source src="assets/sfx/sfx-music.ogg" type="audio/ogg"></audio>

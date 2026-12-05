@@ -6,7 +6,8 @@
     z-index: 1;
 }
 /* All tooltips share --z-tooltip: tooltips.js appends each popup at the end of the
-   body, so a nested tooltip always lands over its parent. */
+   body, so a nested tooltip always lands over its parent. The whole popup drags it
+   (tooltips.js), but for its own controls and scrollbar. */
 .tooltip-popup {
     position: absolute;
     z-index: var(--z-tooltip);
@@ -22,7 +23,12 @@
     overflow-wrap: anywhere;
     box-shadow: var(--box-shadow);
     overscroll-behavior: contain;
+    cursor: grab;
     animation: tooltip-show-up var(--transition-time) ease-out both;
+}
+.tooltip-popup.is-dragging {
+    cursor: grabbing;
+    user-select: none;
 }
 /* glitch.js glitches the entrance by this animation's name (TOOLTIP_SHOW there): keep
    them in sync. */

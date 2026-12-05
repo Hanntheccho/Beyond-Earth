@@ -4,7 +4,8 @@
 
 /* ------------------------------------------------------------- panel */
 /* Opens to the left of the options toggle, styled like the globe readouts. Placed with
-   --header-step so it lines up with the toggle's slot in the column. */
+   --header-step so it lines up with the toggle's slot in the column; dragging its top bar
+   moves it from there until it closes (options-menu.js). */
 .options-menu {
     /* The side of a checkbox, which the glitch sliders are indented by as well. */
     --check-size: 16px;
@@ -22,6 +23,13 @@
     font-size: var(--fnt-size-data);
     box-shadow: var(--box-shadow);
 }
+/* The top bar is the handle that drags the menu. */
+.options-menu > .div-win-top {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.options-menu.is-dragging > .div-win-top { cursor: grabbing; }
 .options-row {
     display: flex;
     align-items: center;

@@ -12,6 +12,7 @@
         transition: none !important;
     }
     :is(
+        .view-window,
         .div-win,
         .tooltip-popup,
         .globe-preview,
@@ -40,6 +41,7 @@
     transition: none !important;
 }
 body.reduced-motion :is(
+    .view-window,
     .div-win,
     .tooltip-popup,
     .globe-preview,

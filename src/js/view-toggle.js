@@ -1,35 +1,60 @@
-// view-toggle.js - Data view toggle: inside <main>, swaps the scenario briefing article
-// (#briefing-view) for the data article (#data-view), whose tabs hold the charts,
-// treemaps and ledgers. The title and layout of <main>, and the ticker, are shared.
-// Clicking the ticker toggles the data view too, and the briefing view key always goes
-// back to the briefing. Each key is pressed while its view is on screen.
+// view-toggle.js - Opens and closes the view windows over the globe (layout.css): the
+// briefing (#briefing-view) and the data view (#data-view, with the treemaps and
+// ledgers). Each header key opens and closes its own window, whatever the other one is
+// doing, and is pressed while that window is open; clicking the ticker opens and closes
+// the data view too, and the [×] key in a window's title bar closes it. A window that
+// opens comes in front (view-window.js, which also moves them), and brings the content
+// back if it was hidden (main-visibility.js). Both open at the same spot, centered, so
+// the page starts with the briefing alone, as index.html has it.
 import { isMainVisible, setMainVisible } from './main-visibility.js';
+import { raiseWindow } from './view-window.js';
 
-const toggle = document.getElementById('data-view-toggle');
-const briefingToggle = document.getElementById('briefing-view-toggle');
-const briefingView = document.getElementById('briefing-view');
-const dataView = document.getElementById('data-view');
-const ticker = document.querySelector('.ticker');
+const views = {
+    briefing: {
+        element: document.getElementById('briefing-view'),
+        key: document.getElementById('briefing-view-toggle'),
+        name: 'briefing view'
+    },
+    data: {
+        element: document.getElementById('data-view'),
+        key: document.getElementById('data-view-toggle'),
+        name: 'data view'
+    }
+};
 
-export function isDataViewOpen() {
-    return toggle?.getAttribute('aria-pressed') === 'true';
+// id: 'briefing' or 'data'.
+function isViewOpen(id) {
+    const element = views[id]?.element;
+    return Boolean(element) && !element.hidden;
 }
 
-export function setDataViewOpen(open) {
-    if (!toggle || !briefingView || !dataView) return;
-    toggle.setAttribute('aria-pressed', String(open));
-    toggle.setAttribute('aria-label', open ? 'Hide data view' : 'Show data view');
-    briefingToggle?.setAttribute('aria-pressed', String(!open));
-
-    briefingView.hidden = open;
-    dataView.hidden = !open;
-
-    // Both views live in <main>, so bring it back if it was hidden.
+export function setViewOpen(id, open) {
+    const view = views[id];
+    if (!view?.element) return;
+    view.element.hidden = !open;
+    view.key?.setAttribute('aria-pressed', String(open));
+    view.key?.setAttribute('aria-label', `${open ? 'Hide' : 'Show'} ${view.name}`);
+    if (!open) return;
+    raiseWindow(view.element);
     if (!isMainVisible()) setMainVisible(true);
-    window.scrollTo(0, 0);
 }
 
-toggle?.addEventListener('click', () => setDataViewOpen(!isDataViewOpen()));
-ticker?.addEventListener('click', () => setDataViewOpen(!isDataViewOpen()));
-briefingToggle?.addEventListener('click', () => setDataViewOpen(false));
+// A header key or the ticker: while the content is hidden, it brings the content back
+// with that window open; otherwise it opens or closes the window.
+function toggleView(id) {
+    setViewOpen(id, !isMainVisible() || !isViewOpen(id));
+}
 
+Object.entries(views).forEach(([id, view]) => {
+    view.key?.addEventListener('click', () => toggleView(id));
+    // The [×] key closes its window, and the focus, which was on it, goes on to the
+    // window's header key.
+    view.element?.querySelector('[data-view-close]')?.addEventListener('click', () => {
+        setViewOpen(id, false);
+        view.key?.focus();
+    });
+});
+document.querySelector('.ticker')?.addEventListener('click', () => toggleView('data'));
+
+// The keys' state follows the windows as index.html opens them.
+Object.keys(views).forEach(id => setViewOpen(id, isViewOpen(id)));

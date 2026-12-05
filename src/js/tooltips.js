@@ -3,7 +3,11 @@
 // tooltip opens a child tooltip, and a tooltip stays open while one of its children is.
 // Uses event delegation, so triggers added later (POI panels, tooltip content) work
 // without being bound one by one.
+// Dragging a tooltip (drag.js), anywhere but on its own controls and scrollbar, moves it
+// within the screen, where it stays while it is open; where it was moved to is not kept,
+// so the next one opens at its trigger again.
 import { formatLocalizationValue, localizationData } from './loc.js';
+import { makeDraggable, withinScreen } from './drag.js';
 
 const TRIGGER_SELECTOR = '.has-tooltip';
 const CLOSE_DELAY = 250;  // ms after the pointer or focus leaves before a tooltip closes
@@ -98,6 +102,14 @@ function positionTooltip(popup, trigger) {
     popup.style.top = `${top + window.scrollY}px`;
 }
 
+// A press on one of the tooltip's own controls (the links to nested POIs...) or on its
+// scrollbar, past the width or height its content shows in, which never drags it.
+function pressesControl(event, popup) {
+    if (event.target.closest('a, button, input, select, textarea')) return true;
+    return event.target === popup
+        && (event.offsetX > popup.clientWidth || event.offsetY > popup.clientHeight);
+}
+
 // Fills elements inside the tooltip whose class is a localization key (nested POI titles).
 function localizeTooltipContent(popup) {
     if (!localizationData) return;
@@ -121,7 +133,7 @@ function showTooltip(trigger) {
     const existing = tooltipEntryFor(trigger);
     if (existing) {
         clearTimeout(existing.closeTimer);
-        positionTooltip(existing.popup, trigger);
+        if (!existing.moved) positionTooltip(existing.popup, trigger);
         return;
     }
 
@@ -144,12 +156,23 @@ function showTooltip(trigger) {
     popup.innerHTML = localizationKey ? localizationData[localizationKey] : tooltipValue;
     popup.setAttribute('role', 'tooltip');
 
-    const entry = { trigger, popup, parent, closeTimer: null };
+    // moved: dragged off the spot positionTooltip() gave it, which it then keeps.
+    const entry = { trigger, popup, parent, closeTimer: null, moved: false };
     popup.addEventListener('pointerenter', () => {
         clearTimeout(entry.closeTimer);
         clearTimeout(tooltipSwitchTimer);
     });
     popup.addEventListener('pointerleave', () => closeTooltip(entry));
+    makeDraggable(popup, popup, {
+        skip: event => pressesControl(event, popup),
+        // It lies on the page, so the page's scroll is added to the screen's left and top.
+        onMove: (left, top) => {
+            entry.moved = true;
+            const { x, y } = withinScreen(popup, left, top);
+            popup.style.left = `${Math.round(x + window.scrollX)}px`;
+            popup.style.top = `${Math.round(y + window.scrollY)}px`;
+        }
+    });
 
     // At the end of the body, so a nested tooltip stacks over its parent (tooltip.css).
     document.body.appendChild(popup);
@@ -160,7 +183,7 @@ function showTooltip(trigger) {
     function finishTooltipContent() {
         if (!popup.isConnected) return;
         localizeTooltipContent(popup);
-        positionTooltip(popup, trigger);
+        if (!entry.moved) positionTooltip(popup, trigger);
     }
 
     if (localizationKey) {

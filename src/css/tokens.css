@@ -44,6 +44,10 @@
     /* One slot in the fixed column of header buttons (header.css): a button and the gap
        above it. The options menu (options.css) lines up with it too. */
     --header-step: calc(var(--space-s) + var(--btn-size));
+    /* Size of each view window over the globe (layout.css), its border included. A window
+       bigger than the screen makes the page scroll to the rest of it. */
+    --view-window-width: 800px;
+    --view-window-height: min(var(--view-window-width), 90vh);
     --track-height: 4px;
     --slider-width: 200px;
     --img-filter: none; /* the light theme inverts the icons and background art */

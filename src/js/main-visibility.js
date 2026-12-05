@@ -1,11 +1,9 @@
-// main-visibility.js - Hides or shows the page content so the globe can be explored
-// on its own. While the content is hidden, the globe and its markers are emphasized
-// (interactive); view-toggle.js and globe-markers-link.js bring the content back.
-// The ticker sits outside <main>, so it stays on screen meanwhile.
+// main-visibility.js - Hides or shows the page content (the view windows),
+// leaving the globe on its own; view-toggle.js and globe-markers-link.js bring the
+// content back. Each window keeps its own place and open or closed state meanwhile. The
+// ticker sits outside <main>, so it stays on screen.
 const toggle = document.querySelector('.main-visibility-toggle');
 const mainContent = document.getElementById('main-content');
-const globeCanvas = document.getElementById('map');
-const markerLayer = document.getElementById('globe-markers');
 
 // aria-expanded="false" on the toggle means the content is hidden.
 export function isMainVisible() {
@@ -15,12 +13,6 @@ export function isMainVisible() {
 export function setMainVisible(visible) {
     if (!toggle || !mainContent) return;
     mainContent.hidden = !visible;
-    globeCanvas?.classList.toggle('is-emphasized', !visible);
-    if (markerLayer) {
-        markerLayer.classList.toggle('is-emphasized', !visible);
-        markerLayer.inert = visible;
-        markerLayer.setAttribute('aria-hidden', String(visible));
-    }
     toggle.setAttribute('aria-expanded', String(visible));
     toggle.setAttribute('aria-label', visible ? 'Hide content' : 'Show content');
 }

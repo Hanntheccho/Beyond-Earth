@@ -24,19 +24,27 @@
     opacity: 0;
     pointer-events: none;
 }
-.globe-canvas.is-loaded { opacity: .2; }
-.globe-canvas.is-emphasized {
+/* Once the land mask is drawn (globe.js), the globe fades in and takes the drags, the
+   wheel and, while it has the focus, the keys, wherever the view windows leave it free. */
+.globe-canvas.is-loaded {
     opacity: 1;
     pointer-events: auto;
 }
+/* It fills the screen inside .globe-preview, which clips what lies past it, so the
+   focus ring is drawn inside its edge. */
+.globe-canvas:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: calc(var(--space-s) * -1);
+}
 .globe-canvas.dragging { cursor: grabbing; }
 
+/* The markers show once the globe has placed them, at its first frame. */
 .globe-marker-layer {
     z-index: 2;
     opacity: 0;
     pointer-events: none;
 }
-.globe-canvas.is-emphasized + .globe-marker-layer { opacity: 1; }
+.globe-canvas.is-loaded + .globe-marker-layer { opacity: 1; }
 /* While the globe is grabbed the markers fade out; globe-markers.js repositions them on release. */
 .globe-canvas.dragging + .globe-marker-layer {
     opacity: 0;
@@ -62,7 +70,7 @@
        so it is set here rather than left to the button rule (reduced motion turns it off). */
     transition: transform var(--transition-time) ease;
 }
-.globe-marker-layer.is-emphasized .globe-marker { pointer-events: auto; }
+.globe-canvas.is-loaded + .globe-marker-layer .globe-marker { pointer-events: auto; }
 
 .globe-marker::after {
     position: absolute;

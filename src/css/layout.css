@@ -1,49 +1,21 @@
-/* layout.css - Page frame: .div-main, titles, panels (.div-win); POI text boxes are in pois.css. */
+/* layout.css - Page frame: .div-main, the background title and the tiled art behind it,
+   the view windows over the globe and the windows inside them (.div-win); POI text boxes
+   are in pois.css. */
 
+/* The content over the globe: the two view windows (below). It covers the first screen of
+   the page without taking room in it, so the windows are centered on that screen; a
+   window bigger than the screen spills out of it, and the page scrolls to the rest, as
+   the old tall page did. It lets the pointer through to the globe; the windows take
+   their own. */
 .div-main {
-    position: relative;
-    z-index: 1;
-    isolation: isolate;
-    box-sizing: border-box;
-    max-width: var(--max-width);
-    min-height: 100vh;  /* fallback for old browsers */
-    min-height: 100lvh; /* constant size, ignores the address bar */
-    margin: 0 auto;
-    padding-bottom: calc(var(--fnt-size-bttn) * 2 + var(--space-m) / 2);
-    box-shadow: 0 0 600px var(--box-shadow-clr), 0 0 600px var(--box-shadow-clr);
-}
-/* Tiled art across the top of the page, anchored to the top. Its height follows the
-   page width, not the page length, and the mask fades it out downward and to the sides. */
-.div-main::before {
-    --div-main-mask:
-        linear-gradient(to bottom, #000 0, transparent calc(var(--max-width) / 3)),
-        linear-gradient(to right, #000 0, transparent 85%),
-        linear-gradient(to left, #000 0, transparent 85%);
-    content: "";
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
-    z-index: 0;
-    box-sizing: border-box;
-    height: calc(var(--max-width) / 3);
-    background: var(--img-url) top center / 40px repeat;
-    opacity: .6;
-    -webkit-mask-image: var(--div-main-mask);
-    -webkit-mask-composite: source-in;
-    mask-image: var(--div-main-mask);
-    mask-composite: intersect;
-    pointer-events: none;
-    filter: var(--img-filter);
-}
-.main-title {
-    position: relative;
     z-index: 1;
-    margin: 0 0 calc(var(--space-m) * -1);
-    padding: var(--space-s) var(--space-m);
-    color: var(--clr-h1);
-    letter-spacing: calc(var(--letter-spacing) * 2);
-    text-transform: none;
+    height: 100vh;
+    isolation: isolate;
+    pointer-events: none;
 }
 /* The BYOND.svg logo, faint behind the page and centered on the screen, like the globe
    and the body's background art. Its width follows the image's proportions from the
@@ -59,28 +31,103 @@
     opacity: var(--opacity-faint);
     pointer-events: none;
 }
-.div-submain {
-    position: relative;
-    z-index: 1;
-    max-width: 100%;
-    margin: 0 auto;
+/* Tiled art behind the background title: a disc centered on the screen like it, sized
+   (--art-size) from the width of the page's old content column (--max-width). The round
+   mask fades it out from its middle, which is as faint as the title, to its edge. It
+   hangs off the header, which holds the title, and sits behind it in the body's stacking
+   order. */
+.app-header::before {
+    --art-size: calc(var(--max-width) / 2);
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -3; /* behind the background title */
+    width: var(--art-size);
+    height: var(--art-size);
+    margin: auto;
+    background: var(--img-url) center / 40px repeat;
+    opacity: var(--opacity-faint);
+    -webkit-mask-image: radial-gradient(circle closest-side, #000, transparent);
+    mask-image: radial-gradient(circle closest-side, #000, transparent);
+    pointer-events: none;
+    filter: var(--img-filter);
 }
 
+/* ------------------------------------------------------------- view windows */
+/* The briefing and data views as windows over the globe, floating boxes like the options
+   menu: a title bar, then the content, which scrolls on its own. Their size includes
+   their border, so a window as big as the screen fits it exactly, and the page only
+   scrolls for one bigger than the screen. Each opens centered on the first screen of the
+   page, its own spot, or at its top left edge when it is bigger than the screen.
+   view-window.js moves it from there (inline left and top) and brings the one touched
+   last in front (is-front); view-toggle.js opens and closes them (the hidden attribute). */
+.view-window {
+    position: absolute;
+    top: max(0px, (100% - var(--view-window-height)) / 2);
+    left: max(0px, (100% - var(--view-window-width)) / 2);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: var(--view-window-width);
+    height: var(--view-window-height);
+    border: var(--border);
+    background-color: var(--clr-background);
+    box-shadow: var(--box-shadow);
+    pointer-events: auto;
+    animation: view-window-pop var(--transition-time-mid) ease-out;
+}
+.view-window.is-front { z-index: 2; }
+/* A window pops up each time it comes on screen: opened, or the content shown again. */
+@keyframes view-window-pop {
+    from { opacity: 0; scale: .96; }
+}
+
+/* The title bar: the window's name, which also takes the keys that move it, and its
+   close key (a .btn-nav that stays put on hover). Dragging anywhere on the bar but the
+   close key moves the window. */
+.view-window-bar {
+    --btn-nudge: 0px;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+    min-height: var(--row-height);
+    padding: 0 var(--space-s) 0 var(--space-m);
+    border-bottom: var(--border);
+    color: var(--clr-data);
+    font-size: var(--fnt-size-bttn);
+    letter-spacing: var(--letter-spacing);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.view-window.is-dragging .view-window-bar { cursor: grabbing; }
+.view-window-title:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: 2px;
+}
+
+/* The content under the bar, scrolling on its own. Past its end, the scroll goes on to
+   the page. */
+.view-window-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+/* ------------------------------------------------------------- windows inside */
 .div-win {
     margin: var(--space-m);
     padding: var(--space-m);
     border: var(--border);
 }
-/* A window that only holds a row of text keys (.btn-group, buttons.css): the POI buttons
-   and the data view's tabs. Tighter than other windows, keys and border alike. */
-.div-win.btn-group {
-    --btn-gap: calc(var(--gap-s) / 2);
-    padding: var(--space-s);
-}
 
 /* Status bar above a panel's content: the ledgers (ledger.js adds the total), the
-   options menu and the scenario summary in the data view's outlook tab. Kept last in
-   this file, after the panel rules. */
+   options menu and the scenario summary in the briefing. Kept last in this file, after
+   the panel rules. */
 .div-win-top {
     display: grid;
     align-items: center;
@@ -93,4 +140,3 @@
     letter-spacing: var(--letter-spacing);
     text-align: right;
 }
-

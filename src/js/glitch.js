@@ -275,7 +275,7 @@ function surgeAtRandom() {
 const textBox = document.createRange();
 
 // In the viewport, with a size, and not hidden by opacity or visibility, its own or a
-// parent's (the globe markers while the content covers the globe). Takes an element, or
+// parent's (the globe markers while the globe loads or is grabbed). Takes an element, or
 // a text node, which goes by its parent's visibility. Browsers without checkVisibility
 // count such an element as visible.
 function isOnScreen(node) {

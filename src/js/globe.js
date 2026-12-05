@@ -108,20 +108,15 @@ function main() {
     glitchUntil = performance.now() + ev.detail.duration;
     dirty = true;
   });
-  // Markers are only positioned while the globe is emphasized (the marker layer is
-  // invisible and inert otherwise), and the colors follow the theme class on the body,
-  // so redraw once when either class changes.
+  // The colors follow the theme class on the body, so redraw once when it changes.
   const redrawOnClass = new MutationObserver(() => { dirty = true; });
-  redrawOnClass.observe(canvas, { attributes: true, attributeFilter: ['class'] });
   redrawOnClass.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   let lastFrame = performance.now();
   const SPIN_DEG_PER_SEC = 3.6; // constant angular velocity
-  // While content covers the globe it is only a faint backdrop (see .globe-canvas.is-loaded
-  // in globe.css), so it redraws less often. It redraws more often while the globe is the
-  // focus or an animation is playing, and on every display frame while it is grabbed, so it
-  // keeps up with the pointer. The spin uses real elapsed time, so its speed is the same.
-  const FRAME_MS_FOCUSED = 33;  // ms per frame while the globe is the focus
-  const FRAME_MS_BACKDROP = 80; // ms per frame while it is a backdrop
+  // The globe redraws at most once per FRAME_MS, and on every display frame while it is
+  // grabbed, so it keeps up with the pointer. The spin uses real elapsed time, so its
+  // speed is the same either way.
+  const FRAME_MS = 33; // ms per frame
 
   const sMin = 240 / DEG_R; // the globe fit
   const sMax = 7;
@@ -184,9 +179,7 @@ function main() {
     if (hidden) return; // pause when tab hidden
     requestAnimationFrame(frame);
     const grabbed = pointers.size > 0;
-    const minFrameMs = grabbed ? 0
-      : canvas.classList.contains('is-emphasized') || zoomAnim ? FRAME_MS_FOCUSED : FRAME_MS_BACKDROP;
-    if (now - lastFrame < minFrameMs) return;
+    if (now - lastFrame < (grabbed ? 0 : FRAME_MS)) return;
     // The spin pauses while the globe is grabbed, so it never pulls against the drag.
     if (landMaskLoaded && !reducedMotion.matches && !grabbed) {
       const dt = (now - lastFrame) / 1000;
@@ -214,8 +207,6 @@ function main() {
     if (dirty) {
       dirty = false;
       draw();
-      // Only once: classList.add() rewrites the class attribute even when the class is
-      // already there, and the observer above would answer that with another redraw.
       if (landMaskLoaded && !canvas.classList.contains('is-loaded')) canvas.classList.add('is-loaded');
     }
   }
@@ -284,9 +275,9 @@ function main() {
 
   canvas.addEventListener('dblclick', () => zoomBy(1.7));
 
-  window.addEventListener('keydown', (ev) => {
-    if (!canvas.classList.contains('is-emphasized')) return;
-    if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return;
+  // The keys only reach the globe while it has the focus (a click on it gives it, or the
+  // Tab key), so they never pan it while the view windows are being read or scrolled.
+  canvas.addEventListener('keydown', (ev) => {
     const pan = 60 / view.s;
     let handled = true;
     if (ev.key === '+' || ev.key === '=') zoomBy(1.35);

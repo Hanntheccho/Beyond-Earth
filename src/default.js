@@ -26,6 +26,7 @@ import './js/glitch.js';
 import './js/options-menu.js';
 import './js/display-options.js';
 import './js/main-visibility.js';
+import './js/view-window.js';
 import './js/view-toggle.js';
 import './js/tooltips.js';
 import './js/ticker.js';
