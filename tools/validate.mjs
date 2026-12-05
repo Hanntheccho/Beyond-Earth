@@ -482,7 +482,8 @@ function checkChartWindow(html) {
 
 // panel-toggle.js shows the element whose id a button's data-panel-target names, but
 // only when that element is in the button's data-panel-group: otherwise the button
-// does nothing. pois.js builds the POI buttons, so only the ones in index.html are checked.
+// does nothing. pois.js builds the POI buttons, so only the ones in index.html are
+// checked, along with the state each group starts in (the data view's tabs).
 function checkPanelTargets(html) {
     if (!html) return;
     const tags = [...withoutComments(html).matchAll(/<[a-z][\w-]*\b[^>]*>/g)].map(match => match[0]);
@@ -502,6 +503,32 @@ function checkPanelTargets(html) {
             warn('html', `index.html: data-panel-target="${target}" names no element in index.html, so its button shows nothing`);
         } else if (panelGroups.get(target) !== group) {
             warn('html', `index.html: data-panel-target="${target}" names an element outside the button's data-panel-group ("${group ?? ''}"), so the button shows nothing`);
+        }
+    });
+
+    // panel-toggle.js only changes the panels when a button is pressed, so until then
+    // index.html's own state is what shows: one panel of each group on screen (no hidden
+    // attribute), and pressed only the tabs (buttons with aria-pressed) that name it.
+    const isHidden = tag => /\shidden(?=[\s>/=])/.test(tag);
+    const shownPanels = new Map();
+    tags.forEach(tag => {
+        const group = groupOf(tag);
+        if (group === undefined || idOf(tag) === undefined || targetOf(tag) !== undefined) return;
+        if (!shownPanels.has(group)) shownPanels.set(group, []);
+        if (!isHidden(tag)) shownPanels.get(group).push(idOf(tag));
+    });
+    shownPanels.forEach((ids, group) => {
+        if (ids.length !== 1) {
+            warn('html', `index.html: data-panel-group="${group}" starts with ${ids.length ? ids.join(', ') : 'none of its panels'} on screen, not one panel`);
+        }
+    });
+    tags.forEach(tag => {
+        const target = targetOf(tag);
+        const pressed = /\saria-pressed="([^"]*)"/.exec(tag)?.[1];
+        if (target === undefined || pressed === undefined) return;
+        const shown = shownPanels.get(groupOf(tag))?.includes(target) ?? false;
+        if ((pressed === 'true') !== shown) {
+            warn('html', `index.html: the tab for data-panel-target="${target}" starts ${shown ? 'released while its panel is on screen' : 'pressed while its panel is hidden'}`);
         }
     });
 }

@@ -71,10 +71,16 @@
     padding: var(--space-m);
     border: var(--border);
 }
+/* A window that only holds a row of text keys (.btn-group, buttons.css): the POI buttons
+   and the data view's tabs. Tighter than other windows, keys and border alike. */
+.div-win.btn-group {
+    --btn-gap: calc(var(--gap-s) / 2);
+    padding: var(--space-s);
+}
 
 /* Status bar above a panel's content: the ledgers (ledger.js adds the total), the
-   options menu and the scenario summary in the briefing. Kept last in this file, after
-   the panel rules. */
+   options menu and the scenario summary in the data view's outlook tab. Kept last in
+   this file, after the panel rules. */
 .div-win-top {
     display: grid;
     align-items: center;

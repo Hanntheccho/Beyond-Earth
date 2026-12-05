@@ -214,7 +214,7 @@
     <main class="div-main" id="main-content">
         <h1 class="main-title">[BYOND UNiTY :HTML]</h1>
 
-        <!-- Briefing View: quote, points of interest and scenario charts -->
+        <!-- Briefing View: quote and points of interest -->
         <article class="scenario-briefing" id="briefing-view">
             <div class="div-submain">
                 <section id="main-view-panel" data-panel-group="main" aria-hidden="false">
@@ -224,55 +224,70 @@
 
                     <!-- Points of interest: buttons filled by pois.js, which puts a panel per POI after them. Each panel's nav bar names its POI: [‹‹‹] goes back to the POI shown before it and [›››] shows a random one -->
                     <div class="div-win btn-group" data-poi-buttons></div>
-
-                    <!-- Scenario charts and their summary ledger in one window. Its nav bar names the chart on screen, and its keys show the previous and next chart (chart.js) -->
-                    <div class="div-win chart-window">
-                        <div class="nav-bar">
-                            <button type="button" class="btn-nav" data-chart-step="-1" hidden>[‹‹‹]</button>
-                            <div class="nav-bar-name" data-chart-name role="heading" aria-level="2" aria-live="polite"></div>
-                            <button type="button" class="btn-nav is-next" data-chart-step="1" hidden>[›››]</button>
-                        </div>
-                        <div data-chart-panels></div>
-                        <div class="div-win-top"><span>MÜNINSTEK EcoData & Model · 2070 to 2200 outlook</span></div>
-                        <div class="ledger" data-chart-summary></div>
-                    </div>
                 </section>
             </div>
         </article>
 
-        <!-- Data View: one page with the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger; a ledger row's tooltip lists the goods that push it.
+        <!-- Data View: tabs, one on screen at a time (panel-toggle.js): outlook (the scenario charts and their summary ledger), blocs and corps (each a treemap and its ledger) and goods (a ledger); a ledger row's tooltip lists the goods that push it.
              data-sort orders a ledger by "value" or "change"; data-compact leaves out unit and value, which the row tooltip gives instead (ledger.js) -->
         <article class="data-view" id="data-view" hidden>
             <div class="div-submain">
                 <section id="data-view-panel">
-                    <!-- Each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->
-                    <div class="div-win" data-treemap-panel>
-                        <div class="nav-bar">
-                            <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
-                            <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
-                        </div>
-                        <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
-                    </div>
-                    <div class="div-win">
-                        <div class="div-win-top"><span>MONDAYMARKET · blocs</span></div>
-                        <div class="ledger" data-ledger="blocs" data-sort="value"></div>
+                    <div class="div-win btn-group" role="group" aria-label="Data view tabs">
+                        <button type="button" data-panel-group="data" data-panel-target="data-outlook" aria-pressed="true">Outlook</button>
+                        <button type="button" data-panel-group="data" data-panel-target="data-blocs" aria-pressed="false">Blocs</button>
+                        <button type="button" data-panel-group="data" data-panel-target="data-corps" aria-pressed="false">Corps</button>
+                        <button type="button" data-panel-group="data" data-panel-target="data-goods" aria-pressed="false">Goods</button>
                     </div>
 
-                    <div class="div-win" data-treemap-panel>
-                        <div class="nav-bar">
-                            <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
-                            <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
+                    <!-- Outlook: the scenario charts and their summary ledger in one window. Its nav bar names the chart on screen, and its keys show the previous and next chart (chart.js) -->
+                    <div id="data-outlook" data-panel-group="data" aria-hidden="false">
+                        <div class="div-win chart-window">
+                            <div class="nav-bar">
+                                <button type="button" class="btn-nav" data-chart-step="-1" hidden>[‹‹‹]</button>
+                                <div class="nav-bar-name" data-chart-name role="heading" aria-level="2" aria-live="polite"></div>
+                                <button type="button" class="btn-nav is-next" data-chart-step="1" hidden>[›››]</button>
+                            </div>
+                            <div data-chart-panels></div>
+                            <div class="div-win-top"><span>MÜNINSTEK EcoData & Model · 2070 to 2200 outlook</span></div>
+                            <div class="ledger" data-chart-summary></div>
                         </div>
-                        <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
-                    </div>
-                    <div class="div-win">
-                        <div class="div-win-top"><span>MONDAYMARKET · corps</span></div>
-                        <div class="ledger" data-ledger="corps" data-sort="value"></div>
                     </div>
 
-                    <div class="div-win">
-                        <div class="div-win-top"><span>MONDAYMARKET · goods</span></div>
-                        <div class="ledger" data-ledger="goods" data-sort="change" data-compact></div>
+                    <!-- Blocs and corps: each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->
+                    <div id="data-blocs" data-panel-group="data" aria-hidden="true" hidden>
+                        <div class="div-win" data-treemap-panel>
+                            <div class="nav-bar">
+                                <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
+                                <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
+                            </div>
+                            <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
+                        </div>
+                        <div class="div-win">
+                            <div class="div-win-top"><span>MONDAYMARKET · blocs</span></div>
+                            <div class="ledger" data-ledger="blocs" data-sort="value"></div>
+                        </div>
+                    </div>
+
+                    <div id="data-corps" data-panel-group="data" aria-hidden="true" hidden>
+                        <div class="div-win" data-treemap-panel>
+                            <div class="nav-bar">
+                                <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
+                                <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
+                            </div>
+                            <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
+                        </div>
+                        <div class="div-win">
+                            <div class="div-win-top"><span>MONDAYMARKET · corps</span></div>
+                            <div class="ledger" data-ledger="corps" data-sort="value"></div>
+                        </div>
+                    </div>
+
+                    <div id="data-goods" data-panel-group="data" aria-hidden="true" hidden>
+                        <div class="div-win">
+                            <div class="div-win-top"><span>MONDAYMARKET · goods</span></div>
+                            <div class="ledger" data-ledger="goods" data-sort="change" data-compact></div>
+                        </div>
                     </div>
                 </section>
             </div>
