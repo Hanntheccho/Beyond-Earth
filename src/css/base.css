@@ -27,11 +27,11 @@ body::after {
     filter: var(--img-filter);
 }
 body::before {
-    background: var(--img-url) center calc(50% - 30px) / 240px repeat;
+    background: var(--img-url) center / 240px repeat;
     opacity: .02;
 }
 body::after {
-    background: var(--img-url) center calc(50% - 30px) / 160px repeat;
+    background: var(--img-url) center / 160px repeat;
     opacity: .01;
 }
 
