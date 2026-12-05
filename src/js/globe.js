@@ -89,12 +89,6 @@ function main() {
   const num = (k, d) => (params.has(k) && isFinite(+params.get(k)) ? +params.get(k) : d);
 
   const markers = createGlobeMarkers(markerLayer, canvas);
-  const coordinateReadout = document.createElement('output');
-  coordinateReadout.className = 'globe-coordinates';
-  coordinateReadout.setAttribute('aria-label', 'Cursor coordinates');
-  coordinateReadout.hidden = true;
-  canvas.parentElement.append(coordinateReadout);
-  let pointerPosition = null;
 
   let vw = 0, vh = 0, dpr = 1;
   const reducedMotion = motionPreference;
@@ -155,7 +149,6 @@ function main() {
   // ------------------------------------------------------------- render
 
   function draw() {
-    updateCoordinateReadout();
     if (!landMaskLoaded) return;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -235,45 +228,6 @@ function main() {
   }
 
   // -------------------------------------------------------- interaction
-
-  // The inverse of the globe's orthographic projection, as in shade() in globe-shaders.js.
-  function screenToLonLat(px, py) {
-    const R = view.s * DEG_R;
-    const X = (px - vw / 2) / R, Y = -(py - vh / 2) / R;
-    const r2 = X * X + Y * Y;
-    if (r2 > 1) return null;
-    const Z = Math.sqrt(1 - r2);
-    const phi0 = view.lat / DEG_R;
-    const y = Y * Math.cos(phi0) + Z * Math.sin(phi0);
-    const z = -Y * Math.sin(phi0) + Z * Math.cos(phi0);
-    return [wrapLon(view.lon + Math.atan2(X, z) * DEG_R), Math.asin(Math.max(-1, Math.min(1, y))) * DEG_R];
-  }
-
-  function updateCoordinateReadout() {
-    if (!pointerPosition) {
-      coordinateReadout.hidden = true;
-      return;
-    }
-    const coordinates = screenToLonLat(pointerPosition.x, pointerPosition.y);
-    if (!coordinates || coordinates[1] < -90 || coordinates[1] > 90) {
-      coordinateReadout.hidden = true;
-      return;
-    }
-    const [lon, lat] = coordinates;
-    coordinateReadout.textContent = `LAT ${lat >= 0 ? '+' : ''}${lat.toFixed(2)}°   LON ${lon >= 0 ? '+' : ''}${lon.toFixed(2)}°`;
-    coordinateReadout.hidden = false;
-  }
-
-  const globePreview = canvas.parentElement;
-  globePreview.addEventListener('pointermove', (ev) => {
-    const bounds = canvas.getBoundingClientRect();
-    pointerPosition = { x: ev.clientX - bounds.left, y: ev.clientY - bounds.top };
-    updateCoordinateReadout(); // only the text changes, so the globe is not redrawn
-  });
-  globePreview.addEventListener('pointerleave', () => {
-    pointerPosition = null;
-    coordinateReadout.hidden = true;
-  });
 
   function zoomBy(factor) {
     view.s *= factor;

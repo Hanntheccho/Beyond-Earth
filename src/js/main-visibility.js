@@ -1,6 +1,7 @@
 // main-visibility.js - Hides or shows the page content so the globe can be explored
 // on its own. While the content is hidden, the globe and its markers are emphasized
 // (interactive); view-toggle.js and globe-markers-link.js bring the content back.
+// The ticker sits outside <main>, so it stays on screen meanwhile.
 const toggle = document.querySelector('.main-visibility-toggle');
 const mainContent = document.getElementById('main-content');
 const globeCanvas = document.getElementById('map');

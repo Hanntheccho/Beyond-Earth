@@ -12,9 +12,8 @@
     height: 100lvh; /* constant size, ignores the address bar */
     pointer-events: none;
 }
-/* Over the content but under the tooltips, header controls and options menu, so those
-   stay clear at the screen's edges. The ticker stays under it too: it sits inside
-   .div-main's stacking context, so its --z-ticker only counts there. */
+/* Over the content but under the ticker, tooltips, header controls and options menu, so
+   those stay clear at the screen's edges. */
 .vfx-vignette {
     z-index: var(--z-vignette);
     background:

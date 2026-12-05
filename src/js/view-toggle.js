@@ -1,6 +1,6 @@
 // view-toggle.js - Data view toggle: inside <main>, swaps the scenario briefing article
 // (#briefing-view) for the data article (#data-view) with the treemaps and
-// ledgers. The title, ticker and layout of <main> are shared. Clicking the ticker
+// ledgers. The title and layout of <main>, and the ticker, are shared. Clicking the ticker
 // toggles the data view too, and the briefing view key always goes back to the
 // briefing. Each key is pressed while its view is on screen.
 import { isMainVisible, setMainVisible } from './main-visibility.js';

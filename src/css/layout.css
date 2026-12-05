@@ -45,16 +45,17 @@
     letter-spacing: calc(var(--letter-spacing) * 2);
     text-transform: none;
 }
-/* The BYOND.svg logo, faint behind the page. Its width follows the image's proportions
-   from the height, and --img-filter adapts it to the theme like the other images. */
+/* The BYOND.svg logo, faint behind the page and centered on the screen, like the globe
+   and the body's background art. Its width follows the image's proportions from the
+   height, and the auto margins center it within the inset box. --img-filter adapts it
+   to the theme like the other images. */
 .back-title {
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
     z-index: -2; /* behind the body's background art */
     height: calc(var(--fnt-size-h1) * 4);
     width: auto;
-    margin: var(--space-s);
+    margin: auto;
     opacity: var(--opacity-faint);
     pointer-events: none;
 }

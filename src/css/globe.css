@@ -1,4 +1,4 @@
-/* globe.css - Globe preview, markers, coordinate readout (see src/js/globe.js, globe-markers.js). */
+/* globe.css - Globe preview and markers (see src/js/globe.js, globe-markers.js). */
 
 .globe-preview {
     position: fixed;
@@ -107,18 +107,4 @@
 .globe-marker.is-flaring img { opacity: 1; }
 .globe-marker:hover,
 .globe-marker:focus-visible { z-index: 3; }
-
-.globe-coordinates {
-    position: absolute;
-    bottom: var(--space-s);
-    left: var(--space-s);
-    z-index: 3;
-    padding: 6px 9px;
-    border: var(--border-thin);
-    background: var(--clr-background);
-    color: var(--clr-data);
-    font-size: var(--fnt-size-data);
-    box-shadow: var(--box-shadow);
-    pointer-events: none;
-}
 

@@ -20,20 +20,6 @@
     border-top: var(--border);
     cursor: pointer; /* a click toggles the data view (view-toggle.js) */
 }
-/* Logo floating at the bottom left, resting on the ticker. Same font size as the ticker,
-   so --row-height resolves to the ticker's height here too. */
-.ticker-overlay {
-    position: fixed;
-    bottom: var(--row-height);
-    left: 0;
-    z-index: var(--z-ticker);
-    width: var(--btn-size);
-    height: auto;
-    margin: var(--space-s);
-    font-size: var(--fnt-size-bttn);
-    opacity: var(--opacity-faint);
-    pointer-events: none; /* never blocks clicks on the page under it */
-}
 .ticker-line { flex: none; }
 .ticker-val { transition: color var(--transition-time-clr) ease; }
 .ticker-val.is-positive { color: var(--clr-positive); }
