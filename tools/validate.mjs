@@ -521,6 +521,24 @@ function checkTreemapPanels(html) {
     }
 }
 
+// -------------------------------------------------------------- glitch sliders
+
+// glitch.js reads its factors from the options menu's glitch sliders, #glitch-<name>, in
+// percent. Every clock's wait is divided by the rate, so a rate slider that can reach
+// zero would leave the glitches no wait at all.
+function checkGlitchSliders(html) {
+    if (!html) return;
+    const markup = withoutComments(html);
+    for (const name of ['strength', 'rate', 'duration']) {
+        const slider = new RegExp(`<input\\b[^>]*\\sid="glitch-${name}"[^>]*>`).exec(markup)?.[0];
+        if (!slider) {
+            warn('html', `index.html: there is no #glitch-${name} slider, so the glitch ${name} stays at its default`);
+        } else if (name === 'rate' && !(Number(/\smin="([^"]*)"/.exec(slider)?.[1]) > 0)) {
+            error('html', 'index.html: #glitch-rate has no min above 0, so at 0 every glitch clock would fire with no wait at all');
+        }
+    }
+}
+
 // -------------------------------------------------------------- scenario data
 
 function checkScenario() {
@@ -1077,6 +1095,7 @@ checkFeeds(html);
 checkChartWindow(html);
 checkPanelTargets(html);
 checkTreemapPanels(html);
+checkGlitchSliders(html);
 checkDataFileDuplicates('data/good-data.json');
 checkDataFileDuplicates('data/corp-data.json');
 checkDataFileDuplicates('data/bloc-data.json');

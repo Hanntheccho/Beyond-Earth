@@ -1,11 +1,13 @@
 /* options.css - The options menu: the panel that opens beside the options toggle in the
-   header column (header.css), its rows, checkboxes and volume readouts. The range
-   input's own look is in controls.css. */
+   header column (header.css), its rows, checkboxes, and sliders with their readouts.
+   The range input's own look is in controls.css. */
 
 /* ------------------------------------------------------------- panel */
 /* Opens to the left of the options toggle, styled like the globe readouts. Placed with
    --header-step so it lines up with the toggle's slot in the column. */
 .options-menu {
+    /* The side of a checkbox, which the glitch sliders are indented by as well. */
+    --check-size: 16px;
     position: fixed;
     top: calc(var(--space-s) + var(--header-step));
     right: calc(var(--space-s) + var(--header-step));
@@ -40,8 +42,8 @@
     -webkit-appearance: none;
     appearance: none;
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: var(--check-size);
+    height: var(--check-size);
     margin: 0;
     border: 2px solid var(--clr-border);
     border-radius: 0;
@@ -71,10 +73,21 @@
 }
 .options-check input[type="checkbox"]:disabled { cursor: not-allowed; }
 
-/* ------------------------------------------------------------- volume rows */
-/* A checkbox, a volume slider and its percent readout on one row. */
-.options-row input[type="range"] { width: 120px; }
+/* ------------------------------------------------------------- sliders */
+/* A row with a slider is laid out from the right: its percent readout at a fixed width,
+   then the slider, and whatever room the row has left goes between the slider and its
+   label, so every slider lines up however long its label is. Being a margin, that room
+   is not part of the label, so a click in it does not toggle the row's checkbox. The
+   volume rows start with a checkbox; the glitch sliders (glitch.js), under the glitches
+   toggle, are indented to its label instead. */
+.options-row input[type="range"] {
+    width: 120px;
+    margin-left: auto;
+}
 .options-readout {
-    min-width: 5ch;
+    flex: none;
+    width: 5ch;
     text-align: right;
 }
+.glitch-slider { padding-left: calc(var(--check-size) + var(--gap-s)); }
+

@@ -30,28 +30,17 @@
 // names and elements those files use (REVEAL_PANEL and the rest), so their code knows
 // nothing of it.
 //
-// How often and how hard each kind glitches is set at the top (settings); what each one
+// How often and how hard each kind glitches is set at the top (settings), and the
+// options menu's sliders turn every kind up or down at once (factors); what each one
 // picks and how it looks comes after. Nothing inside an element marked data-no-glitch
 // (NO_GLITCH) is ever glitched.
 import { motionPreference } from './motion.js';
+import { readStored, writeStored } from './storage.js';
 
 // ------------------------------------------------------------------ settings
 
-// Strength of a glitch: 0 is none and 1 the full size the sizes below describe; above 1
-// goes further still. Each glitch takes a random value in STRENGTH.
-const STRENGTH = [0.2, 2];
-
-// How often and how long every glitch runs, as factors on the waits and lengths below.
-// Each wait is divided by RATE, so a higher one glitches more often; each glitch's number
-// of frames (the globe's tear: its time, GLOBE_MS) is multiplied by LENGTH, so a higher
-// one lasts longer at the same speed. Glitches set off by what happens on the page
-// (reveals, tooltips, the ledger) come as it happens, and surges keep their own timing.
-const RATE = 1;
-const LENGTH = 1;
-
 // Surges: the wait between two and how long one lasts, both in ms, and how many times as
-// strong every glitch is meanwhile. Durations follow the strength only up to the top of
-// STRENGTH, so a surge hits harder without lasting longer.
+// strong every glitch is meanwhile.
 const SURGE_WAIT_MS = [5000, 10000];
 const SURGE_MS = [2000, 4000];
 const SURGE_FACTOR = 10;
@@ -70,8 +59,8 @@ const MARKER_WAIT_MS = [100, 500];
 // glitches likewise in SCREEN_FRAMES and SCREEN_FRAME_MS, and aberration jolts in
 // ABERRATION_FRAMES and ABERRATION_FRAME_MS.
 // The globe's tear lasts a number of ms in GLOBE_MS: globe.js draws it anew on each
-// frame of its own. Text glitches take one frame per TEXT_FRAME_MS, and a number of
-// frames in TEXT_FRAMES, from the first at no strength to the second at full strength.
+// frame of its own. Text glitches take a number of frames in TEXT_FRAMES, each lasting
+// TEXT_FRAME_MS.
 const TEAR_FRAMES = [1, 2];
 const TEAR_FRAME_MS = [100, 500];
 const SCREEN_FRAMES = [2, 5];
@@ -81,6 +70,17 @@ const ABERRATION_FRAME_MS = [100, 500];
 const GLOBE_MS = [100, 500];
 const TEXT_FRAMES = [5, 16];
 const TEXT_FRAME_MS = 35;
+
+// How strong glitches are, set by kind like how long they last: a tear takes its
+// strength in TEAR_STRENGTH whatever set it off, screen glitches in SCREEN_STRENGTH, and
+// so on, and the stutters of reveals, tooltips and ledgers in STUTTER_STRENGTH. 0 is none
+// and 1 the full size the sizes below describe; above 1 goes further still.
+const TEAR_STRENGTH = [0.2, 2];
+const SCREEN_STRENGTH = [0.2, 2];
+const ABERRATION_STRENGTH = [0.2, 2];
+const TEXT_STRENGTH = [0.2, 2];
+const GLOBE_STRENGTH = [0.2, 2];
+const STUTTER_STRENGTH = [0.2, 2];
 
 // Tears: the farthest a row moves at full strength, as a share of the torn element's
 // width, kept within TEAR_PX (in px); and how tall the noise's rows are, which the filter
@@ -101,9 +101,10 @@ const TEXT_STRETCH_CHARS = [6, 40];
 
 // Reveals: while a panel or a chart comes in, its animations stutter, all in step. Once
 // per REVEAL_TICK_MS they freeze (a chance of REVEAL_FREEZE_CHANCE), jump back or ahead
-// by up to REVEAL_JUMP_MS of their time, times the strength (a chance of
-// REVEAL_JUMP_CHANCE), or run on. The text coming in decodes from glyphs, at most
-// REVEAL_DECODE_CHARS characters of each element, so a long paragraph is not held up.
+// (a chance of REVEAL_JUMP_CHANCE) by up to REVEAL_JUMP_MS of their time, times the
+// stutter's strength (STUTTER_STRENGTH), or run on. The text coming in decodes from
+// glyphs, at most REVEAL_DECODE_CHARS characters of each element, so a long paragraph is
+// not held up.
 const REVEAL_TICK_MS = [40, 120];
 const REVEAL_FREEZE_CHANCE = 0.25;
 const REVEAL_JUMP_CHANCE = 0.35;
@@ -198,19 +199,26 @@ const swing = () => randomIn([0.3, 1]) * (Math.random() < 0.5 ? -1 : 1);
 
 let surging = false;
 
-// A strength for one glitch: in STRENGTH, times SURGE_FACTOR during a surge.
-const glitchStrength = () => randomIn(STRENGTH) * (surging ? SURGE_FACTOR : 1);
+// How hard, how often and how long every glitch runs, as factors the options menu's
+// sliders set (see the sliders), each on the ranges every kind of glitch sets for itself:
+// strength, on their strengths (TEAR_STRENGTH and the rest); rate, on their clocks' waits
+// (TEAR_WAIT_MS and the rest), which are divided by it; and duration, on their frames
+// (TEAR_FRAMES and the rest; the globe's tear: its time, GLOBE_MS), so a higher one lasts
+// longer at the same speed. Glitches set off by what happens on the page (reveals,
+// tooltips, the ledger) come as it happens, and surges keep their own timing. A factor
+// whose slider is missing stays as written here.
+const factors = { strength: 1, rate: 1, duration: 1 };
 
-// The strength that sets how long a glitch lasts, which stops growing at the top of
-// STRENGTH (see the surges).
-const lastingStrength = strength => Math.min(strength, STRENGTH[1]);
+// A strength for one glitch: a random one in its kind's range (TEAR_STRENGTH and the
+// rest), times the strength factor, and SURGE_FACTOR during a surge.
+const glitchStrength = range => randomIn(range) * factors.strength * (surging ? SURGE_FACTOR : 1);
 
-// A number of frames, times LENGTH, and never none.
-const lengthened = frames => Math.max(1, Math.round(frames * LENGTH));
+// A number of frames, times the duration factor, and never none.
+const lengthened = frames => Math.max(1, Math.round(frames * factors.duration));
 
 // Plays one tear, screen glitch or aberration jolt: a number of frames in frames, times
-// LENGTH, each lasting a number of ms in frameMs. draw runs as each frame starts, and end
-// once the last is over.
+// the duration factor, each lasting a number of ms in frameMs. draw runs as each frame
+// starts, and end once the last is over.
 function playFrames(frames, frameMs, draw, end) {
     let left = lengthened(randomIntIn(frames));
     (function nextFrame() {
@@ -230,16 +238,25 @@ function glitchesAllowed() {
         && !document.hidden;
 }
 
-// Runs glitch(strength) now and then, on a clock of its own: each wait is a random number
-// of ms in waitMs ([shortest, longest]), divided by RATE. A turn that comes while
-// glitches are not allowed is skipped.
+// Each running clock's waits and next turn, by its glitch.
+const clocks = new Map();
+
+// Runs glitch now and then, on a clock of its own: each wait is a random number of ms in
+// waitMs ([shortest, longest]), divided by the rate factor. A turn that comes while
+// glitches are not allowed is skipped. Called for a clock already running, it starts its
+// wait over.
 function glitchAtRandom(glitch, waitMs) {
-    (function schedule() {
-        setTimeout(() => {
-            if (glitchesAllowed()) glitch(glitchStrength());
-            schedule();
-        }, randomIn(waitMs) / RATE);
-    })();
+    clearTimeout(clocks.get(glitch)?.turn);
+    const turn = setTimeout(() => {
+        if (glitchesAllowed()) glitch();
+        glitchAtRandom(glitch, waitMs);
+    }, randomIn(waitMs) / factors.rate);
+    clocks.set(glitch, { waitMs, turn });
+}
+
+// Starts every clock's wait over, at the rate factor as it is now.
+function restartClocks() {
+    clocks.forEach(({ waitMs }, glitch) => glitchAtRandom(glitch, waitMs));
 }
 
 // Surges come on a clock of their own too.
@@ -350,12 +367,14 @@ function drawTear(copy, reach) {
     copy.rowShift?.setAttribute('scale', (2 * reach * randomIn([0.4, 1])).toFixed(1));
 }
 
-// Tears the element for a few frames and returns a promise that settles once it is whole
-// again. One already torn keeps that tear, whose promise is returned. The tear goes
-// through a copy of the filter, fitted to the element and laid after its own filters, so
-// those still apply; the copy is kept for later once the tear ends.
-function tearElement(element, strength) {
+// Tears the element for a few frames, at a strength in TEAR_STRENGTH, and returns a
+// promise that settles once it is whole again. One already torn keeps that tear, whose
+// promise is returned. The tear goes through a copy of the filter, fitted to the element
+// and laid after its own filters, so those still apply; the copy is kept for later once
+// the tear ends.
+function tearElement(element) {
     if (tears.has(element)) return tears.get(element);
+    const strength = glitchStrength(TEAR_STRENGTH);
     if (!template || !(strength > 0) || !glitchesAllowed()) return Promise.resolve();
 
     const ownFilter = element.style.filter;
@@ -426,9 +445,9 @@ function tearCandidates() {
 }
 
 // Tears one element on screen.
-function tearSomething(strength) {
+function tearSomething() {
     const [picked] = pickWhere(tearCandidates(), 1, canTear, TEAR_TRIES);
-    if (picked) tearElement(picked, strength);
+    if (picked) tearElement(picked);
 }
 
 // ---------------------------------------------------------- screen glitches
@@ -447,9 +466,10 @@ function placeBar(bar, strength) {
     bar.style.setProperty('--bar-shift', `${randomIntIn(BAR_SHIFT_PX)}px`);
 }
 
-function glitchScreen(strength) {
+function glitchScreen() {
     if (screenGlitching) return;
     screenGlitching = true;
+    const strength = glitchStrength(SCREEN_STRENGTH);
     playFrames(SCREEN_FRAMES, SCREEN_FRAME_MS, () => bars.forEach(bar => placeBar(bar, strength)), () => {
         bars.forEach(bar => { bar.hidden = true; });
         screenGlitching = false;
@@ -463,10 +483,11 @@ let aberrationJolting = false;
 // Throws the aberration's red and blue to new places on each of a few frames, sideways
 // and up or down, each its own way, then puts them back to rest where index.html has
 // them. Skipped while the aberration is turned off, as nothing would show.
-function joltAberration(strength) {
+function joltAberration() {
     if (!blueShift || aberrationJolting
         || document.body.classList.contains('vfx-off-aberration')) return;
     aberrationJolting = true;
+    const strength = glitchStrength(ABERRATION_STRENGTH);
     const offsets = [redShift.dx, redShift.dy, blueShift.dx, blueShift.dy];
     const rest = offsets.map(offset => offset.baseVal);
     playFrames(ABERRATION_FRAMES, ABERRATION_FRAME_MS, () => {
@@ -526,7 +547,7 @@ function corrupt({ chars, from, to }, settledShare, density) {
 function scrambleRuns(runs, strength) {
     if (!runs.length) return;
     runs.forEach(run => scrambling.add(run.node));
-    const frames = lengthened(TEXT_FRAMES[0] + (TEXT_FRAMES[1] - TEXT_FRAMES[0]) * lastingStrength(strength));
+    const frames = lengthened(randomIntIn(TEXT_FRAMES));
     const density = 0.3 + 0.7 * strength;
     let frame = 0;
     const timer = setInterval(() => {
@@ -543,7 +564,8 @@ function scrambleRuns(runs, strength) {
     }, TEXT_FRAME_MS);
 }
 
-function scrambleSomething(strength) {
+function scrambleSomething() {
+    const strength = glitchStrength(TEXT_STRENGTH);
     const longest = Math.round(TEXT_STRETCH_CHARS[0] + (TEXT_STRETCH_CHARS[1] - TEXT_STRETCH_CHARS[0]) * strength);
     const nodes = pickWhere(textNodesIn(document.body), 1, node => canScramble(node) && isOnScreen(node), TEXT_TRIES);
     scrambleRuns(nodes.map(node => runOf(node, randomIntIn([TEXT_STRETCH_CHARS[0], longest]))), strength);
@@ -561,26 +583,27 @@ function decodeText(element) {
         left -= run.to - run.from;
         runs.push(run);
     }
-    scrambleRuns(runs, Math.max(1, glitchStrength()));
+    scrambleRuns(runs, Math.max(1, glitchStrength(TEXT_STRENGTH)));
 }
 
 // ---------------------------------------------------------------------- globe
 
-function flareAndTear(marker, strength) {
+function flareAndTear(marker) {
     marker.classList.add('is-flaring');
-    tearElement(marker, strength).then(() => marker.classList.remove('is-flaring'));
+    tearElement(marker).then(() => marker.classList.remove('is-flaring'));
 }
 
-function glitchGlobe(strength) {
-    const duration = randomIn(GLOBE_MS) * LENGTH;
+function glitchGlobe() {
+    const strength = glitchStrength(GLOBE_STRENGTH);
+    const duration = randomIn(GLOBE_MS) * factors.duration;
     window.dispatchEvent(new CustomEvent('globeglitch', { detail: { strength, duration } }));
     pickOnScreen(MARKERS, Infinity).forEach((marker) => {
-        setTimeout(() => flareAndTear(marker, strength), Math.random() * duration);
+        setTimeout(() => flareAndTear(marker), Math.random() * duration);
     });
 }
 
-function tearMarker(strength) {
-    pickOnScreen(MARKERS, 1).forEach(marker => tearElement(marker, strength));
+function tearMarker() {
+    pickOnScreen(MARKERS, 1).forEach(marker => tearElement(marker));
 }
 
 // -------------------------------------------------------------------- reveals
@@ -589,12 +612,14 @@ function tearMarker(strength) {
 const stuttering = new WeakSet();
 
 // Stutters the animations running in root (CSS transitions and animations alike), all in
-// step, for as long as they had left to run when it began; then they run on to their end.
-function stutter(root, strength) {
+// step, at a strength in STUTTER_STRENGTH, for as long as they had left to run when it
+// began; then they run on to their end.
+function stutter(root) {
     const animations = root.getAnimations({ subtree: true }).filter(animation => !stuttering.has(animation)
         && animation.playState !== 'finished'
         && Number.isFinite(animation.effect?.getComputedTiming().endTime));
     if (!animations.length) return;
+    const strength = glitchStrength(STUTTER_STRENGTH);
     animations.forEach(animation => stuttering.add(animation));
     const left = Math.max(...animations.map(animation =>
         animation.effect.getComputedTiming().endTime - (animation.currentTime ?? 0)));
@@ -625,17 +650,16 @@ function stutter(root, strength) {
 
 // Tears a panel, or, when a tear may not go on the whole panel (a tall one), its first
 // part that may take one (its status bar or heading).
-function tearPanel(panel, strength) {
+function tearPanel(panel) {
     const torn = canTear(panel, false) ? panel : [...panel.children].find(child => canTear(child, false));
-    if (torn) tearElement(torn, strength);
+    if (torn) tearElement(torn);
 }
 
 // A panel coming in: its animations stutter (its own and its text's, which start along
 // with it), and it tears as it arrives.
 function revealPanel(panel) {
-    const strength = glitchStrength();
-    stutter(panel, strength);
-    tearPanel(panel, strength);
+    stutter(panel);
+    tearPanel(panel);
 }
 
 // The reveals are found by their events, which bubble up to the document: a panel's
@@ -657,19 +681,18 @@ document.addEventListener('transitionstart', (event) => {
 document.addEventListener('animationstart', (event) => {
     if (event.pseudoElement || !glitchesAllowed()) return;
     const name = event.animationName;
-    if (name === CHART_DRAW) stutter(event.target.ownerSVGElement || event.target, glitchStrength());
+    if (name === CHART_DRAW) stutter(event.target.ownerSVGElement || event.target);
     else if (name === CHART_TAG) decodeText(event.target);
     else if (name === TOOLTIP_SHOW) revealTooltip(event.target);
-    else if (LEDGER_FLASHES.includes(name) && Math.random() < LEDGER_CHANCE) stutter(event.target, glitchStrength());
+    else if (LEDGER_FLASHES.includes(name) && Math.random() < LEDGER_CHANCE) stutter(event.target);
 });
 
 // A tooltip opening: its entrance stutters, it tears, and its text decodes, block by
 // block, again whenever tooltips.js fills more of it in. Not its text when it opens for
 // the keyboard, though: a screen reader reads it out as it opens, and would read noise.
 function revealTooltip(popup) {
-    const strength = glitchStrength();
-    stutter(popup, strength);
-    if (canTear(popup, false)) tearElement(popup, strength);
+    stutter(popup);
+    if (canTear(popup, false)) tearElement(popup);
     if (document.querySelector(`[aria-describedby~="${CSS.escape(popup.id)}"]`)?.contains(document.activeElement)) return;
 
     const decode = () => {
@@ -688,7 +711,7 @@ function revealTooltip(popup) {
 const resorts = new MutationObserver((mutations) => {
     if (!glitchesAllowed()) return;
     new Set(mutations.map(mutation => mutation.target)).forEach((host) => {
-        if (Math.random() < LEDGER_CHANCE && isOnScreen(host)) stutter(host, glitchStrength());
+        if (Math.random() < LEDGER_CHANCE && isOnScreen(host)) stutter(host);
     });
 });
 document.querySelectorAll(LEDGER_HOSTS).forEach(host => resorts.observe(host, { childList: true }));
@@ -696,8 +719,39 @@ document.querySelectorAll(LEDGER_HOSTS).forEach(host => resorts.observe(host, { 
 document.addEventListener('animationend', (event) => {
     if (event.pseudoElement || event.animationName !== CHART_DRAW || !glitchesAllowed()) return;
     const chart = event.target.ownerSVGElement || event.target;
-    if (!chart.closest(NO_GLITCH)) tearElement(chart, glitchStrength());
+    if (!chart.closest(NO_GLITCH)) tearElement(chart);
 });
+
+// -------------------------------------------------------------------- sliders
+
+// The options menu's glitch sliders (index.html): #glitch-<name> sets factors[name], in
+// percent, and #glitch-<name>-readout shows it. Like the volume sliders (audio.js), each
+// is kept between visits; its own min, max and step bound its factor, and its value is
+// the default.
+Object.keys(factors).forEach((name) => {
+    const slider = document.getElementById(`glitch-${name}`);
+    if (!slider) {
+        console.warn(`The glitch ${name} slider (#glitch-${name}) is missing: that factor stays at its default.`);
+        return;
+    }
+    const readout = document.getElementById(`glitch-${name}-readout`);
+    const key = `be-glitch-${name}`;
+    const apply = () => {
+        factors[name] = Number(slider.value) / 100;
+        if (readout) readout.textContent = `${slider.value}%`;
+    };
+    // The slider keeps a saved value within its range and on its steps.
+    const saved = parseFloat(readStored(key));
+    if (Number.isFinite(saved)) slider.value = String(saved);
+    apply();
+    slider.addEventListener('input', () => {
+        apply();
+        writeStored(key, slider.value);
+    });
+});
+
+// A new rate starts every clock's wait over, once its slider is let go.
+document.getElementById('glitch-rate')?.addEventListener('change', restartClocks);
 
 // --------------------------------------------------------------------- clocks
 

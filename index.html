@@ -183,6 +183,24 @@
                 <span class="options-label">GLITCHES</span>
             </label>
         </div>
+        <!-- Glitch sliders (glitch.js): factors on how hard, how often and how long every
+             glitch runs, in percent. Each one's min, max and step bound its factor, and
+             its value is the default. -->
+        <div class="options-row glitch-slider">
+            <span class="options-label">STRENGTH</span>
+            <input id="glitch-strength" type="range" min="10" max="200" step="10" value="100" aria-label="Glitch strength">
+            <span id="glitch-strength-readout" class="options-readout">100%</span>
+        </div>
+        <div class="options-row glitch-slider">
+            <span class="options-label">RATE</span>
+            <input id="glitch-rate" type="range" min="10" max="200" step="10" value="100" aria-label="Glitch rate">
+            <span id="glitch-rate-readout" class="options-readout">100%</span>
+        </div>
+        <div class="options-row glitch-slider">
+            <span class="options-label">DURATION</span>
+            <input id="glitch-duration" type="range" min="10" max="200" step="10" value="100" aria-label="Glitch duration">
+            <span id="glitch-duration-readout" class="options-readout">100%</span>
+        </div>
 
         <div class="options-row">
             <label class="options-check">
