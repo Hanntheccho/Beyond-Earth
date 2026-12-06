@@ -1,28 +1,28 @@
 // loc.js - Localization. Loads every JSON listed in data/loc/manifest.json and fills
 // each element whose class matches a key (class="poiFRA" gets the "poiFRA" text).
 // Keywords (keywords-ph1/2/3.json) are highlighted in descriptions when they are first
-// shown, so the cost is only paid for the panels and tooltips people actually open.
+// shown, so the cost is only paid for the POI popups and tooltips people actually open.
 // Matching ignores case, except for keywords written with a leading "=" ("=Trust").
 // Where keywords overlap, the longest one is highlighted whole ("Central Asian
 // Federation" beats "=Central" and "=Federation"), whichever lists they are in.
 // Inline POI links: "{{poiFRA005|Padania}}" in any text becomes a tooltip button that
 // opens poiFRA005's description, and "{{poiFRA005}}" uses its localized name as the text.
 // Keywords are not highlighted inside links.
+// It also fills the quote in the corner (index.html) with a datalink, a LOADING_TIP_
+// text, and swaps it for another every QUOTE_MS.
 //
 // Exports for other modules:
 //   getLocalization()            the merged localization data (fetched once)
 //   formatLocalizationValue(key) one string with its keywords highlighted
 //   localizationData             that data once the page is localized, null before
-//   localizeAfter(promise)       wait for a promise (pois.js building its panels)
-//                                before localizing the page
 //
-// The loading screen waits until the page is localized and the open POI panel's
-// keywords are highlighted, so no text changes after it lifts.
+// The loading screen waits until the page is localized, so no text changes after it
+// lifts.
 import { holdLoadingScreen } from './loading-screen.js';
 
 const MANIFEST_PATH = 'data/loc/manifest.json';
-// Panel group of the POI buttons and panels; pois.js and globe-markers-link.js import it.
-export const POI_PANEL_GROUP = 'pois';
+// How long each quote stays before the next one takes its place, in ms.
+const QUOTE_MS = 20000;
 // All lists are matched in one pass and the longest keyword wins where two overlap;
 // this order only settles keywords of the same length (the earlier list wins).
 const KEYWORD_LISTS = [
@@ -32,11 +32,6 @@ const KEYWORD_LISTS = [
 ];
 
 export let localizationData = null;
-
-const setupTasks = [];
-export function localizeAfter(promise) {
-    setupTasks.push(promise);
-}
 
 // ------------------------------------------------------------------ loading
 
@@ -258,43 +253,28 @@ function buildLocalizationElementLookup() {
     return elementsByClass;
 }
 
-// Change the main description quote whenever it, or any of its parents, is shown or hidden.
-function bindLoadingTips(data) {
-    const loadingTips = Object.entries(data)
+// The quote in the corner: a random datalink (the LOADING_TIP_ texts) to start with, and
+// another one every QUOTE_MS.
+function bindQuote(data) {
+    const quote = document.querySelector('.quote-txt');
+    const tips = Object.entries(data)
         .filter(([key, value]) => key.startsWith('LOADING_TIP_') && typeof value === 'string' && value.length > 0)
         .map(([, value]) => value);
-    const description = document.querySelector('.quote-txt');
-    const quoteBox = document.getElementById('quote-div');
-    if (!description || !quoteBox || !loadingTips.length || description.dataset.loadingTipsBound) return;
+    if (!quote || !tips.length) return;
 
-    let tipIndex = 0;
-    function showTip(index) {
-        tipIndex = index;
-        description.dataset.loadingTipIndex = String(index);
-        description.innerHTML = loadingTips[index];
-    }
-    showTip(Math.floor(Math.random() * loadingTips.length));
-
-    description.dataset.loadingTipsBound = 'true';
-    let quoteBoxWasVisible = !quoteBox.closest('[hidden]');
-    const visibilityObserver = new MutationObserver(() => {
-        const quoteBoxIsVisible = !quoteBox.closest('[hidden]');
-        if (quoteBoxIsVisible === quoteBoxWasVisible) return;
-        quoteBoxWasVisible = quoteBoxIsVisible;
-
-        // Any tip but the current one, so every visibility change updates it.
-        const offset = loadingTips.length > 1 ? 1 + Math.floor(Math.random() * (loadingTips.length - 1)) : 0;
-        showTip((tipIndex + offset) % loadingTips.length);
-    });
-    for (let element = quoteBox; element; element = element.parentElement) {
-        visibilityObserver.observe(element, { attributes: true, attributeFilter: ['hidden'] });
-    }
+    let index = Math.floor(Math.random() * tips.length);
+    quote.innerHTML = tips[index];
+    if (tips.length < 2) return;
+    setInterval(() => {
+        // Any tip but the current one, so every turn changes it.
+        index = (index + 1 + Math.floor(Math.random() * (tips.length - 1))) % tips.length;
+        quote.innerHTML = tips[index];
+    }, QUOTE_MS);
 }
 
 async function loadLocalization() {
     try {
         const data = await getLocalization();
-        await Promise.allSettled(setupTasks);
         localizationData = data;
 
         const elementsByClass = buildLocalizationElementLookup();
@@ -304,37 +284,7 @@ async function loadLocalization() {
             });
         });
 
-        // POI descriptions get their keywords highlighted when their panel is first opened.
-        const formattedPoiDescriptions = new Set();
-        function formatPoiPanel(button) {
-            const key = `${button.dataset.panelTarget}-desc`;
-            const elements = elementsByClass.get(key);
-            if (!elements || !Object.hasOwn(data, key) || formattedPoiDescriptions.has(key)) return Promise.resolve();
-
-            formattedPoiDescriptions.add(key);
-            return formatLocalizationValue(key).then(value => {
-                elements.forEach(element => {
-                    element.innerHTML = value;
-                });
-            }).catch(error => {
-                formattedPoiDescriptions.delete(key);
-                console.error(`Error formatting localization ${key}:`, error);
-            });
-        }
-
-        const poiButtonSelector = `[data-panel-target][data-panel-group="${POI_PANEL_GROUP}"]`;
-        document.addEventListener('click', event => {
-            const button = event.target.closest?.(poiButtonSelector);
-            if (button) formatPoiPanel(button);
-        });
-
-        bindLoadingTips(data);
-
-        // The open POI panel is on screen from the start, so its highlights are done
-        // before the loading screen lifts.
-        const initialPoiButton = document.querySelector(`${poiButtonSelector}[aria-pressed="true"]`);
-        const initialPanel = initialPoiButton && document.getElementById(initialPoiButton.dataset.panelTarget);
-        if (initialPanel && !initialPanel.hidden) await formatPoiPanel(initialPoiButton);
+        bindQuote(data);
     } catch (error) {
         console.error('Error loading localization:', error);
     }

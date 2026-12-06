@@ -5,6 +5,7 @@ import { createGlobeMarkers } from './globe-markers.js';
 import { getPois } from './poi-data.js';
 import { getLocalization } from './loc.js';
 import { holdLoadingScreen } from './loading-screen.js';
+import { DRAG_THRESHOLD_PX } from './drag.js';
 /*
  * Interactive Earth globe renderer.
  * Adapted from MIT-licensed source.
@@ -114,7 +115,7 @@ function main() {
   let lastFrame = performance.now();
   const SPIN_DEG_PER_SEC = 3.6; // constant angular velocity
   // The globe redraws at most once per FRAME_MS, and on every display frame while it is
-  // grabbed, so it keeps up with the pointer. The spin uses real elapsed time, so its
+  // dragged, so it keeps up with the pointer. The spin uses real elapsed time, so its
   // speed is the same either way.
   const FRAME_MS = 33; // ms per frame
 
@@ -178,10 +179,9 @@ function main() {
   function frame(now) {
     if (hidden) return; // pause when tab hidden
     requestAnimationFrame(frame);
-    const grabbed = pointers.size > 0;
-    if (now - lastFrame < (grabbed ? 0 : FRAME_MS)) return;
-    // The spin pauses while the globe is grabbed, so it never pulls against the drag.
-    if (landMaskLoaded && !reducedMotion.matches && !grabbed) {
+    if (now - lastFrame < (dragging ? 0 : FRAME_MS)) return;
+    // The spin pauses while the globe is held down, so it never pulls against a drag.
+    if (landMaskLoaded && !reducedMotion.matches && pointers.size === 0) {
       const dt = (now - lastFrame) / 1000;
       view.lon = wrapLon(view.lon + SPIN_DEG_PER_SEC * dt);
       dirty = true;
@@ -226,22 +226,40 @@ function main() {
     dirty = true;
   }
 
+  // The pointers down on the globe: where each is now, and where it went down.
   const pointers = new Map();
+  const pressedAt = new Map();
   let pinchDist = 0;
+  // A press only turns into a drag once its pointer has moved DRAG_THRESHOLD_PX (drag.js),
+  // so a click or a double-click never fades the markers out (the dragging class,
+  // globe.css) and back; a pinch, with two pointers down, is one from the start.
+  let dragging = false;
+
+  function startDragging() {
+    dragging = true;
+    canvas.classList.add('dragging');
+  }
 
   canvas.addEventListener('pointerdown', (ev) => {
     try { canvas.setPointerCapture(ev.pointerId); } catch (_) { /* synthetic events */ }
     pointers.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    pressedAt.set(ev.pointerId, [ev.clientX, ev.clientY]);
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinchDist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      startDragging();
     }
-    canvas.classList.add('dragging');
     zoomAnim = null;
   });
 
   canvas.addEventListener('pointermove', (ev) => {
     if (!pointers.has(ev.pointerId)) return;
+    if (!dragging) {
+      const [x0, y0] = pressedAt.get(ev.pointerId);
+      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < DRAG_THRESHOLD_PX) return;
+      // The drag starts from where the pointer went down, so no move is lost.
+      startDragging();
+    }
     const prev = pointers.get(ev.pointerId);
     pointers.set(ev.pointerId, [ev.clientX, ev.clientY]);
     if (pointers.size === 1) {
@@ -259,8 +277,10 @@ function main() {
 
   const endPointer = (ev) => {
     pointers.delete(ev.pointerId);
+    pressedAt.delete(ev.pointerId);
     if (pointers.size < 2) pinchDist = 0;
-    if (pointers.size === 0) {
+    if (pointers.size === 0 && dragging) {
+      dragging = false;
       canvas.classList.remove('dragging');
       dirty = true; // reposition the markers for where the drag ended
     }

@@ -1,13 +1,13 @@
 // poi-data.js - Loads data/pois.json, the one list of POIs: their order, icons, nested POIs
 // and globe positions. Names and descriptions stay in the localization files, under the
 // POI's id ("poiFRA" and "poiFRA-desc"), so they can be translated.
-// pois.js builds the POI buttons and panels from it, and globe.js the globe markers.
+// globe.js builds the globe markers from it, and pois.js the popup a marker opens.
 //
 // Each entry: { id, icon?, background?, children?, globe? }
 //   id          the localization key of the POI's name; "<id>-desc" is its description
 //   icon        image path from the project root
-//   background  { size } to show the icon behind the panel text, size in % of the panel's
-//               width; needs an icon
+//   background  { size } to show the icon behind the popup's text, size in % of the
+//               popup's width; needs an icon
 //   children    ids of nested POIs, reached through {{id|text}} links in the text (see
 //               loc.js); tools/validate.mjs checks that each one is linked
 //   globe       { lat, lon, altitudeKm, size } of its globe marker; needs an icon
@@ -40,15 +40,15 @@ function readIcon(id, icon) {
 function readBackground(id, background, icon) {
     if (background === undefined) return null;
     if (!background || typeof background !== 'object' || Array.isArray(background)) {
-        console.error(`POI "${id}": "background" must be an object; its panel has no background.`);
+        console.error(`POI "${id}": "background" must be an object; its popup has no background.`);
         return null;
     }
     if (!inRange(background.size, 0, 100) || background.size <= 0) {
-        console.error(`POI "${id}": background size must be a percentage above 0 and at most 100; its panel has no background.`);
+        console.error(`POI "${id}": background size must be a percentage above 0 and at most 100; its popup has no background.`);
         return null;
     }
     if (!icon) {
-        console.error(`POI "${id}": a background needs an icon; its panel has no background.`);
+        console.error(`POI "${id}": a background needs an icon; its popup has no background.`);
         return null;
     }
     return { size: background.size };

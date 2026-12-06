@@ -687,12 +687,15 @@ document.addEventListener('animationstart', (event) => {
     else if (LEDGER_FLASHES.includes(name) && Math.random() < LEDGER_CHANCE) stutter(event.target);
 });
 
-// A tooltip opening: its entrance stutters, it tears, and its text decodes, block by
-// block, again whenever tooltips.js fills more of it in. Not its text when it opens for
-// the keyboard, though: a screen reader reads it out as it opens, and would read noise.
+// A tooltip opening, or the POI popup (pois.js), which is one too: its entrance stutters,
+// it tears, and its text decodes, block by block, again whenever tooltips.js or pois.js
+// fills more of it in. Not its text when it opens for the keyboard, though, with the
+// focus on its trigger or in it: a screen reader reads it out as it opens, and would
+// read noise.
 function revealTooltip(popup) {
     stutter(popup);
     if (canTear(popup, false)) tearElement(popup);
+    if (popup.contains(document.activeElement)) return;
     if (document.querySelector(`[aria-describedby~="${CSS.escape(popup.id)}"]`)?.contains(document.activeElement)) return;
 
     const decode = () => {

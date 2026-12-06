@@ -16,8 +16,8 @@
                    column with .is-column.
      .nav-bar      on a container: a header row with a .btn-nav at each end and the
                    name of what is on screen (an element with .nav-bar-name) centered
-                   between them in square brackets. The treemaps, the chart window
-                   and the POI panels each start with one.
+                   between them in square brackets. The treemaps and the chart window
+                   each start with one.
 
    States: aria-pressed="true" (toggles, tabs), aria-expanded="true" (buttons that open
    something) and aria-current (the current item of a trail) share one "on" look, so no

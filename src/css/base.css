@@ -1,5 +1,5 @@
-/* base.css - Page base: the hidden attribute, body, its background art, and the
-   faint artwork drawn behind panels. */
+/* base.css - Page base: the hidden attribute, the page's height, body, its background art,
+   and the faint artwork drawn behind panels. */
 
 /* The scripts hide panels, menus, markers and readouts with the hidden attribute.
    Without !important, a component's own display (flex, grid...) would win over it. */
@@ -7,10 +7,20 @@
     display: none !important;
 }
 
+/* The page is exactly the screen, and never scrolls: everything on it is fixed to the
+   screen or laid over it (.div-main in layout.css), and what can be dragged is kept
+   within the screen's edges (drag.js). Nothing to scroll to, so no scrollbars, not even
+   for something a fraction of a px past an edge; a view window bigger than the screen
+   would be cut off at it. */
+html {
+    height: 100%;
+    overflow: hidden;
+}
 body {
     position: relative;
     isolation: isolate;
     min-width: var(--max-width);
+    height: 100%;
     margin: 0;
     font-family: var(--fnt);
     color: var(--clr-body);
@@ -40,12 +50,12 @@ body::after {
     filter: var(--img-filter);
 }
 
-/* Faint artwork centered behind a panel. Each component sets its own
+/* Faint artwork centered behind a panel or the POI popup. Each component sets its own
    background-image and background-size. */
 .chart-plot::before,
 .treemap::before,
 .loading-spinner::before,
-.div-win.has-icon::before {
+.poi-popup.has-icon::before {
     content: "";
     position: absolute;
     inset: 0;

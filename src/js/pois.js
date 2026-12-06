@@ -1,177 +1,104 @@
-// pois.js - Builds the POI buttons and description panels from data/pois.json (read by
-// poi-data.js), in its order. Adding a POI means adding its entry there and its "<id>" and
-// "<id>-desc" keys to a localization JSON. A POI without a localized name gets no button
-// or panel (it can still have a globe marker). Its "children" are reached through the
-// inline {{id|text}} links in the description text (see loc.js), not listed in the panel.
-//
-// index.html only needs an empty <div class="div-win btn-group" data-poi-buttons></div>;
-// the panels are inserted right after it. The elements carry the same classes
-// loc.js already fills ("poiXXX" for the title, "poiXXX-desc" for the text), and
-// loc.js waits for them to be built (localizeAfter) before it localizes the page.
-// Each panel starts with a nav bar (src/css/buttons.css) that names its POI: its [‹‹‹]
-// key goes back to the POI shown before, and its [›››] key shows a random other one.
-// Both press that POI's button, so the switch goes through panel-toggle.js and loc.js
-// like any other.
-// A POI with a "background" shows its icon behind its panel text at that size (the
-// "has-icon" class, --poi-icon and --poi-icon-size, styled in pois.css).
-import { getLocalization, localizeAfter, POI_PANEL_GROUP } from './loc.js';
+// pois.js - The POI popup. Clicking a globe marker (globe-markers-link.js) shows its POI's
+// description in a tooltip-like popup (tooltip.css, pois.css) in the middle of the
+// screen: the "<id>-desc" localization text, with the POI's name in front as its title
+// (loc.js) and its keywords highlighted once they are formatted. The {{id|text}} links in
+// it open the nested POIs as tooltips (tooltips.js). Adding a POI means adding its entry
+// to data/pois.json (read by poi-data.js) and its "<id>" and "<id>-desc" keys to a
+// localization JSON. A POI with a "background" there shows its icon behind the text at
+// that size (has-icon, --poi-icon and --poi-icon-size, styled in pois.css).
+// The popup can be dragged (drag.js) while it is open; the next one opens in the middle
+// again. It closes on Escape, on a press anywhere but on it, a marker or a tooltip, and
+// when its own marker is clicked again; another marker replaces it. Opened from the
+// keyboard, it takes the focus, so it is read out, and Escape gives the focus back to
+// its marker.
+import { formatLocalizationValue, localizationData } from './loc.js';
 import { getPois } from './poi-data.js';
+import { makeDraggable, pressesControl, withinScreen } from './drag.js';
 
-(function () {
-    const buttonHost = document.querySelector('[data-poi-buttons]');
-    if (!buttonHost) return;
+// The popup on screen, { id, popup, text, opener } with text the box its description
+// scrolls in and opener the marker that opened it, or null.
+let open = null;
 
-    const POI_BUTTON = `[data-panel-target][data-panel-group="${POI_PANEL_GROUP}"]`;
-    const buttonFor = id => buttonHost.querySelector(`${POI_BUTTON}[data-panel-target="${CSS.escape(id)}"]`);
-    // The POIs that have a panel, the one on screen, and the ones shown before it
-    // (oldest first) for the back keys.
-    let ids = [];
-    let current = null;
-    const visited = [];
-    let goingBack = false;
-    const backKeys = [];
-    const randomKeys = [];
+function closePoi(returnFocus = false) {
+    if (!open) return;
+    const { popup, opener } = open;
+    open = null;
+    popup.remove();
+    if (returnFocus && opener?.isConnected) opener.focus();
+}
 
-    function buildLabel(id) {
-        const label = document.createElement('span');
-        label.className = id;
-        return label;
+// The popup, and in it the box its description scrolls in (pois.css), which takes the
+// focus when it opens from the keyboard, so the arrow keys scroll the text.
+function buildPopup(id, poi, description) {
+    const popup = document.createElement('div');
+    popup.id = 'poi-popup';
+    popup.className = 'tooltip-popup poi-popup';
+    popup.setAttribute('role', 'dialog');
+    const name = localizationData?.[id];
+    popup.setAttribute('aria-label', typeof name === 'string' ? name : id);
+    const text = document.createElement('div');
+    text.className = 'poi-popup-text';
+    text.tabIndex = -1;
+    text.innerHTML = description;
+    popup.append(text);
+    if (poi?.background) {
+        popup.classList.add('has-icon');
+        popup.style.setProperty('--poi-icon', `url("${poi.icon}")`);
+        popup.style.setProperty('--poi-icon-size', `${poi.background.size}%`);
     }
-
-    function buildButton(id, active) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.panelGroup = POI_PANEL_GROUP;
-        button.dataset.panelTarget = id;
-        button.setAttribute('aria-pressed', String(active));
-        button.append(buildLabel(id));
-        return button;
-    }
-
-    function buildNavKey(nav, text) {
-        const key = document.createElement('button');
-        key.type = 'button';
-        key.className = nav === 'random' ? 'btn-nav is-next' : 'btn-nav';
-        key.dataset.poiNav = nav;
-        key.textContent = text;
-        return key;
-    }
-
-    // The name is the POI's localized name, which loc.js fills as it does the button's.
-    function buildNavBar(id) {
-        const bar = document.createElement('div');
-        bar.className = 'nav-bar';
-        const back = buildNavKey('back', '[‹‹‹]');
-        back.hidden = true;
-        back.addEventListener('click', () => goBack(back));
-        const name = document.createElement('div');
-        name.className = 'nav-bar-name';
-        name.append(buildLabel(id));
-        const random = buildNavKey('random', '[›››]');
-        random.setAttribute('aria-label', 'Show a random point of interest');
-        random.addEventListener('click', () => showRandom(random));
-        backKeys.push(back);
-        randomKeys.push(random);
-        bar.append(back, name, random);
-        return bar;
-    }
-
-    function buildPanel(poi, active) {
-        const { id, icon, background } = poi;
-        const panel = document.createElement('div');
-        panel.className = 'div-win';
-        if (background) {
-            panel.classList.add('has-icon');
-            panel.style.setProperty('--poi-icon', `url("${icon}")`);
-            panel.style.setProperty('--poi-icon-size', `${background.size}%`);
+    makeDraggable(popup, popup, {
+        skip: event => pressesControl(event, popup),
+        // Fixed to the screen: once dragged, it is placed by its left and top instead of
+        // centered.
+        onMove: (left, top) => {
+            const { x, y } = withinScreen(popup, left, top);
+            popup.style.inset = 'auto';
+            popup.style.left = `${Math.round(x)}px`;
+            popup.style.top = `${Math.round(y)}px`;
         }
-        panel.id = id;
-        panel.dataset.panelGroup = POI_PANEL_GROUP;
-        panel.hidden = !active;
-        panel.setAttribute('aria-hidden', String(!active));
-
-        const desc = document.createElement('div');
-        desc.className = 'poi-desc';
-        const text = document.createElement('span');
-        text.className = `${id}-desc`;
-        desc.append(text);
-
-        panel.append(buildNavBar(id), desc);
-        return panel;
-    }
-
-    // Shows a POI by pressing its button. The nav key pressed sits in the panel that is
-    // hidden now, so when it had the focus, the focus goes on to the same key in the
-    // panel shown, or to its other key while that one is hidden.
-    function show(id, key) {
-        const button = buttonFor(id);
-        if (!button) return;
-        const hadFocus = document.activeElement === key;
-        button.click();
-        if (!hadFocus) return;
-        const keys = [...(document.getElementById(id)?.querySelectorAll('[data-poi-nav]') || [])]
-            .filter(other => !other.hidden);
-        (keys.find(other => other.dataset.poiNav === key.dataset.poiNav) || keys[0])?.focus();
-    }
-
-    function goBack(key) {
-        const id = visited.pop();
-        if (!id) return;
-        goingBack = true;
-        show(id, key);
-        goingBack = false;
-        updateBackKeys();
-    }
-
-    function showRandom(key) {
-        const others = ids.filter(id => id !== current);
-        if (others.length) show(others[Math.floor(Math.random() * others.length)], key);
-    }
-
-    // The back keys follow the visited list: hidden while it is empty, and named after
-    // the POI they go back to.
-    function updateBackKeys() {
-        const previous = visited.at(-1);
-        const name = previous && (buttonFor(previous)?.textContent.trim() || previous);
-        backKeys.forEach(key => {
-            key.hidden = !previous;
-            if (previous) key.setAttribute('aria-label', `Back to ${name}`);
-        });
-    }
-
-    // Every way to a POI presses its button (the POI buttons, the globe markers and the
-    // nav keys), so the visited list is kept here.
-    document.addEventListener('click', event => {
-        const id = event.target.closest?.(POI_BUTTON)?.dataset.panelTarget;
-        if (!id || id === current || !ids.includes(id)) return;
-        if (current && !goingBack) visited.push(current);
-        current = id;
-        updateBackKeys();
     });
+    return { popup, text };
+}
 
-    localizeAfter((async function () {
-        try {
-            const [localization, pois] = await Promise.all([getLocalization(), getPois()]);
-            const hasText = key => typeof localization[key] === 'string';
-            const shown = pois.filter(poi => hasText(poi.id));
+// Shows a POI's popup in place of any other, or closes it when it is the one already on
+// screen. opener: the marker clicked; fromKeyboard: it was pressed with a key.
+export async function togglePoi(id, opener, fromKeyboard = false) {
+    if (open?.id === id) {
+        closePoi(fromKeyboard);
+        return;
+    }
+    const key = `${id}-desc`;
+    const text = localizationData?.[key];
+    if (typeof text !== 'string') {
+        console.warn(`POI "${id}" has no "${key}" localization, so its marker opens nothing.`);
+        return;
+    }
+    let poi = null;
+    try {
+        poi = (await getPois()).find(entry => entry.id === id) ?? null;
+    } catch (error) {
+        console.error('Error reading the POIs, so the popup has no background icon:', error);
+    }
+    // Closed only now, so of two markers clicked in quick succession the last one wins.
+    closePoi();
+    const built = buildPopup(id, poi, text);
+    document.body.append(built.popup);
+    open = { id, ...built, opener };
+    if (fromKeyboard) built.text.focus({ preventScroll: true });
 
-            const buttons = [];
-            const panels = [];
-            shown.forEach((poi, index) => {
-                const active = index === 0;
-                buttons.push(buildButton(poi.id, active));
-                panels.push(buildPanel(poi, active));
-            });
+    formatLocalizationValue(key).then(value => {
+        if (open?.popup === built.popup && typeof value === 'string') built.text.innerHTML = value;
+    }).catch(error => {
+        console.error(`Error formatting localization ${key}:`, error);
+    });
+}
 
-            buttonHost.replaceChildren(...buttons);
-            buttonHost.after(...panels);
-            ids = shown.map(poi => poi.id);
-            current = ids[0] ?? null;
-            // The random keys stay hidden while there is no other POI to pick.
-            randomKeys.forEach(key => { key.hidden = ids.length < 2; });
-        } catch (error) {
-            console.error('Error building POIs:', error);
-        }
-    })());
-})();
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && open) closePoi(open.popup.contains(document.activeElement));
+});
 
+// A press anywhere but on the popup, on another tooltip, or on a marker (which decides
+// for itself) closes it.
+document.addEventListener('pointerdown', event => {
+    if (open && !event.target.closest?.('.tooltip-popup, .globe-marker')) closePoi();
+});

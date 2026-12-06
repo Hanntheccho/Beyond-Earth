@@ -113,10 +113,10 @@
                 <img src="assets/btn/btn08.svg" alt="">
             </button>
         </div>
-        <img class="back-title" src="assets/BYOND.svg" alt="" aria-hidden="true">
+        <img class="byond-logo" src="assets/BYOND.svg" alt="" aria-hidden="true">
     </header>
 
-    <!-- Options Menu: theme, audio, screen effects and motion (options-menu.js); dragging its top bar moves it until it closes -->
+    <!-- Options Menu: theme, audio, screen effects and motion (options-menu.js); dragging it from anywhere but its controls moves it until it closes -->
     <div id="options-menu" class="options-menu" role="dialog" aria-label="Options" hidden>
         <span class="div-win-top">:options</span>
 
@@ -202,23 +202,16 @@
         </div>
     </div>
 
-    <!-- Main Content: the two view windows over the globe (layout.css), hidden and shown by the content toggle. Each window opens and closes with its own key (view-toggle.js) and moves by its title bar (view-window.js): dragging the bar, or the arrow keys on its title; a double-click on the bar, or Enter on the title, puts it back -->
+    <!-- Main Content: the quote and the two view windows over the globe (layout.css), hidden and shown by the content toggle. Each window opens and closes with its own key (view-toggle.js), closes with the [×] key in its top left corner too, and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The points of interest open from the globe markers, in a popup (pois.js) -->
     <main class="div-main" id="main-content">
-        <!-- Briefing View, a window: quote, points of interest and scenario charts -->
+        <!-- Quote: a datalink in the top left corner, faint; loc.js fills it and swaps it for another now and then -->
+        <div class="quote"><span class="quote-txt"></span></div>
+
+        <!-- Briefing View, a window: the scenario charts -->
         <article class="view-window scenario-briefing" id="briefing-view">
-            <div class="view-window-bar">
-                <span class="view-window-title" tabindex="0" role="button" aria-label="Briefing window: arrow keys move it, Enter puts it back">:briefing</span>
-                <button type="button" class="btn-nav" data-view-close aria-label="Close briefing view">[×]</button>
-            </div>
+            <button type="button" class="btn-nav" data-view-close aria-label="Close briefing view">[×]</button>
             <div class="view-window-body">
                 <section id="main-view-panel" data-panel-group="main" aria-hidden="false">
-                    <div class="div-win">
-                        <div id="quote-div" class="poi-desc quote"><span class="quote-txt"></span></div>
-                    </div>
-
-                    <!-- Points of interest: buttons filled by pois.js, which puts a panel per POI after them. Each panel's nav bar names its POI: [‹‹‹] goes back to the POI shown before it and [›››] shows a random one -->
-                    <div class="div-win btn-group" data-poi-buttons></div>
-
                     <!-- Scenario charts and their summary ledger in one window. Its nav bar names the chart on screen, and its keys show the previous and next chart (chart.js) -->
                     <div class="div-win chart-window">
                         <div class="nav-bar">
@@ -237,10 +230,7 @@
         <!-- Data View, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger; a ledger row's tooltip lists the goods that push it.
              data-sort orders a ledger by "value" or "change"; data-compact leaves out unit and value, which the row tooltip gives instead (ledger.js) -->
         <article class="view-window data-view" id="data-view" hidden>
-            <div class="view-window-bar">
-                <span class="view-window-title" tabindex="0" role="button" aria-label="Data window: arrow keys move it, Enter puts it back">:data</span>
-                <button type="button" class="btn-nav" data-view-close aria-label="Close data view">[×]</button>
-            </div>
+            <button type="button" class="btn-nav" data-view-close aria-label="Close data view">[×]</button>
             <div class="view-window-body">
                 <section id="data-view-panel">
                     <!-- Each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->

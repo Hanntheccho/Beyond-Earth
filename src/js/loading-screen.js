@@ -1,6 +1,6 @@
 // loading-screen.js - Keeps the loading screen up until the page is ready, then fades it
 // out. Ready means every task handed to holdLoadingScreen() has settled, loaded or
-// failed: the page's own files and fonts (below), the text and POI panels (loc.js), the
+// failed: the page's own files and fonts (below), the text (loc.js), the
 // dataset files (feed-loader.js) and the globe's land mask (globe.js). MAX_WAIT_MS caps the
 // wait, so one stuck request cannot keep the page covered.
 //

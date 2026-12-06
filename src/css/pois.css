@@ -1,45 +1,43 @@
-/* pois.css - POI panels and the inline links to nested POIs (see src/js/pois.js,
-   poi-data.js, loc.js).
-   The .div-win box itself is in layout.css; the faint icon behind a panel uses the shared
-   artwork rule in base.css. Loaded after layout.css and tooltip.css, whose rules these
-   override. */
+/* pois.css - The POI popup and the inline links to nested POIs (see src/js/pois.js,
+   poi-data.js, loc.js). The popup is a tooltip at heart (tooltip.css); the faint icon
+   behind its text uses the shared artwork rule in base.css. Loaded after tooltip.css,
+   whose rules these override. */
 
-/* ------------------------------------------------------------- buttons */
-/* POI buttons: text keys in a wrapping .btn-group (buttons.css), in a window of their
-   own above the POI panels. */
-.div-win[data-poi-buttons] {
-    --btn-gap: calc(var(--gap-s) / 2);
-    padding: var(--space-s);
+/* ------------------------------------------------------------- popup */
+/* Fixed in the middle of the screen, as the auto margins center it within the inset box,
+   until it is dragged (pois.js). Taller than a tooltip. The popup itself does not scroll,
+   so the icon behind its text (below) stays put: only the text does, in a box of its own
+   that takes the tooltip's padding, so its scrollbar runs down the popup's edge. */
+.poi-popup {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    height: max-content;
+    max-height: min(420px, 90vh);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
 }
-
-/* ------------------------------------------------------------- description */
-/* The scrolling text box inside a POI panel. The quote box in index.html uses it too,
-   with .quote undoing the square shape. */
-.poi-desc {
-    aspect-ratio: 1;
+.poi-popup-text {
+    min-height: 0;
+    padding: var(--tooltip-padding);
     overflow-y: auto;
-    scrollbar-gutter: stable;
-    padding: 0 var(--space-m);
-    border: 0 solid var(--clr-border);
-    border-left-width: var(--border-left);
+    overscroll-behavior: contain;
 }
-.poi-desc.quote {
-    aspect-ratio: auto;
+/* Inside its edge, as the popup clips what lies past it. */
+.poi-popup-text:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: -2px;
 }
-
-/* ------------------------------------------------------------- panel background */
-/* POI panel with a background in data/pois.json: its icon, faded, behind the text. */
-.div-win.has-icon {
-    position: relative;
-    isolation: isolate;
-}
-/* Shared faint-artwork rule in base.css; below the text, which is not positioned. */
-.div-win.has-icon::before {
-    inset: calc(var(--space-s) * 8);
+/* POI with a background in data/pois.json: its icon, faded, behind the text, which is not
+   positioned (the shared artwork rule in base.css). */
+.poi-popup.has-icon::before {
+    inset: var(--space-s);
     z-index: -1;
     background-image: var(--poi-icon);
     /* The POI's background size, a percentage set by pois.js. */
-    background-size: var(--poi-icon-size);
+    background-size: calc(var(--poi-icon-size) * .86);
 }
 
 /* ------------------------------------------------------ inline POI links */
@@ -62,4 +60,3 @@
 }
 .poi-link:hover,
 .poi-link:focus-visible { text-decoration-style: solid; }
-

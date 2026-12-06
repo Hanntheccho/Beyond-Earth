@@ -1,19 +1,15 @@
 // view-window.js - Moves the view windows over the globe (.view-window, layout.css): the
-// briefing and the data view. Each opens at its own spot, centered on the first screen of
-// the page; they lie on the page, so one bigger than the screen makes the page scroll to
-// it. Dragging a window's title bar (drag.js) moves it anywhere within the screen's
-// edges, as the page lies unscrolled, under the header's toggle keys and the ticker too,
-// and so do the arrow keys while its title has the focus; in a direction where it is
-// bigger than the screen, it stays at the edge. A double-click on the bar, or Enter,
-// Space or Home on the title, puts it back at its own spot. The window touched last comes
-// in front (is-front). Where each window was moved to is remembered between visits
+// briefing and the data view. Each opens at its own spot, centered on the screen; the
+// page never scrolls (base.css). Dragging a window from anywhere on it but its keys,
+// links and scrollbar (drag.js) moves it anywhere within the screen's edges, under the
+// header's toggle keys and the ticker too; in a direction where it is bigger than the
+// screen, it stays at the edge. A double-click on its bare edges around its content, the
+// thick left border above all, puts it back at its own spot. The window touched last
+// comes in front (is-front). Where each window was moved to is remembered between visits
 // (storage.js), and kept within the screen whenever the screen or the window changes size.
 // view-toggle.js opens and closes the windows, and calls raiseWindow() on each it opens.
 import { readStored, writeStored } from './storage.js';
-import { makeDraggable, withinScreen } from './drag.js';
-
-// How far one arrow key press moves a window, in px.
-const KEY_STEP_PX = 20;
+import { makeDraggable, pressesControl, withinScreen } from './drag.js';
 
 const windows = [...document.querySelectorAll('.view-window')];
 
@@ -70,12 +66,14 @@ export function raiseWindow(view) {
     windows.forEach(other => other.classList.toggle('is-front', other === view));
 }
 
-const KEY_STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+// A press on the window itself, not on anything in it: its content fills it inside its
+// border, so that is a press on one of its bare edges. Only a double-click there puts it
+// back, so double-clicking a word or a treemap tile never does.
+const onEdge = (event, view) => event.target === view;
 
-function setUpMoving(view, bar, title) {
-    makeDraggable(view, bar, {
-        // The close key on the bar is a key, not part of the handle.
-        skip: event => Boolean(event.target.closest('button')),
+function setUpMoving(view) {
+    makeDraggable(view, view, {
+        skip: event => pressesControl(event, view),
         // From the screen to the page: where <main> lies on the screen, as scrolled.
         onMove: (left, top) => {
             const origin = view.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
@@ -84,21 +82,8 @@ function setUpMoving(view, bar, title) {
         onEnd: () => save(view)
     });
 
-    bar.addEventListener('dblclick', (event) => {
-        if (!event.target.closest('button')) putBack(view);
-    });
-
-    title.addEventListener('keydown', (event) => {
-        const step = KEY_STEPS[event.key];
-        if (step) {
-            moveTo(view, view.offsetLeft + step[0] * KEY_STEP_PX, view.offsetTop + step[1] * KEY_STEP_PX);
-            save(view);
-        } else if (event.key === 'Enter' || event.key === ' ' || event.key === 'Home') {
-            putBack(view);
-        } else {
-            return;
-        }
-        event.preventDefault();
+    view.addEventListener('dblclick', (event) => {
+        if (onEdge(event, view)) putBack(view);
     });
 }
 
@@ -110,14 +95,7 @@ windows.forEach((view) => {
     view.addEventListener('focusin', () => raiseWindow(view));
     // Placed again whenever its size changes, which includes coming on screen.
     new ResizeObserver(() => place(view)).observe(view);
-
-    const bar = view.querySelector('.view-window-bar');
-    const title = bar?.querySelector('.view-window-title');
-    if (!bar || !title) {
-        console.warn(`View window #${view.id} has no title bar with a title (.view-window-bar, .view-window-title), so it cannot be moved.`);
-        return;
-    }
-    setUpMoving(view, bar, title);
+    setUpMoving(view);
 });
 
 // A screen that changes size changes the room the moved windows have.

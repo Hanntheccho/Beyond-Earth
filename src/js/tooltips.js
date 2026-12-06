@@ -1,13 +1,17 @@
 // tooltips.js - Tooltips for elements with class "has-tooltip". data-tooltip holds a
 // localization key (or the text itself). Tooltips nest: a trigger inside an open
 // tooltip opens a child tooltip, and a tooltip stays open while one of its children is.
-// Uses event delegation, so triggers added later (POI panels, tooltip content) work
+// Uses event delegation, so triggers added later (the POI popup, tooltip content) work
 // without being bound one by one.
+// A tooltip stays open while the pointer is on it or its trigger, or the focus is in
+// either: a clicked trigger keeps the focus, so its tooltip stays until a click elsewhere.
+// Pressing a tooltip gives it the focus, so grabbing one keeps it open just the same, and
+// the focus leaving it closes it.
 // Dragging a tooltip (drag.js), anywhere but on its own controls and scrollbar, moves it
 // within the screen, where it stays while it is open; where it was moved to is not kept,
 // so the next one opens at its trigger again.
 import { formatLocalizationValue, localizationData } from './loc.js';
-import { makeDraggable, withinScreen } from './drag.js';
+import { makeDraggable, pressesControl, withinScreen } from './drag.js';
 
 const TRIGGER_SELECTOR = '.has-tooltip';
 const CLOSE_DELAY = 250;  // ms after the pointer or focus leaves before a tooltip closes
@@ -102,14 +106,6 @@ function positionTooltip(popup, trigger) {
     popup.style.top = `${top + window.scrollY}px`;
 }
 
-// A press on one of the tooltip's own controls (the links to nested POIs...) or on its
-// scrollbar, past the width or height its content shows in, which never drags it.
-function pressesControl(event, popup) {
-    if (event.target.closest('a, button, input, select, textarea')) return true;
-    return event.target === popup
-        && (event.offsetX > popup.clientWidth || event.offsetY > popup.clientHeight);
-}
-
 // Fills elements inside the tooltip whose class is a localization key (nested POI titles).
 function localizeTooltipContent(popup) {
     if (!localizationData) return;
@@ -155,6 +151,9 @@ function showTooltip(trigger) {
         : null;
     popup.innerHTML = localizationKey ? localizationData[localizationKey] : tooltipValue;
     popup.setAttribute('role', 'tooltip');
+    // Focusable, but not with the Tab key: pressing it takes the focus off its trigger and
+    // into it, rather than onto the page, which would close it.
+    popup.tabIndex = -1;
 
     // moved: dragged off the spot positionTooltip() gave it, which it then keeps.
     const entry = { trigger, popup, parent, closeTimer: null, moved: false };
@@ -169,8 +168,10 @@ function showTooltip(trigger) {
         onMove: (left, top) => {
             entry.moved = true;
             const { x, y } = withinScreen(popup, left, top);
-            popup.style.left = `${Math.round(x + window.scrollX)}px`;
-            popup.style.top = `${Math.round(y + window.scrollY)}px`;
+            // Rounded down, like withinScreen() at the edges, as the scroll can be a
+            // fraction of a px.
+            popup.style.left = `${Math.floor(x + window.scrollX)}px`;
+            popup.style.top = `${Math.floor(y + window.scrollY)}px`;
         }
     });
 
@@ -247,5 +248,9 @@ document.addEventListener('focusout', event => {
     const trigger = triggerFrom(event.target);
     const entry = trigger && tooltipEntryFor(trigger);
     if (entry) closeTooltip(entry);
+    // The focus leaving a tooltip it was in (pressed, or one of its links). closeTooltip()
+    // keeps it open if the focus only moved within it.
+    const holder = tooltipEntries.find(candidate => candidate.popup.contains(event.target));
+    if (holder) closeTooltip(holder);
 });
 

@@ -9,13 +9,15 @@
    body, so a nested tooltip always lands over its parent. The whole popup drags it
    (tooltips.js), but for its own controls and scrollbar. */
 .tooltip-popup {
+    /* Its padding, which the POI popup (pois.css) gives its text box instead. */
+    --tooltip-padding: 18px 26px;
     position: absolute;
     z-index: var(--z-tooltip);
     box-sizing: border-box;
     width: max-content;
-    max-width: min(500px, calc(100vw - 16px));
+    max-width: min(500px, 90vw);
     overflow: auto;
-    padding: 18px 26px;
+    padding: var(--tooltip-padding);
     border: var(--border);
     border-left-width: var(--border-left);
     background: var(--clr-background);

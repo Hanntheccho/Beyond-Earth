@@ -165,7 +165,8 @@ function checkLocalization() {
 // ------------------------------------------------------------------------ POIs
 
 // Same rules as src/js/poi-data.js, which logs and drops a bad field (or the whole entry,
-// for a bad id), so a problem that loses a button, panel or marker is an error here.
+// for a bad id), so a problem that loses a marker or a popup's background is an error
+// here. A globe marker opens its POI's popup (src/js/pois.js).
 const POI_FIELDS = new Set(['id', 'icon', 'background', 'children', 'globe']);
 
 function checkPois(loc) {
@@ -196,10 +197,10 @@ function checkPois(loc) {
         if (unknown.length) warn('pois', `${where}: unknown field(s) ${unknown.join(', ')} are ignored`);
 
         if (!hasText(id)) {
-            warn('pois', `${where} has no "${id}" localization, so it gets no button or panel${entry.globe !== undefined ? ' and its globe marker is labeled with its id' : ''}`);
-        } else {
-            shown.push(id);
-            if (!hasText(`${id}-desc`)) error('pois', `${where} has no "${id}-desc", so its panel is empty`);
+            warn('pois', `${where} has no "${id}" localization, so its popup has no title${entry.globe !== undefined ? ' and its globe marker is labeled with its id' : ''}`);
+        }
+        if (!hasText(`${id}-desc`)) {
+            error('pois', `${where} has no "${id}-desc", so it has no popup${entry.globe !== undefined ? ' and its globe marker opens nothing' : ''}`);
         }
 
         const hasIcon = typeof entry.icon === 'string' && entry.icon.length > 0;
@@ -213,12 +214,12 @@ function checkPois(loc) {
         if (entry.background !== undefined) {
             const background = entry.background;
             if (!background || typeof background !== 'object' || Array.isArray(background)) {
-                error('pois', `${where}: "background" must be an object, so its panel has no background`);
+                error('pois', `${where}: "background" must be an object, so its popup has no background`);
             } else {
                 if (!Number.isFinite(background.size) || background.size <= 0 || background.size > 100) {
-                    error('pois', `${where}: background size must be a percentage above 0 and at most 100, so its panel has no background`);
+                    error('pois', `${where}: background size must be a percentage above 0 and at most 100, so its popup has no background`);
                 }
-                if (!hasIcon) error('pois', `${where}: a background needs an icon, so its panel has no background`);
+                if (!hasIcon) error('pois', `${where}: a background needs an icon, so its popup has no background`);
             }
         }
 
@@ -236,7 +237,7 @@ function checkPois(loc) {
                     if (!hasText(`${child}-desc`)) {
                         warn('pois', `${where}: child "${child}" has no "${child}-desc", so it has nothing to show`);
                     } else if (!hasText(child)) {
-                        error('pois', `${where}: child "${child}" has no "${child}" localization, so its button has no label`);
+                        error('pois', `${where}: child "${child}" has no "${child}" localization, so its tooltip has no title`);
                     }
                 });
             }
@@ -260,6 +261,8 @@ function checkPois(loc) {
         number('size', v => v > 0 && v <= 256, 'must be above 0 and at most 256');
         if (!hasIcon) error('pois', `${where}: a globe marker needs an icon, so it has no globe marker`);
         withMarker.push(id);
+        // Its marker opens its popup, from which its links reach further POIs.
+        if (hasText(`${id}-desc`)) shown.push(id);
     });
 
     parentOf.forEach((parent, child) => {
@@ -298,8 +301,9 @@ function checkPois(loc) {
 
     // Inline POI links, {{id|text}} or {{id}}; the same pattern as in src/js/loc.js, which
     // shows a link to a POI without a description as plain text. They are the only way
-    // to reach a nested POI, so each one needs a link in a text the reader can get to:
-    // a panel, a text that is not a POI's, or a POI reached that way in turn.
+    // to reach a nested POI, or a POI without a globe marker, so each one needs a link in
+    // a text the reader can get to: the popup of a POI with a marker, a text that is not
+    // a POI's, or a POI reached that way in turn.
     const POI_LINK = /\{\{([^{}|]+)(?:\|([^{}]*))?\}\}/g;
     const isPoi = key => ids.has(key) || parentOf.has(key);
     const linked = new Set();
@@ -350,8 +354,14 @@ function checkPois(loc) {
         }
     });
 
-    const stubs = shown.filter(id => hasText(`${id}-desc`) && !loc[`${id}-desc`].includes('<p'));
-    if (stubs.length) info('pois', `${stubs.length} of ${shown.length} panels are still stubs (title only): ${stubs.join(', ')}`);
+    withoutMarker.forEach(id => {
+        if (hasText(`${id}-desc`) && !reached.has(id)) {
+            warn('pois', `POI "${id}" has no globe marker and no {{${id}|text}} link from a text that can be reached, so its popup never opens`);
+        }
+    });
+
+    const stubs = shown.filter(id => !loc[`${id}-desc`].includes('<p'));
+    if (stubs.length) info('pois', `${stubs.length} of ${shown.length} popups are still stubs (title only): ${stubs.join(', ')}`);
     info('pois', `${withMarker.length} POI(s) have a globe marker; none for: ${withoutMarker.join(', ') || 'none'}`);
 }
 
@@ -482,7 +492,7 @@ function checkChartWindow(html) {
 
 // panel-toggle.js shows the element whose id a button's data-panel-target names, but
 // only when that element is in the button's data-panel-group: otherwise the button
-// does nothing. pois.js builds the POI buttons, so only the ones in index.html are checked.
+// does nothing.
 function checkPanelTargets(html) {
     if (!html) return;
     const tags = [...withoutComments(html).matchAll(/<[a-z][\w-]*\b[^>]*>/g)].map(match => match[0]);
@@ -506,26 +516,20 @@ function checkPanelTargets(html) {
     });
 }
 
-// Each view window moves by its title bar (view-window.js): dragging the bar
-// (view-window-bar), or the arrow keys on its title (view-window-title). Its content
-// scrolls in its body (view-window-body), and view-toggle.js closes it with the key in
-// its bar (data-view-close).
+// Each view window's content scrolls in its body (view-window-body), which fills it inside
+// its border, leaving only its bare edges for the double-click that puts it back
+// (view-window.js); view-toggle.js closes it with the key in its top left corner
+// (data-view-close).
 function checkViewWindows(html) {
     if (!html) return;
     const markup = withoutComments(html);
     const count = pattern => (markup.match(pattern) || []).length;
     const windows = count(/\sclass="[^"]*\bview-window\b(?!-)[^"]*"/g);
-    if (count(/\sclass="[^"]*\bview-window-bar\b[^"]*"/g) < windows) {
-        warn('html', 'index.html: a view window has no title bar (view-window-bar), so it cannot be moved');
-    }
-    if (count(/\sclass="[^"]*\bview-window-title\b[^"]*"/g) < windows) {
-        warn('html', 'index.html: a view window has no title (view-window-title) in its bar, so it cannot be moved');
-    }
     if (count(/\sclass="[^"]*\bview-window-body\b[^"]*"/g) < windows) {
         warn('html', 'index.html: a view window has no body (view-window-body), so its content does not scroll');
     }
     if (count(/\sdata-view-close\b/g) < windows) {
-        warn('html', 'index.html: a view window has no close key (data-view-close) in its title bar');
+        warn('html', 'index.html: a view window has no close key (data-view-close)');
     }
 }
 

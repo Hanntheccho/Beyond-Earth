@@ -2,10 +2,10 @@
 // briefing (#briefing-view) and the data view (#data-view, with the treemaps and
 // ledgers). Each header key opens and closes its own window, whatever the other one is
 // doing, and is pressed while that window is open; clicking the ticker opens and closes
-// the data view too, and the [×] key in a window's title bar closes it. A window that
-// opens comes in front (view-window.js, which also moves them), and brings the content
-// back if it was hidden (main-visibility.js). Both open at the same spot, centered, so
-// the page starts with the briefing alone, as index.html has it.
+// the data view too, and the [×] key in a window's top left corner closes it. A window
+// that opens comes in front (view-window.js, which also moves them), and brings the
+// content back if it was hidden (main-visibility.js). Both open at the same spot,
+// centered, so the page starts with the briefing alone, as index.html has it.
 import { isMainVisible, setMainVisible } from './main-visibility.js';
 import { raiseWindow } from './view-window.js';
 

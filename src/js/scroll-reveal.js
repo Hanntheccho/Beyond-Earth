@@ -1,6 +1,6 @@
 // scroll-reveal.js - Fades the content windows (.div-win) in as they scroll into
 // view, with their text (.scroll-copy) staggered by --copy-order. Windows and text
-// added later (POI panels, localized copy) are picked up automatically.
+// added later (localized copy) are picked up automatically.
 // Nothing is revealed before the loading screen lifts, so the windows already in view
 // make their entrance as it fades instead of behind it.
 import { observeVisibility } from './viewport-visibility.js';

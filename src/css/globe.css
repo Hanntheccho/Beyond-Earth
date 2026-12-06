@@ -45,7 +45,8 @@
     pointer-events: none;
 }
 .globe-canvas.is-loaded + .globe-marker-layer { opacity: 1; }
-/* While the globe is grabbed the markers fade out; globe-markers.js repositions them on release. */
+/* While the globe is dragged the markers fade out; globe-markers.js repositions them on
+   release. A click or a double-click on the globe is no drag (globe.js). */
 .globe-canvas.dragging + .globe-marker-layer {
     opacity: 0;
     transition-duration: var(--transition-time-quick);

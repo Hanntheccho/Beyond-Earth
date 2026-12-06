@@ -2,26 +2,32 @@
    the view windows over the globe and the windows inside them (.div-win); POI text boxes
    are in pois.css. */
 
-/* The content over the globe: the two view windows (below). It covers the first screen of
-   the page without taking room in it, so the windows are centered on that screen; a
-   window bigger than the screen spills out of it, and the page scrolls to the rest, as
-   the old tall page did. It lets the pointer through to the globe; the windows take
-   their own. */
+/* The content over the globe: the two view windows (below). It covers the page, which is
+   exactly the screen and never scrolls (base.css), without taking room in it, so the
+   windows are centered on the screen. It lets the pointer through to the globe; the
+   windows take their own. */
 .div-main {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+    inset: 0;
     z-index: 1;
-    height: 100vh;
     isolation: isolate;
     pointer-events: none;
+}
+/* The quote: a datalink fixed in the top left corner of the screen, faint, under the view
+   windows, with a bar down its left side. loc.js swaps it for another every QUOTE_MS. */
+.quote {
+    position: fixed;
+    top: var(--space-s);
+    left: var(--space-s);
+    max-width: 40ch;
+    padding: 0 var(--space-s);
+    opacity: .5;
 }
 /* The BYOND.svg logo, faint behind the page and centered on the screen, like the globe
    and the body's background art. Its width follows the image's proportions from the
    height, and the auto margins center it within the inset box. --img-filter adapts it
    to the theme like the other images. */
-.back-title {
+.byond-logo {
     position: fixed;
     inset: 0;
     z-index: -2; /* behind the body's background art */
@@ -55,12 +61,13 @@
 
 /* ------------------------------------------------------------- view windows */
 /* The briefing and data views as windows over the globe, floating boxes like the options
-   menu: a title bar, then the content, which scrolls on its own. Their size includes
-   their border, so a window as big as the screen fits it exactly, and the page only
-   scrolls for one bigger than the screen. Each opens centered on the first screen of the
-   page, its own spot, or at its top left edge when it is bigger than the screen.
-   view-window.js moves it from there (inline left and top) and brings the one touched
-   last in front (is-front); view-toggle.js opens and closes them (the hidden attribute). */
+   menu, with the same thick left border: their content scrolls on its own inside, and
+   their close key sits in their top left corner. Their size includes their border, so a
+   window as big as the screen fits it exactly. Each opens centered on the screen, its own
+   spot, or at its top left edge when it is bigger than the screen, which cuts it off.
+   Dragging a window from anywhere on it but its keys, links and scrollbar moves it
+   (view-window.js, inline left and top), and the one touched last comes in front
+   (is-front). view-toggle.js opens and closes the windows (the hidden attribute). */
 .view-window {
     position: absolute;
     top: max(0px, (100% - var(--view-window-height)) / 2);
@@ -72,45 +79,36 @@
     width: var(--view-window-width);
     height: var(--view-window-height);
     border: var(--border);
+    border-left-width: var(--border-left);
     background-color: var(--clr-background);
     box-shadow: var(--box-shadow);
     pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
     animation: view-window-pop var(--transition-time-mid) ease-out;
 }
 .view-window.is-front { z-index: 2; }
+.view-window.is-dragging {
+    cursor: grabbing;
+    user-select: none;
+}
 /* A window pops up each time it comes on screen: opened, or the content shown again. */
 @keyframes view-window-pop {
     from { opacity: 0; scale: .96; }
 }
 
-/* The title bar: the window's name, which also takes the keys that move it, and its
-   close key (a .btn-nav that stays put on hover). Dragging anywhere on the bar but the
-   close key moves the window. */
-.view-window-bar {
+/* The close key, a .btn-nav that stays put on hover, in the window's top left corner over
+   its thick left border, where it stays as the content scrolls. */
+.view-window > [data-view-close] {
     --btn-nudge: 0px;
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-s);
-    min-height: var(--row-height);
-    padding: 0 var(--space-s) 0 var(--space-m);
-    border-bottom: var(--border);
-    color: var(--clr-data);
-    font-size: var(--fnt-size-bttn);
-    letter-spacing: var(--letter-spacing);
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-}
-.view-window.is-dragging .view-window-bar { cursor: grabbing; }
-.view-window-title:focus-visible {
-    outline: 1px solid var(--clr-body);
-    outline-offset: 2px;
+    position: absolute;
+    top: 0;
+    left: calc(var(--border-left) * -1);
+    z-index: 1;
 }
 
-/* The content under the bar, scrolling on its own. Past its end, the scroll goes on to
-   the page. */
+/* The content, scrolling on its own. It scrolls on its own on a touch screen too, so
+   there a drag in it scrolls it, and only the window's bare edges move the window. */
 .view-window-body {
     flex: 1;
     min-height: 0;
