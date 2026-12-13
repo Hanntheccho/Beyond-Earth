@@ -31,13 +31,19 @@ import scenario from '../../data/scenario-data.json' with { type: 'json' };
     const valueFormatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 });
     const changeFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, signDisplay: 'always' });
 
-    // Chart layout, in pixels. The plot area keeps CHART_MARGIN free on every side for
-    // the axis labels and event tags. Text is placed by its vertical center
-    // (dominant-baseline in src/css/chart.css).
-    const CHART_MARGIN = 20;
-    const AXIS_LABEL_GAP = 10;     // value labels' right edge, left of the plot area
+    // Chart layout, in pixels. The plot area keeps a margin free on each side of it
+    // (CHART_MARGIN_TOP and the others): the event tags and the top value label sit in
+    // the top one, the year ticks in the bottom one. Text is placed by its vertical center
+    // (dominant-baseline in src/css/chart.css), but for the value labels, which sit on
+    // their baseline, each just above its grid line at the plot area's left edge.
+    const CHART_MARGIN_TOP = 5;
+    const CHART_MARGIN_RIGHT = 2;
+    const CHART_MARGIN_BOTTOM = 10;
+    const CHART_MARGIN_LEFT = 2;
+    const AXIS_LABEL_INSET = 4;    // value labels' left edge, right of the plot area's left edge
+    const AXIS_LABEL_LIFT = 4;     // value labels' baseline, above their grid line
     const YEAR_TICK_LENGTH = 5;    // year ticks below the plot area
-    const YEAR_LABEL_GAP = 10;     // year labels' center, below the plot area
+    const YEAR_LABEL_GAP = -10;    // year labels' center, below the plot area (inside it when negative)
     const ERA_LABEL_GAP = 12;      // era labels' center, below the plot area's top
     // Event tags: TAG_PADDING is the room beside the label, split between both sides.
     const TAG_HEIGHT = 16;
@@ -45,7 +51,8 @@ import scenario from '../../data/scenario-data.json' with { type: 'json' };
 
     // Value axis: GRID_STEPS spaces between its grid lines, and VALUE_PADDING of the
     // value range added above and below the data when the series sets no min or max.
-    // Year axis: a tick every YEAR_STEP years, plus one at the last year.
+    // Year axis: a tick every YEAR_STEP years from the first year, but none at the first
+    // or the last year, the plot area's edges.
     const GRID_STEPS = 4;
     const VALUE_PADDING = 0.12;
     const YEAR_STEP = 25;
@@ -132,7 +139,12 @@ import scenario from '../../data/scenario-data.json' with { type: 'json' };
         // so a plot measured mid-layout can never hand back a stretched height.
         const width = plot.clientWidth, height = Math.round(width * CHART_HEIGHT / CHART_WIDTH);
         if (!width || !height) return;
-        const margin = { top: CHART_MARGIN, right: CHART_MARGIN, bottom: CHART_MARGIN, left: CHART_MARGIN };
+        const margin = {
+            top: CHART_MARGIN_TOP,
+            right: CHART_MARGIN_RIGHT,
+            bottom: CHART_MARGIN_BOTTOM,
+            left: CHART_MARGIN_LEFT
+        };
         const innerWidth = width - margin.left - margin.right;
         const innerHeight = height - margin.top - margin.bottom;
         let min = Infinity, max = -Infinity;
@@ -180,21 +192,23 @@ import scenario from '../../data/scenario-data.json' with { type: 'json' };
             });
         });
 
+        // The value labels go in over the series (appended after them, below), so the
+        // series' lines and areas never cover them.
+        const valueLabels = document.createElementNS(SVG_NS, 'g');
         for (let tick = 0; tick <= GRID_STEPS; tick++) {
             const value = max - (max - min) * tick / GRID_STEPS;
             const yy = y(value);
             add(svg, 'line', { x1: margin.left, x2: width - margin.right, y1: yy, y2: yy, class: 'chart-grid-line' });
-            add(svg, 'text', { x: margin.left - AXIS_LABEL_GAP, y: yy, class: 'chart-axis-label' }, Number(value.toPrecision(3)).toString());
+            add(valueLabels, 'text', {
+                x: margin.left + AXIS_LABEL_INSET, y: yy - AXIS_LABEL_LIFT, class: 'chart-axis-label'
+            }, Number(value.toPrecision(3)).toString());
         }
         const plotBottom = height - margin.bottom;
-        const yearTicks = [];
-        for (let year = firstYear; year <= lastYear; year += YEAR_STEP) yearTicks.push(year);
-        if (yearTicks[yearTicks.length - 1] !== lastYear) yearTicks.push(lastYear);
-        yearTicks.forEach(year => {
+        for (let year = firstYear + YEAR_STEP; year < lastYear; year += YEAR_STEP) {
             const xx = x(year);
             add(svg, 'line', { x1: xx, x2: xx, y1: plotBottom, y2: plotBottom + YEAR_TICK_LENGTH, class: 'chart-year-tick' });
             add(svg, 'text', { x: xx, y: plotBottom + YEAR_LABEL_GAP, class: 'chart-year-label' }, String(year));
-        });
+        }
 
         // Events from timeline.events, optionally limited via `series`.
         const events = (Array.isArray(timeline.events) ? timeline.events : [])
@@ -256,6 +270,7 @@ import scenario from '../../data/scenario-data.json' with { type: 'json' };
             });
             add(dot, 'title', {}, `${point.year}: ${point.value} ${meta.unit}`);
         });
+        svg.append(valueLabels);
         // Read from the first event label, so the tags follow the font size in chart.css.
         let labelFontSize = null;
         events.forEach(event => {

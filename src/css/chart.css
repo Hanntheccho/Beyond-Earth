@@ -20,13 +20,18 @@
     display: block;
     overflow: visible;
 }
-/* chart.js places every label by its vertical center, so no baseline nudges are needed. */
+/* chart.js places every label by its vertical center, so no baseline nudges are needed,
+   but for the value labels, which sit on their baseline, each just above its grid line
+   at the plot area's left edge. */
 .chart-plot text {
     fill: var(--clr-data);
     font-size: var(--fnt-size-data);
     dominant-baseline: central;
 }
-.chart-plot .chart-axis-label { text-anchor: end; }
+.chart-plot .chart-axis-label {
+    text-anchor: start;
+    dominant-baseline: alphabetic;
+}
 .chart-plot .chart-year-label,
 .chart-plot .chart-event-label,
 .chart-plot .chart-era-label { text-anchor: middle; }

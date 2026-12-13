@@ -46,7 +46,7 @@
     --header-step: calc(var(--space-s) + var(--btn-size));
     /* Size of each view window over the globe (layout.css), its border included. The page
        never scrolls (base.css), so a window bigger than the screen is cut off at it. */
-    --view-window-width: 730px;
+    --view-window-width: 700px;
     --view-window-height: min(600px, 90vh);
     --track-height: 4px;
     --slider-width: 200px;

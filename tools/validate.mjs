@@ -599,6 +599,21 @@ function checkScenario() {
         if ('icon' in series[key]) warn(rel, `series "${key}": "icon" is no longer used by the charts`);
     });
 
+    // chart.js marks a chart's year axis every YEAR_STEP years from its first year, but not
+    // at its first or last year, so a series that spans no more than that shows no years.
+    const chartJs = abs('src/js/chart.js');
+    const yearStepMatch = exists(chartJs) && /^\s*const\s+YEAR_STEP\s*=\s*(\d+)/m.exec(read(chartJs));
+    if (!yearStepMatch) {
+        warn('chart', 'YEAR_STEP was not found in src/js/chart.js, so the year axes were not checked');
+    } else {
+        const yearStep = Number(yearStepMatch[1]);
+        Object.entries(range).forEach(([key, [first, last]]) => {
+            if (last - first <= yearStep) {
+                warn(rel, `${key}: spans ${last - first} years, no more than YEAR_STEP (${yearStep}) in src/js/chart.js, so its chart shows no year labels`);
+            }
+        });
+    }
+
     const unknownSeries = (item, kind, label) => (item.series || []).filter(s => {
         if (series[s]) return false;
         warn(rel, `${kind} "${label}" refers to unknown series "${s}"`);
