@@ -22,7 +22,7 @@
       { "year": 2154, "label": "Great Betrayal", "y": 160, "series": [] },
       { "year": 2154, "label": "Caspian Flood", "series": ["seaLevel"] },
       { "year": 2159, "label": "Beijing Coup", "series": [] },
-      { "year": 2170, "label": "War of Unification", "y": 120, "series": ["lifeExpectancy", "population"] },
+      { "year": 2170, "label": "War of Unification", "y": 150, "series": ["lifeExpectancy", "population"] },
       { "year": 2188, "label": "Arabian War", "series": ["population", "lifeExpectancy"] },
       { "year": 2194, "label": "Green Soil", "series": ["ecobalance"], "positive": true },
       { "year": 2198, "label": "Coup of '98", "y": 250, "series": ["population"] },
