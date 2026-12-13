@@ -6,11 +6,6 @@
    :is() cannot take pseudo-elements, so the ::before and ::after art is listed apart. */
 
 @media (prefers-reduced-motion: reduce) {
-    .scroll-reveal-ready :is(.scroll-reveal, .scroll-copy) {
-        opacity: 1 !important;
-        transform: none !important;
-        transition: none !important;
-    }
     :is(
         .view-window,
         .div-win,
@@ -34,12 +29,6 @@
     button:hover { translate: none; }
 }
 
-/* scroll-reveal-ready is set on <html>, so it sits above body here. */
-.scroll-reveal-ready body.reduced-motion :is(.scroll-reveal, .scroll-copy) {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-}
 body.reduced-motion :is(
     .view-window,
     .div-win,

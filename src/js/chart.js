@@ -34,13 +34,13 @@ import scenario from '../../data/scenario-data.json' with { type: 'json' };
     // Chart layout, in pixels. The plot area keeps CHART_MARGIN free on every side for
     // the axis labels and event tags. Text is placed by its vertical center
     // (dominant-baseline in src/css/chart.css).
-    const CHART_MARGIN = 40;
+    const CHART_MARGIN = 20;
     const AXIS_LABEL_GAP = 10;     // value labels' right edge, left of the plot area
     const YEAR_TICK_LENGTH = 5;    // year ticks below the plot area
-    const YEAR_LABEL_GAP = 20;     // year labels' center, below the plot area
+    const YEAR_LABEL_GAP = 10;     // year labels' center, below the plot area
     const ERA_LABEL_GAP = 12;      // era labels' center, below the plot area's top
     // Event tags: TAG_PADDING is the room beside the label, split between both sides.
-    const TAG_HEIGHT = 18;
+    const TAG_HEIGHT = 16;
     const TAG_PADDING = 12;
 
     // Value axis: GRID_STEPS spaces between its grid lines, and VALUE_PADDING of the

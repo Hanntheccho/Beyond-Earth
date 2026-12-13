@@ -11,6 +11,9 @@
                    what surrounds them (inline POI links, globe markers).
      .btn-nav      on a button: a bare glyph that steps back, such as [‹‹‹]. With
                    .is-next it steps forward instead, such as [›››].
+     .close-key    on a button: a box's close key, its icon alone (close.svg), set in
+                   the top of the box's thick left border (the view windows, the
+                   tooltips and the POI popup).
      .icon-mask    an icon drawn in the text color from an image's shape (--icon).
      .btn-group    on a container: its buttons in a row that wraps, or stacked in a
                    column with .is-column.
@@ -118,6 +121,29 @@
 }
 .btn-nav:hover { translate: calc(var(--btn-nudge, 4px) * -1) 0; }
 .btn-nav.is-next:hover { translate: var(--btn-nudge, 4px) 0; }
+
+/* Close key: no key look, only its icon, a square as wide as the thick left border
+   (--border-left) at the top of it, placed against its box (which must be positioned,
+   and must not clip what lies past its padding). It stays put on hover. */
+.close-key {
+    --btn-lift: 0;
+    position: absolute;
+    top: 0;
+    left: calc(var(--border-left) * -1);
+    z-index: 1;
+    width: var(--border-left);
+    height: var(--border-left);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+.close-key > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
 
 /* ------------------------------------------------------------- icons */
 /* An icon drawn in the text color: only the shape of the image in --icon (set by the

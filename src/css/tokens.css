@@ -13,7 +13,7 @@
     --clr-negative-base: #ff0000;
     --clr-neutrale-base: #808080;
     --max-width: 800px;
-    --border-left: 12px;
+    --border-left: 20px;
     --transition-time-quick: 120ms;
     --transition-time: 160ms;
     --transition-time-mid: 400ms;
@@ -27,7 +27,7 @@
     --fnt-size-h1: calc(var(--fnt-size-text) + 12px);
     --fnt-size-h2: calc(var(--fnt-size-text) + 6px);
     --fnt-size-h3: calc(var(--fnt-size-text) + 2px);
-    --fnt-size-text: 14px;
+    --fnt-size-text: 12px;
     --fnt-size-bttn: calc(var(--fnt-size-text) - 2px);
     --fnt-size-data: calc(var(--fnt-size-text) - 4px);
     --space-m: 20px;
@@ -46,7 +46,7 @@
     --header-step: calc(var(--space-s) + var(--btn-size));
     /* Size of each view window over the globe (layout.css), its border included. The page
        never scrolls (base.css), so a window bigger than the screen is cut off at it. */
-    --view-window-width: 800px;
+    --view-window-width: 730px;
     --view-window-height: min(600px, 90vh);
     --track-height: 4px;
     --slider-width: 200px;

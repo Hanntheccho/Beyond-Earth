@@ -6,7 +6,8 @@
 // A tooltip stays open while the pointer is on it or its trigger, or the focus is in
 // either: a clicked trigger keeps the focus, so its tooltip stays until a click elsewhere.
 // Pressing a tooltip gives it the focus, so grabbing one keeps it open just the same, and
-// the focus leaving it closes it.
+// the focus leaving it closes it. Its close key, at the top of its thick left border,
+// closes it at once.
 // Dragging a tooltip (drag.js), anywhere but on its own controls and scrollbar, moves it
 // within the screen, where it stays while it is open; where it was moved to is not kept,
 // so the next one opens at its trigger again.
@@ -14,6 +15,8 @@ import { formatLocalizationValue, localizationData } from './loc.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
 
 const TRIGGER_SELECTOR = '.has-tooltip';
+// The close key's icon, from the page's folder.
+const CLOSE_ICON = 'assets/btn/close.svg';
 const CLOSE_DELAY = 250;  // ms after the pointer or focus leaves before a tooltip closes
 const SWITCH_DELAY = 150; // ms of hover before another trigger replaces an open tooltip
 
@@ -106,6 +109,20 @@ function positionTooltip(popup, trigger) {
     popup.style.top = `${top + window.scrollY}px`;
 }
 
+// A close key (.close-key, buttons.css) for a popup's thick left border, named label for
+// screen readers; the POI popup (pois.js) takes one too.
+export function createCloseKey(label) {
+    const key = document.createElement('button');
+    key.type = 'button';
+    key.className = 'close-key';
+    key.setAttribute('aria-label', label);
+    const icon = document.createElement('img');
+    icon.src = CLOSE_ICON;
+    icon.alt = '';
+    key.append(icon);
+    return key;
+}
+
 // Fills elements inside the tooltip whose class is a localization key (nested POI titles).
 function localizeTooltipContent(popup) {
     if (!localizationData) return;
@@ -142,14 +159,19 @@ function showTooltip(trigger) {
         tooltipEntries.slice().reverse().forEach(entry => removeTooltipEntry(entry, false));
     }
 
+    // The popup, and in it the box its text scrolls in (tooltip.css) and its close key.
     const popup = document.createElement('div');
     popup.id = `tooltip-popup-${++tooltipEntryId}`;
     popup.className = 'tooltip-popup';
+    const text = document.createElement('div');
+    text.className = 'tooltip-text';
     const tooltipValue = trigger.dataset.tooltip || '';
     const localizationKey = localizationData && Object.hasOwn(localizationData, tooltipValue)
         ? tooltipValue
         : null;
-    popup.innerHTML = localizationKey ? localizationData[localizationKey] : tooltipValue;
+    text.innerHTML = localizationKey ? localizationData[localizationKey] : tooltipValue;
+    const closeKey = createCloseKey('Close tooltip');
+    popup.append(text, closeKey);
     popup.setAttribute('role', 'tooltip');
     // Focusable, but not with the Tab key: pressing it takes the focus off its trigger and
     // into it, rather than onto the page, which would close it.
@@ -157,6 +179,9 @@ function showTooltip(trigger) {
 
     // moved: dragged off the spot positionTooltip() gave it, which it then keeps.
     const entry = { trigger, popup, parent, closeTimer: null, moved: false };
+    // The close key closes it there and then, with the tooltips opened from it; its
+    // trigger keeps the focus it may have, without opening it again.
+    closeKey.addEventListener('click', () => removeTooltipEntry(entry, true));
     popup.addEventListener('pointerenter', () => {
         clearTimeout(entry.closeTimer);
         clearTimeout(tooltipSwitchTimer);
@@ -189,7 +214,7 @@ function showTooltip(trigger) {
 
     if (localizationKey) {
         formatLocalizationValue(localizationKey).then(value => {
-            if (popup.isConnected) popup.innerHTML = value;
+            if (popup.isConnected) text.innerHTML = value;
             finishTooltipContent();
         }).catch(error => {
             console.error('Error formatting tooltip localization:', error);

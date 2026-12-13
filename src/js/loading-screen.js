@@ -25,10 +25,6 @@ const bar = loadingScreen?.querySelector('.loading-bar');
 const tasks = [];
 let shown = false;
 let shownProgress = 0;
-let resolveShown;
-
-// Resolves as the loading screen starts to fade out (scroll-reveal.js waits for it).
-export const pageShown = new Promise(resolve => { resolveShown = resolve; });
 
 function renderProgress() {
     if (!bar || shown) return;
@@ -88,7 +84,6 @@ function show(timedOut) {
         loadingScreen.addEventListener('transitionend', remove, { once: true });
         setTimeout(remove, 1000); // in case no transition runs
     }
-    resolveShown();
 }
 
 const pageLoaded = new Promise(resolve => {

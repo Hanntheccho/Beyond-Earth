@@ -1,11 +1,11 @@
-/* layout.css - Page frame: .div-main, the background title and the tiled art behind it,
-   the view windows over the globe and the windows inside them (.div-win); POI text boxes
-   are in pois.css. */
+/* layout.css - Page frame: .div-main, the quote, the background title and the tiled art
+   behind it, the view windows over the globe and the windows inside them (.div-win); POI
+   text boxes are in pois.css. */
 
-/* The content over the globe: the two view windows (below). It covers the page, which is
-   exactly the screen and never scrolls (base.css), without taking room in it, so the
-   windows are centered on the screen. It lets the pointer through to the globe; the
-   windows take their own. */
+/* The content over the globe: the quote and the view windows (below). It covers the
+   page, which is exactly the screen and never scrolls (base.css), without taking room in
+   it, so the windows are centered on the screen. It lets the pointer through to the
+   globe; the windows take their own. */
 .div-main {
     position: absolute;
     inset: 0;
@@ -13,15 +13,16 @@
     isolation: isolate;
     pointer-events: none;
 }
-/* The quote: a datalink fixed in the top left corner of the screen, faint, under the view
+/* The quote: a datalink fixed in the top left corner of the screen, under the view
    windows, with a bar down its left side. loc.js swaps it for another every QUOTE_MS. */
 .quote {
     position: fixed;
     top: var(--space-s);
     left: var(--space-s);
-    max-width: 40ch;
+    max-width: min(60ch, 80vw);
     padding: 0 var(--space-s);
-    opacity: .5;
+    border-left: var(--border);
+    border-left-width: var(--border-left);
 }
 /* The BYOND.svg logo, faint behind the page and centered on the screen, like the globe
    and the body's background art. Its width follows the image's proportions from the
@@ -62,7 +63,8 @@
 /* ------------------------------------------------------------- view windows */
 /* The briefing and data views as windows over the globe, floating boxes like the options
    menu, with the same thick left border: their content scrolls on its own inside, and
-   their close key sits in their top left corner. Their size includes their border, so a
+   their close key (.close-key, buttons.css) sits at the top of that border, which the
+   window, not scrolling itself, leaves uncut. Their size includes their border, so a
    window as big as the screen fits it exactly. Each opens centered on the screen, its own
    spot, or at its top left edge when it is bigger than the screen, which cuts it off.
    Dragging a window from anywhere on it but its keys, links and scrollbar moves it
@@ -97,16 +99,6 @@
     from { opacity: 0; scale: .96; }
 }
 
-/* The close key, a .btn-nav that stays put on hover, in the window's top left corner over
-   its thick left border, where it stays as the content scrolls. */
-.view-window > [data-view-close] {
-    --btn-nudge: 0px;
-    position: absolute;
-    top: 0;
-    left: calc(var(--border-left) * -1);
-    z-index: 1;
-}
-
 /* The content, scrolling on its own. It scrolls on its own on a touch screen too, so
    there a drag in it scrolls it, and only the window's bare edges move the window. */
 .view-window-body {
@@ -118,9 +110,7 @@
 
 /* ------------------------------------------------------------- windows inside */
 .div-win {
-    margin: var(--space-m);
-    padding: var(--space-m);
-    border: var(--border);
+    padding: var(--space-s);
 }
 
 /* Status bar above a panel's content: the ledgers (ledger.js adds the total), the

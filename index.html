@@ -23,7 +23,6 @@
     <link rel="stylesheet" href="src/css/options.css">
     <link rel="stylesheet" href="src/css/typography.css">
     <link rel="stylesheet" href="src/css/layout.css">
-    <link rel="stylesheet" href="src/css/scroll-reveal.css">
     <link rel="stylesheet" href="src/css/tooltip.css">
     <link rel="stylesheet" href="src/css/pois.css">
     <link rel="stylesheet" href="src/css/chart.css">
@@ -202,14 +201,14 @@
         </div>
     </div>
 
-    <!-- Main Content: the quote and the two view windows over the globe (layout.css), hidden and shown by the content toggle. Each window opens and closes with its own key (view-toggle.js), closes with the [×] key in its top left corner too, and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The points of interest open from the globe markers, in a popup (pois.js) -->
+    <!-- Main Content: the quote and the two view windows over the globe (layout.css), hidden and shown by the content toggle. Each window opens and closes with its own key (view-toggle.js), closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The points of interest open from the globe markers, in a popup (pois.js) -->
     <main class="div-main" id="main-content">
-        <!-- Quote: a datalink in the top left corner, faint; loc.js fills it and swaps it for another now and then -->
+        <!-- Quote: a datalink in the top left corner; loc.js fills it and swaps it for another now and then -->
         <div class="quote"><span class="quote-txt"></span></div>
 
         <!-- Briefing View, a window: the scenario charts -->
         <article class="view-window scenario-briefing" id="briefing-view">
-            <button type="button" class="btn-nav" data-view-close aria-label="Close briefing view">[×]</button>
+            <button type="button" class="close-key" data-view-close aria-label="Close briefing view"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
                 <section id="main-view-panel" data-panel-group="main" aria-hidden="false">
                     <!-- Scenario charts and their summary ledger in one window. Its nav bar names the chart on screen, and its keys show the previous and next chart (chart.js) -->
@@ -227,10 +226,10 @@
             </div>
         </article>
 
-        <!-- Data View, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger; a ledger row's tooltip lists the goods that push it.
+        <!-- Data View, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger; a ledger row's tooltip lists the goods that push it. The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed.
              data-sort orders a ledger by "value" or "change"; data-compact leaves out unit and value, which the row tooltip gives instead (ledger.js) -->
         <article class="view-window data-view" id="data-view" hidden>
-            <button type="button" class="btn-nav" data-view-close aria-label="Close data view">[×]</button>
+            <button type="button" class="close-key" data-view-close aria-label="Close data view"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
                 <section id="data-view-panel">
                     <!-- Each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->
@@ -267,7 +266,7 @@
         </article>
     </main>
 
-    <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide, and it stays on screen while the content is hidden. It declares the goods feed, which the goods ledgers and the ledger tooltips in the data view read too; a click toggles the data view -->
+    <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide, and it stays on screen while the content is hidden. It declares the goods feed, which the goods ledger and the ledger row tooltips read too; a click toggles the data view -->
     <div class="ticker" data-feed="goods" data-url="data/good-data.json"><div class="ticker-line"><span class="ticker-txt"></span></div></div>
 
     <!-- Globe: the map behind everything and its hotspot markers (globe.js), always live. Drawn behind the content by its z-index, but last in the markup, so the Tab key reaches the header and the view windows first. The canvas takes the keys while it has the focus -->

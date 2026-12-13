@@ -7,13 +7,14 @@
 // localization JSON. A POI with a "background" there shows its icon behind the text at
 // that size (has-icon, --poi-icon and --poi-icon-size, styled in pois.css).
 // The popup can be dragged (drag.js) while it is open; the next one opens in the middle
-// again. It closes on Escape, on a press anywhere but on it, a marker or a tooltip, and
-// when its own marker is clicked again; another marker replaces it. Opened from the
-// keyboard, it takes the focus, so it is read out, and Escape gives the focus back to
-// its marker.
+// again. It closes with its close key, at the top of its thick left border, on Escape, on
+// a press anywhere but on it, a marker or a tooltip, and when its own marker is clicked
+// again; another marker replaces it. Opened from the keyboard, it takes the focus, so it
+// is read out, and closing it from within gives the focus back to its marker.
 import { formatLocalizationValue, localizationData } from './loc.js';
 import { getPois } from './poi-data.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
+import { createCloseKey } from './tooltips.js';
 
 // The popup on screen, { id, popup, text, opener } with text the box its description
 // scrolls in and opener the marker that opened it, or null.
@@ -27,8 +28,9 @@ function closePoi(returnFocus = false) {
     if (returnFocus && opener?.isConnected) opener.focus();
 }
 
-// The popup, and in it the box its description scrolls in (pois.css), which takes the
-// focus when it opens from the keyboard, so the arrow keys scroll the text.
+// The popup, and in it the box its description scrolls in (tooltip.css), which takes the
+// focus when it opens from the keyboard, so the arrow keys scroll the text, and its close
+// key.
 function buildPopup(id, poi, description) {
     const popup = document.createElement('div');
     popup.id = 'poi-popup';
@@ -37,10 +39,12 @@ function buildPopup(id, poi, description) {
     const name = localizationData?.[id];
     popup.setAttribute('aria-label', typeof name === 'string' ? name : id);
     const text = document.createElement('div');
-    text.className = 'poi-popup-text';
+    text.className = 'tooltip-text';
     text.tabIndex = -1;
     text.innerHTML = description;
-    popup.append(text);
+    const closeKey = createCloseKey('Close point of interest');
+    closeKey.addEventListener('click', () => closePoi(popup.contains(document.activeElement)));
+    popup.append(text, closeKey);
     if (poi?.background) {
         popup.classList.add('has-icon');
         popup.style.setProperty('--poi-icon', `url("${poi.icon}")`);

@@ -30,7 +30,6 @@ import './js/view-window.js';
 import './js/view-toggle.js';
 import './js/tooltips.js';
 import './js/ticker.js';
-import './js/scroll-reveal.js';
 
 // Load and register the dataset feeds after their consumers have initialized.
 import './js/feed-loader.js';

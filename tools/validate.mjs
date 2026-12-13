@@ -365,23 +365,23 @@ function checkPois(loc) {
     info('pois', `${withMarker.length} POI(s) have a globe marker; none for: ${withoutMarker.join(', ') || 'none'}`);
 }
 
-// -------------------------------------------------------------------- treemaps
+// ------------------------------------------------------------------ feed files
 
-function checkTreemaps(html) {
+function checkFeedFiles(html) {
     // A leaf "volatility" is the largest random move per tick, as a fraction of the
     // value. Anything above this is probably a percent typed as a fraction.
     const MAX_VOLATILITY = 0.05;
 
     // The files and tag settings come from the elements in index.html that declare a feed:
     // the treemaps (data-treemap) and other consumers such as the ticker (data-feed).
-    const treemapFiles = [...html.matchAll(/<[a-z][\w-]*\b[^>]*\bdata-(?:treemap|feed)="[^"]*"[^>]*>/g)]
+    const feedFiles = [...html.matchAll(/<[a-z][\w-]*\b[^>]*\bdata-(?:treemap|feed)="[^"]*"[^>]*>/g)]
         .map(match => ({
             file: (/data-url="([^"]+)"/.exec(match[0]) || [])[1],
             useTags: /data-use-tags="true"/.test(match[0])
         }))
         .filter(entry => entry.file);
 
-    treemapFiles.forEach(({ file, useTags }) => {
+    feedFiles.forEach(({ file, useTags }) => {
         const root = readJson(file);
         if (!root) return;
 
@@ -818,7 +818,7 @@ function checkRelations() {
 }
 
 // ------------------------------------------------------------- check data files
-// Walk a treemap JSON tree and report duplicate tag/name values.
+// Walk a feed's JSON tree and report duplicate tag/name values.
 function checkDataFileDuplicates(filePath) {
     const data = readJson(filePath);
     if (!data) return;
@@ -1117,7 +1117,7 @@ checkPois(loc);
 const html = checkHtmlAndAssets(loc);
 checkStylesheets(html);
 checkFontCoverage(html);
-checkTreemaps(html);
+checkFeedFiles(html);
 checkFeeds(html);
 checkChartWindow(html);
 checkPanelTargets(html);

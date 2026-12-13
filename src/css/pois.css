@@ -5,30 +5,15 @@
 
 /* ------------------------------------------------------------- popup */
 /* Fixed in the middle of the screen, as the auto margins center it within the inset box,
-   until it is dragged (pois.js). Taller than a tooltip. The popup itself does not scroll,
-   so the icon behind its text (below) stays put: only the text does, in a box of its own
-   that takes the tooltip's padding, so its scrollbar runs down the popup's edge. */
+   until it is dragged (pois.js). Taller than a tooltip. Like any tooltip, the popup
+   itself does not scroll, only its text box (.tooltip-text, tooltip.css), so the icon
+   behind its text (below) stays put. */
 .poi-popup {
     position: fixed;
     inset: 0;
-    display: flex;
-    flex-direction: column;
     height: max-content;
     max-height: min(420px, 90vh);
     margin: auto;
-    padding: 0;
-    overflow: hidden;
-}
-.poi-popup-text {
-    min-height: 0;
-    padding: var(--tooltip-padding);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-/* Inside its edge, as the popup clips what lies past it. */
-.poi-popup-text:focus-visible {
-    outline: 1px solid var(--clr-body);
-    outline-offset: -2px;
 }
 /* POI with a background in data/pois.json: its icon, faded, behind the text, which is not
    positioned (the shared artwork rule in base.css). */

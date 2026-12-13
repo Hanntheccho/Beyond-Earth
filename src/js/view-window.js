@@ -68,7 +68,7 @@ export function raiseWindow(view) {
 
 // A press on the window itself, not on anything in it: its content fills it inside its
 // border, so that is a press on one of its bare edges. Only a double-click there puts it
-// back, so double-clicking a word or a treemap tile never does.
+// back, so double-clicking a word, a treemap tile or a chart key never does.
 const onEdge = (event, view) => event.target === view;
 
 function setUpMoving(view) {
