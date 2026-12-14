@@ -490,32 +490,6 @@ function checkChartWindow(html) {
 
 // ---------------------------------------------------------------------- panels
 
-// panel-toggle.js shows the element whose id a button's data-panel-target names, but
-// only when that element is in the button's data-panel-group: otherwise the button
-// does nothing.
-function checkPanelTargets(html) {
-    if (!html) return;
-    const tags = [...withoutComments(html).matchAll(/<[a-z][\w-]*\b[^>]*>/g)].map(match => match[0]);
-    const idOf = tag => /\sid="([^"]*)"/.exec(tag)?.[1];
-    const groupOf = tag => /\sdata-panel-group="([^"]*)"/.exec(tag)?.[1];
-    const targetOf = tag => /\sdata-panel-target="([^"]*)"/.exec(tag)?.[1];
-    const panelGroups = new Map();
-    tags.forEach(tag => {
-        const id = idOf(tag);
-        if (id !== undefined && targetOf(tag) === undefined) panelGroups.set(id, groupOf(tag));
-    });
-    tags.forEach(tag => {
-        const target = targetOf(tag);
-        if (target === undefined) return;
-        const group = groupOf(tag);
-        if (!panelGroups.has(target)) {
-            warn('html', `index.html: data-panel-target="${target}" names no element in index.html, so its button shows nothing`);
-        } else if (panelGroups.get(target) !== group) {
-            warn('html', `index.html: data-panel-target="${target}" names an element outside the button's data-panel-group ("${group ?? ''}"), so the button shows nothing`);
-        }
-    });
-}
-
 // Each view window's content scrolls in its body (view-window-body), which fills it inside
 // its border, leaving only its bare edges for the double-click that puts it back
 // (view-window.js); view-toggle.js closes it with the key in its top left corner
@@ -1135,7 +1109,6 @@ checkFontCoverage(html);
 checkFeedFiles(html);
 checkFeeds(html);
 checkChartWindow(html);
-checkPanelTargets(html);
 checkViewWindows(html);
 checkTreemapPanels(html);
 checkGlitchSliders(html);

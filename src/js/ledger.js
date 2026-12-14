@@ -44,7 +44,6 @@ import { createSparkline, updateSparkline } from './sparkline.js';
     function renderLedger(host) {
         const feedId = host.dataset.ledger;
         if (!feedId) return;
-        const wrapper = host.closest('[data-panel-group]');
         const feed = simulation.getFeed(feedId);
         const sortBy = host.dataset.sort || 'value';
         if (!SORTS[sortBy]) console.warn(`Ledger "${feedId}": unknown data-sort="${sortBy}", sorting by value`);
@@ -275,7 +274,7 @@ import { createSparkline, updateSparkline } from './sparkline.js';
             renderQueued = true;
             queueMicrotask(() => {
                 renderQueued = false;
-                if (document.hidden || !inViewport || wrapper?.hidden) return;
+                if (document.hidden || !inViewport) return;
                 render(displayedItems || feed.getSnapshot());
             });
         }

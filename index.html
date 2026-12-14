@@ -97,7 +97,7 @@
 
     <!-- Header: toggle column and background title (header.css) -->
     <header class="app-header">
-        <!-- Toggle column: content, options, briefing view and data view -->
+        <!-- Toggle column: content, options, briefing (the last point of interest a globe marker opened, pois.js) and data view -->
         <div class="header-controls btn-group is-column">
             <button class="main-visibility-toggle btn-icon" type="button" aria-label="Hide content" aria-controls="main-content" aria-expanded="true">
                 <img src="assets/btn/btn01.svg" alt="">
@@ -105,7 +105,7 @@
             <button id="options-toggle" class="options-toggle btn-icon" type="button" aria-label="Open options" aria-controls="options-menu" aria-expanded="false">
                 <img src="assets/btn/btn05.svg" alt="">
             </button>
-            <button id="briefing-view-toggle" class="briefing-view-toggle btn-icon" type="button" aria-label="Hide briefing view" aria-controls="briefing-view" aria-pressed="true">
+            <button id="briefing-toggle" class="briefing-toggle btn-icon" type="button" aria-label="Show last point of interest" aria-pressed="false" disabled>
                 <img src="assets/btn/btn03.svg" alt="">
             </button>
             <button id="data-view-toggle" class="data-view-toggle btn-icon" type="button" aria-label="Show data view" aria-controls="data-view" aria-pressed="false">
@@ -201,16 +201,17 @@
         </div>
     </div>
 
-    <!-- Main Content: the quote and the two view windows over the globe (layout.css), hidden and shown by the content toggle. Each window opens and closes with its own key (view-toggle.js), closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The points of interest open from the globe markers, in a popup (pois.js) -->
+    <!-- Main Content: the quote and the data view window over the globe (layout.css), hidden and shown by the content toggle. The window opens and closes with its header key and the ticker (view-toggle.js), closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The points of interest open from the globe markers, in a popup outside it (pois.js), and the briefing key opens the last one again -->
     <main class="div-main" id="main-content">
         <!-- Quote: a datalink in the top left corner; loc.js fills it and swaps it for another now and then -->
         <div class="quote"><span class="quote-txt"></span></div>
 
-        <!-- Briefing View, a window: the scenario charts -->
-        <article class="view-window scenario-briefing" id="briefing-view">
-            <button type="button" class="close-key" data-view-close aria-label="Close briefing view"><img src="assets/btn/close.svg" alt=""></button>
+        <!-- Data View, a window: the scenario charts and their summary, the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger; a ledger row's tooltip lists the goods that push it. The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed.
+             data-sort orders a ledger by "value" or "change"; data-compact leaves out unit and value, which the row tooltip gives instead (ledger.js) -->
+        <article class="view-window data-view" id="data-view" hidden>
+            <button type="button" class="close-key" data-view-close aria-label="Close data view"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
-                <section id="main-view-panel" data-panel-group="main" aria-hidden="false">
+                <section id="data-view-panel">
                     <!-- Scenario charts and their summary ledger in one window. Its nav bar names the chart on screen, and its keys show the previous and next chart (chart.js) -->
                     <div class="div-win chart-window">
                         <div class="nav-bar">
@@ -222,16 +223,7 @@
                         <div class="div-win-top"><span>MÜNINSTEK EcoData & Model · 2070 to 2200 outlook</span></div>
                         <div class="ledger" data-chart-summary></div>
                     </div>
-                </section>
-            </div>
-        </article>
 
-        <!-- Data View, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger; a ledger row's tooltip lists the goods that push it. The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed.
-             data-sort orders a ledger by "value" or "change"; data-compact leaves out unit and value, which the row tooltip gives instead (ledger.js) -->
-        <article class="view-window data-view" id="data-view" hidden>
-            <button type="button" class="close-key" data-view-close aria-label="Close data view"><img src="assets/btn/close.svg" alt=""></button>
-            <div class="view-window-body">
-                <section id="data-view-panel">
                     <!-- Each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->
                     <div class="div-win" data-treemap-panel>
                         <div class="nav-bar">

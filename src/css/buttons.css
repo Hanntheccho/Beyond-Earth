@@ -22,9 +22,10 @@
                    between them in square brackets. The treemaps and the chart window
                    each start with one.
 
-   States: aria-pressed="true" (toggles, tabs), aria-expanded="true" (buttons that open
+   States: aria-pressed="true" (toggles), aria-expanded="true" (buttons that open
    something) and aria-current (the current item of a trail) share one "on" look, so no
-   state class is needed. A new kind of state goes in the list in the base rules.
+   state class is needed. A new kind of state goes in the list in the base rules. A
+   disabled button (the disabled attribute) is dimmed and stays put on hover.
 
    Settings: these custom properties change a button without restating its states.
    They inherit, so they can be set on the button or on any ancestor (a group, a
@@ -76,6 +77,12 @@
     border-color: var(--btn-pressed-border-color, var(--clr-pressed-border));
     background-color: var(--btn-pressed-background, var(--clr-pressed-background));
     color: var(--btn-pressed-color, var(--clr-body));
+}
+/* Disabled: after the hover rule, so it wins over the lift. */
+:where(button:disabled) {
+    cursor: default;
+    translate: none;
+    opacity: .4;
 }
 
 /* ------------------------------------------------------------- variants */

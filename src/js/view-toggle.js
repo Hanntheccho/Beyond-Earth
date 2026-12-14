@@ -1,23 +1,17 @@
-// view-toggle.js - Opens and closes the view windows over the globe (layout.css): the
-// briefing (#briefing-view) and the data view (#data-view, with the ledgers). Each
-// window's header key opens and closes it, whatever the other one is doing, and is
-// pressed while it is open; clicking the ticker opens and closes the data view too, and
-// the close key at the top of a window's thick left border closes it. A window that
-// opens comes in front (view-window.js, which also moves the windows), and brings the
-// content back if it was hidden (main-visibility.js).
+// view-toggle.js - Opens and closes the view windows over the globe (layout.css), for
+// now the data view alone (#data-view, with the charts and the ledgers). A window's
+// header key opens and closes it, and is pressed while it is open; clicking the ticker
+// opens and closes the data view too, and the close key at the top of a window's thick
+// left border closes it. A window that opens comes in front (view-window.js, which also
+// moves the windows), and brings the content back if it was hidden (main-visibility.js).
 // Whether each window is open is remembered between visits (storage.js), like where it
-// was moved to (view-window.js). Both open at the same spot, centered, so a first visit
-// starts with the briefing alone, as index.html has it.
+// was moved to (view-window.js); a first visit opens them as index.html has them. The
+// briefing key opens the last point of interest instead (pois.js).
 import { isMainVisible, setMainVisible } from './main-visibility.js';
 import { raiseWindow } from './view-window.js';
 import { readFlag, writeFlag } from './storage.js';
 
 const views = {
-    briefing: {
-        element: document.getElementById('briefing-view'),
-        key: document.getElementById('briefing-view-toggle'),
-        name: 'briefing view'
-    },
     data: {
         element: document.getElementById('data-view'),
         key: document.getElementById('data-view-toggle'),

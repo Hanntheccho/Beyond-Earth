@@ -11,20 +11,37 @@
 // a press anywhere but on it, a marker or a tooltip, and when its own marker is clicked
 // again; another marker replaces it. Opened from the keyboard, it takes the focus, so it
 // is read out, and closing it from within gives the focus back to its marker.
+// The briefing key in the header (#briefing-toggle) opens the last POI shown again, and
+// closes it like its marker; it is pressed while the popup is open. Which POI that was is
+// remembered between visits (storage.js); until one has been shown, the key is disabled.
 import { formatLocalizationValue, localizationData } from './loc.js';
 import { getPois } from './poi-data.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
 import { createCloseKey } from './tooltips.js';
+import { readStored, writeStored } from './storage.js';
+
+const LAST_POI_STORAGE_KEY = 'be-last-poi';
+const briefingKey = document.getElementById('briefing-toggle');
 
 // The popup on screen, { id, popup, text, opener } with text the box its description
-// scrolls in and opener the marker that opened it, or null.
+// scrolls in and opener the marker or key that opened it, or null.
 let open = null;
+// The id of the last POI shown, which the briefing key opens, or null.
+let lastId = readStored(LAST_POI_STORAGE_KEY) || null;
+
+function updateBriefingKey() {
+    if (!briefingKey) return;
+    briefingKey.disabled = !lastId;
+    briefingKey.setAttribute('aria-pressed', String(Boolean(open)));
+    briefingKey.setAttribute('aria-label', open ? 'Hide point of interest' : 'Show last point of interest');
+}
 
 function closePoi(returnFocus = false) {
     if (!open) return;
     const { popup, opener } = open;
     open = null;
     popup.remove();
+    updateBriefingKey();
     if (returnFocus && opener?.isConnected) opener.focus();
 }
 
@@ -65,7 +82,7 @@ function buildPopup(id, poi, description) {
 }
 
 // Shows a POI's popup in place of any other, or closes it when it is the one already on
-// screen. opener: the marker clicked; fromKeyboard: it was pressed with a key.
+// screen. opener: the marker or key pressed; fromKeyboard: it was pressed with a key.
 export async function togglePoi(id, opener, fromKeyboard = false) {
     if (open?.id === id) {
         closePoi(fromKeyboard);
@@ -74,7 +91,7 @@ export async function togglePoi(id, opener, fromKeyboard = false) {
     const key = `${id}-desc`;
     const text = localizationData?.[key];
     if (typeof text !== 'string') {
-        console.warn(`POI "${id}" has no "${key}" localization, so its marker opens nothing.`);
+        console.warn(`POI "${id}" has no "${key}" localization, so nothing opens.`);
         return;
     }
     let poi = null;
@@ -88,6 +105,9 @@ export async function togglePoi(id, opener, fromKeyboard = false) {
     const built = buildPopup(id, poi, text);
     document.body.append(built.popup);
     open = { id, ...built, opener };
+    lastId = id;
+    writeStored(LAST_POI_STORAGE_KEY, id);
+    updateBriefingKey();
     if (fromKeyboard) built.text.focus({ preventScroll: true });
 
     formatLocalizationValue(key).then(value => {
@@ -101,8 +121,15 @@ document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && open) closePoi(open.popup.contains(document.activeElement));
 });
 
-// A press anywhere but on the popup, on another tooltip, or on a marker (which decides
-// for itself) closes it.
+// A press anywhere but on the popup, on another tooltip, on a marker or on the briefing
+// key (which decide for themselves) closes it.
 document.addEventListener('pointerdown', event => {
-    if (open && !event.target.closest?.('.tooltip-popup, .globe-marker')) closePoi();
+    if (!open || event.target.closest?.('.tooltip-popup, .globe-marker')) return;
+    if (!briefingKey?.contains(event.target)) closePoi();
 });
+
+// A click from the keyboard (Enter or Space on the key) has no pointer detail.
+briefingKey?.addEventListener('click', event => {
+    if (lastId) togglePoi(lastId, briefingKey, event.detail === 0);
+});
+updateBriefingKey();

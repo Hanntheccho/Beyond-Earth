@@ -61,8 +61,8 @@
 }
 
 /* ------------------------------------------------------------- view windows */
-/* The briefing and data views as windows over the globe, floating boxes like the options
-   menu, with the same thick left border: their content scrolls on its own inside, and
+/* The view windows over the globe, for now the data view alone: floating boxes like the
+   options menu, with the same thick left border: their content scrolls on its own inside, and
    their close key (.close-key, buttons.css) sits at the top of that border, which the
    window, not scrolling itself, leaves uncut. Their size includes their border, so a
    window as big as the screen fits it exactly. Each opens centered on the screen, its own
@@ -114,7 +114,7 @@
 }
 
 /* Status bar above a panel's content: the ledgers (ledger.js adds the total), the
-   options menu and the scenario summary in the briefing. Kept last in this file, after
+   options menu and the scenario summary in the data view. Kept last in this file, after
    the panel rules. */
 .div-win-top {
     display: grid;

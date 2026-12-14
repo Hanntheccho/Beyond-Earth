@@ -371,7 +371,6 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
     // panel, outside what each render replaces, and names the root as soon as the feed
     // loads.
     function mountTree(host, root) {
-        const wrapper = host.closest('[data-panel-group]');
         const panel = host.closest('[data-treemap-panel]');
         const nameElement = panel?.querySelector('[data-treemap-name]') || null;
         if (nameElement) nameElement.textContent = getName(root);
@@ -379,7 +378,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
         let inViewport = false;
 
         function updateChart() {
-            if (!inViewport || document.hidden || wrapper?.hidden) return;
+            if (!inViewport || document.hidden) return;
             if (chart) {
                 chart.update();
                 return;

@@ -373,20 +373,6 @@ export const simulation = (function () {
         timer = null;
     }
 
-    // Panels that are hidden skip their redraws to save work. When one of the
-    // plain panels (those with data-panel-group but no data-panel-target, i.e.
-    // not the buttons) is shown or hidden, republish so a newly visible panel
-    // immediately gets current data instead of waiting for the next tick.
-    const panelObserver = new MutationObserver(records => {
-        if (records.some(record => record.target.matches('[data-panel-group]:not([data-panel-target])'))) {
-            publishFeeds();
-        }
-    });
-    panelObserver.observe(document.body, {
-        attributes: true,
-        attributeFilter: ['hidden'],
-        subtree: true
-    });
     // Catch up when the browser tab becomes visible again.
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) publishFeeds();
