@@ -13,7 +13,7 @@
                    .is-next it steps forward instead, such as [›››].
      .close-key    on a button: a box's close key, its icon alone (close.svg), set in
                    the top of the box's thick left border (the view windows, the
-                   tooltips and the POI popup).
+                   options menu, the tooltips and the POI popup).
      .icon-mask    an icon drawn in the text color from an image's shape (--icon).
      .btn-group    on a container: its buttons in a row that wraps, or stacked in a
                    column with .is-column.

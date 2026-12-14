@@ -2,10 +2,10 @@
    behind it, the view windows over the globe and the windows inside them (.div-win); POI
    text boxes are in pois.css. */
 
-/* The content over the globe: the quote and the view windows (below). It covers the
-   page, which is exactly the screen and never scrolls (base.css), without taking room in
-   it, so the windows are centered on the screen. It lets the pointer through to the
-   globe; the windows take their own. */
+/* The content over the globe: the quote, the view windows (below) and the POI popup
+   (pois.css). It covers the page, which is exactly the screen and never scrolls
+   (base.css), without taking room in it, so the windows are centered on the screen. It
+   lets the pointer through to the globe; the windows and the popup take their own. */
 .div-main {
     position: absolute;
     inset: 0;

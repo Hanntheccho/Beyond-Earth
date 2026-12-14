@@ -1,6 +1,7 @@
 // globe-markers-link.js - Clicking a globe marker shows its POI's popup in the middle of
-// the screen (pois.js), or closes it when that POI is already showing. A marker whose POI
-// has no localized description opens nothing.
+// the screen (pois.js), or closes it when that POI is already showing (while the content
+// is hidden, it brings the content back instead). A marker whose POI has no localized
+// description opens nothing.
 //
 // Uses event delegation, so it works for the markers globe-markers.js creates later.
 // Needs data-id on each marker button (set in createButton in globe-markers.js).

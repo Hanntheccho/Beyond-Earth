@@ -11,7 +11,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
     const tooltipNumberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
     const percentFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
 
-    // Tween settings. Keep DURATION well below the feed tick interval.
+    // Tween settings.
     const DURATION = 700;
     const TWEEN_PROPS = ['x', 'y', 'w', 'h', 'pct'];
     const ease = t => 1 - Math.pow(1 - t, 3);

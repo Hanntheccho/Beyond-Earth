@@ -25,7 +25,7 @@ import { createSparkline, updateSparkline } from './sparkline.js';
     const percentFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
     const weightFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
 
-    // Keep both durations well below the feed tick interval.
+    // Number tween and row slide; a turn played mid-tween goes on from the numbers on screen.
     const DURATION = 700;
     const REORDER_DURATION = 500;
     const ease = t => 1 - Math.pow(1 - t, 3);

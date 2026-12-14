@@ -1,7 +1,7 @@
-// main-visibility.js - Hides or shows the page content (the quote and the view windows),
-// leaving the globe on its own; view-toggle.js brings the content back.
-// Each window keeps its own place and open or closed state meanwhile. The ticker sits
-// outside <main>, so it stays on screen.
+// main-visibility.js - Hides or shows the page content (the quote, the view windows and
+// the POI popup), leaving the globe on its own; view-toggle.js and pois.js bring it back.
+// Each window, and the popup, keeps its own place and open state meanwhile. The ticker
+// sits outside <main>, so it stays on screen.
 const toggle = document.querySelector('.main-visibility-toggle');
 const mainContent = document.getElementById('main-content');
 

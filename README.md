@@ -7,6 +7,7 @@ Interactive scenario briefing for the world after the Great Mistake of 2070. A s
 - Interactive globe with hotspots
 - Faction profiles and points of interest
 - Bloc and corp treemaps, and bloc, corp, and good ledgers (shown as World, Market, and Resource values)
+- A turn key: each turn moves the bloc, corp, and good values one step
 - Scenario outlook from 2070 to 2200
 
 ## Layout

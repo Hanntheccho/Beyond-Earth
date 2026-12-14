@@ -1,11 +1,14 @@
-/* ticker.css - Live data ticker (see src/js/ticker.js). */
+/* ticker.css - Data ticker (see src/js/ticker.js). */
 
+/* Its height includes its top border, so it is one --row-height tall in all, which the
+   turn key (header.css) counts on to sit a gap above it. */
 .ticker {
     position: fixed;
     bottom: 0;
     left: 0;
     z-index: var(--z-ticker);
     display: flex;
+    box-sizing: border-box;
     width: 100%;
     height: var(--row-height);
     align-items: center;

@@ -95,7 +95,7 @@
         <div class="vfx-scanline"></div>
     </div>
 
-    <!-- Header: toggle column and background title (header.css) -->
+    <!-- Header: toggle column, turn key and background title (header.css) -->
     <header class="app-header">
         <!-- Toggle column: content, options, briefing (the last point of interest a globe marker opened, pois.js) and data view -->
         <div class="header-controls btn-group is-column">
@@ -112,11 +112,16 @@
                 <img src="assets/btn/btn08.svg" alt="">
             </button>
         </div>
+        <!-- Turn key: in line with the toggle column, just above the ticker; each press plays one turn (turn.js) -->
+        <button id="turn-key" class="turn-key btn-icon" type="button" aria-label="Next turn">
+            <img src="assets/btn/next.svg" alt="">
+        </button>
         <img class="byond-logo" src="assets/BYOND.svg" alt="" aria-hidden="true">
     </header>
 
-    <!-- Options Menu: theme, audio, screen effects and motion (options-menu.js); dragging it from anywhere but its controls moves it until it closes -->
+    <!-- Options Menu: theme, audio, screen effects and motion (options-menu.js); dragging it from anywhere but its controls moves it until it closes, and its close key at the top of its thick left border (.close-key) closes it -->
     <div id="options-menu" class="options-menu" role="dialog" aria-label="Options" hidden>
+        <button type="button" class="close-key" data-options-close aria-label="Close options"><img src="assets/btn/close.svg" alt=""></button>
         <span class="div-win-top">:options</span>
 
         <div class="options-row">
@@ -201,7 +206,7 @@
         </div>
     </div>
 
-    <!-- Main Content: the quote and the data view window over the globe (layout.css), hidden and shown by the content toggle. The window opens and closes with its header key and the ticker (view-toggle.js), closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The points of interest open from the globe markers, in a popup outside it (pois.js), and the briefing key opens the last one again -->
+    <!-- Main Content: the quote and the data view window over the globe (layout.css), hidden and shown by the content toggle. The window opens and closes with its header key and the ticker (view-toggle.js), closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The points of interest open from the globe markers, in a popup that is part of the content too (pois.js), and the briefing key opens the last one again -->
     <main class="div-main" id="main-content">
         <!-- Quote: a datalink in the top left corner; loc.js fills it and swaps it for another now and then -->
         <div class="quote"><span class="quote-txt"></span></div>

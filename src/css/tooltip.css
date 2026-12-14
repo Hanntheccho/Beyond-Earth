@@ -8,7 +8,8 @@
 /* All tooltips share --z-tooltip: tooltips.js appends each popup at the end of the
    body, so a nested tooltip always lands over its parent. The whole popup drags it
    (tooltips.js), but for its own controls and scrollbar. The POI popup (pois.js) is one
-   too. The popup itself does not scroll, so its close key (.close-key, buttons.css),
+   too, but it sits in the content (.div-main, layout.css) instead, so every tooltip
+   lands over it. The popup itself does not scroll, so its close key (.close-key, buttons.css),
    at the top of its thick left border, is not cut off: only its text does, in a box of
    its own (.tooltip-text) that takes the padding, so its scrollbar runs down the popup's
    edge. */

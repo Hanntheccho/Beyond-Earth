@@ -522,6 +522,15 @@ function checkTreemapPanels(html) {
     }
 }
 
+// Nothing but the turn key steps the simulation (turn.js), so without it the numbers
+// never move.
+function checkTurnKey(html) {
+    if (!html) return;
+    if (!/\sid="turn-key"/.test(withoutComments(html))) {
+        warn('html', 'index.html: there is no turn key (id="turn-key"), so no turn is ever played and the numbers never move');
+    }
+}
+
 // -------------------------------------------------------------- glitch sliders
 
 // glitch.js reads its factors from the options menu's glitch sliders, #glitch-<name>, in
@@ -648,13 +657,14 @@ function checkHtmlAndAssets(loc) {
     }
 
     // A button only fits an image to itself when its class says how (src/css/buttons.css):
-    // btn-icon for an icon key, btn-plain for a button with no key look.
+    // btn-icon for an icon key, btn-plain for a button with no key look, close-key for a
+    // box's close key.
     for (const match of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
         if (!/<img\b/.test(match[2])) continue;
         const classes = (/\bclass="([^"]*)"/.exec(match[1])?.[1] || '').split(/\s+/);
-        if (classes.includes('btn-icon') || classes.includes('btn-plain')) continue;
+        if (['btn-icon', 'btn-plain', 'close-key'].some(name => classes.includes(name))) continue;
         const label = /\b(?:id|aria-label)="([^"]*)"/.exec(match[1])?.[1] || 'a button';
-        warn('html', `index.html: "${label}" holds an image but has neither the btn-icon nor the btn-plain class, so the image is drawn at its own size`);
+        warn('html', `index.html: "${label}" holds an image but has none of the btn-icon, btn-plain or close-key classes, so the image is drawn at its own size`);
     }
 
     // Stylesheets: every url() must resolve and every @import must point at a real file.
@@ -1111,6 +1121,7 @@ checkFeeds(html);
 checkChartWindow(html);
 checkViewWindows(html);
 checkTreemapPanels(html);
+checkTurnKey(html);
 checkGlitchSliders(html);
 checkDataFileDuplicates('data/good-data.json');
 checkDataFileDuplicates('data/corp-data.json');

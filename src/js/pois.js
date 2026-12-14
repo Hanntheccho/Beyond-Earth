@@ -7,21 +7,28 @@
 // localization JSON. A POI with a "background" there shows its icon behind the text at
 // that size (has-icon, --poi-icon and --poi-icon-size, styled in pois.css).
 // The popup can be dragged (drag.js) while it is open; the next one opens in the middle
-// again. It closes with its close key, at the top of its thick left border, on Escape, on
-// a press anywhere but on it, a marker or a tooltip, and when its own marker is clicked
-// again; another marker replaces it. Opened from the keyboard, it takes the focus, so it
-// is read out, and closing it from within gives the focus back to its marker.
+// again. It closes with its close key, at the top of its thick left border, on Escape,
+// and when its own marker is clicked again; another marker replaces it. Unlike the
+// tooltips, a press outside it leaves it open. Opened from the keyboard, it takes the
+// focus, so it is read out, and closing it from within gives the focus back to its
+// marker.
 // The briefing key in the header (#briefing-toggle) opens the last POI shown again, and
 // closes it like its marker; it is pressed while the popup is open. Which POI that was is
 // remembered between visits (storage.js); until one has been shown, the key is disabled.
+// The popup is part of the content (#main-content), like the view windows: the content
+// toggle hides it with them, and opening it brings the content back (main-visibility.js).
+// While the content is hidden, the popup stays as it is, and its marker or the briefing
+// key brings it back instead of closing it.
 import { formatLocalizationValue, localizationData } from './loc.js';
 import { getPois } from './poi-data.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
 import { createCloseKey } from './tooltips.js';
 import { readStored, writeStored } from './storage.js';
+import { isMainVisible, setMainVisible } from './main-visibility.js';
 
 const LAST_POI_STORAGE_KEY = 'be-last-poi';
 const briefingKey = document.getElementById('briefing-toggle');
+const mainContent = document.getElementById('main-content');
 
 // The popup on screen, { id, popup, text, opener } with text the box its description
 // scrolls in and opener the marker or key that opened it, or null.
@@ -85,7 +92,12 @@ function buildPopup(id, poi, description) {
 // screen. opener: the marker or key pressed; fromKeyboard: it was pressed with a key.
 export async function togglePoi(id, opener, fromKeyboard = false) {
     if (open?.id === id) {
-        closePoi(fromKeyboard);
+        if (isMainVisible()) {
+            closePoi(fromKeyboard);
+        } else {
+            setMainVisible(true);
+            if (fromKeyboard) open.text.focus({ preventScroll: true });
+        }
         return;
     }
     const key = `${id}-desc`;
@@ -103,11 +115,12 @@ export async function togglePoi(id, opener, fromKeyboard = false) {
     // Closed only now, so of two markers clicked in quick succession the last one wins.
     closePoi();
     const built = buildPopup(id, poi, text);
-    document.body.append(built.popup);
+    (mainContent || document.body).append(built.popup);
     open = { id, ...built, opener };
     lastId = id;
     writeStored(LAST_POI_STORAGE_KEY, id);
     updateBriefingKey();
+    if (!isMainVisible()) setMainVisible(true);
     if (fromKeyboard) built.text.focus({ preventScroll: true });
 
     formatLocalizationValue(key).then(value => {
@@ -117,15 +130,9 @@ export async function togglePoi(id, opener, fromKeyboard = false) {
     });
 }
 
+// Escape only closes the popup while it is on screen, that is, while the content is shown.
 document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && open) closePoi(open.popup.contains(document.activeElement));
-});
-
-// A press anywhere but on the popup, on another tooltip, on a marker or on the briefing
-// key (which decide for themselves) closes it.
-document.addEventListener('pointerdown', event => {
-    if (!open || event.target.closest?.('.tooltip-popup, .globe-marker')) return;
-    if (!briefingKey?.contains(event.target)) closePoi();
+    if (event.key === 'Escape' && open && isMainVisible()) closePoi(open.popup.contains(document.activeElement));
 });
 
 // A click from the keyboard (Enter or Space on the key) has no pointer detail.

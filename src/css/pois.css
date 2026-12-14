@@ -7,13 +7,16 @@
 /* Fixed in the middle of the screen, as the auto margins center it within the inset box,
    until it is dragged (pois.js). Taller than a tooltip. Like any tooltip, the popup
    itself does not scroll, only its text box (.tooltip-text, tooltip.css), so the icon
-   behind its text (below) stays put. */
+   behind its text (below) stays put. It sits in the content (.div-main, layout.css),
+   over the view windows, and takes the pointer the content lets through to the globe,
+   like them. */
 .poi-popup {
     position: fixed;
     inset: 0;
     height: max-content;
     max-height: min(420px, 90vh);
     margin: auto;
+    pointer-events: auto;
 }
 /* POI with a background in data/pois.json: its icon, faded, behind the text, which is not
    positioned (the shared artwork rule in base.css). */

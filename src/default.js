@@ -27,6 +27,7 @@ import './js/display-options.js';
 import './js/main-visibility.js';
 import './js/view-window.js';
 import './js/view-toggle.js';
+import './js/turn.js';
 import './js/tooltips.js';
 import './js/ticker.js';
 

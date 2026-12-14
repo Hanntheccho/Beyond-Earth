@@ -1,12 +1,12 @@
-// simulation.js - the live data simulation engine.
+// simulation.js - the data simulation engine, stepped by turns.
 //
 // OVERVIEW
 // feed-loader.js loads and registers the datasets (the blocs and corps treemaps, and the
 // goods behind the ticker and the goods ledgers).
-// This file then simulates live movement on top of those trees: on every tick
-// (interval set in startClock) each leaf value moves randomly and is pulled gently
-// back toward its resting value (its starting value, shifted by how far its linked
-// items are from theirs), linked entities push each other around, and
+// This file then simulates movement on top of those trees: on every tick (one per
+// turn, played with the turn key, turn.js) each leaf value moves randomly and is
+// pulled gently back toward its resting value (its starting value, shifted by how far
+// its linked items are from theirs), linked entities push each other around, and
 // parent values are re-summed. Afterwards every subscriber (treemaps, ledgers,
 // the ticker) is notified so it can animate to the new numbers.
 //
@@ -36,7 +36,10 @@
 //                           [{ from, weight }] with the live "from" nodes
 //   distanceFromStart(node) -> log distance of a node (or a snapshot copy) from its
 //                           starting value, as the relations measure it
-//   start / stop / tick / render      control the clock manually
+//   start()                           warm up the history and publish the starting
+//                                     numbers (feed-loader.js, once the trees are in)
+//   tick()                            one step, published to the subscribers; each
+//                                     turn plays one (turn.js)
 export const simulation = (function () {
     // All registered trees used by the simulation and derived views.
     const trees = [];
@@ -45,7 +48,6 @@ export const simulation = (function () {
     // Relations from relations.json: the "from" item's movement pushes the "to" item
     // (e.g. oil price -> an energy company).
     let relations = [];
-    let timer = null;
     // Relations resolved against the registered trees: the nodes they link, grouped
     // by target node. Trees never change shape after registration (only their values
     // move), so this is rebuilt only when a tree or the relations change.
@@ -65,17 +67,12 @@ export const simulation = (function () {
     // single tick moves.
     const REVERSION_RATE = 0.003;
     // Values kept per node for the history charts, and the ticks the trend change
-    // spans. Before the first tick the clock runs a silent warm-up long enough to
-    // fill the history, so the charts open with a past instead of a flat line.
+    // spans; each turn plays one tick, so both count turns. start() runs a silent
+    // warm-up long enough to fill the history, so the charts open with a past instead
+    // of a flat line.
     const HISTORY_LENGTH = 60;
     const TREND_TICKS = 30;
     let warmedUp = false;
-    // Milliseconds between ticks, unless start() is given its own intervalMs; never
-    // faster than MIN_TICK_INTERVAL_MS. Changing it changes how much real time the
-    // history and the trend cover. Keep the views' tween durations (treemap.js,
-    // ledger.js, ticker.js) well below it, so animations finish before the next tick.
-    const TICK_INTERVAL_MS = 1000;
-    const MIN_TICK_INTERVAL_MS = 250;
     // Momentum is a smoothed % change, capped at +/-MAX_MOMENTUM (in percent).
     const MAX_MOMENTUM = 5;
     // Cap on the momentum boost applied to a value per tick (a fraction, not a percent).
@@ -350,45 +347,40 @@ export const simulation = (function () {
         feeds.forEach(feed => feed.publish());
     }
 
-    // Start the simulation. The first start runs the silent warm-up that fills the
-    // history, then it ticks once immediately (so the page has movement data right
-    // away) and every options.intervalMs, or TICK_INTERVAL_MS by default.
-    // Restarting replaces any running timer.
-    function startClock(options = {}) {
-        if (timer) clearInterval(timer);
+    // Called by feed-loader.js once the trees are registered: the silent warm-up that
+    // fills the history, then the starting numbers go out to the subscribers.
+    function start() {
         if (!warmedUp) {
             warmedUp = true;
             for (let i = 0; i < HISTORY_LENGTH; i++) computeValues();
         }
+        publishFeeds();
+    }
+
+    // One step, published to the subscribers: what a turn plays (turn.js). A turn
+    // played before start() does nothing, as there is nothing to move yet.
+    function tick() {
+        if (!warmedUp) return;
         computeValues();
         publishFeeds();
-        timer = setInterval(() => {
-            computeValues();
-            publishFeeds();
-        }, Math.max(MIN_TICK_INTERVAL_MS, Number(options.intervalMs) || TICK_INTERVAL_MS));
     }
 
-    function stopClock() {
-        if (timer) clearInterval(timer);
-        timer = null;
-    }
-
-    // Catch up when the browser tab becomes visible again.
+    // Catch up when the browser tab becomes visible again: the views skip what is
+    // published while it is hidden (the starting numbers, when the page loads in the
+    // background).
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) publishFeeds();
     });
 
-    // Public API used by feed-loader.js and view components.
+    // Public API used by feed-loader.js, turn.js and the views.
     return {
         getFeed,
         registerTree,
         setRelations,
         getRelationsTo,
         distanceFromStart,
-        tick: computeValues,
-        render: publishFeeds,
-        start: startClock,
-        stop: stopClock
+        start,
+        tick
     };
 })();
 
