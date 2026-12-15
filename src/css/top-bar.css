@@ -1,10 +1,11 @@
 /* top-bar.css - The top bar (src/js/top-bar.js): the bloc the player governs, across the
-   top of the screen as in a strategy game. Its icon key sits in the top left corner, as
-   big as the keys of the toggle column in the top right (header.css) and in line with
-   the first of them; the panel runs between the two, as tall, with the bloc's name, then
-   its numbers, each a key over three lines: what it is, its value, and a note under it.
-   The date goes to the far end of the panel. The view windows open below it
-   (--top-bar-room, layout.css), and lie over it when moved there (--z-floating). */
+   top of the screen as in a strategy game, as tall as the keys of the toggle column in
+   the top right (header.css) and in line with the first of them. Its panel runs to the
+   column, with the bloc's name, the government window's key, then its numbers, each a
+   key over three lines: what it is, its value, and a note under it, beside an icon for
+   some. The date goes to the far end of the panel. Behind the name lies the bloc's art,
+   faint. The view windows open below the bar (--top-bar-room, layout.css), and lie over
+   it when moved there (--z-floating). */
 .top-bar {
     position: fixed;
     top: var(--space-s);
@@ -12,15 +13,14 @@
     right: calc(var(--header-step) + var(--space-s));
     z-index: var(--z-header);
     display: flex;
-    gap: var(--space-s);
     height: var(--btn-size);
     font-size: var(--fnt-size-bttn);
 }
-.top-bar-bloc {
-    --btn-shadow: var(--box-shadow);
-    flex: none;
-}
+/* Its own stacking context (isolation), so the art lies over its background and under
+   its keys. */
 .top-bar-panel {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex: 1;
     min-width: 0;
@@ -29,6 +29,31 @@
     background-color: var(--clr-background);
     box-shadow: var(--box-shadow);
     overflow: hidden;
+}
+/* The bloc's art, as the panel's background: the bloc's icon (top-bar.js) in a dashed
+   ring with a tick at each quarter, which turns slowly round it, both faint, against the
+   panel's left end and centered on its height. They are bigger than the panel is tall,
+   so it cuts them off at its edges. The ring is the one faint artwork shares (base.css).
+   Danger and the fall show over the whole screen (.vfx-alert, vfx.css), not here. */
+.top-bar-art {
+    --art-size: calc(var(--btn-size) * 4);
+    --ring-size: calc(var(--art-size) * .86);
+    position: absolute;
+    top: 50%;
+    left: 0;
+    z-index: -1;
+    display: grid;
+    place-items: center;
+    width: var(--art-size);
+    height: var(--art-size);
+    translate: 0 -50%;
+    opacity: var(--opacity-faint);
+    pointer-events: none;
+}
+.top-bar-art > img {
+    width: 60%;
+    height: 60%;
+    object-fit: contain;
 }
 .top-bar-items {
     display: flex;
@@ -59,6 +84,24 @@
 .top-bar-name:focus-visible,
 .top-bar-item:hover,
 .top-bar-item:focus-visible { background-color: var(--clr-pressed-background); }
+/* A number with an icon (assets/numbers, top-bar.js): the icon beside its three lines,
+   centered on them. */
+.top-bar-item.has-icon {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    column-gap: var(--gap-s);
+    row-gap: 2px;
+}
+.top-bar-item.has-icon > span { grid-column: 2; }
+.top-bar-icon {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    align-self: center;
+    width: calc(var(--fnt-size-h3) * 2);
+    height: calc(var(--fnt-size-h3) * 2);
+    object-fit: contain;
+}
 
 .top-bar-title,
 .top-bar-value,

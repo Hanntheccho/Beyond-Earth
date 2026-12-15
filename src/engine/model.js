@@ -16,7 +16,7 @@ export const MODEL_FILES = ['rules', 'stats', 'policies', 'groups', 'effects', '
 //               share of all clout in its coalition and their approval (Victoria 3)
 //   popularity  every group's approval, weighted by its clout: how the bloc feels about
 //               its government, and in a regime with elections, the vote (Democracy 4)
-//   debt        the treasury's shortfall, as a share of the debt limit
+//   debt        how far the reserves are below zero, as a share of the debt limit
 export const DERIVED_KEYS = ['legitimacy', 'popularity', 'debt'];
 
 // What the engine measures on each bloc of data/bloc-data.json, for the rules' derive
@@ -165,6 +165,15 @@ export function createModel(files) {
     const blocs = listOf('blocs', 'blocs').map(profile => {
         if (typeof profile?.blocKey !== 'string' || !profile.blocKey) throw new Error('data/model/blocs.json: a profile has no blocKey');
         requireRegime(profile.regime, `bloc "${profile.blocKey}" regime`);
+        // The money the bloc starts with; below zero, its debt, which must fall short of the
+        // debt limit, or the government would default on its first turn.
+        if (profile.reserves !== undefined && !(Number.isFinite(profile.reserves) && -profile.reserves < rules.budget.debtLimit)) {
+            throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" reserves must be a number, and below zero a debt short of the debt limit`);
+        }
+        // The political capital it starts with, within what the rules let a bloc hold.
+        if (profile.capital !== undefined && !(Number.isFinite(profile.capital) && profile.capital >= 0 && profile.capital <= rules.capital.max)) {
+            throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" capital must be a number from 0 to the rules' capital max`);
+        }
         return { ...profile };
     });
     if (!blocs.some(profile => profile.blocKey === rules.playerBloc)) {
@@ -179,14 +188,17 @@ export function createModel(files) {
             playerBloc: rules.playerBloc,
             capital: { start: capital.start, max: capital.max, income: makeRule(capital.income, 'rules.json capital.income') },
             budget: {
-                treasury: budget.treasury,
+                reserves: budget.reserves,
                 debtLimit: budget.debtLimit,
                 income: makeRule(budget.income, 'rules.json budget.income'),
                 // The balance per turn every bloc's budget starts at; none to leave the
                 // revenue as the income rule gives it.
                 balance: Number.isFinite(budget.balance) ? budget.balance : null,
                 // The share of the debt paid in interest each turn; none without it.
-                interest: budget.interest === undefined ? null : makeRule(budget.interest, 'rules.json budget.interest')
+                interest: budget.interest === undefined ? null : makeRule(budget.interest, 'rules.json budget.interest'),
+                // The share of a bloc's yearly output its income comes to at the start, which
+                // sets what its money is worth; none to leave the money as it is.
+                outputShare: Number.isFinite(budget.outputShare) ? budget.outputShare : null
             },
             drift: { volatility: drift.volatility ?? 0, decay: drift.decay ?? 0 },
             government: {

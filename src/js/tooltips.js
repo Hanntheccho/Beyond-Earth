@@ -10,10 +10,12 @@
 // closes it at once.
 // Dragging a tooltip (drag.js), anywhere but on its own controls and scrollbar, moves it
 // within the screen, where it stays while it is open; where it was moved to is not kept,
-// so the next one opens at its trigger again.
+// so the next one opens at its trigger again. A tooltip rises into place as it opens and
+// sinks away as it closes, like every floating box (base.css, closing.js).
 import { formatLocalizationValue, localizationData } from './loc.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
 import { bringToFront, floatingBoxOf } from './front.js';
+import { closeBox } from './closing.js';
 
 const TRIGGER_SELECTOR = '.has-tooltip';
 // The close key's icon, from the page's folder.
@@ -61,7 +63,7 @@ function removeTooltipEntry(entry, rescheduleParent) {
     removeDescendants(entry);
 
     clearTimeout(entry.closeTimer);
-    entry.popup.remove();
+    closeBox(entry.popup, () => entry.popup.remove());
     entry.trigger.removeAttribute('aria-describedby');
     tooltipEntries = tooltipEntries.filter(candidate => candidate !== entry);
 

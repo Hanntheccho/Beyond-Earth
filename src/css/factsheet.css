@@ -1,8 +1,10 @@
 /* factsheet.css - Fact sheets (src/js/factsheet.js), on the data side of a POI popup and
    in the government window: sections, each a status bar (.div-win-top, layout.css) over
-   rows of cells. The kind of section (is-pairs, is-meters, is-groups, is-movements,
-   is-policies, is-controls, is-budget, is-market, is-links) sets the columns: the name
-   first, then the numbers, right-aligned. Loaded after pois.css. */
+   rows of cells. The kind of section (is-pairs, is-trends, is-meters, is-groups,
+   is-movements, is-policies, is-controls, is-budget, is-market, is-links) sets the
+   columns: the name first, then the numbers, right-aligned. is-trends is a list of pairs
+   with a column for a sparkline after the value, left empty in a row with none. Loaded
+   after pois.css. */
 
 .factsheet {
     color: var(--clr-p);
@@ -24,6 +26,7 @@
 /* Every row is a grid of its own, so the columns are fixed widths (or shares of what is
    left), wide enough for their column names, and line up from row to row. */
 .factsheet-rows.is-pairs { --factsheet-columns: minmax(0, 1fr) auto; }
+.factsheet-rows.is-trends { --factsheet-columns: minmax(0, 1fr) auto 5ch; }
 .factsheet-rows.is-meters { --factsheet-columns: minmax(0, 1fr) 7ch 7ch 5ch; }
 .factsheet-rows.is-groups { --factsheet-columns: minmax(0, 1fr) 9ch 6ch 8ch 7ch 5ch 9ch; }
 .factsheet-rows.is-movements { --factsheet-columns: minmax(0, 1fr) 7ch 8ch minmax(0, 1.6fr) 10ch 5ch; }
@@ -40,6 +43,7 @@
 .factsheet-cell.factsheet-preview { text-align: left; }
 /* The labels of a list of pairs, and the column names over a table. */
 .factsheet-rows.is-pairs .factsheet-cell:first-child,
+.factsheet-rows.is-trends .factsheet-cell:first-child,
 .factsheet-row.is-header {
     color: var(--clr-data);
 }
@@ -56,16 +60,39 @@
 }
 /* A government that has fallen. */
 .factsheet-row.is-alert,
-.factsheet-rows.is-pairs .factsheet-row.is-alert .factsheet-cell:first-child {
+.factsheet-rows.is-pairs .factsheet-row.is-alert .factsheet-cell:first-child,
+.factsheet-rows.is-trends .factsheet-row.is-alert .factsheet-cell:first-child {
     color: var(--clr-negative);
 }
 /* A policy that is not in force and has no law on its way; a marginal group's clout. */
 .factsheet-row.is-dimmed,
 .factsheet-cell.is-dimmed { color: var(--clr-data); }
 
-.factsheet-cell.is-positive { color: var(--clr-positive); }
-.factsheet-cell.is-negative { color: var(--clr-negative); }
-.factsheet-cell.is-neutrale { color: var(--clr-neutrale); }
+/* A cell's color, or a part's, where a cell holds a value and its rate a turn
+   (factsheet.js withRate), each in its own. */
+:is(.factsheet-cell, .factsheet-part).is-positive { color: var(--clr-positive); }
+:is(.factsheet-cell, .factsheet-part).is-negative { color: var(--clr-negative); }
+:is(.factsheet-cell, .factsheet-part).is-neutrale { color: var(--clr-neutrale); }
+
+/* A name with its icon before it (factsheet.js iconName): an interest group's or an
+   affinity's, a line high, in the icons' own white, which the light theme inverts. */
+.factsheet-named {
+    display: flex;
+    align-items: center;
+    gap: .6ch;
+}
+.factsheet-icon {
+    flex: none;
+    width: 1.4em;
+    height: 1.4em;
+    object-fit: contain;
+}
+.factsheet-named-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
 /* A name that opens something: a policy's details. Plain buttons
    (.btn-plain, buttons.css) that read as the row's name. */

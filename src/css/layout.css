@@ -53,26 +53,28 @@
 
 /* ------------------------------------------------------------- view windows */
 /* The view windows over the globe, the market and the government window: floating boxes
-   like the options menu, with the same thick left border: their content scrolls on its own inside, and
-   their close key (.close-key, buttons.css) sits at the top of that border, which the
-   window, not scrolling itself, leaves uncut. Their size includes their border, so a
-   window as big as the screen fits it exactly. Each opens centered on the screen, its own
-   spot, or at its top left edge when it is bigger than the screen, which cuts it off.
-   Dragging a window from anywhere on it but its keys, links and scrollbar moves it
-   (view-window.js, inline left and top), and the one touched last comes in front, over
-   the other floating boxes too (front.js). view-toggle.js opens and closes the windows
-   (the hidden attribute). */
+   like the options menu, with the same thick left border: their content scrolls on its
+   own inside, and their close key (.close-key, buttons.css) sits at the top of that
+   border, which the window, not scrolling itself, leaves uncut. Their size includes
+   their border. A window is as tall as its content, up to --view-window-max-height or
+   the room between the top bar and the ticker, and when its content changes it grows or
+   shrinks to it smoothly (view-window.js, is-fitting). Each opens centered in that room,
+   its own spot, by its auto margins, or at its left edge when it is wider than the
+   screen, which cuts it off. Dragging a window from anywhere on it but its keys, links
+   and scrollbar moves it (view-window.js, inline insets), and the one touched last comes
+   in front, over the other floating boxes too (front.js). view-toggle.js opens and
+   closes the windows (the hidden attribute). */
 .view-window {
     position: absolute;
-    top: max(0px, (100% - var(--view-window-height)) / 2);
-    left: max(0px, (100% - var(--view-window-width)) / 2);
+    inset: 0;
     z-index: calc(var(--z-floating) + var(--stack, 0));
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     width: var(--view-window-width);
-    height: var(--view-window-height);
-    max-height: 100%;
+    height: fit-content;
+    max-height: min(var(--view-window-max-height), 100%);
+    margin: auto;
     border: var(--border);
     border-left-width: var(--border-left);
     background-color: var(--clr-background);
@@ -85,6 +87,8 @@
     cursor: grabbing;
     user-select: none;
 }
+/* While its height eases to its content's (view-window.js). */
+.view-window.is-fitting { transition: height var(--transition-time-mid) ease; }
 
 /* A window's tab keys (view-window.js setUpTabs): a row over its content, which scrolls
    below them. */

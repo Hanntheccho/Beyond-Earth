@@ -1,5 +1,6 @@
 /* base.css - Page base: the hidden attribute, the page's height, body, its background art,
-   and the faint artwork drawn behind panels. */
+   the faint artwork drawn behind panels with its turning ring, and how the floating boxes
+   open and close. */
 
 /* The scripts hide panels, menus, markers and readouts with the hidden attribute.
    Without !important, a component's own display (flex, grid...) would win over it. */
@@ -64,5 +65,57 @@ body::after {
     background-repeat: no-repeat;
     opacity: var(--opacity-faint);
     filter: var(--img-filter);
+}
+
+/* A dashed ring with a tick at each quarter, which turns slowly round faint artwork: the
+   bloc's art in the top bar (top-bar.css) and a POI popup's icon (pois.css). Each sets
+   --ring-size, its width, which may be a share of its box's width: it is as tall. It is
+   centered in its box, which cuts it off where it outgrows it, and stands still with
+   reduced motion (reduced-motion.css). Its ticks are a share of its own size (--tick). */
+.top-bar-art::before,
+.poi-ring::before {
+    --tick: 9%;
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    box-sizing: border-box;
+    width: var(--ring-size);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: 2px dashed var(--clr-body);
+    border-radius: 50%;
+    background:
+        linear-gradient(var(--clr-body), var(--clr-body)) top / 2px var(--tick),
+        linear-gradient(var(--clr-body), var(--clr-body)) bottom / 2px var(--tick),
+        linear-gradient(var(--clr-body), var(--clr-body)) left / var(--tick) 2px,
+        linear-gradient(var(--clr-body), var(--clr-body)) right / var(--tick) 2px;
+    background-repeat: no-repeat;
+    animation: art-ring-turn 40s linear infinite;
+}
+@keyframes art-ring-turn {
+    to { rotate: 1turn; }
+}
+
+/* ------------------------------------------------------------- floating boxes */
+/* Every floating box (front.js: the view windows, the POI popup, the options menu and the
+   tooltips) rises into place as it opens, from the page or from hidden, and sinks away
+   the same way as it closes: closing.js gives it is-closing, and hides it or takes it
+   off the page once that ends. A closing box takes no pointer. Neither moves with
+   reduced motion (reduced-motion.css). */
+.view-window,
+.tooltip-popup,
+.options-menu {
+    animation: float-in var(--transition-time) ease-out backwards;
+}
+:is(.view-window, .tooltip-popup, .options-menu).is-closing {
+    pointer-events: none;
+    animation: float-out var(--transition-time) ease-in forwards;
+}
+@keyframes float-in {
+    from { opacity: 0; transform: translateY(5px); }
+}
+@keyframes float-out {
+    to { opacity: 0; transform: translateY(5px); }
 }
 

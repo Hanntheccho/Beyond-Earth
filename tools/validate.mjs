@@ -501,8 +501,7 @@ function factsheetSections() {
 // (data-view-close). A window's tab keys (data-tab) sit in its .view-window-tabs row,
 // where view-window.js setUpTabs finds them. In a window with sections of its own
 // (data-tab-panel), each key names one of them and each has a key; in the government
-// window (government.js), each key names a fact sheet section, or the history
-// (history.js).
+// window (government.js), each key names a fact sheet section.
 function checkViewWindows(html) {
     if (!html) return;
     const markup = withoutComments(html);
@@ -531,17 +530,17 @@ function checkViewWindows(html) {
                 warn('html', `index.html #${id}: the section data-tab-panel="${panel}" has no tab key, so it never shows`);
             });
         } else if (sections) {
-            tabs.filter(tab => !sections.includes(tab) && tab !== 'history').forEach(tab => {
-                warn('html', `index.html #${id}: the tab key "${tab}" names no fact sheet section (factsheet.js SECTIONS) and is not the history, so its section is empty`);
+            tabs.filter(tab => !sections.includes(tab)).forEach(tab => {
+                warn('html', `index.html #${id}: the tab key "${tab}" names no fact sheet section (factsheet.js SECTIONS), so its section is empty`);
             });
         }
     }
 }
 
-// top-bar.js fills the top bar (.top-bar): the bloc's icon goes in the image of its
-// corner key (.top-bar-bloc), which view-toggle.js makes the government window's key,
-// its name and regime in the .top-bar-title and .top-bar-sub of .top-bar-name, and its
-// numbers in .top-bar-items. Without the name's two lines it shows nothing.
+// top-bar.js fills the top bar (.top-bar): the bloc's icon goes in the image of its art
+// (.top-bar-art), its name and regime in the .top-bar-title and .top-bar-sub of
+// .top-bar-name, which view-toggle.js makes the government window's key, and its numbers
+// in .top-bar-items. Without the name's two lines it shows nothing.
 function checkTopBar(html) {
     if (!html) return;
     const markup = withoutComments(html);
@@ -550,14 +549,21 @@ function checkTopBar(html) {
         warn('html', 'index.html: there is no top bar (.top-bar), so the player\'s bloc and its numbers are never on screen');
         return;
     }
-    ['top-bar-name', 'top-bar-title', 'top-bar-sub'].filter(name => !has(name)).forEach(name => {
+    if (!has('top-bar-name')) {
+        warn('html', 'index.html: the top bar has no name key (.top-bar-name), so top-bar.js leaves the whole bar empty, and no key opens and closes the government window');
+    }
+    ['top-bar-title', 'top-bar-sub'].filter(name => !has(name)).forEach(name => {
         warn('html', `index.html: the top bar has no .${name}, so top-bar.js leaves the whole bar empty`);
     });
     if (!has('top-bar-items')) warn('html', 'index.html: the top bar has no .top-bar-items, so it shows none of the bloc\'s numbers');
-    if (!has('top-bar-bloc')) {
-        warn('html', 'index.html: the top bar has no corner key (.top-bar-bloc), so no key opens and closes the government window, and the bloc\'s icon is never shown');
-    } else if (!/\sclass="[^"]*\btop-bar-bloc\b[^"]*"[^>]*>\s*<img\b/.test(markup)) {
-        warn('html', 'index.html: the top bar\'s corner key (.top-bar-bloc) holds no <img>, so the bloc\'s icon is never shown');
+    if (!has('top-bar-art')) {
+        warn('html', 'index.html: the top bar has no art (.top-bar-art), so the bloc\'s icon is never shown');
+    } else if (!/\sclass="[^"]*\btop-bar-art\b[^"]*"[^>]*>\s*<img\b/.test(markup)) {
+        warn('html', 'index.html: the top bar\'s art (.top-bar-art) does not start with an <img>, so the bloc\'s icon is never shown');
+    }
+    // top-bar.js shows the danger alert (.vfx-alert, vfx.css) over the whole screen.
+    if (!has('vfx-alert')) {
+        warn('html', 'index.html: there is no danger alert (.vfx-alert), so nothing but the top bar warns that a revolt, a revolution or a default draws near');
     }
 }
 
@@ -675,12 +681,13 @@ function checkHtmlAndAssets(loc) {
     // A button only fits an image to itself when its class says how (src/css/buttons.css):
     // btn-icon for an icon key, btn-plain for a button with no key look, close-key for a
     // box's close key.
+    const FITTING = ['btn-icon', 'btn-plain', 'close-key'];
     for (const match of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
         if (!/<img\b/.test(match[2])) continue;
         const classes = (/\bclass="([^"]*)"/.exec(match[1])?.[1] || '').split(/\s+/);
-        if (['btn-icon', 'btn-plain', 'close-key'].some(name => classes.includes(name))) continue;
+        if (FITTING.some(name => classes.includes(name))) continue;
         const label = /\b(?:id|aria-label)="([^"]*)"/.exec(match[1])?.[1] || 'a button';
-        warn('html', `index.html: "${label}" holds an image but has none of the btn-icon, btn-plain or close-key classes, so the image is drawn at its own size`);
+        warn('html', `index.html: "${label}" holds an image but has none of the ${FITTING.join(', ')} classes, so the image is drawn at its own size`);
     }
 
     // Stylesheets: every url() must resolve and every @import must point at a real file.
@@ -1103,10 +1110,11 @@ async function checkModel() {
         }
         const budget = section('budget');
         if (budget) {
-            if (!isNumber(budget.treasury)) error('model', `${rulesAt}: budget.treasury must be a number`);
+            if (!isNumber(budget.reserves)) error('model', `${rulesAt}: budget.reserves must be a number, the money each bloc starts with`);
+            if (budget.treasury !== undefined) warn('model', `${rulesAt}: budget.treasury is now budget.reserves; the engine reads only budget.reserves`);
             if (!(isNumber(budget.debtLimit) && budget.debtLimit > 0)) error('model', `${rulesAt}: budget.debtLimit must be a number above 0`);
             checkRule(budget.income, `${rulesAt} budget.income`);
-            // Income moves the treasury, and so debt, within the same turn.
+            // Income moves the reserves, and so debt, within the same turn.
             if (isObject(budget.income) && kinds.has(budget.income.fromKey)) link(budget.income.fromKey, 'debt');
             // Every bloc's revenue is scaled so its budget starts at this balance (world.js).
             if (budget.balance !== undefined && !isNumber(budget.balance)) {
@@ -1118,6 +1126,13 @@ async function checkModel() {
                 checkRule(budget.interest, `${rulesAt} budget.interest`);
             } else {
                 info('model', `${rulesAt}: budget has no interest, so a debt costs nothing until it reaches debtLimit`);
+            }
+            // What a bloc's money is worth: its income at the start comes to this share of
+            // its yearly output (world.js moneyScale).
+            if (budget.outputShare !== undefined && !(isNumber(budget.outputShare) && budget.outputShare > 0 && budget.outputShare <= 1)) {
+                error('model', `${rulesAt}: budget.outputShare must be above 0 and at most 1, the share of a bloc's yearly output its income comes to`);
+            } else if (budget.outputShare === undefined) {
+                info('model', `${rulesAt}: budget has no outputShare, so money shows in the model's own units, whatever a bloc is worth`);
             }
         }
         const drift = section('drift');
@@ -1240,6 +1255,26 @@ async function checkModel() {
         else if (profiled.has(profile.blocKey)) error('model', `${at}: repeats the bloc "${profile.blocKey}"`);
         else profiled.add(profile.blocKey);
         if (!regimeIds.has(profile.regime)) error('model', `${at}: regime "${profile.regime}" is not a regime in rules.json`);
+        // The money the bloc starts with (world.js), in place of the rules' budget.reserves;
+        // below zero, its debt.
+        if (profile.reserves !== undefined) {
+            const debtLimit = rules?.budget?.debtLimit;
+            if (!isNumber(profile.reserves)) {
+                error('model', `${at}: reserves must be a number, the money it starts with (below zero, its debt)`);
+            } else if (isNumber(debtLimit) && -profile.reserves >= debtLimit) {
+                error('model', `${at}: reserves of ${profile.reserves} are a debt at or past budget.debtLimit (${debtLimit}), so the government would default on its first turn`);
+            }
+        }
+        // The political capital the bloc starts with (world.js), in place of the rules'
+        // capital.start, and within its max.
+        if (profile.capital !== undefined) {
+            const max = rules?.capital?.max;
+            if (!(isNumber(profile.capital) && profile.capital >= 0)) {
+                error('model', `${at}: capital must be a number, 0 or more, the political capital it starts with`);
+            } else if (isNumber(max) && profile.capital > max) {
+                error('model', `${at}: capital of ${profile.capital} is past rules.json capital.max (${max}), which no bloc can hold`);
+            }
+        }
         if (profile.government !== undefined) {
             if (!Array.isArray(profile.government) || !profile.government.length) {
                 error('model', `${at}: government must be a list of group ids`);
@@ -1296,6 +1331,25 @@ async function checkModel() {
             else if (!poi.icon) warn('model', `bloc "${tag}": its POI "${poi.id}" has no icon, so the top bar shows none when it is played`);
         });
     }
+    // Every interest group and every affinity goes by an icon named after its id
+    // (game-news.js groupIcon and affinityIcon).
+    groups.forEach(group => {
+        if (kinds.get(group?.id) !== 'group' || exists(abs(`assets/groups/${group.id}.svg`))) return;
+        warn('model', `group "${group.id}" has no icon, assets/groups/${group.id}.svg, so its rows and chart show a broken image`);
+    });
+    stats.forEach(stat => {
+        if (stat?.category !== 'affinity' || exists(abs(`assets/affy/${stat.id}.svg`))) return;
+        warn('model', `affinity "${stat.id}" has no icon, assets/affy/${stat.id}.svg, so its movement's rows and charts show a broken image`);
+    });
+    // The bloc's numbers with an icon (game-news.js numberIcon, as the scripts call it):
+    // political capital and the reserves, in the top bar, the fact sheets and the charts.
+    const numberKeys = new Set();
+    for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
+        for (const match of read(abs(`src/js/${file}`)).matchAll(/\bnumberIcon\('([^']+)'\)/g)) numberKeys.add(match[1]);
+    }
+    numberKeys.forEach(key => {
+        if (!exists(abs(`assets/numbers/${key}.svg`))) warn('assets', `the number "${key}" has no icon, assets/numbers/${key}.svg, so the top bar and its rows show a broken image`);
+    });
 
     // What loads but does nothing.
     policies.forEach(policy => {

@@ -13,7 +13,10 @@
     --clr-negative-base: #ff0000;
     --clr-neutrale-base: #808080;
     --max-width: 800px;
-    --border-left: 20px;
+    /* The thick left border of the windows, the popups, the tooltips and the options
+       menu, and so the size of the keys that sit in it: every close key (buttons.css)
+       and the POI popup's side keys under it (pois.css). */
+    --border-left: 26px;
     --transition-time-quick: 120ms;
     --transition-time: 160ms;
     --transition-time-mid: 400ms;
@@ -48,10 +51,11 @@
        header button, with a gap above and below it. The content (layout.css) starts
        under it. */
     --top-bar-room: calc(var(--header-step) + var(--space-s));
-    /* Size of each view window over the globe (layout.css), its border included. The page
-       never scrolls (base.css), so a window bigger than the screen is cut off at it. */
+    /* Size of each view window over the globe (layout.css), its border included: its
+       width, and the most it grows to, as tall as its content up to that. The page never
+       scrolls (base.css), so a window wider than the screen is cut off at it. */
     --view-window-width: 800px;
-    --view-window-height: min(fit-content, 600px);
+    --view-window-max-height: 600px;
     --track-height: 4px;
     --slider-width: 200px;
     --img-filter: none; /* the light theme inverts the icons and background art */
@@ -66,12 +70,14 @@
        floating boxes (the view windows, the POI popup, the options menu and the
        tooltips) lie over the ticker and the header (the top bar, the toggle column and
        the turn key), each one step over --z-floating for every box under it: the one
-       opened, pressed or given the focus last lies on top (front.js sets its --stack). */
+       opened, pressed or given the focus last lies on top (front.js sets its --stack).
+       The danger alert (vfx.css) glows over everything but the scanlines. */
     --z-ticker: 1000;
     --z-header: 1100;
     --z-floating: 1200;
     --z-loading-screen: 2000;
     --z-glitch-bar: 3000;
+    --z-alert: 3050;
     --z-scanline: 3100;
 }
 

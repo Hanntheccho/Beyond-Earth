@@ -62,9 +62,14 @@
 //   history     the recent values of every key an effect reads with inertia, oldest first
 //   laws        laws on their way: { policyId, level, turnsLeft }
 //   capital     political capital, spent on policy and coalition changes
-//   treasury    money in hand; below zero it is debt
+//   reserves    money in hand; below zero they are debt
 //   revenueScale  what the bloc's own revenue is multiplied by, worked out when the game
 //               starts so that its budget starts at the rules' balance
+//   moneyScale  what one unit of the budget's money is worth in the currency of the
+//               bloc's market value (data/bloc-data.json), worked out when the game
+//               starts so that its income comes to the rules' share of its yearly
+//               output (rules.json budget outputShare): the budget plays the same in
+//               every bloc, and shows in proportion to what the bloc is worth
 //
 // A turn reads every value as it stood when the turn began, so the order of the effects
 // never matters, and a change reaches the next link of the effect graph a turn later.
@@ -159,9 +164,9 @@ export function coalitionLegitimacy(bloc, model, ids) {
     return legitimacyOf({ ...bloc, government: ids }, model);
 }
 
-// Debt: how far the treasury is below zero, as a share of the debt limit.
-function debtOf(treasury, model) {
-    return clamp01(-treasury / model.rules.budget.debtLimit);
+// Debt: how far the reserves are below zero, as a share of the debt limit.
+function debtOf(reserves, model) {
+    return clamp01(-reserves / model.rules.budget.debtLimit);
 }
 
 // One turn's money in a bloc, line by line, as Democracy 4's budget shows it: its own
@@ -182,7 +187,7 @@ export function budgetOf(bloc, model) {
         const amount = -finite(policy.cost(level) * (policy.scale ? values[policy.scale] : 1));
         if (amount) lines.push({ key: policy.id, amount });
     });
-    const debt = Math.max(0, -bloc.treasury);
+    const debt = Math.max(0, -bloc.reserves);
     if (debt > 0 && budget.interest) lines.push({ key: 'interest', amount: -debt * Math.max(0, evaluate(budget.interest, values)) });
     const income = lines.reduce((sum, line) => sum + Math.max(0, line.amount), 0);
     const spending = lines.reduce((sum, line) => sum - Math.min(0, line.amount), 0);
@@ -320,7 +325,7 @@ function formGovernment(bloc, model) {
 }
 
 // Output and fragmentation (model.js MEASURES) of every top-level bloc in the bloc tree,
-// by tag.
+// by tag, with its output as the tree gives it (value), in its market's currency.
 function measureBlocs(blocTree) {
     const total = node => (Array.isArray(node.children) && node.children.length
         ? node.children.reduce((sum, child) => sum + total(child), 0)
@@ -336,7 +341,8 @@ function measureBlocs(blocTree) {
     const high = Math.max(...logs);
     return new Map(blocs.map(bloc => [bloc.key, {
         output: bloc.output > 0 && high > low ? (Math.log(bloc.output) - low) / (high - low) : 0.5,
-        fragmentation: bloc.fragmentation
+        fragmentation: bloc.fragmentation,
+        value: bloc.output
     }]));
 }
 
@@ -344,7 +350,9 @@ function measureBlocs(blocTree) {
 // the first of these that sets it: the profile; for a policy, the bloc's regime, then
 // the policies of its leading affinities; for a stat, what the bloc's data measures
 // (rules.json derive), with more support for its leading affinities; for a group's
-// approval, being in the government or out of it; and last the shared default.
+// approval, being in the government or out of it; and last the shared default. Its
+// reserves (or its debt) and its political capital are the profile's, or else the
+// rules' defaults.
 function createBloc(profile, model, measure) {
     const { rules } = model;
     const regime = model.regimeById.get(profile.regime);
@@ -384,9 +392,10 @@ function createBloc(profile, model, measure) {
         activism: {},
         history: {},
         laws: [],
-        capital: rules.capital.start,
-        treasury: rules.budget.treasury,
-        revenueScale: 1
+        capital: profile.capital ?? rules.capital.start,
+        reserves: profile.reserves ?? rules.budget.reserves,
+        revenueScale: 1,
+        moneyScale: 1
     };
     [...model.stats, ...model.groups].forEach(node => { bloc.drift[node.id] = 0; });
     Object.entries(profile.start || {}).forEach(([key, value]) => {
@@ -404,7 +413,7 @@ function createBloc(profile, model, measure) {
         values[group.id] = start ?? clamp01(group.start + (bloc.government.includes(group.id) ? inside : outside));
     });
 
-    values.debt = debtOf(bloc.treasury, model);
+    values.debt = debtOf(bloc.reserves, model);
     values.popularity = popularityOf(bloc, model);
     values.legitimacy = legitimacyOf(bloc, model);
     // The revenue is scaled so that the budget starts at the rules' balance, whatever the
@@ -414,6 +423,12 @@ function createBloc(profile, model, measure) {
         const { lines, balance } = budgetOf(bloc, model);
         const revenue = lines[0].amount;
         if (revenue > 0) bloc.revenueScale = Math.max(0, (rules.budget.balance - (balance - revenue)) / revenue);
+    }
+    // The money is worth so much of the bloc's market value that its income for a year
+    // of turns comes to the rules' share of its output for a year.
+    const { income } = budgetOf(bloc, model);
+    if (rules.budget.outputShare !== null && measure?.value > 0 && income > 0) {
+        bloc.moneyScale = measure.value * rules.budget.outputShare / (income * 12 / rules.turnMonths);
     }
     // Each movement starts as active as its grievance makes it.
     model.affinities.forEach(affinity => { bloc.activism[affinity] = grievanceOf(bloc, model, affinity); });
@@ -604,8 +619,8 @@ function playTurn(world, model, rng) {
         values[node.id] += (target - values[node.id]) * node.speed;
     });
 
-    bloc.treasury += budgetOf(bloc, model).balance;
-    values.debt = debtOf(bloc.treasury, model);
+    bloc.reserves += budgetOf(bloc, model).balance;
+    values.debt = debtOf(bloc.reserves, model);
     values.popularity = popularityOf(bloc, model);
     values.legitimacy = legitimacyOf(bloc, model);
     bloc.capital = Math.min(rules.capital.max, Math.max(0, bloc.capital + evaluate(rules.capital.income, values)));
@@ -615,7 +630,7 @@ function playTurn(world, model, rng) {
 
     // A default: once the debt reaches its limit (rules.json budget debtLimit), the
     // government has no credit left, and falls.
-    if (-bloc.treasury >= rules.budget.debtLimit) {
+    if (-bloc.reserves >= rules.budget.debtLimit) {
         report('default');
         return fall('default', 'debt');
     }

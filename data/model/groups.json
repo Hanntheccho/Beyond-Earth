@@ -34,9 +34,9 @@
       "seizes": "confederation"
     },
     {
-      "id": "labor",
-      "name": "Labor",
-      "desc": "Factory and dock workers, miners and strikers, and the unions that speak for them. Their clout grows with the economy.",
+      "id": "syndicates",
+      "name": "Syndicates",
+      "desc": "The workers' syndicates of the docks, mines, factories and farm crews, which bargain, strike and keep order for their own. Their clout grows with the economy.",
       "clout": { "fromKey": "economy", "formula": "0.08+0.2*x" },
       "ideology": { "harmony": 0.2, "synergy": 0.1 },
       "start": 0.5,
@@ -56,9 +56,9 @@
       "seizes": "theocracy"
     },
     {
-      "id": "intelligentsia",
-      "name": "Intelligentsia",
-      "desc": "Scientists, engineers, doctors and writers, from the research institutes to the newsrooms. Their clout grows with Supremacy's support.",
+      "id": "technocrats",
+      "name": "Technocrats",
+      "desc": "Scientists, engineers and planners who would run the bloc by expertise, from the research institutes to the grid control rooms. Their clout grows with Supremacy's support.",
       "clout": { "fromKey": "supremacy", "formula": "0.03+0.35*x" },
       "ideology": { "supremacy": 0.5, "harmony": 0.3, "synergy": 0.2 },
       "start": 0.5,
@@ -67,20 +67,20 @@
       "seizes": "technocracy"
     },
     {
-      "id": "middleClass",
-      "name": "Middle Class",
-      "desc": "Shopkeepers, clerks, managers and small farmers: the people with something left to lose. Their clout grows with welfare.",
+      "id": "bureaucrats",
+      "name": "Bureaucrats",
+      "desc": "The clerks, officials and administrators of the ministries and the members' offices, the paper that holds a bloc together. Their clout grows with welfare, which they run.",
       "clout": { "fromKey": "welfare", "formula": "0.03+0.25*x" },
       "ideology": { "purity": 0.2, "mastery": 0.2 },
       "start": 0.5,
       "speed": 0.2,
-      "revolt": "Tax Revolt",
+      "revolt": "Civil Service Revolt",
       "seizes": "democracy"
     },
     {
-      "id": "settlers",
-      "name": "Settlers",
-      "desc": "Tribes, frontier farmers and the refugee towns: the people still rebuilding their lives from nothing. Their clout grows with displacement.",
+      "id": "displaced",
+      "name": "Displaced",
+      "desc": "The refugee towns, the camps and the frontier settlements: the people the Great Mistake uprooted, still rebuilding their lives from nothing. Their clout grows with displacement.",
       "clout": { "fromKey": "displacement", "formula": "0.05+0.3*x" },
       "ideology": { "harmony": 0.3, "divinity": 0.2 },
       "start": 0.5,

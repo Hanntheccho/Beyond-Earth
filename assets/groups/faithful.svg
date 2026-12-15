@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Faithful: an eye within a triangle, watching over the churches and the sects. (data/model/groups.json "faithful") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M50,8 L94,86 H6 Z M50,24 L80,78 H20 Z M32,62 Q50,44 68,62 Q50,80 32,62 Z"/>
+</svg>
+

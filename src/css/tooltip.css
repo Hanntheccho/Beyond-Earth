@@ -1,4 +1,5 @@
-/* tooltip.css - Tooltip triggers, popups and entrance animation. */
+/* tooltip.css - Tooltip triggers and popups; they open and close like every floating box
+   (base.css). */
 
 .has-tooltip {
     position: relative;
@@ -29,7 +30,6 @@
     overflow-wrap: anywhere;
     box-shadow: var(--box-shadow);
     cursor: grab;
-    animation: tooltip-show-up var(--transition-time) ease-out both;
 }
 .tooltip-text {
     min-height: 0;
@@ -46,10 +46,6 @@
 .tooltip-popup.is-dragging {
     cursor: grabbing;
     user-select: none;
-}
-@keyframes tooltip-show-up {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: translateY(0); }
 }
 .tooltip-popup p {
     margin: 0 0 .75em;

@@ -1,29 +1,34 @@
 // top-bar.js - The top bar (.top-bar in index.html, placed by top-bar.css): the bloc the
-// player governs at a glance, across the top of the screen as in a strategy game. In the
-// top left corner, the bloc's icon (its POI's, data/pois.json), the government window's
-// key, which opens and closes it (view-toggle.js); beside it, the bloc's name, regime and
-// coalition, which open the window on its government section. Then each number, a key
-// that opens the section explaining it:
+// player governs at a glance, across the top of the screen as in a strategy game. First
+// the bloc's name, regime and the coalition's leading group (the whole coalition in its
+// title), the government window's key, which opens and closes it (view-toggle.js), over
+// the bloc's art: its icon (its POI's, data/pois.json), faint, in a turning ring. Then each number, a key that opens the section explaining it,
+// the first two beside their icons (assets/numbers):
 //   capital     political capital, and what a turn adds  the policies
-//   treasury    money in hand, and the balance per turn  the budget
+//   reserves    money in hand, or the debt below zero,   the budget
+//               and the balance per turn
 //   legitimacy  how firmly the coalition holds power     the interest groups
 //   popularity  every group's approval, the vote         the interest groups
 //   laws        laws on their way, and the next one due  the policies
 //   danger      the likeliest revolt or revolution now   the groups or the movements
-//   date        the date and turn, at the far end        the history
-// Once the government has fallen, the bar says how, in red.
+//   date        the date and turn, at the far end        the government
+// Once the government has fallen, the bar says how, in red. While a revolt or a
+// revolution may break out, or the debt draws near its limit, a red glow round the
+// screen's edges warns of it (.vfx-alert, vfx.css), the stronger the graver; once the
+// government has fallen, it glows at full strength.
 import { subscribeGame } from './game.js';
-import { describeFall, formatTurnDate, formatVote, groupName, movementName } from './game-news.js';
+import { describeFall, formatMoney, formatTurnDate, formatVote, groupName, movementName, numberIcon } from './game-news.js';
 import { getPois } from './poi-data.js';
 import { showGovernmentTab } from './government.js';
-import { budgetOf, capitalIncomeOf, movementsOf, revoltChance } from '../engine/world.js';
+import { budgetOf, capitalIncomeOf, cloutShares, movementsOf, revoltChance } from '../engine/world.js';
 
 const bar = document.querySelector('.top-bar');
-const icon = bar?.querySelector('.top-bar-bloc');
+const art = bar?.querySelector('.top-bar-art');
 const nameKey = bar?.querySelector('.top-bar-name');
 const title = nameKey?.querySelector('.top-bar-title');
 const subtitle = nameKey?.querySelector('.top-bar-sub');
 const itemsHost = bar?.querySelector('.top-bar-items');
+const alertGlow = document.querySelector('.vfx-alert');
 
 const amountFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const signedFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
@@ -36,22 +41,31 @@ const signClass = value => (value > 0 ? 'is-positive' : value < 0 ? 'is-negative
 let dangerTab = 'groups';
 
 const ITEMS = [
-    { id: 'capital', label: 'Capital', about: 'Political capital, spent to change policies and the coalition', opens: 'the policies', open: () => showGovernmentTab('policies') },
-    { id: 'treasury', label: 'Treasury', about: 'Money in hand, and what the budget adds or takes each turn', opens: 'the budget', open: () => showGovernmentTab('budget') },
+    { id: 'capital', label: 'Capital', icon: numberIcon('capital'), about: 'Political capital, spent to change policies and the coalition', opens: 'the policies', open: () => showGovernmentTab('policies') },
+    { id: 'reserves', label: 'Reserves', icon: numberIcon('reserves'), about: 'Money in hand, or the debt once it runs out, and what the budget adds or takes each turn', opens: 'the budget', open: () => showGovernmentTab('budget') },
     { id: 'legitimacy', label: 'Legitimacy', about: 'How firmly the coalition holds power: its share of all clout and its own approval', opens: 'the interest groups', open: () => showGovernmentTab('groups') },
     { id: 'popularity', label: 'Popularity', about: 'Every group\'s approval, weighted by clout; the vote, where there are elections', opens: 'the interest groups', open: () => showGovernmentTab('groups') },
     { id: 'laws', label: 'Laws', about: 'Policy changes on their way through the debate', opens: 'the policies', open: () => showGovernmentTab('policies') },
     { id: 'danger', label: 'Danger', about: 'The likeliest revolt or revolution this turn', opens: 'the groups or movements behind it', open: () => showGovernmentTab(dangerTab) },
-    { id: 'date', label: 'Date', about: 'The date and the turn', opens: 'the history', open: () => showGovernmentTab('history') }
+    { id: 'date', label: 'Date', about: 'The date and the turn', opens: 'the government', open: () => showGovernmentTab('government') }
 ];
 
-// Each item's key and lines: { item, key, value, sub }, made once.
+// Each item's key and lines: { item, key, label, value, sub }, made once. An item with
+// an icon has it before its lines (has-icon, top-bar.css).
 const items = new Map(ITEMS.map(item => {
     const key = document.createElement('button');
     key.type = 'button';
     key.className = 'top-bar-item btn-plain';
     key.dataset.item = item.id;
     key.title = item.about;
+    if (item.icon) {
+        const image = document.createElement('img');
+        image.className = 'top-bar-icon';
+        image.src = item.icon;
+        image.alt = '';
+        key.classList.add('has-icon');
+        key.append(image);
+    }
     const [label, value, sub] = ['top-bar-label', 'top-bar-value', 'top-bar-sub'].map(className => {
         const line = document.createElement('span');
         line.className = className;
@@ -61,7 +75,7 @@ const items = new Map(ITEMS.map(item => {
     key.append(label, value, sub);
     key.addEventListener('click', item.open);
     itemsHost?.append(key);
-    return [item.id, { item, key, value, sub }];
+    return [item.id, { item, key, label, value, sub }];
 }));
 
 // Sets a line's text and status class (is-positive, is-negative, or none).
@@ -78,7 +92,14 @@ function fill(id, value, sub = '', valueStatus = '', subStatus = '') {
     if (!entry) return;
     setLine(entry.value, value, valueStatus);
     setLine(entry.sub, sub, subStatus);
-    entry.key.setAttribute('aria-label', `${entry.item.label}: ${value}${sub ? `, ${sub}` : ''}. Opens ${entry.item.opens}`);
+    entry.key.setAttribute('aria-label', `${entry.label.textContent}: ${value}${sub ? `, ${sub}` : ''}. Opens ${entry.item.opens}`);
+}
+
+// Names an item anew, for a number whose name follows its value: the reserves, which are
+// debt below zero.
+function rename(id, text) {
+    const entry = items.get(id);
+    if (entry) entry.label.textContent = text;
 }
 
 // The likeliest revolt or revolution in the bloc this turn: { chance, who, tab }.
@@ -95,18 +116,39 @@ function gravestDanger(game, bloc, blocKey) {
     return worst;
 }
 
-nameKey?.addEventListener('click', () => showGovernmentTab('government'));
+// An alert fainter than this could not be seen, so it is not shown at all.
+const FAINTEST_ALERT = 0.005;
+const clamp01 = value => Math.min(1, Math.max(0, value || 0));
 
-// The bloc whose icon the corner key shows.
+// The danger alert's strength, from 0 to 1, whichever is stronger: the square root of the
+// chance of the gravest revolt or revolution this turn, so an unlikely one still shows,
+// faintly; or the square of the debt's share of its limit (world.js), so it builds up as
+// a default draws near.
+const alertLevel = (chance, debt) => Math.max(Math.sqrt(clamp01(chance)), clamp01(debt) ** 2);
+
+// Shows the danger alert at its strength, and at full strength once the government has
+// fallen.
+function showAlert(level, fallen) {
+    if (!alertGlow) return;
+    alertGlow.hidden = !(fallen || level >= FAINTEST_ALERT);
+    alertGlow.classList.toggle('is-fallen', fallen);
+    alertGlow.style.setProperty('--alert', fallen ? '1' : level.toFixed(3));
+}
+
+// The coalition's leading group: the one in it with the most clout.
+function leaderOf(bloc, model) {
+    const shares = cloutShares(bloc, model);
+    return bloc.government.reduce((best, id) => ((shares.get(id) ?? 0) > (shares.get(best) ?? 0) ? id : best), bloc.government[0]);
+}
+
+// The bloc whose icon the art shows.
 let iconFor = null;
-async function showIcon(blocKey, name) {
-    if (iconFor === blocKey || !icon) return;
+async function showIcon(blocKey) {
+    if (iconFor === blocKey || !art) return;
     iconFor = blocKey;
-    icon.setAttribute('aria-label', `${name} government`);
-    icon.title = `${name} government`;
     try {
         const poi = (await getPois()).find(entry => entry.dataKey === blocKey);
-        const image = icon.querySelector('img');
+        const image = art.querySelector('img');
         if (!poi?.icon || !image || iconFor !== blocKey) return;
         image.src = poi.icon;
         image.hidden = false;
@@ -125,19 +167,25 @@ subscribeGame(game => {
     const regime = model.regimeById.get(bloc.regime);
 
     title.textContent = name;
+    const regimeName = regime?.name ?? bloc.regime;
+    const coalition = bloc.government.map(id => groupName(game, blocKey, id)).join(', ');
     subtitle.textContent = world.over
         ? describeFall(game)
-        : `${regime?.name ?? bloc.regime} · ${bloc.government.map(id => groupName(game, blocKey, id)).join(', ')}`;
+        : `${regimeName} · ${groupName(game, blocKey, leaderOf(bloc, model))}`;
     bar.classList.toggle('is-fallen', Boolean(world.over));
-    nameKey.setAttribute('aria-label', `${name}, ${subtitle.textContent}. Opens the government window`);
-    nameKey.title = `${name}: ${subtitle.textContent}`;
-    showIcon(blocKey, name);
+    const about = world.over ? subtitle.textContent : `${regimeName} · ${coalition}`;
+    nameKey.setAttribute('aria-label', `${name}, ${about}. Government window`);
+    nameKey.title = `${name}: ${about}`;
+    showIcon(blocKey);
 
     const income = capitalIncomeOf(bloc, model);
     fill('capital', amountFormat.format(bloc.capital), `${signedFormat.format(income)} a turn`, '', signClass(income));
+    // The reserves, or below zero the debt, in red.
     const { balance } = budgetOf(bloc, model);
-    fill('treasury', amountFormat.format(bloc.treasury), `${signedFormat.format(balance)} a turn`,
-        bloc.treasury < 0 ? 'is-negative' : '', signClass(balance));
+    const inDebt = bloc.reserves < 0;
+    rename('reserves', inDebt ? 'Debt' : 'Reserves');
+    fill('reserves', formatMoney(game, blocKey, Math.abs(bloc.reserves)), `${formatMoney(game, blocKey, balance, true)} a turn`,
+        inDebt ? 'is-negative' : '', signClass(balance));
     fill('legitimacy', percent(values.legitimacy));
 
     // Where there are elections, popularity is the vote: short of a majority, the next
@@ -153,15 +201,18 @@ subscribeGame(game => {
     const next = Math.min(...bloc.laws.map(law => law.turnsLeft));
     fill('laws', String(bloc.laws.length), bloc.laws.length ? `next in ${plural(next, 'turn')}` : 'none pending');
 
+    let chance = 0;
     if (world.over) {
         dangerTab = 'government';
         fill('danger', 'Fallen', '', 'is-negative');
     } else {
         const danger = gravestDanger(game, bloc, blocKey);
         dangerTab = danger.tab;
+        chance = danger.chance;
         if (danger.chance > 0) fill('danger', `${amountFormat.format(danger.chance * 100)}%`, danger.who, 'is-negative', 'is-negative');
         else fill('danger', 'None', 'all quiet', 'is-positive');
     }
+    showAlert(alertLevel(chance, values.debt), Boolean(world.over));
 
     fill('date', formatTurnDate(model, world.turn), `Turn ${world.turn}`);
 });

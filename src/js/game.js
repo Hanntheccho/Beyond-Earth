@@ -4,14 +4,13 @@
 // on a first visit; storage.js), plays one turn of it each time the turn key plays one
 // (turn.js), and makes the player's moves: policy changes and coalition changes.
 // newGame() starts again, with the same bloc or another. Views follow it with
-// subscribeGame(): the top bar (top-bar.js), the government window (government.js) and
-// its history (history.js), the ticker's news (ticker.js) and the POI popups' fact
-// sheets (factsheet.js).
+// subscribeGame(): the top bar (top-bar.js), the government window (government.js), the
+// ticker's news (ticker.js) and the POI popups' fact sheets (factsheet.js).
 //
 // A game starts from a new random seed; nothing is saved yet. Besides the world, this
-// keeps the bloc's past for the charts and sparklines: its last TRAIL_LENGTH turns of
+// keeps the bloc's past for the sparklines: its last TRAIL_LENGTH turns of
 // every key, of every movement's activism under "activism:<affinity>", and of its
-// political capital and treasury under "capital" and "treasury"; and every bloc as a
+// political capital and reserves under "capital" and "reserves"; and every bloc as a
 // game with it would start (startingBlocs in world.js), to choose from, and for what
 // the fact sheets show of the blocs not played.
 import { createModel, MODEL_FILES } from '../engine/model.js';
@@ -24,9 +23,10 @@ const TRAIL_LENGTH = 600;
 // Where the bloc chosen last is kept between visits.
 const BLOC_STORAGE_KEY = 'be-bloc';
 
-// { model, world, rng, trail, starts, blocNames } once loaded: trail maps each key to its
-// recent values, oldest first; starts each bloc's key to its state at the start of a
-// game; blocNames each bloc's key to its name.
+// { model, world, rng, trail, starts, blocNames, currencies } once loaded: trail maps
+// each key to its recent values, oldest first; starts each bloc's key to its state at the
+// start of a game; blocNames each bloc's key to its name, and currencies to the currency
+// its market value is given in (its own unit in data/bloc-data.json, or the tree's).
 let game = null;
 let blocTree = null;
 const listeners = new Set();
@@ -48,7 +48,7 @@ function record(trail, world) {
     Object.entries(bloc.values).forEach(([key, value]) => add(key, value));
     Object.entries(bloc.activism).forEach(([affinity, value]) => add(`activism:${affinity}`, value));
     add('capital', bloc.capital);
-    add('treasury', bloc.treasury);
+    add('reserves', bloc.reserves);
 }
 
 function publish() {
@@ -62,7 +62,8 @@ function startGame(model, starts, blocKey) {
     const trail = new Map();
     record(trail, world);
     const blocNames = new Map((blocTree.children || []).map(node => [node.tag, node.name]));
-    game = { model, world, rng: createRng(world.rngState), trail, starts, blocNames };
+    const currencies = new Map((blocTree.children || []).map(node => [node.tag, node.unit ?? blocTree.unit ?? '']));
+    game = { model, world, rng: createRng(world.rngState), trail, starts, blocNames, currencies };
     writeStored(BLOC_STORAGE_KEY, blocKey);
 }
 

@@ -2,7 +2,7 @@
 
 `scenario-data.json` holds the fictional global indicators of the setting's backstory, from the Great Mistake of 2070 up to the game's start. The values are narrative estimates, not model output, and pre-modern values are especially approximate. The dip after the Great Mistake represents temporary nuclear-winter cooling, followed by recovery as ash settles.
 
-The page no longer draws it: the outlook charts that did were retired when the data view turned to the game, whose own history the data view charts instead (`src/js/history.js`). It is kept as the record to write from, and the globe's coastline is still built at its last sea level (below). The fields below say what each meant to the charts, should a view of the backstory come back.
+The page no longer draws it: the outlook charts that did were retired when the data view turned to the game. It is kept as the record to write from, and the globe's coastline is still built at its last sea level (below). The fields below say what each meant to the charts, should a view of the backstory come back.
 
 ## series
 

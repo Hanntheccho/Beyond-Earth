@@ -8,11 +8,12 @@
     "income": { "fromKey": "legitimacy", "formula": "0.5+2*x" }
   },
   "budget": {
-    "treasury": 20,
+    "reserves": 20,
     "balance": 1,
     "debtLimit": 300,
     "income": { "fromKey": "economy", "formula": "4+36*x" },
-    "interest": { "fromKey": "debt", "formula": "0.005+0.02*x" }
+    "interest": { "fromKey": "debt", "formula": "0.005+0.02*x" },
+    "outputShare": 0.25
   },
   "drift": { "volatility": 0.015, "decay": 0.95 },
   "government": { "inside": 0.1, "outside": -0.05, "weight": 2, "capital": 6, "majority": 0.5 },
@@ -45,7 +46,7 @@
       "id": "democracy",
       "name": "Democracy",
       "elections": 48,
-      "clout": { "labor": 1.5, "middleClass": 1.5, "settlers": 1.2 }
+      "clout": { "syndicates": 1.5, "bureaucrats": 1.5, "displaced": 1.2 }
     },
     {
       "id": "junta",
@@ -67,7 +68,7 @@
     {
       "id": "party",
       "name": "Party State",
-      "clout": { "labor": 1.5, "military": 1.5, "intelligentsia": 1.2 },
+      "clout": { "syndicates": 1.5, "military": 1.5, "technocrats": 1.2 },
       "policies": { "reliefAid": 0.4, "martialLaw": 0.2 }
     },
     {
@@ -91,7 +92,7 @@
     {
       "id": "technocracy",
       "name": "Technocracy",
-      "clout": { "intelligentsia": 2 },
+      "clout": { "technocrats": 2 },
       "policies": { "augmentationGrants": 0.5 }
     }
   ]

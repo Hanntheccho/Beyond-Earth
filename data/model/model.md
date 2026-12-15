@@ -9,7 +9,7 @@ The model mixes Victoria 3's internal politics with Democracy 4's play, adapted 
 - From Democracy 4: one country, chosen at the start; policies as levels with a cost per turn; a budget of taxes and spending, with interest on the debt and a default at its limit; stats linked by effects with inertia; groups whose clout follows the stats, like voter groups' membership; popularity as the vote; political capital to spend on changes; one-off dramatic falls (here, revolts and revolutions instead of an assassination).
 - From Victoria 3: the eight interest groups, each with clout, a clout tier and an approval mood; an ideology that sets their stance on laws; a governing coalition that raises its members' approval, and legitimacy from the coalition's clout and approval, which drops for every group past the size it allows; laws that take turns and pass on the stances of the groups and movements, while the groups for and against them warm or cool to the government; political movements, here one per Big Six affinity, with support and activism; revolutions; regimes that decide who holds power; elections in democracies.
 
-The eight groups are Victoria 3's, recast for 2200: the Armed Forces, Corporations (Industrialists), Regional Elites (Landowners: governors, warlords, old families), Labor (Trade Unions), Faithful (Devout), Intelligentsia, Middle Class (Petite Bourgeoisie) and Settlers (Rural Folk: tribes, frontier farmers and the refugee towns). A bloc's profile can give them local names: the North American Union's Armed Forces are the Joint Chiefs, its Corporations ARC.
+The eight groups are Victoria 3's, recast for 2200: the Armed Forces, Corporations (Industrialists), Regional Elites (Landowners: governors, warlords, old families), Syndicates (Trade Unions), Faithful (Devout), Technocrats (Intelligentsia), Bureaucrats (Petite Bourgeoisie, which in Victoria 3 draws on the bureaucrats too) and Displaced (Rural Folk: the refugee towns, the camps and the frontier settlements). A bloc's profile can give them local names: the North American Union's Armed Forces are the Joint Chiefs, its Corporations ARC.
 
 Every bloc shares the same stats, policies, groups, effects and rules; a bloc's profile only says what sets it apart. Every value the model moves (stats, group approval, policy levels, legitimacy, popularity and debt) runs from 0 to 1. Stats, policies and groups share one set of keys, so every `id` must be unique across their three files, and none may be a derived key.
 
@@ -20,8 +20,8 @@ No file sets where a stat or a group's approval rests. When a game starts, the e
 ## rules.json
 
 - `start`: the `year` and `month` of turn 0. `turnMonths`: months per turn. `playerBloc`: the bloc a first game is played with; after that, the page plays the bloc chosen last.
-- `capital`: political capital, spent on policy and coalition changes: `start`, `max`, and `income`, a rule for what each turn adds.
-- `budget`: `treasury`, the money each bloc starts with (below zero it is debt); `balance`, the balance per turn every bloc's budget starts at: each bloc's own revenue is scaled to it when a game starts, whatever its economy and the policies it starts with, so no bloc starts out rich or broke by accident; `debtLimit`, the debt at which the derived key `debt` reaches 1 and the government defaults, which ends the game; `income`, a rule for the bloc's own revenue each turn (duties and its enterprises), before what the policies earn and spend; and `interest`, a rule for the share of the debt paid each turn, read from `debt` so it grows as the debt does.
+- `capital`: political capital, spent on policy and coalition changes: `start`, what a bloc starts with unless its profile says otherwise, `max`, and `income`, a rule for what each turn adds.
+- `budget`: `reserves`, the money each bloc starts with unless its profile says otherwise (below zero they are debt); `balance`, the balance per turn every bloc's budget starts at: each bloc's own revenue is scaled to it when a game starts, whatever its economy and the policies it starts with, so no bloc starts out rich or broke by accident; `debtLimit`, the debt at which the derived key `debt` reaches 1 and the government defaults, which ends the game; `income`, a rule for the bloc's own revenue each turn (duties and its enterprises), before what the policies earn and spend; `interest`, a rule for the share of the debt paid each turn, read from `debt` so it grows as the debt does; and `outputShare`, the share of a bloc's yearly output its income comes to at the start. The budget plays in the model's own units, the same in every bloc; the page shows it in the currency of the bloc's market value (`data/bloc-data.json`), each unit worth what that share makes it, so a big bloc's reserves run to many times a small one's, as in Democracy 4.
 - `drift`: the random push on every stat and group approval: `volatility`, the most a turn adds to it, and `decay`, the share of it kept from one turn to the next. A stat's or group's own `volatility` overrides the first.
 - `government`: `inside` and `outside`, the push on the approval of the groups in the coalition and of those outside it; `weight`, how much more a governing group counts when a law is weighed; `capital`, what each group joining or leaving the coalition costs; and `majority`, the share of all clout a new coalition gathers and the vote an election needs.
 - `legitimacy`: how it weighs the coalition's share of all clout (`clout`) and the coalition's own approval (`approval`), and what it loses (`crowding`) for every group past `size`.
@@ -64,11 +64,11 @@ A group's stance on a law comes from the policy's own effects on that group and,
 
 ## groups.json
 
-`groups` lists the interest groups every bloc has.
+`groups` lists the interest groups every bloc has. Each goes by an icon named after its `id`, `assets/groups/<id>.svg`, as each affinity and its movement go by `assets/affy/<id>.svg`.
 
 - `id`, `name`, `desc`.
 - `start` and `speed`: like a stat's, for the group's approval of the government. A group in the starting coalition starts higher, one outside it lower (`government`).
-- `clout`: how much the group weighs in legitimacy, popularity, laws and revolts: a number, or a rule when its membership follows a stat (the Faithful grow with Divinity's support, the Settlers with displacement). The regime multiplies it.
+- `clout`: how much the group weighs in legitimacy, popularity, laws and revolts: a number, or a rule when its membership follows a stat (the Faithful grow with Divinity's support, the Displaced with displacement). The regime multiplies it.
 - `ideology`: its leaning toward some affinities, each from -1 (against) to 1 (for).
 - `revolt`: the name of its revolt (a coup, a secession...).
 - `seizes`: the regime its revolt brings in, if any, which the end of the game names.
@@ -94,6 +94,8 @@ A loop of effects with no inertia anywhere along it acts in full every turn and 
 - `leanings`: its leading affinities, strongest first.
 - `start`: starting values of stats or group approval, where the lore says more than the shared defaults and the bloc's data.
 - `policies`: starting policy levels, likewise.
+- `reserves`: the money it starts with, in place of the budget's shared `reserves` and in the same units; below zero, the debt it starts with, which must fall short of `debtLimit`. Set from the lore: the Andean Compact's lithium and the Central Asian Federation's untouched resources leave them well off, while Brasilia's junta, the North American Union's Central and the ruined subcontinent of the Pact of Hyderabad start deep in debt.
+- `capital`: the political capital it starts with, in place of the shared `start`, up to `max`. Set from the lore too: the steady Central Asian Federation, the Kimpwanza League and INTEGR start with plenty, while the North American Union's Central, the bickering Conosur council and the loose Bamako Compact have little to spend.
 - `names`: what the interface calls some groups in this bloc, by group id, and some movements, by affinity id (the North American Union's Purity movement is the Patriots).
 
 ## Derived keys
@@ -102,7 +104,7 @@ The engine works these out every turn. Effects and rules can read them, but noth
 
 - `legitimacy`: how firmly the coalition holds power: its share of all clout and its own approval, less its crowding. It feeds the chance laws pass and the political capital each turn brings.
 - `popularity`: every group's approval, weighted by its clout. In a regime with elections it is the vote.
-- `debt`: how far the treasury is below zero, as a share of `debtLimit`.
+- `debt`: how far the reserves are below zero, as a share of `debtLimit`.
 
 ## A turn
 
@@ -111,7 +113,7 @@ The bloc played goes through these steps each turn.
 1. Laws whose turns are up pass or fail.
 2. Every stat's and group's drift moves, and every effect works out its push from the values the turn started with, along with the groups' coalition, ideology and debate pushes.
 3. Each stat and group approval moves toward its target (its resting point plus every push on it, kept between 0 and 1) by its `speed`.
-4. The budget's balance, interest on the debt included, goes into the treasury; then debt, popularity, legitimacy, political capital and each movement's activism are updated.
+4. The budget's balance, interest on the debt included, goes into the reserves; then debt, popularity, legitimacy, political capital and each movement's activism are updated.
 5. A debt that has reached `debtLimit` is a default, and the government falls.
 6. A regime with elections holds one when it is due. Below a majority, the government is out.
 7. Each group may revolt, then each movement may rise.

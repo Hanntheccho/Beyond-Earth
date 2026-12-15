@@ -3,6 +3,8 @@
     {
       "blocKey": "NAU",
       "regime": "junta",
+      "reserves": -117.6,
+      "capital": 6.8,
       "government": ["military", "corporations"],
       "leanings": ["purity", "synergy", "divinity"],
       "start": {
@@ -16,19 +18,19 @@
         "military": 0.5,
         "corporations": 0.55,
         "elites": 0.32,
-        "labor": 0.3,
-        "settlers": 0.32
+        "syndicates": 0.3,
+        "displaced": 0.32
       },
       "policies": { "reliefAid": 0.3, "reclamationContracts": 0.6, "memberCharters": 0.3, "terraforming": 0.2 },
       "names": {
         "military": "Joint Chiefs",
         "corporations": "ARC",
         "elites": "District Cliques",
-        "labor": "Strike Action",
+        "syndicates": "Strike Action",
         "faithful": "Evangelical Fire",
-        "intelligentsia": "District 8 Laboratories",
-        "middleClass": "Midwest Middle Class",
-        "settlers": "Settlement Committee",
+        "technocrats": "District 8 Laboratories",
+        "bureaucrats": "Central Bureaus",
+        "displaced": "Settlement Committee",
         "purity": "Patriots",
         "harmony": "Elysium",
         "synergy": "Seekers"
@@ -37,6 +39,8 @@
     {
       "blocKey": "BRA",
       "regime": "junta",
+      "reserves": -183.4,
+      "capital": 9.3,
       "government": ["military"],
       "leanings": ["purity", "mastery"],
       "start": { "authority": 0.55, "welfare": 0.3, "order": 0.5 },
@@ -45,7 +49,9 @@
     {
       "blocKey": "ANDEA",
       "regime": "democracy",
-      "government": ["corporations", "elites", "labor"],
+      "reserves": 92.7,
+      "capital": 15.6,
+      "government": ["corporations", "elites", "syndicates"],
       "leanings": ["harmony", "mastery"],
       "start": { "welfare": 0.6, "order": 0.6, "corporatePower": 0.55, "displacement": 0.3 },
       "policies": { "corporateLevy": 0.3, "reclamationContracts": 0.4 },
@@ -54,6 +60,8 @@
     {
       "blocKey": "CONOSUR",
       "regime": "confederation",
+      "reserves": -58.3,
+      "capital": 7.4,
       "government": ["elites"],
       "leanings": ["purity", "divinity"],
       "start": { "order": 0.35, "welfare": 0.35, "displacement": 0.45 },
@@ -62,6 +70,8 @@
     {
       "blocKey": "NSA",
       "regime": "democracy",
+      "reserves": 61.9,
+      "capital": 10.2,
       "government": ["corporations", "elites"],
       "leanings": ["mastery", "supremacy"],
       "start": { "corporatePower": 0.5, "welfare": 0.5 }
@@ -69,14 +79,18 @@
     {
       "blocKey": "MEDBLOC",
       "regime": "democracy",
-      "government": ["labor", "middleClass"],
+      "reserves": 38.4,
+      "capital": 13.7,
+      "government": ["syndicates", "bureaucrats"],
       "leanings": ["purity", "divinity", "supremacy"],
       "start": { "welfare": 0.5, "displacement": 0.45 }
     },
     {
       "blocKey": "INTEGR",
       "regime": "democracy",
-      "government": ["intelligentsia", "labor"],
+      "reserves": 63.1,
+      "capital": 17.9,
+      "government": ["technocrats", "syndicates"],
       "leanings": ["harmony", "supremacy"],
       "start": { "biosphere": 0.4, "welfare": 0.5, "reconstruction": 0.4 },
       "policies": { "corporateLevy": 0.4, "reclamationContracts": 0.2 },
@@ -85,14 +99,18 @@
     {
       "blocKey": "SLAV",
       "regime": "oligarchy",
+      "reserves": -91.7,
+      "capital": 8.1,
       "government": ["elites", "military"],
       "leanings": ["purity", "supremacy"],
       "start": { "order": 0.35, "separatism": 0.6 },
-      "names": { "elites": "Oligarch Families", "intelligentsia": "University Cliques" }
+      "names": { "elites": "Oligarch Families", "technocrats": "University Cliques" }
     },
     {
       "blocKey": "BAMAKO",
       "regime": "confederation",
+      "reserves": -122.8,
+      "capital": 7.9,
       "government": ["elites", "military"],
       "leanings": ["divinity", "purity"],
       "start": { "welfare": 0.25, "displacement": 0.5, "corporatePower": 0.45 },
@@ -101,7 +119,9 @@
     {
       "blocKey": "PAU",
       "regime": "party",
-      "government": ["labor", "military"],
+      "reserves": -73.5,
+      "capital": 16.4,
+      "government": ["syndicates", "military"],
       "leanings": ["harmony", "purity"],
       "start": { "corporatePower": 0.25 },
       "policies": { "corporateLevy": 0.5 }
@@ -109,6 +129,8 @@
     {
       "blocKey": "KIMP",
       "regime": "autocracy",
+      "reserves": 28.6,
+      "capital": 18.6,
       "government": ["military", "elites"],
       "leanings": ["purity", "supremacy"],
       "start": { "corporatePower": 0.2, "order": 0.6 },
@@ -117,6 +139,8 @@
     {
       "blocKey": "ALFALAH",
       "regime": "oligarchy",
+      "reserves": 57.3,
+      "capital": 11.2,
       "government": ["elites", "military"],
       "leanings": ["divinity", "purity"],
       "start": { "welfare": 0.35 },
@@ -125,13 +149,17 @@
     {
       "blocKey": "CAF",
       "regime": "democracy",
-      "government": ["labor", "middleClass"],
+      "reserves": 103.9,
+      "capital": 19.3,
+      "government": ["syndicates", "bureaucrats"],
       "leanings": ["supremacy", "purity"],
       "start": { "order": 0.55, "military": 0.4 }
     },
     {
       "blocKey": "HYDER",
       "regime": "confederation",
+      "reserves": -148.2,
+      "capital": 9.6,
       "government": ["elites"],
       "leanings": ["divinity", "harmony"],
       "start": { "welfare": 0.2, "displacement": 0.6, "order": 0.3, "biosphere": 0.2 },
@@ -140,13 +168,17 @@
     {
       "blocKey": "PAC",
       "regime": "party",
+      "reserves": -88.9,
+      "capital": 10.8,
       "government": ["military", "corporations"],
       "leanings": ["supremacy", "mastery"],
-      "start": { "corporatePower": 0.5, "reconstruction": 0.4, "displacement": 0.45, "labor": 0.3 }
+      "start": { "corporatePower": 0.5, "reconstruction": 0.4, "displacement": 0.45, "syndicates": 0.3 }
     },
     {
       "blocKey": "POLYS",
       "regime": "corporate",
+      "reserves": 31.4,
+      "capital": 12.7,
       "government": ["corporations", "elites"],
       "leanings": ["mastery", "supremacy"],
       "start": { "corporatePower": 0.65, "displacement": 0.6 }

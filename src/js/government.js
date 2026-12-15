@@ -2,12 +2,10 @@
 // like the market: view-toggle.js opens and closes it, view-window.js moves it). It holds
 // the bloc the player governs, one section at a time behind its tab keys (view-window.js
 // setUpTabs): each tab names a section of its fact sheet (factsheet.js), with the
-// player's controls, but for the history tab, its history in charts (history.js). The
-// top bar (top-bar.js) opens it on the section that explains what it shows. When the
-// government falls, the window opens on its government section, which tells how it fell
-// and offers a new game.
+// player's controls. The top bar (top-bar.js) opens it on the section that explains what
+// it shows. When the government falls, the window opens on its government section,
+// which tells how it fell and offers a new game.
 import { renderFactsheet } from './factsheet.js';
-import { renderHistory } from './history.js';
 import { subscribeGame } from './game.js';
 import { openView } from './view-toggle.js';
 import { setUpTabs } from './view-window.js';
@@ -24,13 +22,11 @@ const selectTab = setUpTabs(view, tab => {
     stopSheet?.();
     const host = document.createElement('div');
     sheet.replaceChildren(host);
-    stopSheet = tab === 'history'
-        ? renderHistory(host)
-        : renderFactsheet(host, null, { sections: [tab], controls: true });
+    stopSheet = renderFactsheet(host, null, { sections: [tab], controls: true });
 }, 'be-government-tab');
 
 // Opens the window on a section: 'government', 'budget', 'policies', 'groups',
-// 'movements', 'stats' or 'history'.
+// 'movements' or 'stats'.
 export function showGovernmentTab(tab) {
     selectTab(tab);
     openView('government');

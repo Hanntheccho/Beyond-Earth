@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Corporations: towers rising from one footing. (data/model/groups.json "corporations") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M12,56 H32 V86 H12 Z M40,36 H60 V86 H40 Z M68,14 H88 V86 H68 Z M8,88 H92 V94 H8 Z"/>
+</svg>
+

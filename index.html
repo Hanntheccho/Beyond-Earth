@@ -26,7 +26,6 @@
     <link rel="stylesheet" href="src/css/tooltip.css">
     <link rel="stylesheet" href="src/css/pois.css">
     <link rel="stylesheet" href="src/css/factsheet.css">
-    <link rel="stylesheet" href="src/css/history.css">
     <link rel="stylesheet" href="src/css/top-bar.css">
     <link rel="stylesheet" href="src/css/globe.css">
     <link rel="stylesheet" href="src/css/treemap.css">
@@ -55,11 +54,16 @@
         <div class="loading-quote"></div>
     </div>
 
-    <!-- Screen Effects: halftone, glitch and scanline overlays (vfx.css); the vignette is
-         the globe's (below). They are the effects themselves, so no glitch ever picks them
-         (data-no-glitch). -->
+    <!-- Screen Effects: halftone, danger alert, glitch and scanline overlays (vfx.css);
+         the vignette is the globe's (below). They are the effects themselves, so no glitch
+         ever picks them (data-no-glitch). -->
     <div id="vfx-container" aria-hidden="true" data-no-glitch>
         <div class="vfx-halftone"></div>
+        <!-- Danger alert: a red glow round the screen's edges while a revolt or a
+             revolution may break out, or a default draws near, the stronger the graver
+             (top-bar.js shows it). The top bar's danger key and debt say the same in
+             words. -->
+        <div class="vfx-alert" hidden></div>
         <!-- Glitches (glitch.js): bars across the screen, and the filter that tears an
              element. glitch.js tears each element through its own copy of the filter,
              sized to it, and sets the noise seed and the shift per frame. The noise is a
@@ -101,11 +105,11 @@
 
     <!-- Header: top bar, toggle column, turn key and background title (header.css) -->
     <header class="app-header">
-        <!-- Top bar: the bloc the player governs at a glance, across the top of the screen (top-bar.js, placed by top-bar.css). Its icon is the government window's key, which opens and closes it like a header key (view-toggle.js), and its name opens the window on its government section; top-bar.js fills in the date and the bloc's numbers, each opening the section that explains it. The screen's glitches leave it alone (data-no-glitch) -->
+        <!-- Top bar: the bloc the player governs at a glance, across the top of the screen (top-bar.js, placed by top-bar.css). Its name is the government window's key, which opens and closes it like a header key (view-toggle.js); behind it, faint, the bloc's icon in a turning ring (.top-bar-art); top-bar.js fills in the date and the bloc's numbers, each opening the section that explains it. The screen's glitches leave it alone (data-no-glitch) -->
         <div class="top-bar" role="region" aria-label="Your bloc" data-no-glitch>
-            <button type="button" class="top-bar-bloc btn-icon" aria-label="Government" aria-controls="government-view" aria-pressed="false"><img alt="" hidden></button>
             <div class="top-bar-panel">
-                <button type="button" class="top-bar-name btn-plain">
+                <span class="top-bar-art" aria-hidden="true"><img alt="" hidden></span>
+                <button type="button" class="top-bar-name btn-plain" aria-controls="government-view" aria-pressed="false">
                     <span class="top-bar-title">Loading</span>
                     <span class="top-bar-sub"></span>
                 </button>
@@ -212,7 +216,7 @@
         </div>
     </div>
 
-    <!-- Main Content: the view windows over the globe (layout.css): the market and the government window. Each opens and closes with its key (view-toggle.js): the market with the ticker, the government window with the bloc's icon in the top bar, whose numbers open it on one of its sections. Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows one section at a time, picked with the tab keys over its content (view-window.js setUpTabs). The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
+    <!-- Main Content: the view windows over the globe (layout.css): the market and the government window. Each opens and closes with its key (view-toggle.js): the market with the ticker, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections. Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows one section at a time, picked with the tab keys over its content (view-window.js setUpTabs). The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
     <main class="div-main" id="main-content">
 
         <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the ticker opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed. The treemaps and ledgers only draw while they are on screen.
@@ -252,7 +256,7 @@
             </div>
         </article>
 
-        <!-- Government, a window: the bloc the player governs, one section at a time behind the tab keys, with the player's controls (government.js, factsheet.js), and its history in charts (history.js); the bloc's icon in the top bar opens and closes it, and the top bar's numbers open it on one section -->
+        <!-- Government, a window: the bloc the player governs, one section at a time behind the tab keys, with the player's controls (government.js, factsheet.js); the bloc's name in the top bar opens and closes it, and the top bar's numbers open it on one section -->
         <article class="view-window government-view" id="government-view" aria-label="Government" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close government"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-tabs btn-group" role="group" aria-label="Government sections">
@@ -262,7 +266,6 @@
                 <button type="button" data-tab="groups">Groups</button>
                 <button type="button" data-tab="movements">Movements</button>
                 <button type="button" data-tab="stats">Stats</button>
-                <button type="button" data-tab="history">History</button>
             </div>
             <div class="view-window-body">
                 <div class="div-win" data-government-sheet></div>

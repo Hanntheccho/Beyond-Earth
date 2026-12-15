@@ -1,5 +1,5 @@
-/* vfx.css - Screen effects: scanlines, halftone, chromatic aberration and the glitches
-   (glitch.js) over the whole screen, and the vignette over the globe. */
+/* vfx.css - Screen effects: scanlines, halftone, chromatic aberration, the danger alert
+   and the glitches (glitch.js) over the whole screen, and the vignette over the globe. */
 
 .vfx-scanline,
 .vfx-halftone {
@@ -30,6 +30,35 @@
         );
     opacity: .5;
     filter: var(--img-filter);
+}
+/* The danger alert: a red glow round the screen's edges, over everything but the
+   scanlines (--z-alert), the windows and the loading screen included. top-bar.js shows it while a revolt or a revolution may break out, or the
+   debt draws near its limit, and sets --alert, from 0 to 1: the stronger the likelier the
+   gravest revolt or revolution, or the nearer the default, whichever is graver. It
+   breathes slowly, and holds still with reduced motion (reduced-motion.css). Once the
+   government has fallen (is-fallen), it glows at full strength and holds still. */
+.vfx-alert {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-alert);
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse at 50% 50%,
+        transparent 50%,
+        color-mix(in srgb, var(--clr-negative) 30%, transparent) 80%,
+        color-mix(in srgb, var(--clr-negative) 70%, transparent) 100%
+    );
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--clr-negative) 60%, transparent);
+    opacity: calc(var(--alert, 1) * .75);
+    animation: vfx-alert 3s ease-in-out infinite;
+}
+.vfx-alert.is-fallen {
+    opacity: 1;
+    animation: none;
+}
+@keyframes vfx-alert {
+    0%, 100% { opacity: calc(var(--alert, 1) * .45); }
+    50% { opacity: var(--alert, 1); }
 }
 .vfx-scanline {
     z-index: var(--z-scanline);

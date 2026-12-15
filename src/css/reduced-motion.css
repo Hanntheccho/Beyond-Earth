@@ -16,10 +16,14 @@
         .ticker-line,
         .loading-spinner,
         .loading-bar-fill,
+        .vfx-alert,
+        .options-menu,
         button
     ),
     body::before,
-    body::after {
+    body::after,
+    .top-bar-art::before,
+    .poi-ring::before {
         animation: none !important;
         transition: none !important;
         animation-delay: 0ms !important;
@@ -37,10 +41,14 @@ body.reduced-motion :is(
     .ticker-line,
     .loading-spinner,
     .loading-bar-fill,
+    .vfx-alert,
+    .options-menu,
     button
 ),
 body.reduced-motion::before,
-body.reduced-motion::after {
+body.reduced-motion::after,
+body.reduced-motion .top-bar-art::before,
+body.reduced-motion .poi-ring::before {
     animation: none !important;
     transition: none !important;
     animation-delay: 0ms !important;

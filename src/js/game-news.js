@@ -1,8 +1,8 @@
 // game-news.js - What the game says in words: a turn's news (world.news,
-// src/engine/world.js) for the ticker (ticker.js) and the fact sheets (factsheet.js), and
-// how the government fell, for those and the top bar (top-bar.js). Groups and movements
-// go by the names their bloc's profile gives them (data/model/blocs.json names), or else
-// by their shared names.
+// src/engine/world.js) for the ticker (ticker.js) and the fact sheets (factsheet.js), how
+// the government fell, for those and the top bar (top-bar.js), and its money. Groups and
+// movements go by the names their bloc's profile gives them (data/model/blocs.json
+// names), or else by their shared names, and by their icons.
 import { turnDate } from '../engine/world.js';
 
 // A group's name in a bloc.
@@ -10,6 +10,13 @@ export function groupName(game, blocKey, groupId) {
     const profile = game.model.blocs.find(entry => entry.blocKey === blocKey);
     return profile?.names?.[groupId] ?? game.model.groupById.get(groupId)?.name ?? groupId;
 }
+
+// The icon of an interest group (assets/groups) and of an affinity, which its movement
+// goes by too (assets/affy), each named after its id; and of a number of the bloc's that
+// has one (assets/numbers): political capital and the reserves, named after their keys.
+export const groupIcon = id => `assets/groups/${id}.svg`;
+export const affinityIcon = id => `assets/affy/${id}.svg`;
+export const numberIcon = key => `assets/numbers/${key}.svg`;
 
 // An affinity movement's name in a bloc.
 export function movementName(game, blocKey, affinity) {
@@ -23,6 +30,27 @@ const percent = value => `${Math.round(value * 100)}%`;
 // a share short of a majority never reads as one.
 export function formatVote(share) {
     return `${(Math.floor(share * 1000) / 10).toFixed(1)}%`;
+}
+
+// Money, as the bloc's market reckons it: an amount of its budget's money times what
+// that is worth there (the bloc's moneyScale, world.js), in the currency of its market
+// value (game.currencies, from data/bloc-data.json). signed puts a + before a gain. Big
+// sums drop their decimals.
+const moneyFormats = new Map();
+export function formatMoney(game, blocKey, amount, signed = false) {
+    const bloc = blocKey === game.world.blocKey ? game.world.bloc : game.starts.get(blocKey);
+    const value = amount * (bloc?.moneyScale ?? 1);
+    const digits = Math.abs(value) < 100 ? 1 : 0;
+    const formatKey = `${digits}:${signed}`;
+    if (!moneyFormats.has(formatKey)) {
+        moneyFormats.set(formatKey, new Intl.NumberFormat('en-US', {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+            signDisplay: signed ? 'exceptZero' : 'auto'
+        }));
+    }
+    const unit = game.currencies?.get(blocKey) ?? '';
+    return `${moneyFormats.get(formatKey).format(value)}${unit ? ` ${unit}` : ''}`;
 }
 
 // A turn's date, as the game shows it: year and month.

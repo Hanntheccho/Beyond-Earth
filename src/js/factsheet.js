@@ -9,7 +9,7 @@
 // SECTIONS
 //   government  regime, coalition, legitimacy, popularity, capital and money, and what
 //               happened during the last turn
-//   budget      the treasury and the debt, then each line of income and spending
+//   budget      the reserves, or the debt, then each line of income and spending
 //   groups      the interest groups: their leaning, clout (and its tier), approval (and
 //               its mood) and revolt chance, in the coalition or out; with controls, a key
 //               to bring each one in or out
@@ -23,12 +23,14 @@
 // Values from 0 to 1 show as percentages, and a row's change is how far it has moved
 // along its sparkline: the turns played so far, up to the trail game.js keeps.
 import { applyGovernment, applyPolicy, newGame, subscribeGame } from './game.js';
-import { describeFall, describeNews, formatTurnDate, formatVote, groupName, movementName } from './game-news.js';
+import {
+    affinityIcon, describeFall, describeNews, formatMoney, formatVote, groupIcon, groupName, movementName,
+    numberIcon
+} from './game-news.js';
 import { simulation } from './simulation.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
-import { openView } from './view-toggle.js';
 import {
-    budgetOf, cloutShares, cloutTier, coalitionLegitimacy, governmentChangeCost, ideologyOf,
+    budgetOf, capitalIncomeOf, cloutShares, cloutTier, coalitionLegitimacy, governmentChangeCost, ideologyOf,
     lawPassChance, moodOf, movementsOf, policyChangeCost, revoltChance
 } from '../engine/world.js';
 
@@ -42,8 +44,7 @@ const STILL = 0.0005;
 const LEANING = 0.15;
 // A policy slider moves in steps of this many percent.
 const SLIDER_STEP = 5;
-// The turns a sparkline, and a row's change, look back over (the government window's
-// history charts, history.js, show the whole trail game.js keeps).
+// The turns a sparkline, and a row's change, look back over.
 const SPARK_TURNS = 60;
 
 const amountFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -106,6 +107,18 @@ function row(cells, className = '') {
     return node;
 }
 
+// A name cell with its icon before it (an interest group's, an affinity's); the name is
+// cut short with an ellipsis, and title tells more.
+function iconName(icon, text, title = '') {
+    const cell = element('span', 'factsheet-cell factsheet-named');
+    const image = element('img', 'factsheet-icon');
+    image.src = icon;
+    image.alt = '';
+    cell.append(image, element('span', 'factsheet-named-text', text));
+    if (title) cell.title = title;
+    return cell;
+}
+
 // A cell holding an element.
 function holder(child, className = '') {
     const span = element('span', `factsheet-cell ${className}`.trim());
@@ -138,26 +151,24 @@ function spark(history, colorClass) {
     return span;
 }
 
-// A key that starts a new game as a bloc, asking first while a game is under way.
-function playKey(game, blocKey, label) {
-    const name = game.blocNames.get(blocKey) ?? blocKey;
-    const button = key(label, `play:${blocKey}`, () => {
-        const underWay = game.world.turn > 0 && !game.world.over;
-        if (underWay && !window.confirm(`Start a new game as ${name}? The game under way ends.`)) return;
-        newGame(blocKey);
-    });
-    button.title = `Start a new game as ${name}`;
-    return button;
-}
-
 // Everything the bloc sections share: the bloc, its names, and its trail. The bloc
 // played is live; any other is as a game with it starts (game.starts), with no past.
 function blocContext(blocKey, game, controls) {
     const { model, world, trail, starts } = game;
     const isPlayer = blocKey === world.blocKey;
     const bloc = isPlayer ? world.bloc : starts.get(blocKey);
-    const current = id => (id.startsWith('activism:') ? bloc.activism[id.slice('activism:'.length)] : bloc.values[id]);
+    // A key's value now: one of the bloc's values, a movement's activism
+    // ("activism:<affinity>"), or its political capital or reserves (game.js keeps them
+    // all in the trail).
+    const current = id => {
+        if (id.startsWith('activism:')) return bloc.activism[id.slice('activism:'.length)];
+        return id in bloc.values ? bloc.values[id] : bloc[id];
+    };
     const history = id => ((isPlayer && trail.get(id)) || [current(id)]).slice(-SPARK_TURNS);
+    const change = id => {
+        const past = history(id);
+        return past[past.length - 1] - past[0];
+    };
     return {
         game,
         model,
@@ -167,11 +178,12 @@ function blocContext(blocKey, game, controls) {
         isPlayer,
         controls: controls && isPlayer && !world.over,
         name: id => groupName(game, blocKey, id),
+        // An amount of the bloc's money, in its currency (game-news.js).
+        money: (amount, signed = false) => formatMoney(game, blocKey, amount, signed),
         history,
-        change: id => {
-            const past = history(id);
-            return past[past.length - 1] - past[0];
-        },
+        change,
+        // A key's sparkline, colored by its change, the higher the better.
+        trend: id => spark(history(id), changeClass(change(id))),
         // Where a refused move says why: the section's note line.
         note: null
     };
@@ -185,20 +197,17 @@ function noteLine(ctx) {
 }
 
 function governmentSection(ctx) {
-    const { model, world, bloc, blocKey } = ctx;
+    const { model, world, bloc } = ctx;
     const { values } = bloc;
     const regime = model.regimeById.get(bloc.regime);
-    const budget = budgetOf(bloc, model);
     // A bloc not played is as a game with it starts, at turn 0.
     const turn = ctx.isPlayer ? world.turn : 0;
     const rows = [];
-    if (!ctx.isPlayer) {
-        rows.push(row([`As a game with it starts, ${formatTurnDate(model, 0)}`, playKey(ctx.game, blocKey, 'Play')]));
-    } else if (world.over) {
+    // Once the government has fallen, how it fell, and a key to start again. A game also
+    // starts from the play key of a bloc's POI popup (pois.js).
+    if (ctx.isPlayer && world.over) {
         rows.push(row(['Fallen', { text: describeFall(ctx.game), className: 'is-negative' }], 'is-alert'));
         rows.push(row(['Start again', key('New game', 'restart', () => newGame())]));
-    } else if (!ctx.controls) {
-        rows.push(row(['You govern this bloc', key('Govern', 'govern', () => openView('government'))]));
     }
     // A share with its change over the sparkline, for the bloc played.
     const moving = (id, title) => {
@@ -208,24 +217,18 @@ function governmentSection(ctx) {
             : { text: percent(values[id]), title };
     };
     rows.push(
-        row(['Date', `${formatTurnDate(model, turn)}, turn ${turn}`]),
         row(['Regime', regime?.name ?? bloc.regime]),
         row(['Coalition', bloc.government.map(ctx.name).join(', ')]),
-        row(['Legitimacy', moving('legitimacy', 'How firmly the coalition holds power: its share of all clout and its own approval')]),
-        row(['Popularity', moving('popularity', 'Every group\'s approval, weighted by clout; the vote, where there are elections')])
+        row(['Legitimacy', moving('legitimacy', 'How firmly the coalition holds power: its share of all clout and its own approval'), ctx.trend('legitimacy')]),
+        row(['Popularity', moving('popularity', 'Every group\'s approval, weighted by clout; the vote, where there are elections'), ctx.trend('popularity')])
     );
     if (regime?.elections && !(ctx.isPlayer && world.over)) {
         const left = regime.elections - (turn % regime.elections);
         const short = values.popularity < model.rules.government.majority;
         rows.push(row(['Next election', { text: `in ${left} turn${left === 1 ? '' : 's'}: ${formatVote(values.popularity)} of the vote, ${percent(model.rules.government.majority)} needed`, className: short ? 'is-negative' : '' }]));
     }
-    rows.push(
-        row(['Political capital', `${amountFormat.format(bloc.capital)} of ${model.rules.capital.max}`]),
-        row(['Treasury', { text: amountFormat.format(bloc.treasury), className: bloc.treasury < 0 ? 'is-negative' : '' }]),
-        row(['Balance per turn', { text: signedFormat.format(budget.balance), className: changeClass(budget.balance) }]),
-        row(['Debt', percent(values.debt)])
-    );
-    const sections = [section('Government', 'pairs', null, rows)];
+    rows.push(capitalRow(ctx), reservesRow(ctx));
+    const sections = [section('Government', 'trends', null, rows)];
     const news = ctx.isPlayer ? world.news.map(item => row(describeNews(ctx.game, item))) : [];
     if (news.length) sections.push(section('Last turn', 'pairs', null, news));
     return sections;
@@ -240,37 +243,77 @@ function budgetLineName(model, line) {
     return { text: policy?.name ?? line.key, title: policy?.desc ?? '' };
 }
 
-// The budget, as Democracy 4 shows it: the treasury and the debt, then each line of
+// A value cell with, after it, what a turn adds to the value or takes from it, each part
+// in its own color: value and rate are { text, className }, value with a title too.
+function withRate(value, rate) {
+    const cell = element('span', 'factsheet-cell');
+    cell.append(
+        element('span', `factsheet-part ${value.className ?? ''}`.trim(), value.text),
+        element('span', `factsheet-part ${rate.className ?? ''}`.trim(), ` (${rate.text} a turn)`)
+    );
+    if (value.title) cell.title = value.title;
+    return cell;
+}
+
+// The bloc's political capital, of the most it can hold, with what a turn adds to it.
+function capitalRow(ctx) {
+    const { model, bloc } = ctx;
+    const income = capitalIncomeOf(bloc, model);
+    return row([
+        iconName(numberIcon('capital'), 'Political capital'),
+        withRate({ text: `${amountFormat.format(bloc.capital)} of ${model.rules.capital.max}` }, { text: signedFormat.format(income), className: changeClass(income) }),
+        ctx.trend('capital')
+    ]);
+}
+
+// The bloc's reserves, or once they run below zero its debt, in red, with how much of
+// the debt limit it comes to: there the government defaults, and falls (world.js). After
+// it, the budget's balance, what a turn adds to the reserves or takes from them. Its
+// sparkline runs through both.
+function reservesRow(ctx) {
+    const { model, bloc } = ctx;
+    const icon = numberIcon('reserves');
+    const { balance } = budgetOf(bloc, model);
+    const rate = { text: ctx.money(balance, true), className: changeClass(balance) };
+    if (bloc.reserves >= 0) {
+        return row([iconName(icon, 'Reserves', 'Money in hand'), withRate({ text: ctx.money(bloc.reserves) }, rate), ctx.trend('reserves')]);
+    }
+    const { debtLimit } = model.rules.budget;
+    return row([
+        iconName(icon, 'Debt', 'The reserves run below zero'),
+        withRate({ text: `${ctx.money(-bloc.reserves)} of ${ctx.money(debtLimit)}, ${percent(bloc.values.debt)}`, className: 'is-negative', title: 'The government defaults, and falls, once the debt reaches its limit' }, rate),
+        ctx.trend('reserves')
+    ]);
+}
+
+// The budget, as Democracy 4 shows it: the reserves, or the debt, then each line of
 // income and each of spending this turn, biggest first, with its share of the total.
 function budgetSection(ctx) {
     const { model, bloc } = ctx;
     const { values } = bloc;
     const { debtLimit } = model.rules.budget;
     const budget = budgetOf(bloc, model);
-    const rows = [
-        row(['Treasury', { text: amountFormat.format(bloc.treasury), className: bloc.treasury < 0 ? 'is-negative' : '' }]),
-        row(['Balance per turn', { text: signedFormat.format(budget.balance), className: changeClass(budget.balance) }]),
-        row(['Debt', `${amountFormat.format(Math.max(0, -bloc.treasury))} of ${valueFormat.format(debtLimit)}, ${percent(values.debt)}`])
-    ];
+    const rows = [reservesRow(ctx)];
+    if (bloc.reserves >= 0) rows.push(row(['Debt limit', { text: ctx.money(debtLimit), title: 'The government defaults, and falls, once the debt reaches it' }]));
     // At this balance, the turns left before the debt reaches its limit, the default.
     if (budget.balance < 0) {
-        const turns = Math.max(0, Math.ceil((debtLimit + bloc.treasury) / -budget.balance));
+        const turns = Math.max(0, Math.ceil((debtLimit + bloc.reserves) / -budget.balance));
         rows.push(row(['Default', { text: `in ${turns} turn${turns === 1 ? '' : 's'} at this balance`, className: 'is-negative', title: 'The government falls once the debt reaches its limit' }]));
     }
     const lineRow = (line, total) => row([
         budgetLineName(model, line),
         model.policyById.has(line.key) ? percent(values[line.key]) : '',
-        { text: signedFormat.format(line.amount), className: line.amount < 0 ? 'is-negative' : 'is-positive' },
+        { text: ctx.money(line.amount, true), className: line.amount < 0 ? 'is-negative' : 'is-positive' },
         total > 0 ? percent(Math.abs(line.amount) / total) : '-'
     ]);
     const income = budget.lines.filter(line => line.amount > 0).sort((a, b) => b.amount - a.amount);
     const spending = budget.lines.filter(line => line.amount < 0).sort((a, b) => a.amount - b.amount);
     const nothing = [row(['Nothing', '', '', ''])];
     const sections = [
-        section('Budget', 'pairs', null, rows),
-        section(`Income, ${amountFormat.format(budget.income)} a turn`, 'budget', ['source', 'level', 'per turn', 'share'],
+        section('Budget', 'trends', null, rows),
+        section(`Income, ${ctx.money(budget.income)} a turn`, 'budget', ['source', 'level', 'per turn', 'share'],
             income.length ? income.map(line => lineRow(line, budget.income)) : nothing),
-        section(`Spending, ${amountFormat.format(budget.spending)} a turn`, 'budget', ['item', 'level', 'per turn', 'share'],
+        section(`Spending, ${ctx.money(budget.spending)} a turn`, 'budget', ['item', 'level', 'per turn', 'share'],
             spending.length ? spending.map(line => lineRow(line, budget.spending)) : nothing)
     ];
     if (ctx.controls) sections[sections.length - 1].append(element('p', 'factsheet-summary', 'Taxes and spending are set in Policies.'));
@@ -311,7 +354,7 @@ function groupsSection(ctx) {
             coalition = { text: inside ? 'In' : '-' };
         }
         return row([
-            { text: ctx.name(group.id), title: group.desc },
+            iconName(groupIcon(group.id), ctx.name(group.id), group.desc),
             leaning && leaning[1] >= LEANING ? model.statById.get(leaning[0]).name : '-',
             { text: percent(share), className: tier === 'marginal' ? 'is-dimmed' : '', title: tier[0].toUpperCase() + tier.slice(1) },
             { text: percent(values[group.id]), className: moodClass, title: mood },
@@ -339,7 +382,7 @@ function movementsSection(ctx) {
         const wants = `${policyNames(movement.affinity)} at ${percent(movement.demand)}${opposed ? `, no ${policyNames(against)}` : ''}`;
         const activism = ctx.history(`activism:${movement.affinity}`);
         return row([
-            { text: movementName(ctx.game, ctx.blocKey, movement.affinity), title: model.statById.get(movement.affinity)?.desc },
+            iconName(affinityIcon(movement.affinity), movementName(ctx.game, ctx.blocKey, movement.affinity), model.statById.get(movement.affinity)?.desc),
             percent(movement.support),
             { text: percent(movement.activism), className: movement.grievance > movement.activism + STILL ? 'is-negative' : '' },
             { text: wants, className: 'factsheet-wants' },
@@ -399,7 +442,7 @@ function policiesSection(ctx, openDetails) {
         const cells = [
             holder(nameKey),
             percent(level),
-            amount ? { text: signedFormat.format(amount), className: amount > 0 ? 'is-positive' : '' } : '-'
+            amount ? { text: ctx.money(amount, true), className: amount > 0 ? 'is-positive' : '' } : '-'
         ];
         if (ctx.controls) {
             const slider = element('input', 'factsheet-slider');
@@ -432,7 +475,7 @@ function policiesSection(ctx, openDetails) {
                 enact.disabled = !affordable;
                 // What the new level would do to the balance per turn.
                 const money = budgetOf({ ...bloc, values: { ...bloc.values, [policy.id]: value } }, model).balance - balance;
-                const moneyText = Math.abs(money) >= 0.05 ? `, ${signedFormat.format(money)} a turn` : '';
+                const moneyText = Math.abs(money) >= 0.05 ? `, ${ctx.money(money, true)} a turn` : '';
                 note.textContent = change.law
                     ? `law in ${policy.turns}, ${percent(lawPassChance(bloc, model, policy.id, value))} to pass, ${amountFormat.format(change.capital)} capital${moneyText}`
                     : `now, ${amountFormat.format(change.capital)} capital${moneyText}`;
@@ -464,7 +507,7 @@ function statsSections(ctx) {
         const change = ctx.change(stat.id);
         const colorClass = changeClass(change, stat.trend);
         return row([
-            { text: stat.name, title: stat.desc },
+            model.affinities.includes(stat.id) ? iconName(affinityIcon(stat.id), stat.name, stat.desc) : { text: stat.name, title: stat.desc },
             percent(bloc.values[stat.id]),
             { text: points(change), className: colorClass },
             spark(ctx.history(stat.id), colorClass)

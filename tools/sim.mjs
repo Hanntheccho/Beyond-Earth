@@ -24,7 +24,7 @@
 //                                                stat outside the affinity category, then
 //                                                the derived keys.
 //
-// The treasury, the budget balance of the next turn and the political capital always
+// The reserves, the budget balance of the next turn and the political capital always
 // print, and so does what happened. A game ends early if the government falls.
 
 import fs from 'node:fs';
@@ -155,7 +155,7 @@ function row(world, model, columns, news) {
     return [
         formatDate(model, world.turn),
         ...columns.map(key => bloc.values[key].toFixed(2)),
-        bloc.treasury.toFixed(1),
+        bloc.reserves.toFixed(1),
         budgetOf(bloc, model).balance.toFixed(1),
         bloc.capital.toFixed(1),
         news.join('; ')
@@ -216,13 +216,13 @@ if (options.all) {
             bloc.regime,
             bloc.values.legitimacy.toFixed(2),
             bloc.values.popularity.toFixed(2),
-            bloc.treasury.toFixed(1),
+            bloc.reserves.toFixed(1),
             budgetOf(bloc, model).balance.toFixed(1),
             describeEnd(world, model)
         ];
     });
     console.log(`Every bloc, seed ${options.seed}, up to ${options.turns} turn(s) from ${formatDate(model, 0)}\n`);
-    printTable(['bloc', 'regime', 'legitimacy', 'popularity', 'treasury', 'balance', 'end'], lines);
+    printTable(['bloc', 'regime', 'legitimacy', 'popularity', 'reserves', 'balance', 'end'], lines);
 } else {
     const blocKey = options.bloc ?? model.rules.playerBloc;
     let world = startGame(model, blocTree, blocKey, options);
@@ -239,7 +239,7 @@ if (options.all) {
         }
     }
     console.log(`${blocKey}, seed ${options.seed}, ${world.turn} turn(s) from ${formatDate(model, 0)}\n`);
-    printTable(['date', ...columns, 'treasury', 'balance', 'capital', 'news'], rows);
+    printTable(['date', ...columns, 'reserves', 'balance', 'capital', 'news'], rows);
     if (world.over) console.log(`\nThe government ${describeEnd(world, model)}.`);
 }
 
