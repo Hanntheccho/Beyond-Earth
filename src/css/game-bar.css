@@ -1,0 +1,24 @@
+/* game-bar.css - The game bar (src/js/game-bar.js): a text key floating at the foot of
+   the screen, left of the turn key (header.css) and as tall as it, with the date and
+   the player's bloc on top and the bloc's numbers below. */
+.game-bar {
+    --btn-shadow: var(--box-shadow);
+    position: fixed;
+    right: calc(var(--space-s) * 2 + var(--btn-size));
+    bottom: calc(var(--row-height) + var(--space-s));
+    z-index: var(--z-header);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: var(--gap-s);
+    height: var(--btn-size);
+    padding: 0 var(--space-m);
+    text-indent: 0;
+}
+.game-bar-date {
+    color: var(--clr-body);
+    font-size: var(--fnt-size-h3);
+}
+.game-bar.is-fallen .game-bar-stats { color: var(--clr-negative); }
+

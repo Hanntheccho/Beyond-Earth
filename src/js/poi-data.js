@@ -3,7 +3,7 @@
 // POI's id ("poiFRA" and "poiFRA-desc"), so they can be translated.
 // globe.js builds the globe markers from it, and pois.js the popup a marker opens.
 //
-// Each entry: { id, icon?, background?, children?, globe? }
+// Each entry: { id, icon?, background?, children?, globe?, dataKey? }
 //   id          the localization key of the POI's name; "<id>-desc" is its description
 //   icon        image path from the project root
 //   background  { size } to show the icon behind the popup's text, size in % of the
@@ -11,12 +11,15 @@
 //   children    ids of nested POIs, reached through {{id|text}} links in the text (see
 //               loc.js); tools/validate.mjs checks that each one is linked
 //   globe       { lat, lon, altitudeKm, size } of its globe marker; needs an icon
+//   dataKey     the tag of the bloc (data/bloc-data.json) or corp (data/corp-data.json)
+//               the POI is about; its popup then has a fact sheet of its numbers
+//               (factsheet.js) beside the description
 //
 // A bad field is logged and dropped (a bad id drops the whole entry), so one typo does
 // not take down the other POIs. tools/validate.mjs checks the same rules.
 
 const ROOT_URL = new URL('../../', import.meta.url);
-const ENTRY_FIELDS = new Set(['id', 'icon', 'background', 'children', 'globe']);
+const ENTRY_FIELDS = new Set(['id', 'icon', 'background', 'children', 'globe', 'dataKey']);
 
 const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max;
 const GLOBE_FIELDS = {
@@ -86,6 +89,15 @@ function readGlobe(id, globe, icon) {
     return { lat, lon, altitudeKm, size };
 }
 
+function readDataKey(id, dataKey) {
+    if (dataKey === undefined) return null;
+    if (!isName(dataKey)) {
+        console.error(`POI "${id}": "dataKey" must be a non-empty tag; its popup has no fact sheet.`);
+        return null;
+    }
+    return dataKey;
+}
+
 function readPois(list) {
     if (!Array.isArray(list)) throw new TypeError('data/pois.json must contain an array.');
     const ids = new Set();
@@ -110,7 +122,8 @@ function readPois(list) {
             icon,
             background: readBackground(id, entry.background, icon),
             children: Object.freeze(readChildren(id, entry.children)),
-            globe: readGlobe(id, entry.globe, icon)
+            globe: readGlobe(id, entry.globe, icon),
+            dataKey: readDataKey(id, entry.dataKey)
         }));
     });
     return Object.freeze(pois);
@@ -124,3 +137,4 @@ export function getPois() {
         .then(({ default: list }) => readPois(list));
     return poisPromise;
 }
+

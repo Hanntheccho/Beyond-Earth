@@ -1,0 +1,98 @@
+{
+  "start": { "year": 2200, "month": 1 },
+  "turnMonths": 1,
+  "playerBloc": "NAU",
+  "capital": {
+    "start": 12,
+    "max": 40,
+    "income": { "fromKey": "legitimacy", "formula": "0.5+2*x" }
+  },
+  "budget": {
+    "treasury": 20,
+    "debtLimit": 300,
+    "income": { "fromKey": "economy", "formula": "8+36*x" }
+  },
+  "drift": { "volatility": 0.015, "decay": 0.95 },
+  "government": { "inside": 0.1, "outside": -0.05, "weight": 2, "capital": 6, "majority": 0.5 },
+  "legitimacy": { "clout": 0.6, "approval": 0.4, "size": 2, "crowding": 0.08 },
+  "clout": { "marginal": 0.05, "powerful": 0.2 },
+  "moods": [
+    { "name": "Angry", "below": 0.25 },
+    { "name": "Unhappy", "below": 0.4 },
+    { "name": "Neutral", "below": 0.6 },
+    { "name": "Happy", "below": 0.75 },
+    { "name": "Loyal" }
+  ],
+  "laws": { "sensitivity": 5, "pass": "0.2+0.75*x", "legitimacy": "0.4+0.6*x", "debate": 0.08 },
+  "revolt": { "below": 0.25, "chance": "0.25*x" },
+  "ideology": {
+    "weight": 0.3,
+    "blend": 1,
+    "opposite": 0.5,
+    "pairs": [["purity", "synergy"], ["harmony", "mastery"], ["supremacy", "divinity"]]
+  },
+  "movements": { "demand": 1, "speed": 0.1, "weight": 0.5, "revolution": "0.3*max(0,x-0.1)" },
+  "ai": { "every": 6, "step": 0.2, "others": 0.3, "budget": 0.04, "threshold": 0.005 },
+  "leanings": [0.25, 0.15, 0.08],
+  "leaningPolicies": [0.4, 0.3, 0.2],
+  "derive": {
+    "economy": { "measure": "output", "formula": "0.3+0.4*x" },
+    "separatism": { "measure": "fragmentation", "formula": "0.2+0.6*x" }
+  },
+  "regimes": [
+    {
+      "id": "democracy",
+      "name": "Democracy",
+      "elections": 48,
+      "clout": { "labor": 1.5, "middleClass": 1.5, "settlers": 1.2 }
+    },
+    {
+      "id": "junta",
+      "name": "Military Junta",
+      "clout": { "military": 2 },
+      "policies": { "martialLaw": 0.5 }
+    },
+    {
+      "id": "autocracy",
+      "name": "Autocracy",
+      "clout": { "military": 1.5, "elites": 1.5 },
+      "policies": { "martialLaw": 0.3 }
+    },
+    {
+      "id": "oligarchy",
+      "name": "Oligarchy",
+      "clout": { "elites": 1.5, "corporations": 1.5 }
+    },
+    {
+      "id": "party",
+      "name": "Party State",
+      "clout": { "labor": 1.5, "military": 1.5, "intelligentsia": 1.2 },
+      "policies": { "reliefAid": 0.4, "martialLaw": 0.2 }
+    },
+    {
+      "id": "confederation",
+      "name": "Confederation",
+      "clout": { "elites": 2 },
+      "policies": { "memberCharters": 0.6 }
+    },
+    {
+      "id": "corporate",
+      "name": "Corporate State",
+      "clout": { "corporations": 2 },
+      "policies": { "reclamationContracts": 0.6, "corporateLevy": 0 }
+    },
+    {
+      "id": "theocracy",
+      "name": "Theocracy",
+      "clout": { "faithful": 2 },
+      "policies": { "faithCouncils": 0.6 }
+    },
+    {
+      "id": "technocracy",
+      "name": "Technocracy",
+      "clout": { "intelligentsia": 2 },
+      "policies": { "augmentationGrants": 0.5 }
+    }
+  ]
+}
+

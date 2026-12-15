@@ -1,0 +1,156 @@
+{
+  "blocs": [
+    {
+      "blocKey": "NAU",
+      "regime": "junta",
+      "government": ["military", "corporations"],
+      "leanings": ["purity", "synergy", "divinity"],
+      "start": {
+        "economy": 0.45,
+        "authority": 0.22,
+        "corporatePower": 0.6,
+        "order": 0.35,
+        "welfare": 0.3,
+        "displacement": 0.6,
+        "biosphere": 0.25,
+        "military": 0.5,
+        "corporations": 0.55,
+        "elites": 0.32,
+        "labor": 0.3,
+        "settlers": 0.32
+      },
+      "policies": { "reliefAid": 0.3, "reclamationContracts": 0.6, "memberCharters": 0.3, "terraforming": 0.2 },
+      "names": {
+        "military": "Joint Chiefs",
+        "corporations": "ARC",
+        "elites": "District Cliques",
+        "labor": "Strike Action",
+        "faithful": "Evangelical Fire",
+        "intelligentsia": "District 8 Laboratories",
+        "middleClass": "Midwest Middle Class",
+        "settlers": "Settlement Committee",
+        "purity": "Patriots",
+        "harmony": "Elysium",
+        "synergy": "Seekers"
+      }
+    },
+    {
+      "blocKey": "BRA",
+      "regime": "junta",
+      "government": ["military"],
+      "leanings": ["purity", "mastery"],
+      "start": { "authority": 0.55, "welfare": 0.3, "order": 0.5 },
+      "policies": { "martialLaw": 0.7, "reliefAid": 0.1 }
+    },
+    {
+      "blocKey": "ANDEA",
+      "regime": "democracy",
+      "government": ["corporations", "elites", "labor"],
+      "leanings": ["harmony", "mastery"],
+      "start": { "welfare": 0.6, "order": 0.6, "corporatePower": 0.55, "displacement": 0.3 },
+      "policies": { "corporateLevy": 0.3, "reclamationContracts": 0.4 },
+      "names": { "corporations": "Mines and Cooperatives", "elites": "Indigenous Councils" }
+    },
+    {
+      "blocKey": "CONOSUR",
+      "regime": "confederation",
+      "government": ["elites"],
+      "leanings": ["purity", "divinity"],
+      "start": { "order": 0.35, "welfare": 0.35, "displacement": 0.45 },
+      "names": { "elites": "Grand Council" }
+    },
+    {
+      "blocKey": "NSA",
+      "regime": "democracy",
+      "government": ["corporations", "elites"],
+      "leanings": ["mastery", "supremacy"],
+      "start": { "corporatePower": 0.5, "welfare": 0.5 }
+    },
+    {
+      "blocKey": "MEDBLOC",
+      "regime": "democracy",
+      "government": ["labor", "middleClass"],
+      "leanings": ["purity", "divinity", "supremacy"],
+      "start": { "welfare": 0.5, "displacement": 0.45 }
+    },
+    {
+      "blocKey": "INTEGR",
+      "regime": "democracy",
+      "government": ["intelligentsia", "labor"],
+      "leanings": ["harmony", "supremacy"],
+      "start": { "biosphere": 0.4, "welfare": 0.5, "reconstruction": 0.4 },
+      "policies": { "corporateLevy": 0.4, "reclamationContracts": 0.2 },
+      "names": { "harmony": "INTEGR" }
+    },
+    {
+      "blocKey": "SLAV",
+      "regime": "oligarchy",
+      "government": ["elites", "military"],
+      "leanings": ["purity", "supremacy"],
+      "start": { "order": 0.35, "separatism": 0.6 },
+      "names": { "elites": "Oligarch Families", "intelligentsia": "University Cliques" }
+    },
+    {
+      "blocKey": "BAMAKO",
+      "regime": "confederation",
+      "government": ["elites", "military"],
+      "leanings": ["divinity", "purity"],
+      "start": { "welfare": 0.25, "displacement": 0.5, "corporatePower": 0.45 },
+      "names": { "corporations": "Morgan Industries" }
+    },
+    {
+      "blocKey": "PAU",
+      "regime": "party",
+      "government": ["labor", "military"],
+      "leanings": ["harmony", "purity"],
+      "start": { "corporatePower": 0.25 },
+      "policies": { "corporateLevy": 0.5 }
+    },
+    {
+      "blocKey": "KIMP",
+      "regime": "autocracy",
+      "government": ["military", "elites"],
+      "leanings": ["purity", "supremacy"],
+      "start": { "corporatePower": 0.2, "order": 0.6 },
+      "names": { "military": "Security Forces" }
+    },
+    {
+      "blocKey": "ALFALAH",
+      "regime": "oligarchy",
+      "government": ["elites", "military"],
+      "leanings": ["divinity", "purity"],
+      "start": { "welfare": 0.35 },
+      "names": { "elites": "Emirs and Governors", "military": "Egyptian Army" }
+    },
+    {
+      "blocKey": "CAF",
+      "regime": "democracy",
+      "government": ["labor", "middleClass"],
+      "leanings": ["supremacy", "purity"],
+      "start": { "order": 0.55, "military": 0.4 }
+    },
+    {
+      "blocKey": "HYDER",
+      "regime": "confederation",
+      "government": ["elites"],
+      "leanings": ["divinity", "harmony"],
+      "start": { "welfare": 0.2, "displacement": 0.6, "order": 0.3, "biosphere": 0.2 },
+      "names": { "elites": "Warlords and Governors" }
+    },
+    {
+      "blocKey": "PAC",
+      "regime": "party",
+      "government": ["military", "corporations"],
+      "leanings": ["supremacy", "mastery"],
+      "start": { "corporatePower": 0.5, "reconstruction": 0.4, "displacement": 0.45, "labor": 0.3 }
+    },
+    {
+      "blocKey": "POLYS",
+      "regime": "corporate",
+      "government": ["corporations", "elites"],
+      "leanings": ["mastery", "supremacy"],
+      "start": { "corporatePower": 0.65, "displacement": 0.6 }
+    }
+  ]
+}
+

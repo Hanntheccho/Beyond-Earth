@@ -18,6 +18,22 @@
     margin: auto;
     pointer-events: auto;
 }
+/* POI with a dataKey in data/pois.json (pois.js): a pair of keys over its text switches it
+   between its briefing and its fact sheet (factsheet.css). It is wider and taller than a
+   plain popup, and the same size on both sides, so switching does not resize it. The keys
+   and the text share their side padding. */
+.poi-popup.has-data {
+    --tooltip-padding: var(--space-s) var(--space-m) var(--space-m);
+    width: min(560px, 90vw);
+    max-width: none;
+    height: min(560px, 90vh);
+    max-height: none;
+}
+.poi-tabs {
+    display: flex;
+    gap: var(--space-s);
+    padding: var(--space-m) var(--space-m) 0;
+}
 /* POI with a background in data/pois.json: its icon, faded, behind the text, which is not
    positioned (the shared artwork rule in base.css). */
 .poi-popup.has-icon::before {
@@ -48,3 +64,4 @@
 }
 .poi-link:hover,
 .poi-link:focus-visible { text-decoration-style: solid; }
+

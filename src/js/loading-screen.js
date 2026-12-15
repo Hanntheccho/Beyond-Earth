@@ -1,8 +1,8 @@
 // loading-screen.js - Keeps the loading screen up until the page is ready, then fades it
 // out. Ready means every task handed to holdLoadingScreen() has settled, loaded or
-// failed: the page's own files and fonts (below), the text (loc.js), the
-// dataset files (feed-loader.js) and the globe's land mask (globe.js). MAX_WAIT_MS caps the
-// wait, so one stuck request cannot keep the page covered.
+// failed: the page's own files and fonts (below), the text (loc.js), the dataset files
+// (feed-loader.js), the game model (game.js) and the globe's land mask (globe.js).
+// MAX_WAIT_MS caps the wait, so one stuck request cannot keep the page covered.
 //
 // The bar under the title fills by the share of the work that is done; screen readers
 // also hear what it is still waiting for. The console gets one line with the time each
@@ -17,8 +17,9 @@ const MAX_WAIT_MS = 10000;
 //   fonts       the web fonts
 //   text        the localization and POI files (loc.js)
 //   data        the dataset files (feed-loader.js)
+//   game        the game model files (game.js)
 //   globe       the land mask, then decoding and the upload to the graphics card
-const TASK_WEIGHTS = { pages: 3, fonts: 1, text: 2, data: 1, globe: 1 };
+const TASK_WEIGHTS = { pages: 3, fonts: 1, text: 2, data: 1, game: 1, globe: 1 };
 
 const loadingScreen = document.getElementById('loading-screen');
 const bar = loadingScreen?.querySelector('.loading-bar');

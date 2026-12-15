@@ -4,10 +4,14 @@
 // off screen or hidden (for example while the globe is explored on its own).
 // Each item ends with a sparkline of its recent history (sparkline.js), redrawn once
 // per feed tick; the frame loop only moves the line.
+// The line opens with the game's headlines of the last turn (game.js, game-news.js):
+// every upheaval in the world, and what happened in the player's bloc.
 import { motionPreference } from './motion.js';
 import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
+import { subscribeGame } from './game.js';
+import { describeNews, isHeadline } from './game-news.js';
 
 (function () {
     const ticker = document.querySelector('.ticker-txt');
@@ -27,6 +31,9 @@ import { createSparkline, updateSparkline } from './sparkline.js';
     const trendOf = item => Number(item.trendPercent ?? item.changePercent) || 0;
 
     const items = new Map();
+    // The headlines, kept at the head of the line across rebuilds.
+    const headlines = document.createElement('span');
+    headlines.className = 'ticker-news';
     let signature = '';
     let lineWidth = 0;
     let x = bar.clientWidth;
@@ -59,7 +66,7 @@ import { createSparkline, updateSparkline } from './sparkline.js';
     function build(current) {
         ticker.replaceChildren();
         items.clear();
-        ticker.append('MondayMarket ||| ');
+        ticker.append(headlines, 'MondayMarket ||| ');
         current.forEach((item, index) => {
             if (index) ticker.append(' | ');
             const wrapper = document.createElement('span');
@@ -147,5 +154,13 @@ import { createSparkline, updateSparkline } from './sparkline.js';
     });
 
     feed.subscribe(render, { immediate: true });
+
+    subscribeGame(game => {
+        const lines = game.world.news.filter(item => isHeadline(game, item)).map(item => {
+            const [what, detail] = describeNews(game, item);
+            return `${item.blocKey} ${what}${detail ? `: ${detail}` : ''}`;
+        });
+        headlines.textContent = lines.length ? `${lines.join(' | ')} ||| ` : '';
+    });
 })();
 

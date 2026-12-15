@@ -1,0 +1,92 @@
+{
+  "groups": [
+    {
+      "id": "military",
+      "name": "Armed Forces",
+      "desc": "The officers, the soldiers and the militias, and the generals they answer to.",
+      "clout": 0.25,
+      "ideology": { "purity": 0.5, "mastery": 0.3 },
+      "start": 0.5,
+      "speed": 0.2,
+      "revolt": "Coup",
+      "seizes": "junta"
+    },
+    {
+      "id": "corporations",
+      "name": "Corporations",
+      "desc": "The corporations that run industry, trade and services, and their executives. Their clout grows with corporate power.",
+      "clout": { "fromKey": "corporatePower", "formula": "0.05+0.45*x" },
+      "ideology": { "mastery": 0.4, "synergy": 0.4, "supremacy": 0.2 },
+      "start": 0.5,
+      "speed": 0.2,
+      "revolt": "Corporate Takeover",
+      "seizes": "corporate"
+    },
+    {
+      "id": "elites",
+      "name": "Regional Elites",
+      "desc": "The governors, councils, warlords and old families who run the bloc's members. Their clout grows with separatism.",
+      "clout": { "fromKey": "separatism", "formula": "0.05+0.3*x" },
+      "ideology": { "purity": 0.4, "divinity": 0.2 },
+      "start": 0.5,
+      "speed": 0.2,
+      "revolt": "Secession",
+      "seizes": "confederation"
+    },
+    {
+      "id": "labor",
+      "name": "Labor",
+      "desc": "Factory and dock workers, miners and strikers, and the unions that speak for them. Their clout grows with the economy.",
+      "clout": { "fromKey": "economy", "formula": "0.08+0.2*x" },
+      "ideology": { "harmony": 0.2, "synergy": 0.1 },
+      "start": 0.5,
+      "speed": 0.2,
+      "revolt": "General Strike",
+      "seizes": "party"
+    },
+    {
+      "id": "faithful",
+      "name": "Faithful",
+      "desc": "The churches, the sects and their congregations. Their clout grows with Divinity's support.",
+      "clout": { "fromKey": "divinity", "formula": "0.03+0.4*x" },
+      "ideology": { "divinity": 0.8, "purity": 0.3 },
+      "start": 0.5,
+      "speed": 0.2,
+      "revolt": "Holy Uprising",
+      "seizes": "theocracy"
+    },
+    {
+      "id": "intelligentsia",
+      "name": "Intelligentsia",
+      "desc": "Scientists, engineers, doctors and writers, from the research institutes to the newsrooms. Their clout grows with Supremacy's support.",
+      "clout": { "fromKey": "supremacy", "formula": "0.03+0.35*x" },
+      "ideology": { "supremacy": 0.5, "harmony": 0.3, "synergy": 0.2 },
+      "start": 0.5,
+      "speed": 0.2,
+      "revolt": "Technocratic Coup",
+      "seizes": "technocracy"
+    },
+    {
+      "id": "middleClass",
+      "name": "Middle Class",
+      "desc": "Shopkeepers, clerks, managers and small farmers: the people with something left to lose. Their clout grows with welfare.",
+      "clout": { "fromKey": "welfare", "formula": "0.03+0.25*x" },
+      "ideology": { "purity": 0.2, "mastery": 0.2 },
+      "start": 0.5,
+      "speed": 0.2,
+      "revolt": "Tax Revolt",
+      "seizes": "democracy"
+    },
+    {
+      "id": "settlers",
+      "name": "Settlers",
+      "desc": "Tribes, frontier farmers and the refugee towns: the people still rebuilding their lives from nothing. Their clout grows with displacement.",
+      "clout": { "fromKey": "displacement", "formula": "0.05+0.3*x" },
+      "ideology": { "harmony": 0.3, "divinity": 0.2 },
+      "start": 0.5,
+      "speed": 0.2,
+      "revolt": "Uprising"
+    }
+  ]
+}
+

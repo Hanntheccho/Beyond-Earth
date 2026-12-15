@@ -1,0 +1,144 @@
+/* factsheet.css - Fact sheets (src/js/factsheet.js), on the data side of a POI popup
+   and in the government window (government.css): sections, each a status bar
+   (.div-win-top, layout.css) over rows of cells. The kind of section (is-pairs,
+   is-meters, is-groups, is-movements, is-policies, is-controls, is-market, is-links,
+   is-world) sets the columns: the name first, then the numbers, right-aligned. Loaded
+   after pois.css. */
+
+.factsheet {
+    color: var(--clr-p);
+    font-size: var(--fnt-size-data);
+}
+.factsheet-section + .factsheet-section { margin-top: var(--space-m); }
+
+.factsheet-row {
+    display: grid;
+    grid-template-columns: var(--factsheet-columns);
+    align-items: center;
+    gap: 1ch;
+    min-height: var(--row-height);
+    border-bottom: var(--border);
+}
+/* Every row is a grid of its own, so the columns are fixed widths (or shares of what is
+   left), wide enough for their column names, and line up from row to row. */
+.factsheet-rows.is-pairs { --factsheet-columns: minmax(0, 1fr) auto; }
+.factsheet-rows.is-meters { --factsheet-columns: minmax(0, 1fr) 7ch 7ch 5ch; }
+.factsheet-rows.is-groups { --factsheet-columns: minmax(0, 1fr) 9ch 6ch 8ch 7ch 5ch 9ch; }
+.factsheet-rows.is-movements { --factsheet-columns: minmax(0, 1fr) 7ch 8ch minmax(0, 1.6fr) 10ch 5ch; }
+.factsheet-rows.is-policies { --factsheet-columns: minmax(0, 1fr) 6ch 8ch minmax(0, 1.2fr); }
+.factsheet-rows.is-controls { --factsheet-columns: minmax(0, 1fr) 6ch 8ch 12ch 5ch 9ch minmax(0, 1fr); }
+.factsheet-rows.is-market { --factsheet-columns: minmax(0, 1fr) 12ch 7ch; }
+.factsheet-rows.is-links { --factsheet-columns: minmax(0, 1fr) 7ch 7ch; }
+.factsheet-rows.is-world { --factsheet-columns: minmax(0, 1fr) 15ch minmax(0, 1.4fr) 10ch 10ch 5ch; }
+
+.factsheet-cell:not(:first-child) { text-align: right; }
+/* Long text that reads better from the left: what a movement wants, and what a policy
+   move costs. */
+.factsheet-cell.factsheet-wants,
+.factsheet-cell.factsheet-preview { text-align: left; }
+/* The labels of a list of pairs, and the column names over a table. */
+.factsheet-rows.is-pairs .factsheet-cell:first-child,
+.factsheet-row.is-header {
+    color: var(--clr-data);
+}
+.factsheet-row.is-header { text-transform: uppercase; }
+.factsheet-row.is-header .factsheet-cell {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* A group in the governing coalition, and the player's bloc in the world list. */
+.factsheet-row.is-government {
+    color: var(--clr-body);
+    font-weight: bold;
+}
+/* A government that has fallen. */
+.factsheet-row.is-alert,
+.factsheet-rows.is-pairs .factsheet-row.is-alert .factsheet-cell:first-child {
+    color: var(--clr-negative);
+}
+/* A policy that is not in force and has no law on its way; a marginal group's clout. */
+.factsheet-row.is-dimmed,
+.factsheet-cell.is-dimmed { color: var(--clr-data); }
+
+.factsheet-cell.is-positive { color: var(--clr-positive); }
+.factsheet-cell.is-negative { color: var(--clr-negative); }
+.factsheet-cell.is-neutrale { color: var(--clr-neutrale); }
+
+/* A name that opens something: a policy's details, a bloc's briefing. Plain buttons
+   (.btn-plain, buttons.css) that read as the row's name. */
+.factsheet-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-decoration: underline dotted;
+    text-underline-offset: .2em;
+    cursor: pointer;
+}
+.factsheet-name:hover,
+.factsheet-name:focus-visible,
+.factsheet-name[aria-expanded="true"] { text-decoration-style: solid; }
+
+/* A small text key in a row: join or leave the coalition, enact a policy move. It fills
+   its column, in the sheet's own type size. */
+.factsheet-key {
+    width: 100%;
+    padding: 0 .5ch;
+    border-bottom-width: 2px;
+    font-size: inherit;
+}
+.factsheet-slider { display: block; }
+
+/* What a policy changes, shown under its row when its name is pressed. */
+.factsheet-details {
+    margin: 0;
+    padding: var(--gap-s) 0;
+    border-bottom: var(--border);
+    color: var(--clr-data);
+    line-height: 1.6;
+}
+.factsheet-details-label { color: var(--clr-p); }
+.factsheet-details .is-positive { color: var(--clr-positive); }
+.factsheet-details .is-negative { color: var(--clr-negative); }
+.factsheet-details .is-neutrale { color: var(--clr-neutrale); }
+
+/* A line under a table that sums it up. */
+.factsheet-summary {
+    margin: var(--gap-s) 0 0;
+    color: var(--clr-data);
+}
+/* What a refused move says, under its section. */
+.factsheet-note {
+    min-height: 1lh;
+    margin: var(--gap-s) 0 0;
+    color: var(--clr-negative);
+}
+.factsheet-empty { color: var(--clr-data); }
+
+/* The sparkline: a faint area with its line on top, colored by the change, at the right
+   end of its cell (src/js/sparkline.js). */
+.factsheet-spark {
+    display: block;
+    width: 4ch;
+    height: 2ch;
+    margin-left: auto;
+    overflow: visible;
+    pointer-events: none;
+    color: var(--clr-neutrale);
+}
+.factsheet-spark.is-positive { color: var(--clr-positive); }
+.factsheet-spark.is-negative { color: var(--clr-negative); }
+.factsheet-spark-area {
+    fill: currentColor;
+    fill-opacity: 0;
+    stroke: none;
+}
+.factsheet-spark-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--stroke-width);
+    vector-effect: non-scaling-stroke;
+}
+

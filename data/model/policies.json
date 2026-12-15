@@ -1,0 +1,130 @@
+{
+  "policies": [
+    {
+      "id": "martialLaw",
+      "name": "Martial Law",
+      "category": "security",
+      "desc": "Military police patrol the streets and the roads.",
+      "level": 0,
+      "capital": 8,
+      "turns": 1,
+      "cost": "14*x"
+    },
+    {
+      "id": "reliefAid",
+      "name": "Relief Aid",
+      "category": "welfare",
+      "desc": "The government's own rations, water and medicine, with its name on the crates.",
+      "level": 0.2,
+      "capital": 6,
+      "turns": 2,
+      "cost": "20*x"
+    },
+    {
+      "id": "resettlement",
+      "name": "Resettlement",
+      "category": "welfare",
+      "desc": "A bloc-wide programme to settle the refugee towns.",
+      "level": 0,
+      "capital": 8,
+      "turns": 4,
+      "cost": "14*x"
+    },
+    {
+      "id": "reclamationContracts",
+      "name": "Reclamation Contracts",
+      "category": "economy",
+      "desc": "The government pays the corporations to rebuild and resettle.",
+      "level": 0.3,
+      "capital": 6,
+      "turns": 3,
+      "cost": "16*x"
+    },
+    {
+      "id": "corporateLevy",
+      "name": "Corporate Levy",
+      "category": "economy",
+      "desc": "A tax on the corporations.",
+      "level": 0.2,
+      "capital": 10,
+      "turns": 4,
+      "cost": "-14*x"
+    },
+    {
+      "id": "memberCharters",
+      "name": "Member Charters",
+      "category": "government",
+      "desc": "Written autonomy for the bloc's members, in return for their loyalty.",
+      "level": 0.2,
+      "capital": 12,
+      "turns": 6
+    },
+    {
+      "id": "heritageSchools",
+      "name": "Heritage Schools",
+      "category": "society",
+      "affinity": "purity",
+      "desc": "Every child taught the history and the ways of their forebears.",
+      "level": 0,
+      "capital": 6,
+      "turns": 6,
+      "cost": "4*x"
+    },
+    {
+      "id": "biosphereRegeneration",
+      "name": "Biosphere Regeneration",
+      "category": "land",
+      "affinity": "harmony",
+      "desc": "Forests and wetlands regrown, and the land left to heal.",
+      "level": 0,
+      "capital": 8,
+      "turns": 6,
+      "cost": "12*x"
+    },
+    {
+      "id": "augmentationGrants",
+      "name": "Augmentation Grants",
+      "category": "science",
+      "affinity": "supremacy",
+      "desc": "Subsidies for cybernetics and robotics.",
+      "level": 0,
+      "capital": 6,
+      "turns": 4,
+      "cost": "10*x"
+    },
+    {
+      "id": "rejuvenationLicences",
+      "name": "Rejuvenation Licences",
+      "category": "science",
+      "affinity": "synergy",
+      "desc": "Rejuvenation treatments licensed, and taxed.",
+      "level": 0,
+      "capital": 10,
+      "turns": 4,
+      "cost": "-8*x"
+    },
+    {
+      "id": "terraforming",
+      "name": "Terraforming",
+      "category": "land",
+      "affinity": "mastery",
+      "desc": "Sea walls, drained floodlands and engineered soils: the land remade to fit its people.",
+      "level": 0,
+      "capital": 8,
+      "turns": 6,
+      "cost": "14*x"
+    },
+    {
+      "id": "faithCouncils",
+      "name": "Faith Councils",
+      "category": "society",
+      "affinity": "divinity",
+      "desc": "Chaplains in the forces and on the town councils.",
+      "level": 0,
+      "capital": 6,
+      "turns": 3,
+      "cost": "3*x"
+    }
+  ]
+}
+

@@ -61,7 +61,7 @@
 }
 
 /* ------------------------------------------------------------- view windows */
-/* The view windows over the globe, for now the data view alone: floating boxes like the
+/* The view windows over the globe, the data view and the government window: floating boxes like the
    options menu, with the same thick left border: their content scrolls on its own inside, and
    their close key (.close-key, buttons.css) sits at the top of that border, which the
    window, not scrolling itself, leaves uncut. Their size includes their border, so a
@@ -128,3 +128,4 @@
     letter-spacing: var(--letter-spacing);
     text-align: right;
 }
+

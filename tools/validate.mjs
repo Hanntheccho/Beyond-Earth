@@ -167,13 +167,24 @@ function checkLocalization() {
 // Same rules as src/js/poi-data.js, which logs and drops a bad field (or the whole entry,
 // for a bad id), so a problem that loses a marker or a popup's background is an error
 // here. A globe marker opens its POI's popup (src/js/pois.js).
-const POI_FIELDS = new Set(['id', 'icon', 'background', 'children', 'globe']);
+const POI_FIELDS = new Set(['id', 'icon', 'background', 'children', 'globe', 'dataKey']);
 
 function checkPois(loc) {
     const rel = 'data/pois.json';
     const hasText = key => typeof loc[key] === 'string';
     const list = readJson(rel);
     if (list && !Array.isArray(list)) error('pois', `${rel} must contain an array`);
+
+    // The tags a POI's dataKey can name: any bloc or corp entry, at any depth, as
+    // src/js/factsheet.js looks them up.
+    const dataTags = new Set();
+    ['data/bloc-data.json', 'data/corp-data.json'].forEach(file => {
+        (function walk(node) {
+            if (!node || typeof node !== 'object') return;
+            if (typeof node.tag === 'string' && node.tag) dataTags.add(node.tag);
+            (Array.isArray(node.children) ? node.children : []).forEach(walk);
+        })(readJson(file));
+    });
 
     const ids = new Set();
     const shown = [];
@@ -240,6 +251,14 @@ function checkPois(loc) {
                         error('pois', `${where}: child "${child}" has no "${child}" localization, so its tooltip has no title`);
                     }
                 });
+            }
+        }
+
+        if (entry.dataKey !== undefined) {
+            if (typeof entry.dataKey !== 'string' || !entry.dataKey) {
+                error('pois', `${where}: "dataKey" must be a non-empty tag, so its popup has no fact sheet`);
+            } else if (!dataTags.has(entry.dataKey)) {
+                warn('pois', `${where}: dataKey "${entry.dataKey}" is not a tag in data/bloc-data.json or data/corp-data.json, so its fact sheet has no numbers`);
             }
         }
 
@@ -816,6 +835,494 @@ function checkRelations() {
     });
 }
 
+// ------------------------------------------------------------------ game model
+
+// data/model holds the political model that src/engine plays (data/model/model.md): the
+// shared rules, the stats, policies, groups and effects every bloc has, and each bloc's
+// profile. The engine stops loading it at the first key it cannot resolve or formula it
+// cannot parse; this reports every problem at once, plus what loads but plays badly. It
+// uses the engine's own formula parser and key lists, so the two always agree.
+async function checkModel() {
+    const dir = 'data/model';
+    let engine;
+    try {
+        engine = { ...(await import('../src/engine/formula.js')), ...(await import('../src/engine/model.js')) };
+    } catch (e) {
+        error('model', `src/engine could not be loaded, so ${dir} was not checked: ${e.message}`);
+        return;
+    }
+    const { compileFormula, createModel, MODEL_FILES, DERIVED_KEYS, MEASURES } = engine;
+    const errorsBefore = errors.length;
+
+    const files = {};
+    MODEL_FILES.forEach(name => { files[name] = readJson(`${dir}/${name}.json`); });
+    if (MODEL_FILES.some(name => !files[name])) return;
+
+    const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    const isNumber = value => typeof value === 'number' && Number.isFinite(value);
+    const isUnit = value => isNumber(value) && value >= 0 && value <= 1;
+    const listOf = (name, field) => {
+        if (Array.isArray(files[name][field])) return files[name][field];
+        error('model', `${dir}/${name}.json must contain a "${field}" array`);
+        return [];
+    };
+    const stats = listOf('stats', 'stats');
+    const policies = listOf('policies', 'policies');
+    const groups = listOf('groups', 'groups');
+    const effects = listOf('effects', 'effects');
+    const profiles = listOf('blocs', 'blocs');
+    const rules = isObject(files.rules) ? files.rules : null;
+    const rulesAt = `${dir}/rules.json`;
+    if (!rules) error('model', `${rulesAt} must be an object`);
+
+    // Stats, policies, groups and the derived keys share one set of keys.
+    const kinds = new Map(DERIVED_KEYS.map(key => [key, 'derived']));
+    const keyKinds = 'a stat, policy, group or derived key';
+    const label = (name, index, entry) => `${dir}/${name}.json ${name}[${index}]${typeof entry?.id === 'string' ? ` "${entry.id}"` : ''}`;
+    [['stats', stats, 'stat'], ['policies', policies, 'policy'], ['groups', groups, 'group']].forEach(([name, items, kind]) => {
+        items.forEach((entry, index) => {
+            const at = label(name, index, entry);
+            if (!isObject(entry)) {
+                error('model', `${at}: expected an object`);
+                return;
+            }
+            if (typeof entry.id !== 'string' || !/^[a-z][A-Za-z0-9]*$/.test(entry.id)) {
+                error('model', `${at}: needs an id in camelCase`);
+            } else if (kinds.has(entry.id)) {
+                error('model', `${at}: the key "${entry.id}" is already taken by a ${kinds.get(entry.id)} key`);
+            } else {
+                kinds.set(entry.id, kind);
+            }
+            if (typeof entry.name !== 'string' || !entry.name.trim()) warn('model', `${at}: has no name to show`);
+        });
+    });
+
+    // A formula must parse and give a number for every x across the 0-1 range (sampled).
+    // Returns the sampled results, or null.
+    const SAMPLES = [0, 0.25, 0.5, 0.75, 1];
+    const checkFormula = (text, at) => {
+        if (typeof text !== 'string') {
+            error('model', `${at}: needs a formula (a string)`);
+            return null;
+        }
+        let formula;
+        try {
+            formula = compileFormula(text);
+        } catch (e) {
+            error('model', `${at}: formula "${text}" is malformed: ${e.message}`);
+            return null;
+        }
+        const results = SAMPLES.map(x => formula(x));
+        if (results.some(value => !Number.isFinite(value))) {
+            error('model', `${at}: formula "${text}" gives no number for some x from 0 to 1`);
+            return null;
+        }
+        return results;
+    };
+    // A rule is a fromKey and a formula; a plain number also works where one will do.
+    const checkRule = (rule, at) => {
+        if (typeof rule === 'number') return;
+        if (!isObject(rule)) {
+            error('model', `${at}: expected a number, or a fromKey and a formula`);
+            return;
+        }
+        if (!kinds.has(rule.fromKey)) error('model', `${at}: fromKey "${rule.fromKey}" is not ${keyKinds}`);
+        checkFormula(rule.formula, at);
+    };
+    // Stats and group approval: a start and a speed. Each bloc's resting points are
+    // worked out from where it starts (src/engine/world.js), so a base is left over.
+    const checkNode = (entry, at) => {
+        if (!isUnit(entry.start)) error('model', `${at}: start must be a number from 0 to 1`);
+        if (!(isNumber(entry.speed) && entry.speed > 0 && entry.speed <= 1)) {
+            error('model', `${at}: speed must be above 0 and at most 1 (the share of the gap to its target closed each turn)`);
+        }
+        if (entry.base !== undefined) warn('model', `${at}: "base" is no longer read; every bloc rests where it starts`);
+    };
+    // An affinity names one of the Big Six: a stat of the affinity category, which the
+    // engine requires, with an icon in assets/affy.
+    const isAffinity = id => stats.some(stat => stat?.id === id && stat.category === 'affinity');
+    const checkAffinity = (affinity, at) => {
+        if (affinity === undefined) return;
+        if (!isAffinity(affinity)) {
+            error('model', `${at}: affinity "${affinity}" is not a stat of the affinity category in stats.json`);
+        } else if (!exists(abs('assets', 'affy', `${affinity}.svg`))) {
+            warn('model', `${at}: affinity "${affinity}" has no icon in assets/affy`);
+        }
+    };
+
+    // Regimes: what each one gives the groups' clout, the policies it decrees, and how
+    // often it holds elections.
+    const regimeIds = new Set();
+    const regimes = rules?.regimes;
+    if (!Array.isArray(regimes) || !regimes.length) {
+        error('model', `${rulesAt} needs a "regimes" list`);
+    } else {
+        regimes.forEach((regime, index) => {
+            const at = `${rulesAt} regimes[${index}]${typeof regime?.id === 'string' ? ` "${regime.id}"` : ''}`;
+            if (!isObject(regime)) {
+                error('model', `${at}: expected an object`);
+                return;
+            }
+            if (typeof regime.id !== 'string' || !regime.id) error('model', `${at}: needs an id`);
+            else if (regimeIds.has(regime.id)) error('model', `${at}: repeats the id "${regime.id}"`);
+            else regimeIds.add(regime.id);
+            if (typeof regime.name !== 'string' || !regime.name.trim()) warn('model', `${at}: has no name to show`);
+            if (regime.elections !== undefined && !(Number.isInteger(regime.elections) && regime.elections >= 0)) {
+                error('model', `${at}: elections must be a whole number of turns between them, 0 for none`);
+            }
+            [['clout', 'group', value => isNumber(value) && value >= 0, 'must be a number, 0 or more'],
+                ['policies', 'policy', isUnit, 'must be a level from 0 to 1']].forEach(([field, kind, ok, rule]) => {
+                if (regime[field] === undefined) return;
+                if (!isObject(regime[field])) {
+                    error('model', `${at}: ${field} must be an object`);
+                    return;
+                }
+                Object.entries(regime[field]).forEach(([key, value]) => {
+                    if (kinds.get(key) !== kind) error('model', `${at}: ${field} names "${key}", which is not a ${kind}`);
+                    else if (!ok(value)) error('model', `${at}: ${field}.${key} ${rule}`);
+                });
+            });
+        });
+    }
+
+    stats.forEach((stat, index) => {
+        if (!isObject(stat)) return;
+        const at = label('stats', index, stat);
+        checkNode(stat, at);
+        if (stat.trend !== undefined && !['positive', 'negative', 'neutral'].includes(stat.trend)) {
+            warn('model', `${at}: trend "${stat.trend}" is not positive, negative or neutral`);
+        }
+        if (stat.volatility !== undefined && !(isNumber(stat.volatility) && stat.volatility >= 0)) {
+            error('model', `${at}: volatility must be a number, 0 or more`);
+        }
+    });
+
+    policies.forEach((policy, index) => {
+        if (!isObject(policy)) return;
+        const at = label('policies', index, policy);
+        if (!isUnit(policy.level)) error('model', `${at}: level must be a number from 0 to 1`);
+        if (!(isNumber(policy.capital) && policy.capital >= 0)) error('model', `${at}: capital must be a number, 0 or more`);
+        if (!(Number.isInteger(policy.turns) && policy.turns >= 0)) error('model', `${at}: turns must be a whole number, 0 or more`);
+        if (policy.cost !== undefined) checkFormula(policy.cost, `${at} cost`);
+        if (typeof policy.category !== 'string' || !policy.category) warn('model', `${at}: has no category`);
+        checkAffinity(policy.affinity, at);
+    });
+
+    groups.forEach((group, index) => {
+        if (!isObject(group)) return;
+        const at = label('groups', index, group);
+        checkNode(group, at);
+        if (group.clout === undefined) {
+            error('model', `${at}: needs a clout (a number, or a fromKey and a formula)`);
+        } else {
+            checkRule(group.clout, `${at} clout`);
+            if (typeof group.clout === 'number' && group.clout < 0) warn('model', `${at}: a clout below 0 counts as 0`);
+        }
+        if (group.ideology !== undefined) {
+            if (!isObject(group.ideology)) {
+                error('model', `${at}: ideology must be an object of affinities`);
+            } else {
+                Object.entries(group.ideology).forEach(([affinity, leaning]) => {
+                    if (!isAffinity(affinity)) error('model', `${at}: ideology names "${affinity}", which is not an affinity stat`);
+                    else if (!(isNumber(leaning) && leaning >= -1 && leaning <= 1)) error('model', `${at}: ideology.${affinity} must be a leaning from -1 to 1`);
+                });
+            }
+        }
+        if (typeof group.revolt !== 'string' || !group.revolt.trim()) warn('model', `${at}: has no revolt name to show`);
+        if (group.seizes !== undefined && !regimeIds.has(group.seizes)) {
+            error('model', `${at}: seizes "${group.seizes}", which is not a regime in rules.json`);
+        }
+        checkAffinity(group.affinity, at);
+    });
+
+    // Effects. The links that act within the same turn (no inertia) are kept for the
+    // loop check below.
+    const pushedKeys = new Set();
+    const readKeys = new Set();
+    const instant = new Map();
+    const link = (fromKey, toKey) => {
+        if (!instant.has(fromKey)) instant.set(fromKey, new Set());
+        instant.get(fromKey).add(toKey);
+    };
+    const seenPairs = new Map();
+    effects.forEach((effect, index) => {
+        const at = `${dir}/effects.json effects[${index}]${isObject(effect) ? ` (${effect.fromKey} -> ${effect.toKey})` : ''}`;
+        if (!isObject(effect)) {
+            error('model', `${at}: expected an object`);
+            return;
+        }
+        const fromKind = kinds.get(effect.fromKey);
+        const toKind = kinds.get(effect.toKey);
+        const pushable = toKind === 'stat' || toKind === 'group';
+        if (!fromKind) error('model', `${at}: fromKey "${effect.fromKey}" is not ${keyKinds}`);
+        if (!toKind) error('model', `${at}: toKey "${effect.toKey}" is not a stat or group`);
+        else if (!pushable) error('model', `${at}: toKey "${effect.toKey}" is a ${toKind} key; only stats and groups can be pushed`);
+        const inertia = effect.inertia ?? 0;
+        const inertiaOk = Number.isInteger(inertia) && inertia >= 0;
+        if (!inertiaOk) error('model', `${at}: inertia must be a whole number of turns, 0 or more`);
+        const results = checkFormula(effect.formula, at);
+        if (results?.every(value => value === 0)) {
+            warn('model', `${at}: formula "${effect.formula}" is 0 for every x, so the effect does nothing`);
+        } else if (results && Math.max(...results.map(value => Math.abs(value))) > 1) {
+            warn('model', `${at}: formula "${effect.formula}" pushes by more than the whole 0 to 1 range for some x`);
+        }
+        if (!fromKind || !pushable) return;
+        const pair = `${effect.fromKey} -> ${effect.toKey}`;
+        if (seenPairs.has(pair)) warn('model', `${at}: repeats effects[${seenPairs.get(pair)}]; both apply, so merge them`);
+        else seenPairs.set(pair, index);
+        pushedKeys.add(effect.toKey);
+        readKeys.add(effect.fromKey);
+        if (inertiaOk && inertia === 0) link(effect.fromKey, effect.toKey);
+    });
+
+    // The shared rules.
+    if (rules) {
+        const start = isObject(rules.start) ? rules.start : {};
+        if (!Number.isInteger(start.year) || !Number.isInteger(start.month) || start.month < 1 || start.month > 12) {
+            error('model', `${rulesAt}: start needs a whole year and a month from 1 to 12`);
+        }
+        if (!Number.isInteger(rules.turnMonths) || rules.turnMonths < 1) error('model', `${rulesAt}: turnMonths must be a whole number, 1 or more`);
+        if (!profiles.some(profile => profile?.blocKey === rules.playerBloc)) {
+            error('model', `${rulesAt}: playerBloc "${rules.playerBloc}" has no profile in blocs.json`);
+        }
+        const section = name => {
+            if (isObject(rules[name])) return rules[name];
+            error('model', `${rulesAt}: needs a "${name}" section`);
+            return null;
+        };
+        const capital = section('capital');
+        if (capital) {
+            if (!(isNumber(capital.start) && capital.start >= 0 && isNumber(capital.max) && capital.max >= capital.start)) {
+                error('model', `${rulesAt}: capital needs a start of 0 or more and a max no lower than the start`);
+            }
+            checkRule(capital.income, `${rulesAt} capital.income`);
+        }
+        const budget = section('budget');
+        if (budget) {
+            if (!isNumber(budget.treasury)) error('model', `${rulesAt}: budget.treasury must be a number`);
+            if (!(isNumber(budget.debtLimit) && budget.debtLimit > 0)) error('model', `${rulesAt}: budget.debtLimit must be a number above 0`);
+            checkRule(budget.income, `${rulesAt} budget.income`);
+            // Income moves the treasury, and so debt, within the same turn.
+            if (isObject(budget.income) && kinds.has(budget.income.fromKey)) link(budget.income.fromKey, 'debt');
+        }
+        const drift = section('drift');
+        if (drift) {
+            if (!(isNumber(drift.volatility) && drift.volatility >= 0)) error('model', `${rulesAt}: drift.volatility must be a number, 0 or more`);
+            if (!(isNumber(drift.decay) && drift.decay >= 0 && drift.decay < 1)) {
+                error('model', `${rulesAt}: drift.decay must be at least 0 and below 1, or the drift never fades`);
+            }
+        }
+        const government = section('government');
+        if (government) {
+            ['inside', 'outside'].forEach(field => {
+                if (!isNumber(government[field])) error('model', `${rulesAt}: government.${field} must be a number`);
+            });
+            ['weight', 'capital'].forEach(field => {
+                if (!(isNumber(government[field]) && government[field] >= 0)) error('model', `${rulesAt}: government.${field} must be a number, 0 or more`);
+            });
+            if (!(isNumber(government.majority) && government.majority > 0 && government.majority <= 1)) {
+                error('model', `${rulesAt}: government.majority must be a share above 0 and at most 1`);
+            }
+        }
+        const legitimacy = section('legitimacy');
+        if (legitimacy) {
+            ['clout', 'approval', 'crowding'].forEach(field => {
+                if (!(isNumber(legitimacy[field]) && legitimacy[field] >= 0)) error('model', `${rulesAt}: legitimacy.${field} must be a number, 0 or more`);
+            });
+            if (!(Number.isInteger(legitimacy.size) && legitimacy.size >= 0)) error('model', `${rulesAt}: legitimacy.size must be a whole number of groups, 0 or more`);
+        }
+        const clout = section('clout');
+        if (clout && !(isUnit(clout.marginal) && isUnit(clout.powerful) && clout.marginal < clout.powerful)) {
+            error('model', `${rulesAt}: clout needs a marginal and a powerful share from 0 to 1, marginal the lower`);
+        }
+        if (!Array.isArray(rules.moods) || !rules.moods.length) {
+            error('model', `${rulesAt}: needs a "moods" list`);
+        } else {
+            let bound = -Infinity;
+            rules.moods.forEach((mood, index) => {
+                const at = `${rulesAt} moods[${index}]`;
+                if (typeof mood?.name !== 'string' || !mood.name.trim()) error('model', `${at}: needs a name`);
+                const last = index === rules.moods.length - 1;
+                if (last ? mood?.below !== undefined : !(isUnit(mood?.below) && mood.below > bound)) {
+                    error('model', last ? `${at}: the last mood takes every approval left, so it has no "below"` : `${at}: below must be an approval from 0 to 1, above the mood before it`);
+                }
+                if (isNumber(mood?.below)) bound = mood.below;
+            });
+        }
+        const laws = section('laws');
+        if (laws) {
+            ['sensitivity', 'debate'].forEach(field => {
+                if (!(isNumber(laws[field]) && laws[field] >= 0)) error('model', `${rulesAt}: laws.${field} must be a number, 0 or more`);
+            });
+            checkFormula(laws.pass, `${rulesAt} laws.pass`);
+            checkFormula(laws.legitimacy, `${rulesAt} laws.legitimacy`);
+        }
+        const revolt = section('revolt');
+        if (revolt) {
+            if (!isUnit(revolt.below)) error('model', `${rulesAt}: revolt.below must be an approval from 0 to 1`);
+            checkFormula(revolt.chance, `${rulesAt} revolt.chance`);
+        }
+        const ideology = section('ideology');
+        if (ideology) {
+            ['weight', 'blend'].forEach(field => {
+                if (!(isNumber(ideology[field]) && ideology[field] >= 0)) error('model', `${rulesAt}: ideology.${field} must be a number, 0 or more`);
+            });
+            if (!isUnit(ideology.opposite)) error('model', `${rulesAt}: ideology.opposite must be a share from 0 to 1`);
+            const paired = new Set();
+            (Array.isArray(ideology.pairs) ? ideology.pairs : []).forEach((pair, index) => {
+                if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(isAffinity) || pair[0] === pair[1]) {
+                    error('model', `${rulesAt} ideology.pairs[${index}]: needs two different affinity stats`);
+                    return;
+                }
+                pair.forEach(affinity => {
+                    if (paired.has(affinity)) error('model', `${rulesAt} ideology.pairs[${index}]: "${affinity}" is in another pair already`);
+                    paired.add(affinity);
+                });
+            });
+            if (!Array.isArray(ideology.pairs)) error('model', `${rulesAt}: ideology.pairs must be a list of affinity pairs`);
+        }
+        const movements = section('movements');
+        if (movements) {
+            ['demand', 'weight'].forEach(field => {
+                if (!(isNumber(movements[field]) && movements[field] >= 0)) error('model', `${rulesAt}: movements.${field} must be a number, 0 or more`);
+            });
+            if (!(isNumber(movements.speed) && movements.speed > 0 && movements.speed <= 1)) {
+                error('model', `${rulesAt}: movements.speed must be above 0 and at most 1 (the share of the gap closed each turn)`);
+            }
+            checkFormula(movements.revolution, `${rulesAt} movements.revolution`);
+        }
+        ['leanings', 'leaningPolicies'].forEach(field => {
+            const list = rules[field];
+            if (list !== undefined && !(Array.isArray(list) && list.every(isNumber))) error('model', `${rulesAt}: ${field} must be a list of numbers`);
+        });
+        if (Array.isArray(rules.leaningPolicies) && !rules.leaningPolicies.every(isUnit)) {
+            error('model', `${rulesAt}: leaningPolicies are policy levels, each from 0 to 1`);
+        }
+        if (rules.derive !== undefined && !isObject(rules.derive)) {
+            error('model', `${rulesAt}: derive must be an object of stats`);
+        } else {
+            Object.entries(rules.derive || {}).forEach(([key, entry]) => {
+                const at = `${rulesAt} derive.${key}`;
+                if (kinds.get(key) !== 'stat') error('model', `${at}: "${key}" is not a stat`);
+                if (!MEASURES.includes(entry?.measure)) error('model', `${at}: measure must be one of ${MEASURES.join(', ')}`);
+                checkFormula(entry?.formula, at);
+            });
+        }
+    }
+
+    // Bloc profiles: one per bloc of data/bloc-data.json that the game plays.
+    const blocTags = new Set((readJson('data/bloc-data.json')?.children || []).map(child => child?.tag).filter(Boolean));
+    const profiled = new Set();
+    const leaningCount = Array.isArray(rules?.leanings) ? rules.leanings.length : 0;
+    profiles.forEach((profile, index) => {
+        const at = `${dir}/blocs.json blocs[${index}]${typeof profile?.blocKey === 'string' ? ` "${profile.blocKey}"` : ''}`;
+        if (!isObject(profile)) {
+            error('model', `${at}: expected an object`);
+            return;
+        }
+        if (!blocTags.has(profile.blocKey)) error('model', `${at}: blocKey is not the tag of a bloc in data/bloc-data.json`);
+        else if (profiled.has(profile.blocKey)) error('model', `${at}: repeats the bloc "${profile.blocKey}"`);
+        else profiled.add(profile.blocKey);
+        if (!regimeIds.has(profile.regime)) error('model', `${at}: regime "${profile.regime}" is not a regime in rules.json`);
+        if (profile.government !== undefined) {
+            if (!Array.isArray(profile.government) || !profile.government.length) {
+                error('model', `${at}: government must be a list of group ids`);
+            } else {
+                profile.government.forEach(id => {
+                    if (kinds.get(id) !== 'group') error('model', `${at}: government names "${id}", which is not a group`);
+                });
+            }
+        }
+        if (profile.leanings !== undefined) {
+            if (!Array.isArray(profile.leanings)) {
+                error('model', `${at}: leanings must be a list of affinity stats`);
+            } else {
+                profile.leanings.forEach(id => {
+                    if (stats.find(stat => stat?.id === id)?.category !== 'affinity') error('model', `${at}: leaning "${id}" is not an affinity stat`);
+                });
+                if (new Set(profile.leanings).size !== profile.leanings.length) warn('model', `${at}: names a leaning twice`);
+                if (profile.leanings.length > leaningCount) {
+                    warn('model', `${at}: has more leanings than rules.json gives support for (${leaningCount}), so the rest change nothing`);
+                }
+            }
+        }
+        [['start', ['stat', 'group'], isUnit, 'must be a number from 0 to 1'],
+            ['policies', ['policy'], isUnit, 'must be a level from 0 to 1'],
+            ['names', ['group', 'affinity'], value => typeof value === 'string' && value.trim() !== '', 'must be a name to show']].forEach(([field, allowed, ok, rule]) => {
+            if (profile[field] === undefined) return;
+            if (!isObject(profile[field])) {
+                error('model', `${at}: ${field} must be an object`);
+                return;
+            }
+            Object.entries(profile[field]).forEach(([key, value]) => {
+                // A name can go to a group or, by its affinity, to a movement.
+                const kind = isAffinity(key) ? 'affinity' : kinds.get(key);
+                if (!allowed.includes(kind)) error('model', `${at}: ${field} names "${key}", which is not a ${allowed.join(' or ')}`);
+                else if (!ok(value)) error('model', `${at}: ${field}.${key} ${rule}`);
+            });
+        });
+    });
+    blocTags.forEach(tag => {
+        if (!profiled.has(tag)) info('model', `bloc "${tag}" has no profile in ${dir}/blocs.json, so the game does not play it`);
+    });
+
+    // What loads but does nothing.
+    policies.forEach(policy => {
+        if (kinds.get(policy?.id) !== 'policy' || readKeys.has(policy.id) || policy.cost !== undefined) return;
+        warn('model', `policy "${policy.id}" has no effects and no cost, so changing it does nothing`);
+    });
+    [...stats, ...groups].forEach(entry => {
+        const kind = kinds.get(entry?.id);
+        if ((kind === 'stat' || kind === 'group') && !pushedKeys.has(entry.id)) {
+            info('model', `${kind} "${entry.id}" is pushed by no effect, so it only moves with its drift and the government`);
+        }
+    });
+
+    // A loop of effects with no inertia anywhere along it acts in full every turn, so it
+    // can swing back and forth or run away. Legitimacy and popularity follow every
+    // group's approval and clout within the same turn, so those links count as well.
+    groups.forEach(group => {
+        if (kinds.get(group?.id) !== 'group') return;
+        ['legitimacy', 'popularity'].forEach(derived => {
+            link(group.id, derived);
+            if (isObject(group.clout) && kinds.has(group.clout.fromKey)) link(group.clout.fromKey, derived);
+        });
+    });
+    const marks = new Map();
+    const trail = [];
+    const reported = new Set();
+    const visit = key => {
+        marks.set(key, 'open');
+        trail.push(key);
+        (instant.get(key) || new Set()).forEach(next => {
+            if (marks.get(next) === 'open') {
+                const loop = [...trail.slice(trail.indexOf(next)), next];
+                const loopId = [...new Set(loop)].sort().join(',');
+                if (!reported.has(loopId)) {
+                    reported.add(loopId);
+                    warn('model', `effects loop with no inertia: ${loop.join(' -> ')}; give one of its effects some inertia`);
+                }
+            } else if (!marks.has(next)) {
+                visit(next);
+            }
+        });
+        trail.pop();
+        marks.set(key, 'done');
+    };
+    [...instant.keys()].forEach(key => {
+        if (!marks.has(key)) visit(key);
+    });
+
+    // With nothing else wrong, the engine itself must accept the files.
+    if (errors.length === errorsBefore) {
+        try {
+            createModel(files);
+        } catch (e) {
+            error('model', `src/engine/model.js does not accept ${dir}: ${e.message}`);
+        }
+    }
+}
+
 // ------------------------------------------------------------- check data files
 // Walk a feed's JSON tree and report duplicate tag/name values.
 function checkDataFileDuplicates(filePath) {
@@ -869,7 +1376,7 @@ function listCss(dir) {
 }
 
 function checkSyntax() {
-    const files = [...listJs('data/loc'), ...listJs('src/js')];
+    const files = [...listJs('data/loc'), ...listJs('src/js'), ...listJs('src/engine')];
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-'));
     try {
         files.forEach((rel, index) => {
@@ -1128,6 +1635,7 @@ checkDataFileDuplicates('data/corp-data.json');
 checkDataFileDuplicates('data/bloc-data.json');
 checkRelations();
 checkScenario();
+await checkModel();
 checkModules();
 checkSyntax();
 

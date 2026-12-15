@@ -7,6 +7,7 @@
   },
   {
     "id": "poiMIT",
+    "dataKey": "MIT",
     "icon": "assets/mit.svg",
     "background": { "size": 50 },
     "globe": { "lat": 49, "lon": 12, "altitudeKm": 100, "size": 20 }
@@ -31,6 +32,7 @@
   },
   {
     "id": "poiGPGP",
+    "dataKey": "PPM",
     "icon": "assets/GPGP.svg",
     "background": { "size": 60 },
     "children": [
@@ -40,6 +42,7 @@
   },
   {
     "id": "poiFRA",
+    "dataKey": "MEDBLOC",
     "icon": "assets/FRA.svg",
     "background": { "size": 60 },
     "children": [
@@ -51,6 +54,7 @@
   },
   {
     "id": "poiGER",
+    "dataKey": "INTEGR",
     "icon": "assets/GER.svg",
     "background": { "size": 60 },
     "children": [
@@ -62,6 +66,7 @@
   },
   {
     "id": "poiNAU",
+    "dataKey": "NAU",
     "icon": "assets/NAU.svg",
     "background": { "size": 90 },
     "children": [
@@ -76,6 +81,7 @@
   },
   {
     "id": "poiBRA",
+    "dataKey": "BRA",
     "icon": "assets/BRA.svg",
     "background": { "size": 70 },
     "children": [
@@ -87,6 +93,7 @@
   },
   {
     "id": "poiSLA",
+    "dataKey": "SLAV",
     "icon": "assets/SLA.svg",
     "background": { "size": 70 },
     "children": [
@@ -98,6 +105,7 @@
   },
   {
     "id": "poiARC",
+    "dataKey": "ARC",
     "icon": "assets/ARC.svg",
     "background": { "size": 70 },
     "children": [
@@ -107,6 +115,7 @@
   },
   {
     "id": "poiANC",
+    "dataKey": "ANDEA",
     "icon": "assets/ANC.svg",
     "background": { "size": 70 },
     "children": [
@@ -117,6 +126,7 @@
   },
   {
     "id": "poiCHI",
+    "dataKey": "PAC",
     "icon": "assets/CHI.svg",
     "background": { "size": 90 },
     "children": [
@@ -127,6 +137,7 @@
   },
   {
     "id": "poiPAU",
+    "dataKey": "PAU",
     "icon": "assets/PAU.svg",
     "background": { "size": 70 },
     "children": [
@@ -137,6 +148,7 @@
   },
   {
     "id": "poiHYD",
+    "dataKey": "HYDER",
     "icon": "assets/HYD.svg",
     "background": { "size": 70 },
     "children": [
@@ -148,6 +160,7 @@
   },
   {
     "id": "poiNSA",
+    "dataKey": "NSA",
     "icon": "assets/NSA.svg",
     "background": { "size": 60 },
     "children": [
@@ -158,6 +171,7 @@
   },
   {
     "id": "poiCAF",
+    "dataKey": "CAF",
     "icon": "assets/CAF.svg",
     "background": { "size": 50 },
     "children": [
@@ -168,6 +182,7 @@
   },
   {
     "id": "poiAFL",
+    "dataKey": "ALFALAH",
     "icon": "assets/AFL.svg",
     "background": { "size": 50 },
     "children": [
@@ -177,6 +192,7 @@
   },
   {
     "id": "poiPLY",
+    "dataKey": "POLYS",
     "icon": "assets/PLY.svg",
     "background": { "size": 50 },
     "children": [
@@ -187,6 +203,7 @@
   },
   {
     "id": "poiKIM",
+    "dataKey": "KIMP",
     "icon": "assets/KIM.svg",
     "background": { "size": 50 },
     "children": [
@@ -196,6 +213,7 @@
   },
   {
     "id": "poiCNS",
+    "dataKey": "CONOSUR",
     "icon": "assets/CNS.svg",
     "background": { "size": 50 },
     "children": [
@@ -205,6 +223,7 @@
   },
   {
     "id": "poiANTT",
+    "dataKey": "ANTT",
     "icon": "assets/ANTT.svg",
     "background": { "size": 60 },
     "children": [
@@ -214,6 +233,7 @@
   },
   {
     "id": "poiCOOP",
+    "dataKey": "COOP",
     "icon": "assets/COOP.svg",
     "background": { "size": 50 },
     "children": [
@@ -223,6 +243,7 @@
   },
   {
     "id": "poiBMK",
+    "dataKey": "BAMAKO",
     "icon": "assets/BMK.svg",
     "background": { "size": 50 },
     "children": [
@@ -234,3 +255,4 @@
     "id": "poiAFFY"
   }
 ]
+

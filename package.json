@@ -2,8 +2,12 @@
   "name": "beyond-earth-html",
   "description": "BYOND UNiTY HTML — interactive scenario briefing (2070+)",
   "version": "0.1.0",
+  "type": "module",
   "scripts": {
     "validate": "node tools/validate.mjs",
-    "validate:info": "node tools/validate.mjs --info"
+    "validate:info": "node tools/validate.mjs --info",
+    "sim": "node tools/sim.mjs",
+    "serve": "node tools/serve.mjs"
   }
 }
+

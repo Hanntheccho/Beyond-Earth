@@ -24,6 +24,8 @@
     cursor: pointer; /* a click toggles the data view (view-toggle.js) */
 }
 .ticker-line { flex: none; }
+/* The game's headlines at the head of the line (ticker.js), brighter than the market. */
+.ticker-news { color: var(--clr-body); }
 .ticker-val { transition: color var(--transition-time-clr) ease; }
 .ticker-val.is-positive { color: var(--clr-positive); }
 .ticker-val.is-negative { color: var(--clr-negative); }

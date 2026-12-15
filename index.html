@@ -25,6 +25,9 @@
     <link rel="stylesheet" href="src/css/layout.css">
     <link rel="stylesheet" href="src/css/tooltip.css">
     <link rel="stylesheet" href="src/css/pois.css">
+    <link rel="stylesheet" href="src/css/factsheet.css">
+    <link rel="stylesheet" href="src/css/government.css">
+    <link rel="stylesheet" href="src/css/game-bar.css">
     <link rel="stylesheet" href="src/css/chart.css">
     <link rel="stylesheet" href="src/css/globe.css">
     <link rel="stylesheet" href="src/css/treemap.css">
@@ -97,7 +100,7 @@
 
     <!-- Header: toggle column, turn key and background title (header.css) -->
     <header class="app-header">
-        <!-- Toggle column: content, options, briefing (the last point of interest a globe marker opened, pois.js) and data view -->
+        <!-- Toggle column: content, options, briefing (the last point of interest a globe marker opened, pois.js), data view and government -->
         <div class="header-controls btn-group is-column">
             <button class="main-visibility-toggle btn-icon" type="button" aria-label="Hide content" aria-controls="main-content" aria-expanded="true">
                 <img src="assets/btn/btn01.svg" alt="">
@@ -111,10 +114,18 @@
             <button id="data-view-toggle" class="data-view-toggle btn-icon" type="button" aria-label="Show data view" aria-controls="data-view" aria-pressed="false">
                 <img src="assets/btn/btn08.svg" alt="">
             </button>
+            <button id="government-view-toggle" class="government-view-toggle btn-icon" type="button" aria-label="Show government" aria-controls="government-view" aria-pressed="false">
+                <img src="assets/btn/btn06.svg" alt="">
+            </button>
         </div>
         <!-- Turn key: in line with the toggle column, just above the ticker; each press plays one turn (turn.js) -->
         <button id="turn-key" class="turn-key btn-icon" type="button" aria-label="Next turn">
             <img src="assets/btn/next.svg" alt="">
+        </button>
+        <!-- Game bar: the date and the player's bloc at a glance, beside the turn key (game-bar.js); a click opens and closes the government window -->
+        <button id="game-bar" class="game-bar" type="button" aria-controls="government-view">
+            <span class="game-bar-date">Loading</span>
+            <span class="game-bar-stats"></span>
         </button>
         <img class="byond-logo" src="assets/BYOND.svg" alt="" aria-hidden="true">
     </header>
@@ -259,6 +270,22 @@
                         <div class="ledger" data-ledger="goods" data-sort="change" data-compact></div>
                     </div>
                 </section>
+            </div>
+        </article>
+
+        <!-- Government, a window: the bloc the player governs, one section at a time behind the tab keys, with the player's controls (government.js, factsheet.js); its header key and the game bar open and close it, like the data view's -->
+        <article class="view-window government-view" id="government-view" hidden>
+            <button type="button" class="close-key" data-view-close aria-label="Close government"><img src="assets/btn/close.svg" alt=""></button>
+            <div class="government-tabs btn-group" role="group" aria-label="Government sections">
+                <button type="button" data-government-tab="government">Government</button>
+                <button type="button" data-government-tab="policies">Policies</button>
+                <button type="button" data-government-tab="groups">Groups</button>
+                <button type="button" data-government-tab="movements">Movements</button>
+                <button type="button" data-government-tab="stats">Stats</button>
+                <button type="button" data-government-tab="world">World</button>
+            </div>
+            <div class="view-window-body">
+                <div class="div-win government-sheet" data-government-sheet></div>
             </div>
         </article>
     </main>

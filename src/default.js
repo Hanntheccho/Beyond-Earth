@@ -9,6 +9,7 @@ import './js/loading-screen.js';
 import './js/loc.js';
 import './js/viewport-visibility.js';
 import './js/simulation.js';
+import './js/game.js';
 
 // 2. Visualization Components
 import './js/globe.js';
@@ -27,6 +28,8 @@ import './js/display-options.js';
 import './js/main-visibility.js';
 import './js/view-window.js';
 import './js/view-toggle.js';
+import './js/government.js';
+import './js/game-bar.js';
 import './js/turn.js';
 import './js/tooltips.js';
 import './js/ticker.js';

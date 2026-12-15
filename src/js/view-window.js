@@ -1,5 +1,5 @@
-// view-window.js - Moves the view windows over the globe (.view-window, layout.css),
-// for now the data view alone. Each opens at its own spot, centered on the screen; the
+// view-window.js - Moves the view windows over the globe (.view-window, layout.css): the
+// data view and the government window. Each opens at its own spot, centered on the screen; the
 // page never scrolls (base.css). Dragging a window from anywhere on it but its keys,
 // links and scrollbar (drag.js) moves it anywhere within the screen's edges, under the
 // header's toggle keys and the ticker too; in a direction where it is bigger than the
@@ -100,3 +100,4 @@ windows.forEach((view) => {
 
 // A screen that changes size changes the room the moved windows have.
 window.addEventListener('resize', () => windows.forEach(place));
+

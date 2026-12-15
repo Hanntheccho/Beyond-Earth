@@ -1,0 +1,12 @@
+/* government.css - The government window (src/js/government.js): a view window
+   (layout.css) with its tab keys in a row over its content, which scrolls below them,
+   and the player's fact sheet (factsheet.css) set larger than in a POI popup, so its
+   controls are easy to read and use. */
+.government-tabs {
+    --btn-gap: var(--gap-s);
+    flex: none;
+    padding: var(--space-s);
+    border-bottom: var(--border);
+}
+.government-sheet.factsheet { font-size: var(--fnt-size-bttn); }
+
