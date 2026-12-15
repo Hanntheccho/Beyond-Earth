@@ -80,15 +80,10 @@
     pointer-events: auto;
     cursor: grab;
     touch-action: none;
-    animation: view-window-pop var(--transition-time-mid) ease-out;
 }
 .view-window.is-dragging {
     cursor: grabbing;
     user-select: none;
-}
-/* A window pops up each time it comes on screen: opened, or the content shown again. */
-@keyframes view-window-pop {
-    from { opacity: 0; scale: .96; }
 }
 
 /* A window's tab keys (view-window.js setUpTabs): a row over its content, which scrolls

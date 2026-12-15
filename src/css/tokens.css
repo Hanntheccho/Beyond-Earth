@@ -27,7 +27,7 @@
     --fnt-size-h1: calc(var(--fnt-size-text) + 12px);
     --fnt-size-h2: calc(var(--fnt-size-text) + 6px);
     --fnt-size-h3: calc(var(--fnt-size-text) + 2px);
-    --fnt-size-text: 12px;
+    --fnt-size-text: 14px;
     --fnt-size-bttn: calc(var(--fnt-size-text) - 2px);
     --fnt-size-data: calc(var(--fnt-size-text) - 4px);
     --space-m: 20px;
@@ -50,8 +50,8 @@
     --top-bar-room: calc(var(--header-step) + var(--space-s));
     /* Size of each view window over the globe (layout.css), its border included. The page
        never scrolls (base.css), so a window bigger than the screen is cut off at it. */
-    --view-window-width: 700px;
-    --view-window-height: min(600px, 90vh);
+    --view-window-width: 800px;
+    --view-window-height: min(fit-content, 600px);
     --track-height: 4px;
     --slider-width: 200px;
     --img-filter: none; /* the light theme inverts the icons and background art */
