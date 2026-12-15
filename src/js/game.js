@@ -1,24 +1,32 @@
-// game.js - The game on the page. It loads the model (data/model) and the bloc tree
-// (data/bloc-data.json), makes the world of every bloc (src/engine/world.js), plays one
-// turn of it each time the turn key plays one (turn.js), and makes the player's moves:
-// policy changes and coalition changes in the bloc the player governs. Views follow it
-// with subscribeGame(): the government window (government.js), the game bar
-// (game-bar.js), the ticker's news (ticker.js) and the POI popups' fact sheets
-// (factsheet.js).
+// game.js - The game on the page, as in Democracy 4: the player governs one bloc, any
+// bloc with a profile. It loads the model (data/model) and the bloc tree
+// (data/bloc-data.json), starts a game with the bloc chosen last (the rules' playerBloc
+// on a first visit; storage.js), plays one turn of it each time the turn key plays one
+// (turn.js), and makes the player's moves: policy changes and coalition changes.
+// newGame() starts again, with the same bloc or another. Views follow it with
+// subscribeGame(): the top bar (top-bar.js), the government window (government.js) and
+// its history (history.js), the ticker's news (ticker.js) and the POI popups' fact
+// sheets (factsheet.js).
 //
-// A new world, from a new random seed, starts on every visit and with restartGame();
-// nothing is saved yet. Besides the world, this keeps each bloc's recent values for the
-// sparklines: its last TRAIL_LENGTH turns of every key, and of every movement's activism
-// under "activism:<affinity>".
+// A game starts from a new random seed; nothing is saved yet. Besides the world, this
+// keeps the bloc's past for the charts and sparklines: its last TRAIL_LENGTH turns of
+// every key, of every movement's activism under "activism:<affinity>", and of its
+// political capital and treasury under "capital" and "treasury"; and every bloc as a
+// game with it would start (startingBlocs in world.js), to choose from, and for what
+// the fact sheets show of the blocs not played.
 import { createModel, MODEL_FILES } from '../engine/model.js';
-import { createWorld, setGovernment, setPolicy, turn } from '../engine/world.js';
+import { createWorld, setGovernment, setPolicy, startingBlocs, turn } from '../engine/world.js';
 import { createRng } from '../engine/rng.js';
 import { holdLoadingScreen } from './loading-screen.js';
+import { readStored, writeStored } from './storage.js';
 
-const TRAIL_LENGTH = 60;
+const TRAIL_LENGTH = 600;
+// Where the bloc chosen last is kept between visits.
+const BLOC_STORAGE_KEY = 'be-bloc';
 
-// { model, world, rng, trails, blocNames } once loaded: trails maps each bloc's key to
-// its keys' recent values, oldest first; blocNames each bloc's key to its name.
+// { model, world, rng, trail, starts, blocNames } once loaded: trail maps each key to its
+// recent values, oldest first; starts each bloc's key to its state at the start of a
+// game; blocNames each bloc's key to its name.
 let game = null;
 let blocTree = null;
 const listeners = new Set();
@@ -29,33 +37,33 @@ async function readJson(path) {
     return response.json();
 }
 
-function record(trails, world) {
-    Object.entries(world.blocs).forEach(([blocKey, bloc]) => {
-        if (!trails.has(blocKey)) trails.set(blocKey, new Map());
-        const trail = trails.get(blocKey);
-        const add = (key, value) => {
-            if (!trail.has(key)) trail.set(key, []);
-            const past = trail.get(key);
-            past.push(value);
-            if (past.length > TRAIL_LENGTH) past.shift();
-        };
-        Object.entries(bloc.values).forEach(([key, value]) => add(key, value));
-        Object.entries(bloc.activism).forEach(([affinity, value]) => add(`activism:${affinity}`, value));
-    });
+function record(trail, world) {
+    const { bloc } = world;
+    const add = (key, value) => {
+        if (!trail.has(key)) trail.set(key, []);
+        const past = trail.get(key);
+        past.push(value);
+        if (past.length > TRAIL_LENGTH) past.shift();
+    };
+    Object.entries(bloc.values).forEach(([key, value]) => add(key, value));
+    Object.entries(bloc.activism).forEach(([affinity, value]) => add(`activism:${affinity}`, value));
+    add('capital', bloc.capital);
+    add('treasury', bloc.treasury);
 }
 
 function publish() {
     listeners.forEach(listener => listener(game));
 }
 
-// A new world on the loaded model, from a new random seed.
-function startWorld(model) {
+// A new game with the bloc blocKey, from a new random seed.
+function startGame(model, starts, blocKey) {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    const world = createWorld(model, blocTree, seed);
-    const trails = new Map();
-    record(trails, world);
+    const world = createWorld(model, blocTree, seed, blocKey);
+    const trail = new Map();
+    record(trail, world);
     const blocNames = new Map((blocTree.children || []).map(node => [node.tag, node.name]));
-    game = { model, world, rng: createRng(world.rngState), trails, blocNames };
+    game = { model, world, rng: createRng(world.rngState), trail, starts, blocNames };
+    writeStored(BLOC_STORAGE_KEY, blocKey);
 }
 
 async function loadGame() {
@@ -65,26 +73,29 @@ async function loadGame() {
             ...MODEL_FILES.map(name => readJson(`data/model/${name}.json`))
         ]);
         blocTree = tree;
-        startWorld(createModel(Object.fromEntries(MODEL_FILES.map((name, index) => [name, parts[index]]))));
+        const model = createModel(Object.fromEntries(MODEL_FILES.map((name, index) => [name, parts[index]])));
+        const starts = startingBlocs(model, blocTree);
+        const stored = readStored(BLOC_STORAGE_KEY);
+        startGame(model, starts, starts.has(stored) ? stored : model.rules.playerBloc);
         publish();
     } catch (error) {
         console.error('[Game] The game could not be loaded.', error);
     }
 }
 
-// One turn of the world, published to the subscribers. Before the game has loaded, or
-// once the player's government has fallen, it does nothing.
+// One turn of the game, published to the subscribers. Before the game has loaded, or
+// once the government has fallen, it does nothing.
 export function playGameTurn() {
     if (!game || game.world.over) return;
     game.world = turn(game.world, game.model, game.rng);
-    record(game.trails, game.world);
+    record(game.trail, game.world);
     publish();
 }
 
-// A fresh world in place of the one on screen.
-export function restartGame() {
-    if (!game) return;
-    startWorld(game.model);
+// A new game in place of the one on screen: with the bloc blocKey, or the same one again.
+export function newGame(blocKey = game?.world.blocKey) {
+    if (!game?.starts.has(blocKey)) return;
+    startGame(game.model, game.starts, blocKey);
     publish();
 }
 
@@ -101,19 +112,18 @@ function move(make) {
     return null;
 }
 
-// Moves the policy id of the player's bloc to a level, from 0 to 1.
+// Moves the policy id to a level, from 0 to 1.
 export function applyPolicy(id, level) {
-    return move(world => setPolicy(world, game.model, world.playerBloc, id, level));
+    return move(world => setPolicy(world, game.model, id, level));
 }
 
-// Makes the groups ids the coalition of the player's bloc.
+// Makes the groups ids the coalition.
 export function applyGovernment(ids) {
-    return move(world => setGovernment(world, game.model, world.playerBloc, ids));
+    return move(world => setGovernment(world, game.model, ids));
 }
 
-// listener(game) gets { model, world, trails, blocNames } once the game has loaded (at
-// once, if it already has) and after every turn and move. Returns a function that
-// unsubscribes it.
+// listener(game) gets the game once it has loaded (at once, if it already has) and after
+// every turn, move and new game. Returns a function that unsubscribes it.
 export function subscribeGame(listener) {
     if (typeof listener !== 'function') throw new TypeError('Game subscriber must be a function');
     listeners.add(listener);

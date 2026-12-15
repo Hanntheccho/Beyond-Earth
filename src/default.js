@@ -14,7 +14,6 @@ import './js/game.js';
 // 2. Visualization Components
 import './js/globe.js';
 import './js/treemap.js';
-import './js/chart.js';
 import './js/globe-markers-link.js';
 
 // 3. UI Components & Logic
@@ -25,11 +24,10 @@ import './js/theme-toggle.js';
 import './js/glitch.js';
 import './js/options-menu.js';
 import './js/display-options.js';
-import './js/main-visibility.js';
 import './js/view-window.js';
 import './js/view-toggle.js';
 import './js/government.js';
-import './js/game-bar.js';
+import './js/top-bar.js';
 import './js/turn.js';
 import './js/tooltips.js';
 import './js/ticker.js';

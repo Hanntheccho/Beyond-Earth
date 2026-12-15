@@ -3,17 +3,18 @@
    The range input's own look is in controls.css. */
 
 /* ------------------------------------------------------------- panel */
-/* Opens to the left of the options toggle, styled like the globe readouts. Placed with
-   --header-step so it lines up with the toggle's slot in the column; dragging it from
-   anywhere but its controls moves it from there until it closes (options-menu.js). Its
-   labels, checkboxes and sliders keep their own cursors. */
+/* Opens to the left of the options toggle, the first key of the header column, in line
+   with it, over the end of the top bar; styled like the globe readouts. Placed with
+   --header-step, a slot of the column; dragging it from anywhere but its controls moves
+   it from there until it closes (options-menu.js). Its labels, checkboxes and sliders
+   keep their own cursors. */
 .options-menu {
     /* The side of a checkbox, which the glitch sliders are indented by as well. */
     --check-size: 16px;
     position: fixed;
-    top: calc(var(--space-s) + var(--header-step));
+    top: var(--space-s);
     right: calc(var(--space-s) + var(--header-step));
-    z-index: var(--z-header);
+    z-index: calc(var(--z-floating) + var(--stack, 0));
     display: flex;
     flex-direction: column;
     gap: var(--gap-s);

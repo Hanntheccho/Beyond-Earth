@@ -12,32 +12,32 @@ Goal: turn BYOND UNiTY HTML into a turn-based game that mixes the gameplay of De
 
 - Start: January 2200, the present of the lore, with today's blocs, corps and relations. The 2070–2200 history of the scenario chart is the backstory.
 - One turn is one month.
-- First playable bloc: the North American Union. The player is Central's new President, picked by the Central Council after Cygan. The Union holds no elections, so its government falls instead when one of its interest groups revolts (a coup by the Joint Chiefs, a takeover by ARC, a secession by the District Cliques...) or one of its movements rises in revolution (the Patriots, the Seekers...).
+- One country, as in Democracy 4: a game is one bloc, chosen from its popup on the globe, any of the sixteen; the other blocs show as a game with them would start, and there is no AI. The market still moves every turn. The first game is the North American Union. The player is Central's new President, picked by the Central Council after Cygan. The Union holds no elections, so its government falls instead when one of its interest groups revolts (a coup by the Joint Chiefs, a takeover by ARC, a secession by the District Cliques...) or one of its movements rises in revolution (the Patriots, the Seekers...).
 - Core tensions: corporations against citizens, reconstruction against austerity, climate refugees, and unity against separatism.
 - Ideology: the Big Six affinities (Purity, Harmony, Supremacy, Synergy, Mastery and Divinity, with Neutrality for the undecided) are the perspectives each society uses to explain the Great Mistake and to choose what comes next. Each affinity is a stat (its support), a political movement (with activism when its policies fall short), an axis of every interest group's ideology, and a policy. They pull in opposed pairs: Purity and Synergy, Harmony and Mastery, Supremacy and Divinity.
 - Interest groups: Victoria 3's eight, recast for 2200: Armed Forces, Corporations (Industrialists), Regional Elites (Landowners: governors, warlords, old families), Labor (Trade Unions), Faithful (Devout), Intelligentsia, Middle Class (Petite Bourgeoisie) and Settlers (Rural Folk: tribes, frontier farmers, the refugee towns). Blocs can give them local names (the NAU's Joint Chiefs, ARC, District Cliques...).
-- The mix: from Democracy 4, policy sliders with costs, stats linked by effects with inertia, political capital, groups whose clout follows stats, popularity as the vote; from Victoria 3, clout tiers and approval moods, ideologies, a governing coalition and legitimacy from its clout (with a cost for crowding), laws that take turns and pass on the groups' and movements' stances while the debate swings their approval, movements and revolutions, regimes that decide who holds power, and governments the player does not run moving policies for their coalitions.
-- Organic and procedural: every bloc plays on the same shared rules, stats, policies, groups and effects. A bloc's profile is short (regime, coalition, leading affinities, a few lore overrides), its starting economy and separatism come from `bloc-data.json`, and every bloc starts at rest, so a new bloc needs little tuning. Random drift that lasts for years, the feedback between effects and the other governments' moves keep the world moving.
+- The mix: from Democracy 4, policy sliders with costs, stats linked by effects with inertia, political capital, groups whose clout follows stats, popularity as the vote, a budget of taxes and spending with interest on the debt and a default at its limit; from Victoria 3, clout tiers and approval moods, ideologies, a governing coalition and legitimacy from its clout (with a cost for crowding), laws that take turns and pass on the groups' and movements' stances while the debate swings their approval, movements and revolutions, and regimes that decide who holds power.
+- Organic and procedural: every bloc plays on the same shared rules, stats, policies, groups and effects. A bloc's profile is short (regime, coalition, leading affinities, a few lore overrides), its starting economy and separatism come from `bloc-data.json`, every bloc starts at rest, and every bloc's budget starts at the same balance, so a new bloc needs little tuning. Random drift that lasts for years and the feedback between effects keep the bloc moving.
 
 ## Data model
 
 Everything a turn reads lives in `data/model/`; `data/model/model.md` explains every field.
 
-- `rules.json`: what every bloc shares: start date, turn length, political capital, budget, drift, the government, legitimacy, clout, mood, law, revolt, ideology and movement rules, the other governments' moves, leanings, the stats derived from a bloc's data, and the regimes.
+- `rules.json`: what every bloc shares: start date, turn length, political capital, budget, drift, the government, legitimacy, clout, mood, law, revolt, ideology and movement rules, leanings, the stats derived from a bloc's data, and the regimes.
 - `stats.json`: variables normalized from 0 to 1, with a default start and a response speed. Each bloc's resting points are worked out from where it starts.
-- `policies.json`: id, category, default level, budget and political capital costs, turns to take effect. A policy's effects are the effects whose `fromKey` is that policy.
+- `policies.json`: id, category, default level, budget and political capital costs (a tax is a negative cost, which can scale with the economy), turns to take effect. A policy's effects are the effects whose `fromKey` is that policy.
 - `effects.json`: `{ fromKey, toKey, formula, inertia }` (extends `relations.json`); inertia makes changes take time to show.
 - `groups.json`: the eight interest groups; clout (membership) from stats and the regime, an ideology, approval from effects, ideology and the coalition.
-- `blocs.json`: one short profile per bloc the game plays.
+- `blocs.json`: one short profile per bloc that can be played.
 - Later: `situations.json`, states that switch on and off at two different thresholds, and `events.json`, dilemmas with two choices.
 
 ## Engine
 
-A pure function `turn(world, model, rng)` with a fixed random seed, separate from animation and saving (`src/engine/world.js`), playing every bloc:
+A pure function `turn(world, model, rng)` with a fixed random seed, separate from animation and saving (`src/engine/world.js`), playing the bloc chosen:
 
 1. Effects with inertia → a push on each stat.
 2. Stats move toward their target (resting point + push, clamped to 0–1).
-3. Groups, budget, movements, elections, revolts and revolutions, and the moves of the governments the player does not run; later situations and events.
+3. Groups, budget, movements, a default, elections, revolts and revolutions; later situations and events.
 
 Politics by regime: elections in democracies; legitimacy, stability and coups everywhere. Big laws take several turns and can fail; minor adjustments are immediate.
 
@@ -46,10 +46,10 @@ Politics by regime: elections in democracies; legitimacy, stability and coups ev
 1. Define the player's role, the turn length and the world's core tensions (see Decisions). Done.
 2. Minimal hand-written content: ~8 stats, ~8 policies, 3–4 groups, plus the six affinities. Done, shared by every bloc: 9 stats and 6 policies, plus a stat, a policy and a movement for each affinity, the eight interest groups, and a profile for each of the 16 blocs. Roughly balanced with the sweeps below; fine-tuning comes at the end.
 3. A pure, seeded `turn(world, model, rng)`. Done, in `src/engine/world.js`.
-4. `tools/sim.mjs`: simulate N turns without the interface and print a table, for balancing. Done. With no moves from the player, the NAU falls in about one game in five within ten years (mostly to the Patriots' or the Seekers' revolution), and the other blocs see about one upheaval per bloc every two decades.
+4. `tools/sim.mjs`: simulate N turns without the interface and print a table, for balancing. Done. With no moves from the player, the NAU falls in about one game in seven within ten years and one in three within twenty (mostly to the Patriots' or the Seekers' revolution), and a few games end in a debt spiral; `--all` plays every bloc in turn.
 5. Win and loss conditions. Losses are done: a revolt, a revolution, or a lost election in a democracy ends the player's game; elsewhere it changes the government. The win condition is still open.
-6. Minimal interface. Done: the turn key plays the game (`src/js/game.js`); the government window (`src/js/government.js`) holds the player's bloc with its controls (policy sliders with their cost and chance to pass, what each policy changes, the coalition keys with the legitimacy they would bring) and every bloc of the world; the game bar beside the turn key gives the date, capital, legitimacy and popularity; the ticker opens with the turn's headlines; and each bloc's or corp's POI popup has a data side with all its numbers (`src/js/factsheet.js`). `node tools/serve.mjs` serves the page while developing.
-7. Later: situations and events (with dilemmas), the market feeding the game (a bloc's output driving its economy), smarter AI (coalition changes, petitions), an SVG bubble network of the effects, globe integration, saving, the campaign from 2200 on.
+6. Minimal interface. Done: the turn key plays the game (`src/js/game.js`); the government window (`src/js/government.js`) holds the player's bloc with its controls (policy sliders with their cost and chance to pass, what each policy changes, the coalition keys with the legitimacy they would bring); the top bar (`src/js/top-bar.js`) shows the player's bloc as in a strategy game, its icon in the corner, which opens and closes the government window, and its capital, treasury, legitimacy, popularity, laws, gravest danger and date, each opening the section that explains it; the government window's Budget section lists every line of income and spending, and its History section charts the bloc played (`src/js/history.js`); the market is a window of its own, which the ticker opens and closes; the outlook chart is retired, its scenario data kept as backstory, and so are the header's content, briefing, government and data keys, and the table of blocs; the ticker opens with the turn's headlines; windows, the bloc popup, the options menu and tooltips share one stack, where the one grabbed last lies on top (`src/js/front.js`); and each bloc's or corp's POI popup has a data side with all its numbers (`src/js/factsheet.js`). `node tools/serve.mjs` serves the page while developing.
+7. Later: situations and events (with dilemmas), the market feeding the game (a bloc's output driving its economy, global shocks as outside pressure), more taxes and a credit rating, an SVG bubble network of the effects, globe integration, saving, the campaign from 2200 on.
 
 ## Rules
 
@@ -60,7 +60,7 @@ Politics by regime: elections in democracies; legitimacy, stability and coups ev
 
 ## Still to decide
 
-- The NAU's win condition: reunifying the Union, lasting until a given date, or something else.
+- The win condition: lasting until a given date, a goal per bloc (reunifying the Union for the NAU), or something else.
 - How Neutrality works: a stat of its own, or simply the share of people no affinity has won over.
 - How the market feeds the game: which feed values drive which stats.
 

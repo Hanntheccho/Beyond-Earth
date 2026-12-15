@@ -1,27 +1,25 @@
 // view-toggle.js - Opens and closes the view windows over the globe (layout.css): the
-// data view (#data-view, with the charts and the ledgers) and the government window
-// (#government-view, government.js). A window's header key opens and closes it, and is
-// pressed while it is open; clicking the ticker opens and closes the data view too,
-// clicking the game bar (game-bar.js) the government window, and the close key at the
-// top of a window's thick left border closes it. A window that opens comes in front (view-window.js, which also
-// moves the windows), and brings the content back if it was hidden (main-visibility.js).
-// Whether each window is open is remembered between visits (storage.js), like where it
-// was moved to (view-window.js); a first visit opens them as index.html has them. The
-// briefing key opens the last point of interest instead (pois.js).
-import { isMainVisible, setMainVisible } from './main-visibility.js';
-import { raiseWindow } from './view-window.js';
+// market (#market-view) and the government window (#government-view, government.js).
+// Each has a key, pressed while the window is open: the market the ticker, the government
+// window the bloc's icon in the top bar (top-bar.js). A press on it opens the window,
+// brings it in front if it is open behind the other, and closes it if it is the one in
+// front. The top bar's numbers open the government window on one of its sections
+// (openView, through government.js), and the close key at the top of a window's thick
+// left border closes it. A window that opens comes in front of every floating box
+// (front.js; view-window.js moves the windows). Whether each window is open is remembered
+// between visits (storage.js), like where it was moved to (view-window.js); a first visit
+// opens them as index.html has them.
+import { bringToFront, stackPlace } from './front.js';
 import { readFlag, writeFlag } from './storage.js';
 
 const views = {
-    data: {
-        element: document.getElementById('data-view'),
-        key: document.getElementById('data-view-toggle'),
-        name: 'data view'
+    market: {
+        element: document.getElementById('market-view'),
+        key: document.querySelector('.ticker')
     },
     government: {
         element: document.getElementById('government-view'),
-        key: document.getElementById('government-view-toggle'),
-        name: 'government'
+        key: document.querySelector('.top-bar-bloc')
     }
 };
 
@@ -39,33 +37,43 @@ function setViewOpen(id, open) {
     view.element.hidden = !open;
     writeFlag(storageKey(id), open);
     view.key?.setAttribute('aria-pressed', String(open));
-    view.key?.setAttribute('aria-label', `${open ? 'Hide' : 'Show'} ${view.name}`);
-    if (!open) return;
-    raiseWindow(view.element);
-    if (!isMainVisible()) setMainVisible(true);
+    if (open) bringToFront(view.element);
 }
 
-// A header key, the ticker or the game bar: while the content is hidden, it brings the
-// content back with its window open; otherwise it opens or closes the window.
-export function toggleView(id) {
-    setViewOpen(id, !isMainVisible() || !isViewOpen(id));
+// Whether a window is open over every other open window.
+function isInFront(id) {
+    const place = stackPlace(views[id].element);
+    return isViewOpen(id) && Object.entries(views).every(([other, view]) => other === id || !isViewOpen(other) || stackPlace(view.element) < place);
 }
 
-// Opens a window (and the content, if hidden), and brings it in front.
+// A window's key: closes the window if it is open in front, and otherwise opens it, or
+// brings it in front of the other.
+function toggleView(id) {
+    setViewOpen(id, !isInFront(id));
+}
+
+// Opens a window and brings it in front.
 export function openView(id) {
     setViewOpen(id, true);
 }
 
 Object.entries(views).forEach(([id, view]) => {
     view.key?.addEventListener('click', () => toggleView(id));
+    // A key that is no button (the ticker, role="button") answers Enter and Space as one.
+    if (view.key && view.key.tagName !== 'BUTTON') {
+        view.key.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            toggleView(id);
+        });
+    }
     // The close key closes its window, and the focus, which was on it, goes on to the
-    // window's header key.
+    // window's key.
     view.element?.querySelector('[data-view-close]')?.addEventListener('click', () => {
         setViewOpen(id, false);
         view.key?.focus();
     });
 });
-document.querySelector('.ticker')?.addEventListener('click', () => toggleView('data'));
 
 // The state the page starts in: each window as it was left on the last visit, or else as
 // index.html opens it; the keys' state follows.

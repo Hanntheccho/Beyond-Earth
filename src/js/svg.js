@@ -1,4 +1,4 @@
-// svg.js - Small helpers for building SVG by hand (treemap.js, chart.js, sparkline.js).
+// svg.js - Small helpers for building SVG by hand (treemap.js, history.js, sparkline.js).
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Width of one character as a fraction of the font size. The page font is
@@ -16,3 +16,4 @@ export function appendSvg(parent, tag, attrs = {}, text) {
     parent.appendChild(element);
     return element;
 }
+

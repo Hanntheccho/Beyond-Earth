@@ -1,21 +1,43 @@
 // view-window.js - Moves the view windows over the globe (.view-window, layout.css): the
-// data view and the government window. Each opens at its own spot, centered on the screen; the
-// page never scrolls (base.css). Dragging a window from anywhere on it but its keys,
-// links and scrollbar (drag.js) moves it anywhere within the screen's edges, under the
-// header's toggle keys and the ticker too; in a direction where it is bigger than the
-// screen, it stays at the edge. A double-click on its bare edges around its content, the
-// thick left border above all, puts it back at its own spot. The window touched last
-// comes in front (is-front). Where each window was moved to is remembered between visits
-// (storage.js), and kept within the screen whenever the screen or the window changes size.
-// view-toggle.js opens and closes the windows, and calls raiseWindow() on each it opens.
+// market and the government window. Each opens at its own spot, centered between the top
+// bar and the ticker; the page never scrolls (base.css). Dragging a window from anywhere
+// on it but its keys, links and scrollbar (drag.js) moves it anywhere within the screen's
+// edges, over the top bar, the header's toggle keys and the ticker too (layout.css); in a
+// direction where it is bigger than the screen, it stays at the edge. A double-click on
+// its bare edges around its content, the thick left border above all, puts it back at
+// its own spot. The window touched last comes in front, over the other floating boxes
+// too (front.js). Where each window was moved to is remembered between visits
+// (storage.js), and kept within the screen whenever the screen or the window changes
+// size. view-toggle.js opens and closes the windows. A window with sections has tab keys
+// over its content (setUpTabs, below).
 import { readStored, writeStored } from './storage.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
+
+// A window's tab keys: the [data-tab] keys in its .view-window-tabs row. Pressing one shows
+// its section through show(id), scrolled to the top, and the key stays pressed; the one
+// last pressed is the one the window opens on, between visits too (storage.js, under
+// storageKey). Returns a function that picks a tab by its id, the first tab for an
+// unknown one.
+export function setUpTabs(view, show, storageKey) {
+    const keys = view ? [...view.querySelectorAll('.view-window-tabs [data-tab]')] : [];
+    const ids = keys.map(key => key.dataset.tab);
+    function select(id) {
+        const tab = ids.includes(id) ? id : ids[0];
+        keys.forEach(key => key.setAttribute('aria-pressed', String(key.dataset.tab === tab)));
+        writeStored(storageKey, tab);
+        show(tab);
+        view.querySelector('.view-window-body')?.scrollTo({ top: 0 });
+    }
+    keys.forEach(key => key.addEventListener('click', () => select(key.dataset.tab)));
+    if (keys.length) select(readStored(storageKey));
+    return select;
+}
 
 const windows = [...document.querySelectorAll('.view-window')];
 
 // The windows moved off their own spots: element -> { x, y }, its top left corner in px
-// from the top left of the page, where <main>, which holds them, starts. A window not in
-// it sits at its own spot (layout.css).
+// from the top left of <main>, which holds them, under the top bar. A window not in it
+// sits at its own spot (layout.css).
 const moved = new Map();
 
 const storageKey = view => `view-window-${view.id}`;
@@ -31,11 +53,13 @@ function place(view) {
         return;
     }
     if (!view.offsetWidth) return;
-    const { x, y } = withinScreen(view, spot.x, spot.y);
-    spot.x = x;
-    spot.y = y;
-    view.style.left = `${Math.round(x)}px`;
-    view.style.top = `${Math.round(y)}px`;
+    // withinScreen counts from the screen's top left corner, the spot from <main>'s.
+    const origin = view.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    const fitted = withinScreen(view, spot.x + origin.left, spot.y + origin.top);
+    spot.x = fitted.x - origin.left;
+    spot.y = fitted.y - origin.top;
+    view.style.left = `${Math.round(spot.x)}px`;
+    view.style.top = `${Math.round(spot.y)}px`;
 }
 
 function moveTo(view, x, y) {
@@ -61,11 +85,6 @@ function restore(view) {
     if (Number.isFinite(x) && Number.isFinite(y)) moved.set(view, { x, y });
 }
 
-// Brings a window in front of the other.
-export function raiseWindow(view) {
-    windows.forEach(other => other.classList.toggle('is-front', other === view));
-}
-
 // A press on the window itself, not on anything in it: its content fills it inside its
 // border, so that is a press on one of its bare edges. Only a double-click there puts it
 // back, so double-clicking a word, a treemap tile or a chart key never does.
@@ -89,10 +108,6 @@ function setUpMoving(view) {
 
 windows.forEach((view) => {
     restore(view);
-    // In front once touched: pressed anywhere (before anything inside handles it), or
-    // given the focus.
-    view.addEventListener('pointerdown', () => raiseWindow(view), true);
-    view.addEventListener('focusin', () => raiseWindow(view));
     // Placed again whenever its size changes, which includes coming on screen.
     new ResizeObserver(() => place(view)).observe(view);
     setUpMoving(view);

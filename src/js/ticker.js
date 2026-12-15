@@ -5,13 +5,13 @@
 // Each item ends with a sparkline of its recent history (sparkline.js), redrawn once
 // per feed tick; the frame loop only moves the line.
 // The line opens with the game's headlines of the last turn (game.js, game-news.js):
-// every upheaval in the world, and what happened in the player's bloc.
+// what happened in the bloc the player governs.
 import { motionPreference } from './motion.js';
 import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { subscribeGame } from './game.js';
-import { describeNews, isHeadline } from './game-news.js';
+import { describeNews } from './game-news.js';
 
 (function () {
     const ticker = document.querySelector('.ticker-txt');
@@ -156,9 +156,9 @@ import { describeNews, isHeadline } from './game-news.js';
     feed.subscribe(render, { immediate: true });
 
     subscribeGame(game => {
-        const lines = game.world.news.filter(item => isHeadline(game, item)).map(item => {
+        const lines = game.world.news.map(item => {
             const [what, detail] = describeNews(game, item);
-            return `${item.blocKey} ${what}${detail ? `: ${detail}` : ''}`;
+            return `${game.world.blocKey} ${what}${detail ? `: ${detail}` : ''}`;
         });
         headlines.textContent = lines.length ? `${lines.join(' | ')} ||| ` : '';
     });

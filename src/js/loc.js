@@ -8,8 +8,8 @@
 // Inline POI links: "{{poiFRA005|Padania}}" in any text becomes a tooltip button that
 // opens poiFRA005's description, and "{{poiFRA005}}" uses its localized name as the text.
 // Keywords are not highlighted inside links.
-// It also fills the quote in the corner (index.html) with a datalink, a LOADING_TIP_
-// text, and swaps it for another every QUOTE_MS.
+// It also fills the loading screen's quote (.loading-quote in index.html) with a
+// datalink: a LOADING_TIP_ text picked at random.
 //
 // Exports for other modules:
 //   getLocalization()            the merged localization data (fetched once)
@@ -21,8 +21,6 @@
 import { holdLoadingScreen } from './loading-screen.js';
 
 const MANIFEST_PATH = 'data/loc/manifest.json';
-// How long each quote stays before the next one takes its place, in ms.
-const QUOTE_MS = 20000;
 // All lists are matched in one pass and the longest keyword wins where two overlap;
 // this order only settles keywords of the same length (the earlier list wins).
 const KEYWORD_LISTS = [
@@ -253,23 +251,14 @@ function buildLocalizationElementLookup() {
     return elementsByClass;
 }
 
-// The quote in the corner: a random datalink (the LOADING_TIP_ texts) to start with, and
-// another one every QUOTE_MS.
+// The loading screen's quote: a random datalink (the LOADING_TIP_ texts).
 function bindQuote(data) {
-    const quote = document.querySelector('.quote-txt');
+    const quote = document.querySelector('.loading-quote');
     const tips = Object.entries(data)
         .filter(([key, value]) => key.startsWith('LOADING_TIP_') && typeof value === 'string' && value.length > 0)
         .map(([, value]) => value);
     if (!quote || !tips.length) return;
-
-    let index = Math.floor(Math.random() * tips.length);
-    quote.innerHTML = tips[index];
-    if (tips.length < 2) return;
-    setInterval(() => {
-        // Any tip but the current one, so every turn changes it.
-        index = (index + 1 + Math.floor(Math.random() * (tips.length - 1))) % tips.length;
-        quote.innerHTML = tips[index];
-    }, QUOTE_MS);
+    quote.innerHTML = tips[Math.floor(Math.random() * tips.length)];
 }
 
 async function loadLocalization() {

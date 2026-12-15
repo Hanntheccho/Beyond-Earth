@@ -44,6 +44,10 @@
     /* One slot in the fixed column of header buttons (header.css): a button and the gap
        above it. The options menu (options.css) lines up with it too. */
     --header-step: calc(var(--space-s) + var(--btn-size));
+    /* The room the top bar (top-bar.css) takes at the top of the screen, as tall as a
+       header button, with a gap above and below it. The content (layout.css) starts
+       under it. */
+    --top-bar-room: calc(var(--header-step) + var(--space-s));
     /* Size of each view window over the globe (layout.css), its border included. The page
        never scrolls (base.css), so a window bigger than the screen is cut off at it. */
     --view-window-width: 700px;
@@ -57,11 +61,15 @@
     --stroke-dasharray: 4 4;
 
     /* Page-wide stacking order, lowest first. z-index values inside an element that
-       makes its own stacking context (isolation, a transform...) stay local. */
-    --z-vignette: 900;
+       makes its own stacking context (isolation, a transform...) stay local. The globe
+       lies under all of these, with its vignette inside it (globe.css, vfx.css). The
+       floating boxes (the view windows, the POI popup, the options menu and the
+       tooltips) lie over the ticker and the header (the top bar, the toggle column and
+       the turn key), each one step over --z-floating for every box under it: the one
+       opened, pressed or given the focus last lies on top (front.js sets its --stack). */
     --z-ticker: 1000;
-    --z-tooltip: 1100;
-    --z-header: 1200;
+    --z-header: 1100;
+    --z-floating: 1200;
     --z-loading-screen: 2000;
     --z-glitch-bar: 3000;
     --z-scanline: 3100;

@@ -21,7 +21,13 @@
     background-color: var(--clr-background);
     box-shadow: var(--box-shadow);
     border-top: var(--border);
-    cursor: pointer; /* a click toggles the data view (view-toggle.js) */
+    cursor: pointer; /* the market's key: a click opens and closes it (view-toggle.js) */
+}
+/* It takes the focus as a key does; its ring is drawn inside it, as it runs along the
+   screen's foot. */
+.ticker:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: -3px;
 }
 .ticker-line { flex: none; }
 /* The game's headlines at the head of the line (ticker.js), brighter than the market. */

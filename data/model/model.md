@@ -1,13 +1,13 @@
 # Game model
 
-The files in this folder are the political model that `src/engine` plays one turn at a time (`docs/plan-grand-strategy.md`), for every bloc with a profile in `blocs.json`. The page plays it from the turn key (`src/js/game.js`): the player governs from the government window (`src/js/government.js`), and every bloc's numbers are on the data side of its POI popup (`src/js/factsheet.js`). `tools/validate.mjs` checks the files, and `node tools/sim.mjs` plays them without the page and prints a table, for balancing.
+The files in this folder are the political model that `src/engine` plays one turn at a time (`docs/plan-grand-strategy.md`). As in Democracy 4, a game is one bloc, the one the player chose: any bloc with a profile in `blocs.json`. The page plays it from the turn key (`src/js/game.js`): the player governs from the government window (`src/js/government.js`), and every bloc's numbers are on the data side of its POI popup (`src/js/factsheet.js`): the bloc played as it stands, any other as a game with it would start, with the key that chooses it. `tools/validate.mjs` checks the files, and `node tools/sim.mjs` plays them without the page and prints a table, for balancing (`--all` plays every bloc in turn).
 
 ## Victoria 3 and Democracy 4, in this setting
 
 The model mixes Victoria 3's internal politics with Democracy 4's play, adapted to the world after the Great Mistake.
 
-- From Democracy 4: policies as levels with a cost per turn; stats linked by effects with inertia; groups whose clout follows the stats, like voter groups' membership; popularity as the vote; political capital to spend on changes; one-off dramatic falls (here, revolts and revolutions instead of an assassination).
-- From Victoria 3: the eight interest groups, each with clout, a clout tier and an approval mood; an ideology that sets their stance on laws; a governing coalition that raises its members' approval, and legitimacy from the coalition's clout and approval, which drops for every group past the size it allows; laws that take turns and pass on the stances of the groups and movements, while the groups for and against them warm or cool to the government; political movements, here one per Big Six affinity, with support and activism; revolutions; regimes that decide who holds power; elections in democracies; governments the player does not run that move policies for their coalition.
+- From Democracy 4: one country, chosen at the start; policies as levels with a cost per turn; a budget of taxes and spending, with interest on the debt and a default at its limit; stats linked by effects with inertia; groups whose clout follows the stats, like voter groups' membership; popularity as the vote; political capital to spend on changes; one-off dramatic falls (here, revolts and revolutions instead of an assassination).
+- From Victoria 3: the eight interest groups, each with clout, a clout tier and an approval mood; an ideology that sets their stance on laws; a governing coalition that raises its members' approval, and legitimacy from the coalition's clout and approval, which drops for every group past the size it allows; laws that take turns and pass on the stances of the groups and movements, while the groups for and against them warm or cool to the government; political movements, here one per Big Six affinity, with support and activism; revolutions; regimes that decide who holds power; elections in democracies.
 
 The eight groups are Victoria 3's, recast for 2200: the Armed Forces, Corporations (Industrialists), Regional Elites (Landowners: governors, warlords, old families), Labor (Trade Unions), Faithful (Devout), Intelligentsia, Middle Class (Petite Bourgeoisie) and Settlers (Rural Folk: tribes, frontier farmers and the refugee towns). A bloc's profile can give them local names: the North American Union's Armed Forces are the Joint Chiefs, its Corporations ARC.
 
@@ -15,13 +15,13 @@ Every bloc shares the same stats, policies, groups, effects and rules; a bloc's 
 
 ## Resting points
 
-No file sets where a stat or a group's approval rests. When the world is made, the engine works out each bloc's resting points from where the bloc starts and everything that pushes it then, so every bloc starts at rest. Nothing moves until something changes: a policy, the coalition, a revolt, or the drift, a small random push on every stat and group approval that fades turn by turn. A formula therefore never needs a constant tuned to one bloc: `a*x` and `a*(x-c)` play the same.
+No file sets where a stat or a group's approval rests. When a game starts, the engine works out each bloc's resting points from where the bloc starts and everything that pushes it then, so every bloc starts at rest. Nothing moves until something changes: a policy, the coalition, or the drift, a small random push on every stat and group approval that fades turn by turn. A formula therefore never needs a constant tuned to one bloc: `a*x` and `a*(x-c)` play the same.
 
 ## rules.json
 
-- `start`: the `year` and `month` of turn 0. `turnMonths`: months per turn. `playerBloc`: the bloc the player governs.
+- `start`: the `year` and `month` of turn 0. `turnMonths`: months per turn. `playerBloc`: the bloc a first game is played with; after that, the page plays the bloc chosen last.
 - `capital`: political capital, spent on policy and coalition changes: `start`, `max`, and `income`, a rule for what each turn adds.
-- `budget`: `treasury`, the money each bloc starts with (below zero it is debt); `debtLimit`, the debt at which the derived key `debt` reaches 1; and `income`, a rule for each turn's income before what the policies earn and spend.
+- `budget`: `treasury`, the money each bloc starts with (below zero it is debt); `balance`, the balance per turn every bloc's budget starts at: each bloc's own revenue is scaled to it when a game starts, whatever its economy and the policies it starts with, so no bloc starts out rich or broke by accident; `debtLimit`, the debt at which the derived key `debt` reaches 1 and the government defaults, which ends the game; `income`, a rule for the bloc's own revenue each turn (duties and its enterprises), before what the policies earn and spend; and `interest`, a rule for the share of the debt paid each turn, read from `debt` so it grows as the debt does.
 - `drift`: the random push on every stat and group approval: `volatility`, the most a turn adds to it, and `decay`, the share of it kept from one turn to the next. A stat's or group's own `volatility` overrides the first.
 - `government`: `inside` and `outside`, the push on the approval of the groups in the coalition and of those outside it; `weight`, how much more a governing group counts when a law is weighed; `capital`, what each group joining or leaving the coalition costs; and `majority`, the share of all clout a new coalition gathers and the vote an election needs.
 - `legitimacy`: how it weighs the coalition's share of all clout (`clout`) and the coalition's own approval (`approval`), and what it loses (`crowding`) for every group past `size`.
@@ -31,7 +31,6 @@ No file sets where a stat or a group's approval rests. When the world is made, t
 - `revolt`: `below`, the approval under which a group can revolt, and `chance`, a formula for the chance it does each turn from `x`, its share of all clout times how far below that approval it has fallen.
 - `ideology`: `weight`, how much a group's ideology toward an affinity pushes its approval for every level of that affinity's policies; `pairs`, the opposed affinities; `opposite`, the share of a group's leaning toward an affinity that counts against its opposite; and `blend`, how far an affinity's support in a bloc, above or below the bloc's average, colors every group's leaning toward it.
 - `movements`: `demand`, how high a movement wants its affinity's policies for every bit of support; `speed`, the share of the gap between its activism and its grievance closed each turn; `weight`, how much a movement weighs on a law that moves its policies, times its support; and `revolution`, a formula for the chance it rises each turn from `x`, its support times its activism.
-- `ai`: the governments the player does not run: every `every` turns, each weighs moving each policy a `step` up or down, scores each move by its coalition's stances weighted by clout (the groups outside count for `others`) and, in a deficit, by the balance (`budget`), and makes the best move that scores at least `threshold`.
 - `leanings` and `leaningPolicies`: what a bloc's leading affinities get, first one first: more support, and the level of the policies of that affinity.
 - `derive`: stats a bloc starts at from its data in `data/bloc-data.json`, each a `measure` and a `formula` of it. The measures are `output`, the bloc's output on a log scale from the smallest bloc (0) to the largest (1), and `fragmentation`, from 0 when one member holds all of its output toward 1 when many members share it evenly.
 - `regimes`: who holds power. Each has an `id` and a `name`; `clout`, what it multiplies the clout of some groups by; `policies`, the levels it decrees, when a bloc starts under it or a revolt brings it in; and `elections`, the turns between elections (none when left out).
@@ -58,7 +57,8 @@ A rule is a `fromKey` and a `formula`: the formula applied to the current value 
 - `level`: the level a bloc starts at, from 0 (not in force) to 1, unless its profile, regime or leanings say otherwise.
 - `capital`: the political capital it takes to bring the policy in or to end it. Moving a policy that stays in force costs this in proportion to the move, and is immediate.
 - `turns`: how long a law that brings the policy in or ends it takes. Once its turns are up it passes or fails, and a failed law keeps the capital spent on it. 0 makes the change immediate.
-- `cost`: a formula in the level for what the policy costs each turn; a negative cost is income. A policy not in force costs nothing.
+- `cost`: a formula in the level for what the policy costs each turn; a negative cost is income, a tax. A policy not in force costs nothing.
+- `scale`: a key whose value multiplies the cost each turn, if any. The taxes scale with `economy`, so a bigger economy brings more; a spending policy could scale with what it answers, such as relief with `displacement`.
 
 A group's stance on a law comes from the policy's own effects on that group and, for an affinity's policy, from the group's ideology: it backs a change that raises its approval, and opposes one that lowers it.
 
@@ -71,7 +71,7 @@ A group's stance on a law comes from the policy's own effects on that group and,
 - `clout`: how much the group weighs in legitimacy, popularity, laws and revolts: a number, or a rule when its membership follows a stat (the Faithful grow with Divinity's support, the Settlers with displacement). The regime multiplies it.
 - `ideology`: its leaning toward some affinities, each from -1 (against) to 1 (for).
 - `revolt`: the name of its revolt (a coup, a secession...).
-- `seizes`: the regime its revolt brings in, if any.
+- `seizes`: the regime its revolt brings in, if any, which the end of the game names.
 
 ## effects.json
 
@@ -106,12 +106,15 @@ The engine works these out every turn. Effects and rules can read them, but noth
 
 ## A turn
 
-Every bloc plays the same turn, one after another.
+The bloc played goes through these steps each turn.
 
-1. Laws whose turns are up pass or fail. A government the player does not run may make its move.
+1. Laws whose turns are up pass or fail.
 2. Every stat's and group's drift moves, and every effect works out its push from the values the turn started with, along with the groups' coalition, ideology and debate pushes.
 3. Each stat and group approval moves toward its target (its resting point plus every push on it, kept between 0 and 1) by its `speed`.
-4. The budget's balance goes into the treasury; then debt, popularity, legitimacy, political capital and each movement's activism are updated.
-5. A regime with elections holds one when it is due. Below a majority, the government is out: in the player's bloc that ends the game; elsewhere the biggest group outside it forms the next one.
-6. Each group may revolt, then each movement may rise. In the player's bloc either ends the game. Elsewhere a revolting group takes over, with the regime it seizes and the coalition it forms; a movement's revolution brings in its policies at what it demands, ends the opposite affinity's, and puts the group that leans its way most in charge.
+4. The budget's balance, interest on the debt included, goes into the treasury; then debt, popularity, legitimacy, political capital and each movement's activism are updated.
+5. A debt that has reached `debtLimit` is a default, and the government falls.
+6. A regime with elections holds one when it is due. Below a majority, the government is out.
+7. Each group may revolt, then each movement may rise.
+
+Each fall ends the game; the player can start again with the same bloc or another.
 

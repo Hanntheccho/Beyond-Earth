@@ -1,14 +1,16 @@
-/* factsheet.css - Fact sheets (src/js/factsheet.js), on the data side of a POI popup
-   and in the government window (government.css): sections, each a status bar
-   (.div-win-top, layout.css) over rows of cells. The kind of section (is-pairs,
-   is-meters, is-groups, is-movements, is-policies, is-controls, is-market, is-links,
-   is-world) sets the columns: the name first, then the numbers, right-aligned. Loaded
-   after pois.css. */
+/* factsheet.css - Fact sheets (src/js/factsheet.js), on the data side of a POI popup and
+   in the government window: sections, each a status bar (.div-win-top, layout.css) over
+   rows of cells. The kind of section (is-pairs, is-meters, is-groups, is-movements,
+   is-policies, is-controls, is-budget, is-market, is-links) sets the columns: the name
+   first, then the numbers, right-aligned. Loaded after pois.css. */
 
 .factsheet {
     color: var(--clr-p);
     font-size: var(--fnt-size-data);
 }
+/* In the government window, a size up from the POI popup's, so the controls are easy to
+   read and use. */
+.view-window .factsheet { font-size: var(--fnt-size-bttn); }
 .factsheet-section + .factsheet-section { margin-top: var(--space-m); }
 
 .factsheet-row {
@@ -29,7 +31,7 @@
 .factsheet-rows.is-controls { --factsheet-columns: minmax(0, 1fr) 6ch 8ch 12ch 5ch 9ch minmax(0, 1fr); }
 .factsheet-rows.is-market { --factsheet-columns: minmax(0, 1fr) 12ch 7ch; }
 .factsheet-rows.is-links { --factsheet-columns: minmax(0, 1fr) 7ch 7ch; }
-.factsheet-rows.is-world { --factsheet-columns: minmax(0, 1fr) 15ch minmax(0, 1.4fr) 10ch 10ch 5ch; }
+.factsheet-rows.is-budget { --factsheet-columns: minmax(0, 1fr) 7ch 10ch 7ch; }
 
 .factsheet-cell:not(:first-child) { text-align: right; }
 /* Long text that reads better from the left: what a movement wants, and what a policy
@@ -65,7 +67,7 @@
 .factsheet-cell.is-negative { color: var(--clr-negative); }
 .factsheet-cell.is-neutrale { color: var(--clr-neutrale); }
 
-/* A name that opens something: a policy's details, a bloc's briefing. Plain buttons
+/* A name that opens something: a policy's details. Plain buttons
    (.btn-plain, buttons.css) that read as the row's name. */
 .factsheet-name {
     max-width: 100%;

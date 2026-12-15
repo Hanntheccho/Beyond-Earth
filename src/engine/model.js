@@ -82,11 +82,14 @@ export function createModel(files) {
 
     const policies = rawPolicies.map(policy => {
         if (policy.affinity !== undefined) requireAffinity(policy.affinity, `policy "${policy.id}" affinity`);
+        // A cost scaled by a key's value: a tax on the economy brings more from a bigger one.
+        if (policy.scale !== undefined) requireKey(policy.scale, `policy "${policy.id}" scale`);
         return {
             ...policy,
             level: policy.level ?? 0,
             capital: policy.capital ?? 0,
             turns: policy.turns ?? 0,
+            scale: policy.scale ?? null,
             cost: policy.cost === undefined ? () => 0 : compile(policy.cost, `policy "${policy.id}" cost`)
         };
     });
@@ -125,7 +128,7 @@ export function createModel(files) {
 
     const rules = files.rules;
     if (!rules || typeof rules !== 'object') throw new Error('data/model/rules.json must be an object');
-    const SECTIONS = ['capital', 'budget', 'drift', 'government', 'legitimacy', 'clout', 'laws', 'revolt', 'ideology', 'movements', 'ai'];
+    const SECTIONS = ['capital', 'budget', 'drift', 'government', 'legitimacy', 'clout', 'laws', 'revolt', 'ideology', 'movements'];
     SECTIONS.forEach(section => {
         if (!rules[section] || typeof rules[section] !== 'object') throw new Error(`data/model/rules.json needs a "${section}" section`);
     });
@@ -168,14 +171,23 @@ export function createModel(files) {
         throw new Error(`rules.json playerBloc: "${rules.playerBloc}" has no profile in blocs.json`);
     }
 
-    const { capital, budget, drift, government, legitimacy, clout, laws, revolt, ideology, movements, ai } = rules;
+    const { capital, budget, drift, government, legitimacy, clout, laws, revolt, ideology, movements } = rules;
     return {
         rules: {
             start: rules.start,
             turnMonths: rules.turnMonths,
             playerBloc: rules.playerBloc,
             capital: { start: capital.start, max: capital.max, income: makeRule(capital.income, 'rules.json capital.income') },
-            budget: { treasury: budget.treasury, debtLimit: budget.debtLimit, income: makeRule(budget.income, 'rules.json budget.income') },
+            budget: {
+                treasury: budget.treasury,
+                debtLimit: budget.debtLimit,
+                income: makeRule(budget.income, 'rules.json budget.income'),
+                // The balance per turn every bloc's budget starts at; none to leave the
+                // revenue as the income rule gives it.
+                balance: Number.isFinite(budget.balance) ? budget.balance : null,
+                // The share of the debt paid in interest each turn; none without it.
+                interest: budget.interest === undefined ? null : makeRule(budget.interest, 'rules.json budget.interest')
+            },
             drift: { volatility: drift.volatility ?? 0, decay: drift.decay ?? 0 },
             government: {
                 inside: government.inside ?? 0,
@@ -205,13 +217,6 @@ export function createModel(files) {
                 speed: movements.speed ?? 0,
                 weight: movements.weight ?? 0,
                 revolution: compile(movements.revolution, 'rules.json movements.revolution')
-            },
-            ai: {
-                every: Math.max(1, Math.round(ai.every ?? 1)),
-                step: ai.step ?? 0,
-                others: ai.others ?? 0,
-                budget: ai.budget ?? 0,
-                threshold: ai.threshold ?? 0
             },
             leanings: rules.leanings || [],
             leaningPolicies: rules.leaningPolicies || [],

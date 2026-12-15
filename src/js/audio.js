@@ -7,8 +7,8 @@ const MUSIC_VOLUME_STORAGE_KEY = 'be-music-volume';
 const SFX_STORAGE_KEY = 'be-sfx';
 const SFX_VOLUME_STORAGE_KEY = 'be-sfx-volume';
 
-// Clicks on these play the click sound (globe markers are buttons too; the ticker
-// toggles the data view).
+// Clicks on these play the click sound (globe markers are buttons too; the ticker opens
+// and closes the market).
 const CLICK_SOUND_TARGETS = 'button, input[type="checkbox"], .treemap-tile.has-children, .ticker';
 
 const backgroundMusic = document.getElementById('music');

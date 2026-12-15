@@ -252,7 +252,10 @@
     "globe": { "lat": 13, "lon": -4, "altitudeKm": 300, "size": 40 }
   },
   {
-    "id": "poiAFFY"
+    "id": "poiAFFY",
+    "icon": "assets/affy/purity.svg",
+    "background": { "size": 60 },
+    "globe": { "lat": 90, "lon": 0, "altitudeKm": 400, "size": 60 }
   }
 ]
 

@@ -1,8 +1,7 @@
-/* vfx.css - Full-screen effects: scanlines, vignette, halftone, chromatic aberration,
-   and the glitches (glitch.js). */
+/* vfx.css - Screen effects: scanlines, halftone, chromatic aberration and the glitches
+   (glitch.js) over the whole screen, and the vignette over the globe. */
 
 .vfx-scanline,
-.vfx-vignette,
 .vfx-halftone {
     position: fixed;
     top: 0;
@@ -12,10 +11,16 @@
     height: 100lvh; /* constant size, ignores the address bar */
     pointer-events: none;
 }
-/* Over the content but under the ticker, tooltips, header controls and options menu, so
-   those stay clear at the screen's edges. */
+/* The vignette darkens the globe and its markers toward the screen's edges, and nothing
+   else: it is the top layer of the globe's own stack (.globe-preview, globe.css), over
+   the canvas and the marker layer, so the content, the header, the ticker and the
+   tooltips, which all lie over the globe, stay clear of it. It lets the pointer through
+   to the markers. */
 .vfx-vignette {
-    z-index: var(--z-vignette);
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
     background:
         radial-gradient(
             ellipse at 50% 50%,

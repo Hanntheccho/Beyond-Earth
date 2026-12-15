@@ -43,6 +43,22 @@
     transition: transform var(--transition-time-mid) ease-out;
 }
 
+/* The quote under the bar: a datalink (loc.js), set as body text rather than in the
+   screen's capitals. */
+.loading-quote {
+    max-width: min(60ch, 80vw);
+    margin-top: var(--space-m);
+    color: var(--clr-p);
+    letter-spacing: normal;
+    text-align: center;
+    text-transform: none;
+}
+.loading-quote h2 {
+    margin: 0;
+    font-size: var(--fnt-size-h3);
+}
+.loading-quote p { margin-block: .5em; }
+
 .loading-spinner {
     /* Holds the icon below. Without it the icon only stays inside while the spin
        animation runs (a transform also does this); with reduced motion it would

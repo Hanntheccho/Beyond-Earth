@@ -1,5 +1,5 @@
 // ledger.js - Live ledgers, one per <div data-ledger="feed id"> in index.html (the
-// blocs, corps and goods ledgers of the data view). Rows are persistent (keyed by
+// blocs, corps and goods ledgers of the market window). Rows are persistent (keyed by
 // tag/name): value and change numbers are tweened between ticks, and rows slide to
 // their new position when the sort order changes (FLIP technique via the Web
 // Animations API). data-sort picks the order: "value" (the default) or "change", both

@@ -48,7 +48,19 @@
       "level": 0.2,
       "capital": 10,
       "turns": 4,
-      "cost": "-14*x"
+      "cost": "-28*x",
+      "scale": "economy"
+    },
+    {
+      "id": "incomeTax",
+      "name": "Income Tax",
+      "category": "economy",
+      "desc": "A tax on what the citizens earn, from the payroll to the ration card.",
+      "level": 0.2,
+      "capital": 10,
+      "turns": 4,
+      "cost": "-40*x",
+      "scale": "economy"
     },
     {
       "id": "memberCharters",

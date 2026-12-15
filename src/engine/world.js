@@ -1,26 +1,31 @@
-// world.js - A game in progress and everything that changes it: every bloc with a
-// profile in the model, played turn by turn on the same shared rules. A world is a plain
+// world.js - A game in progress and everything that changes it: one bloc, the one the
+// player chose, played turn by turn on the rules every bloc shares, as in Democracy 4,
+// where the player runs one country. Any bloc with a profile in the model can be chosen,
+// and startingBlocs() shows each as a game with it would start. A world is a plain
 // object that JSON can hold as it is, so it can be saved, and nothing here changes the
 // world it is given: the moves and turn() return a new one.
 //
 // The politics mix Democracy 4 and Victoria 3, adapted to the setting. From Democracy 4:
-// policies as levels with costs, stats linked by effects with inertia, groups whose clout
-// follows the stats like voter groups' membership, popularity as the vote, political
-// capital. From Victoria 3: interest groups with clout tiers, approval and an ideology,
-// a governing coalition, legitimacy from the coalition's clout, laws that take turns and
-// pass on the stances of the groups and movements, the groups' approval swinging while a
-// law is debated, the Big Six affinities' movements with support and activism, and
-// revolts and revolutions.
+// policies as levels with costs, a budget of taxes and spending with interest on the
+// debt, stats linked by effects with inertia, groups whose clout follows the stats like
+// voter groups' membership, popularity as the vote, political capital. From Victoria 3:
+// interest groups with clout tiers, approval and an ideology, a governing coalition,
+// legitimacy from the coalition's clout, laws that take turns and pass on the stances of
+// the groups and movements, the groups' approval swinging while a law is debated, the
+// Big Six affinities' movements with support and activism, and revolts and revolutions.
 //
-// PUBLIC API (the model comes from createModel() in model.js)
-//   createWorld(model, blocTree, seed)            a new game; blocTree is the parsed
-//                                                 data/bloc-data.json
+// PUBLIC API (the model comes from createModel() in model.js; blocTree is the parsed
+// data/bloc-data.json)
+//   createWorld(model, blocTree, seed, blocKey)   a new game with a bloc (the rules'
+//                                                 playerBloc by default)
+//   startingBlocs(model, blocTree)                -> every bloc as a game would start it
 //   turn(world, model, rng)                       -> the world one turn later
-//   setPolicy(world, model, blocKey, id, level)   -> { world, error } a policy move
-//   setGovernment(world, model, blocKey, ids)     -> { world, error } a new coalition
+//   setPolicy(world, model, id, level)            -> { world, error } a policy move
+//   setGovernment(world, model, ids)              -> { world, error } a new coalition
 //   policyChangeCost(bloc, model, id, level)      -> { capital, law }
 //   governmentChangeCost(bloc, model, ids)        -> the capital a new coalition costs
 //   coalitionLegitimacy(bloc, model, ids)         -> the legitimacy it would have
+//   capitalIncomeOf(bloc, model)                  -> the capital a turn brings
 //   lawPassChance(bloc, model, id, level)         -> the chance such a law passes now
 //   stancesOf(bloc, model, id, level)             -> each group's stance on such a law
 //   cloutOf(bloc, model, groupId)                 -> a group's clout in a bloc
@@ -30,21 +35,20 @@
 //   ideologyOf(bloc, model, groupId, affinity)    -> a group's leaning, from -1 to 1
 //   revoltChance(bloc, model, groupId)            -> the chance it revolts this turn
 //   movementsOf(bloc, model)                      -> each affinity's movement
-//   budgetOf(values, model)                       -> { income, spending, balance }
+//   budgetOf(bloc, model)                         -> { income, spending, balance, lines }
 //   turnDate(model, turnNumber)                   -> { year, month } a turn falls in
 //
 // WORLD
 //   turn        turns played so far
 //   rngState    where the random numbers stand (rng.js); turn() records it, and
 //               createRng(world.rngState) resumes the game's sequence after a load
-//   playerBloc  the key of the bloc the player governs
-//   blocs       each bloc's state, by its key (below)
-//   news        what happened during the last turn, in every bloc: { blocKey, type, ... }
-//               with type law-passed, law-failed, election-won, election-lost, revolt,
-//               revolution or government
-//   over        null while the player's government stands, then { blocKey, kind,
-//               reason, turn }: kind "revolt" (reason: the group), "revolution" (the
-//               affinity) or "election"
+//   blocKey     the key of the bloc the player governs
+//   bloc        its state (below)
+//   news        what happened during the last turn: { type, ... } with type law-passed,
+//               law-failed, election-won, election-lost, revolt, revolution or default
+//   over        null while the government stands, then { kind, reason, turn }: kind
+//               "revolt" (reason: the group), "revolution" (the affinity), "election",
+//               or "default" (the debt went past its limit)
 //
 // BLOC
 //   regime      its regime's id (the regimes in rules.json)
@@ -59,6 +63,8 @@
 //   laws        laws on their way: { policyId, level, turnsLeft }
 //   capital     political capital, spent on policy and coalition changes
 //   treasury    money in hand; below zero it is debt
+//   revenueScale  what the bloc's own revenue is multiplied by, worked out when the game
+//               starts so that its budget starts at the rules' balance
 //
 // A turn reads every value as it stood when the turn began, so the order of the effects
 // never matters, and a change reaches the next link of the effect graph a turn later.
@@ -143,6 +149,11 @@ function legitimacyOf(bloc, model) {
     return clamp01(clout * share + approval * content - crowding * Math.max(0, bloc.government.length - size));
 }
 
+// The political capital a bloc's government gains each turn (rules.json capital income).
+export function capitalIncomeOf(bloc, model) {
+    return evaluate(model.rules.capital.income, bloc.values);
+}
+
 // The legitimacy a bloc's government would have with the groups ids as its coalition.
 export function coalitionLegitimacy(bloc, model, ids) {
     return legitimacyOf({ ...bloc, government: ids }, model);
@@ -153,19 +164,29 @@ function debtOf(treasury, model) {
     return clamp01(-treasury / model.rules.budget.debtLimit);
 }
 
-// One turn's money: the bloc's income, plus what the policies in force earn (a
-// negative cost), minus what they spend. A policy not in force costs nothing.
-export function budgetOf(values, model) {
-    let income = evaluate(model.rules.budget.income, values);
-    let spending = 0;
+// One turn's money in a bloc, line by line, as Democracy 4's budget shows it: its own
+// revenue (rules.json budget income, times the bloc's revenueScale), what each policy in
+// force earns (a tax: a negative cost) or spends, its cost times the value of its scale
+// key if it has one (a tax on the economy brings more from a bigger one), and the
+// interest on the debt (rules.json budget interest, the share of the debt it takes each
+// turn). A policy not in force costs nothing. Returns { income, spending, balance, lines },
+// each line { key, amount } with key "revenue", a policy's id or "interest", and amount
+// positive for income and negative for spending.
+export function budgetOf(bloc, model) {
+    const { budget } = model.rules;
+    const { values } = bloc;
+    const lines = [{ key: 'revenue', amount: evaluate(budget.income, values) * (bloc.revenueScale ?? 1) }];
     model.policies.forEach(policy => {
         const level = values[policy.id];
         if (!level) return;
-        const cost = finite(policy.cost(level));
-        if (cost >= 0) spending += cost;
-        else income -= cost;
+        const amount = -finite(policy.cost(level) * (policy.scale ? values[policy.scale] : 1));
+        if (amount) lines.push({ key: policy.id, amount });
     });
-    return { income, spending, balance: income - spending };
+    const debt = Math.max(0, -bloc.treasury);
+    if (debt > 0 && budget.interest) lines.push({ key: 'interest', amount: -debt * Math.max(0, evaluate(budget.interest, values)) });
+    const income = lines.reduce((sum, line) => sum + Math.max(0, line.amount), 0);
+    const spending = lines.reduce((sum, line) => sum - Math.min(0, line.amount), 0);
+    return { income, spending, balance: income - spending, lines };
 }
 
 // The year and month a turn falls in; turn 0 is the start of the game.
@@ -280,16 +301,16 @@ export function revoltChance(bloc, model, groupId) {
     return anger > 0 ? clamp01(finite(chance(share * anger))) : 0;
 }
 
-// A coalition for a bloc: the leader if there is one, then the other groups that are not
-// marginal, by clout, biggest first, until the coalition holds the share of all clout
-// that the rules call a majority. Ids come back in the model's order.
-function formGovernment(bloc, model, leaderId = null) {
+// A coalition for a bloc whose profile names none: the groups that are not marginal, by
+// clout, biggest first, until the coalition holds the share of all clout that the rules
+// call a majority. Ids come back in the model's order.
+function formGovernment(bloc, model) {
     const shares = cloutShares(bloc, model);
     const ranked = [...shares]
-        .filter(([id, share]) => id !== leaderId && cloutTier(share, model) !== 'marginal')
+        .filter(([, share]) => cloutTier(share, model) !== 'marginal')
         .sort((a, b) => b[1] - a[1]);
-    const chosen = new Set(leaderId ? [leaderId] : []);
-    let held = leaderId ? shares.get(leaderId) : 0;
+    const chosen = new Set();
+    let held = 0;
     ranked.forEach(([id, share]) => {
         if (chosen.size && held >= model.rules.government.majority) return;
         chosen.add(id);
@@ -364,7 +385,8 @@ function createBloc(profile, model, measure) {
         history: {},
         laws: [],
         capital: rules.capital.start,
-        treasury: rules.budget.treasury
+        treasury: rules.budget.treasury,
+        revenueScale: 1
     };
     [...model.stats, ...model.groups].forEach(node => { bloc.drift[node.id] = 0; });
     Object.entries(profile.start || {}).forEach(([key, value]) => {
@@ -385,6 +407,14 @@ function createBloc(profile, model, measure) {
     values.debt = debtOf(bloc.treasury, model);
     values.popularity = popularityOf(bloc, model);
     values.legitimacy = legitimacyOf(bloc, model);
+    // The revenue is scaled so that the budget starts at the rules' balance, whatever the
+    // economy and the policies the bloc starts with; never below none, so a bloc whose
+    // taxes alone pass that balance starts above it.
+    if (rules.budget.balance !== null) {
+        const { lines, balance } = budgetOf(bloc, model);
+        const revenue = lines[0].amount;
+        if (revenue > 0) bloc.revenueScale = Math.max(0, (rules.budget.balance - (balance - revenue)) / revenue);
+    }
     // Each movement starts as active as its grievance makes it.
     model.affinities.forEach(affinity => { bloc.activism[affinity] = grievanceOf(bloc, model, affinity); });
     // The past is taken to be the present, so what is in force at the start is already
@@ -398,20 +428,26 @@ function createBloc(profile, model, measure) {
     return bloc;
 }
 
-export function createWorld(model, blocTree, seed = 0) {
-    const measures = measureBlocs(blocTree);
-    const blocs = {};
-    model.blocs.forEach(profile => {
-        blocs[profile.blocKey] = createBloc(profile, model, measures.get(profile.blocKey));
-    });
+// A new game with the bloc blocKey, from a seed for its random numbers. Throws for a bloc
+// with no profile.
+export function createWorld(model, blocTree, seed = 0, blocKey = model.rules.playerBloc) {
+    const profile = model.blocs.find(entry => entry.blocKey === blocKey);
+    if (!profile) throw new Error(`No bloc profile has the key "${blocKey}"`);
     return {
         turn: 0,
         rngState: createRng(seed).state(),
-        playerBloc: model.rules.playerBloc,
-        blocs,
+        blocKey,
+        bloc: createBloc(profile, model, measureBlocs(blocTree).get(blocKey)),
         news: [],
         over: null
     };
+}
+
+// Every bloc with a profile as a game with it would start, by key, in the model's order:
+// what the player chooses from, and what the other blocs show while one is played.
+export function startingBlocs(model, blocTree) {
+    const measures = measureBlocs(blocTree);
+    return new Map(model.blocs.map(profile => [profile.blocKey, createBloc(profile, model, measures.get(profile.blocKey))]));
 }
 
 // A law's support: how much of the bloc's weight backs moving a policy to a level, from
@@ -471,19 +507,17 @@ export function governmentChangeCost(bloc, model, ids) {
     return moves * model.rules.government.capital;
 }
 
-// A policy move in a bloc: set a policy's level, from 0 (not in force) to 1. Returns
-// { world, error }: error is null when it worked, or else says why not, and the world
-// comes back unchanged:
-//   over      the player's government has fallen
-//   bloc      no bloc has that key
+// A policy move: set a policy's level, from 0 (not in force) to 1. Returns { world,
+// error }: error is null when it worked, or else says why not, and the world comes back
+// unchanged:
+//   over      the government has fallen
 //   unknown   no policy has that id
 //   level     the level is not a number
 //   pending   a law for that policy is already on its way
 //   capital   not enough political capital
-export function setPolicy(world, model, blocKey, id, level) {
+export function setPolicy(world, model, id, level) {
     if (world.over) return { world, error: 'over' };
-    const bloc = world.blocs[blocKey];
-    if (!bloc) return { world, error: 'bloc' };
+    const { bloc } = world;
     if (!model.policyById.has(id)) return { world, error: 'unknown' };
     if (typeof level !== 'number' || Number.isNaN(level)) return { world, error: 'level' };
     if (bloc.laws.some(law => law.policyId === id)) return { world, error: 'pending' };
@@ -493,20 +527,19 @@ export function setPolicy(world, model, blocKey, id, level) {
     if (cost.capital > bloc.capital) return { world, error: 'capital' };
 
     const next = structuredClone(world);
-    const nextBloc = next.blocs[blocKey];
+    const nextBloc = next.bloc;
     nextBloc.capital -= cost.capital;
     if (cost.law) nextBloc.laws.push({ policyId: id, level: target, turnsLeft: model.policyById.get(id).turns });
     else nextBloc.values[id] = target;
     return { world: next, error: null };
 }
 
-// A coalition move in a bloc: the groups in its government become ids. Errors as
-// setPolicy(), plus 'groups' for an empty list or an unknown group, and 'marginal' for
-// a group that would join with too little clout to govern.
-export function setGovernment(world, model, blocKey, ids) {
+// A coalition move: the groups in the government become ids. Errors as setPolicy(),
+// plus 'groups' for an empty list or an unknown group, and 'marginal' for a group that
+// would join with too little clout to govern.
+export function setGovernment(world, model, ids) {
     if (world.over) return { world, error: 'over' };
-    const bloc = world.blocs[blocKey];
-    if (!bloc) return { world, error: 'bloc' };
+    const { bloc } = world;
     const wanted = new Set(ids);
     if (!wanted.size || [...wanted].some(id => !model.groupById.has(id))) return { world, error: 'groups' };
     const shares = cloutShares(bloc, model);
@@ -517,7 +550,7 @@ export function setGovernment(world, model, blocKey, ids) {
     if (cost > bloc.capital) return { world, error: 'capital' };
 
     const next = structuredClone(world);
-    const nextBloc = next.blocs[blocKey];
+    const nextBloc = next.bloc;
     nextBloc.capital -= cost;
     nextBloc.government = model.groups.map(group => group.id).filter(id => wanted.has(id));
     // The new coalition's legitimacy shows at once; approval follows over the turns.
@@ -525,63 +558,18 @@ export function setGovernment(world, model, blocKey, ids) {
     return { world: next, error: null };
 }
 
-// The governments the player does not run, kept simple. Every so many turns (rules.json
-// ai every, staggered by bloc), a government with no law on its way weighs moving each
-// policy a step up and a step down (ai step). It scores each move by how far its groups
-// stand to gain, weighted by clout, with the groups outside the coalition counting for a
-// share (ai others), plus, while the bloc runs a deficit, what the move does to the
-// balance (ai budget). A law counts for its chance to pass. The best move is made if it
-// scores at least the ai threshold and the government can pay for it.
-function governBloc(bloc, model) {
-    const { ai } = model.rules;
-    const shares = cloutShares(bloc, model);
-    const balance = budgetOf(bloc.values, model).balance;
-    let best = null;
-    model.policies.forEach(policy => {
-        const current = bloc.values[policy.id];
-        [current + ai.step, current - ai.step].forEach(raw => {
-            const level = Math.round(clamp01(raw) * 100) / 100;
-            if (level === current) return;
-            const cost = policyChangeCost(bloc, model, policy.id, level);
-            if (cost.capital > bloc.capital) return;
-            let score = 0;
-            stancesOf(bloc, model, policy.id, level).forEach((stance, groupId) => {
-                score += shares.get(groupId) * (stance - NEUTRAL_STANCE) * (bloc.government.includes(groupId) ? 1 : ai.others);
-            });
-            if (balance < 0) score += (budgetOf({ ...bloc.values, [policy.id]: level }, model).balance - balance) * ai.budget;
-            if (cost.law) score *= lawPassChance(bloc, model, policy.id, level);
-            if (!best || score > best.score) best = { policy, level, cost, score };
-        });
-    });
-    if (!best || best.score < ai.threshold) return;
-    bloc.capital -= best.cost.capital;
-    if (best.cost.law) bloc.laws.push({ policyId: best.policy.id, level: best.level, turnsLeft: best.policy.turns });
-    else bloc.values[best.policy.id] = best.level;
-}
-
-// A new regime decrees its policies at once.
-function changeRegime(bloc, model, regimeId) {
-    bloc.regime = regimeId;
-    Object.assign(bloc.values, model.regimeById.get(regimeId).policies);
-}
-
-// A takeover outside the player's bloc: the leader forms a coalition and, if it seizes
-// one, brings in its regime.
-function takeOver(bloc, model, leaderId) {
-    const seizes = model.groupById.get(leaderId).seizes;
-    if (seizes && seizes !== bloc.regime) changeRegime(bloc, model, seizes);
-    bloc.government = formGovernment(bloc, model, leaderId);
-}
-
-// One bloc's turn, in place on the world's copy. index: the bloc's place in the world,
-// which staggers when the governments the player does not run make their moves.
-function playBloc(world, blocKey, bloc, model, rng, index) {
+// The bloc's turn, in place on the world's copy. The laws whose turns are up pass or
+// fail, every stat and group approval moves toward where its pushes take it, and the
+// money, the capital and the movements follow. Then come the ways the government can
+// fall, each of which ends the game: a default, an election lost, a revolt and a
+// revolution.
+function playTurn(world, model, rng) {
     const { rules } = model;
+    const { bloc } = world;
     const { values, history } = bloc;
-    const report = (type, fields = {}) => world.news.push({ blocKey, type, ...fields });
-    const isPlayer = blocKey === world.playerBloc;
+    const report = (type, fields = {}) => world.news.push({ type, ...fields });
     const fall = (kind, reason) => {
-        world.over = { blocKey, kind, reason, turn: world.turn + 1 };
+        world.over = { kind, reason, turn: world.turn + 1 };
     };
 
     // Laws whose turns are up pass or fail, with the chance their support gives them.
@@ -593,8 +581,6 @@ function playBloc(world, blocKey, bloc, model, rng, index) {
         report(passed ? 'law-passed' : 'law-failed', { key: law.policyId, level: law.level });
         return false;
     });
-
-    if (!isPlayer && !bloc.laws.length && (world.turn + index) % rules.ai.every === 0) governBloc(bloc, model);
 
     // Remember the values the turn starts from, for the effects that read with inertia.
     Object.keys(history).forEach(key => {
@@ -618,7 +604,7 @@ function playBloc(world, blocKey, bloc, model, rng, index) {
         values[node.id] += (target - values[node.id]) * node.speed;
     });
 
-    bloc.treasury += budgetOf(values, model).balance;
+    bloc.treasury += budgetOf(bloc, model).balance;
     values.debt = debtOf(bloc.treasury, model);
     values.popularity = popularityOf(bloc, model);
     values.legitimacy = legitimacyOf(bloc, model);
@@ -627,63 +613,45 @@ function playBloc(world, blocKey, bloc, model, rng, index) {
         bloc.activism[affinity] += (grievanceOf(bloc, model, affinity) - bloc.activism[affinity]) * rules.movements.speed;
     });
 
+    // A default: once the debt reaches its limit (rules.json budget debtLimit), the
+    // government has no credit left, and falls.
+    if (-bloc.treasury >= rules.budget.debtLimit) {
+        report('default');
+        return fall('default', 'debt');
+    }
+
     // Elections, in a regime that holds them: popularity is the vote, and below a
-    // majority the government is out. The biggest group outside it leads the next one.
+    // majority the government is out.
     const regime = model.regimeById.get(bloc.regime);
     if (regime.elections && (world.turn + 1) % regime.elections === 0) {
         const won = values.popularity >= rules.government.majority;
         report(won ? 'election-won' : 'election-lost', { share: values.popularity });
-        if (!won) {
-            if (isPlayer) return fall('election', 'election');
-            const shares = cloutShares(bloc, model);
-            const leader = model.groups
-                .filter(group => !bloc.government.includes(group.id))
-                .sort((a, b) => shares.get(b.id) - shares.get(a.id))[0];
-            bloc.government = formGovernment(bloc, model, leader?.id ?? null);
-            report('government', { groups: bloc.government, regime: bloc.regime });
-        }
+        if (!won) return fall('election', 'election');
     }
 
     // Revolts: an angry group with clout can bring the government down; the first one
-    // whose chance hits does. In the player's bloc that ends the game. Elsewhere the
-    // group takes over.
+    // whose chance hits does.
     for (const group of model.groups) {
         if (rng.next() >= revoltChance(bloc, model, group.id)) continue;
         report('revolt', { key: group.id });
-        if (isPlayer) return fall('revolt', group.id);
-        takeOver(bloc, model, group.id);
-        report('government', { groups: bloc.government, regime: bloc.regime });
-        return;
+        return fall('revolt', group.id);
     }
 
-    // Revolutions: an active movement with support can rise. In the player's bloc that
-    // ends the game. Elsewhere its policies come in at what it demands, the opposite
-    // affinity's go, and the group that leans its way most, weighted by clout, takes over.
+    // Revolutions: an active movement with support can rise.
     for (const movement of movementsOf(bloc, model)) {
         if (rng.next() >= movement.chance) continue;
         report('revolution', { key: movement.affinity });
-        if (isPlayer) return fall('revolution', movement.affinity);
-        (model.affinityPolicies.get(movement.affinity) || []).forEach(policy => { values[policy.id] = movement.demand; });
-        const against = model.opposites.get(movement.affinity);
-        (model.affinityPolicies.get(against) || []).forEach(policy => { values[policy.id] = 0; });
-        bloc.activism[movement.affinity] = 0;
-        const shares = cloutShares(bloc, model);
-        const leader = model.groups
-            .map(group => [group.id, shares.get(group.id) * ideologyOf(bloc, model, group.id, movement.affinity)])
-            .sort((a, b) => b[1] - a[1])[0][0];
-        takeOver(bloc, model, leader);
-        report('government', { groups: bloc.government, regime: bloc.regime });
-        return;
+        return fall('revolution', movement.affinity);
     }
 }
 
-// One turn for every bloc. rng is the game's random sequence (rng.js), advanced by
-// every chance the turn rolls. Once the player's government has fallen, nothing moves.
+// The bloc's next turn. rng is the game's random sequence (rng.js), advanced by every
+// chance the turn rolls. Once the government has fallen, nothing moves.
 export function turn(world, model, rng) {
     if (world.over) return world;
     const next = structuredClone(world);
     next.news = [];
-    Object.entries(next.blocs).forEach(([blocKey, bloc], index) => playBloc(next, blocKey, bloc, model, rng, index));
+    playTurn(next, model, rng);
     next.turn += 1;
     next.rngState = rng.state();
     return next;

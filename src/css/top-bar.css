@@ -1,0 +1,87 @@
+/* top-bar.css - The top bar (src/js/top-bar.js): the bloc the player governs, across the
+   top of the screen as in a strategy game. Its icon key sits in the top left corner, as
+   big as the keys of the toggle column in the top right (header.css) and in line with
+   the first of them; the panel runs between the two, as tall, with the bloc's name, then
+   its numbers, each a key over three lines: what it is, its value, and a note under it.
+   The date goes to the far end of the panel. The view windows open below it
+   (--top-bar-room, layout.css), and lie over it when moved there (--z-floating). */
+.top-bar {
+    position: fixed;
+    top: var(--space-s);
+    left: var(--space-s);
+    right: calc(var(--header-step) + var(--space-s));
+    z-index: var(--z-header);
+    display: flex;
+    gap: var(--space-s);
+    height: var(--btn-size);
+    font-size: var(--fnt-size-bttn);
+}
+.top-bar-bloc {
+    --btn-shadow: var(--box-shadow);
+    flex: none;
+}
+.top-bar-panel {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    border: var(--border);
+    background-color: var(--clr-background);
+    box-shadow: var(--box-shadow);
+    overflow: hidden;
+}
+.top-bar-items {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* The name and each number: a key over the panel's full height. On a narrow screen the
+   name gives up room first (its far greater flex-shrink), then the numbers, each line
+   cut short with an ellipsis; the name's title tells it whole. */
+.top-bar-name,
+.top-bar-item {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 0 var(--gap-m);
+}
+.top-bar-name { flex: 0 100 auto; }
+.top-bar-item {
+    flex: 0 1 auto;
+    max-width: 28ch;
+    border-left: var(--border-thin);
+}
+.top-bar-item[data-item="date"] { margin-left: auto; }
+.top-bar-name:hover,
+.top-bar-name:focus-visible,
+.top-bar-item:hover,
+.top-bar-item:focus-visible { background-color: var(--clr-pressed-background); }
+
+.top-bar-title,
+.top-bar-value,
+.top-bar-label,
+.top-bar-sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.top-bar-title,
+.top-bar-value {
+    color: var(--clr-body);
+    font-size: var(--fnt-size-h3);
+}
+.top-bar-title,
+.top-bar-label,
+.top-bar-sub {
+    letter-spacing: var(--letter-spacing);
+    text-transform: uppercase;
+}
+.top-bar-label,
+.top-bar-sub { color: var(--clr-data); }
+.top-bar .is-positive { color: var(--clr-positive); }
+.top-bar .is-negative { color: var(--clr-negative); }
+.top-bar.is-fallen .top-bar-name .top-bar-sub { color: var(--clr-negative); }
+

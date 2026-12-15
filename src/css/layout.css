@@ -1,28 +1,19 @@
-/* layout.css - Page frame: .div-main, the quote, the background title and the tiled art
+/* layout.css - Page frame: .div-main, the background title and the tiled art
    behind it, the view windows over the globe and the windows inside them (.div-win); POI
    text boxes are in pois.css. */
 
-/* The content over the globe: the quote, the view windows (below) and the POI popup
+/* The content over the globe: the view windows (below) and the POI popup
    (pois.css). It covers the page, which is exactly the screen and never scrolls
-   (base.css), without taking room in it, so the windows are centered on the screen. It
-   lets the pointer through to the globe; the windows and the popup take their own. */
+   (base.css), without taking room in it, between the top bar (--top-bar-room) and the
+   ticker, so the windows are centered in the room the two leave. It makes no stack of its
+   own: the windows and the popup take their places in the page's stack of floating
+   boxes, over the header and the ticker (front.js, tokens.css), with the tooltips and
+   the options menu. It lets the pointer through to what lies under it; the windows and
+   the popup take their own. */
 .div-main {
     position: absolute;
-    inset: 0;
-    z-index: 1;
-    isolation: isolate;
+    inset: var(--top-bar-room) 0 var(--row-height);
     pointer-events: none;
-}
-/* The quote: a datalink fixed in the top left corner of the screen, under the view
-   windows, with a bar down its left side. loc.js swaps it for another every QUOTE_MS. */
-.quote {
-    position: fixed;
-    top: var(--space-s);
-    left: var(--space-s);
-    max-width: min(60ch, 80vw);
-    padding: 0 var(--space-s);
-    border-left: var(--border);
-    border-left-width: var(--border-left);
 }
 /* The BYOND.svg logo, faint behind the page and centered on the screen, like the globe
    and the body's background art. Its width follows the image's proportions from the
@@ -61,25 +52,27 @@
 }
 
 /* ------------------------------------------------------------- view windows */
-/* The view windows over the globe, the data view and the government window: floating boxes like the
-   options menu, with the same thick left border: their content scrolls on its own inside, and
+/* The view windows over the globe, the market and the government window: floating boxes
+   like the options menu, with the same thick left border: their content scrolls on its own inside, and
    their close key (.close-key, buttons.css) sits at the top of that border, which the
    window, not scrolling itself, leaves uncut. Their size includes their border, so a
    window as big as the screen fits it exactly. Each opens centered on the screen, its own
    spot, or at its top left edge when it is bigger than the screen, which cuts it off.
    Dragging a window from anywhere on it but its keys, links and scrollbar moves it
-   (view-window.js, inline left and top), and the one touched last comes in front
-   (is-front). view-toggle.js opens and closes the windows (the hidden attribute). */
+   (view-window.js, inline left and top), and the one touched last comes in front, over
+   the other floating boxes too (front.js). view-toggle.js opens and closes the windows
+   (the hidden attribute). */
 .view-window {
     position: absolute;
     top: max(0px, (100% - var(--view-window-height)) / 2);
     left: max(0px, (100% - var(--view-window-width)) / 2);
-    z-index: 1;
+    z-index: calc(var(--z-floating) + var(--stack, 0));
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     width: var(--view-window-width);
     height: var(--view-window-height);
+    max-height: 100%;
     border: var(--border);
     border-left-width: var(--border-left);
     background-color: var(--clr-background);
@@ -89,7 +82,6 @@
     touch-action: none;
     animation: view-window-pop var(--transition-time-mid) ease-out;
 }
-.view-window.is-front { z-index: 2; }
 .view-window.is-dragging {
     cursor: grabbing;
     user-select: none;
@@ -97,6 +89,15 @@
 /* A window pops up each time it comes on screen: opened, or the content shown again. */
 @keyframes view-window-pop {
     from { opacity: 0; scale: .96; }
+}
+
+/* A window's tab keys (view-window.js setUpTabs): a row over its content, which scrolls
+   below them. */
+.view-window-tabs {
+    --btn-gap: var(--gap-s);
+    flex: none;
+    padding: var(--space-s);
+    border-bottom: var(--border);
 }
 
 /* The content, scrolling on its own. It scrolls on its own on a touch screen too, so
@@ -114,8 +115,8 @@
 }
 
 /* Status bar above a panel's content: the ledgers (ledger.js adds the total), the
-   options menu and the scenario summary in the data view. Kept last in this file, after
-   the panel rules. */
+   options menu and the fact sheets' sections. Kept last in this file, after the panel
+   rules. */
 .div-win-top {
     display: grid;
     align-items: center;

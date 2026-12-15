@@ -483,36 +483,26 @@ function checkFeeds(html) {
     });
 }
 
-// ---------------------------------------------------------------- chart window
+// ---------------------------------------------------------------------- panels
 
 // index.html without its comments, so the markup checks below only see real elements.
 const withoutComments = html => html.replace(/<!--[\s\S]*?-->/g, '');
 
-// chart.js puts the charts into [data-chart-panels], names the one on screen in
-// [data-chart-name] and steps through them with the [data-chart-step] keys (-1 for the
-// previous chart, 1 for the next).
-function checkChartWindow(html) {
-    if (!html) return;
-    const markup = withoutComments(html);
-    if (markup.includes('data-chart-summary') && !markup.includes('data-chart-panels')) {
-        warn('html', 'index.html: there is a data-chart-summary but no data-chart-panels, so no chart is drawn');
-    }
-    if (markup.includes('data-chart-panels') && !markup.includes('data-chart-name')) {
-        warn('html', 'index.html: there is a data-chart-panels but no data-chart-name, so the chart nav bar names no chart');
-    }
-    for (const match of markup.matchAll(/\sdata-chart-step="([^"]*)"/g)) {
-        if (!['-1', '1'].includes(match[1])) {
-            warn('html', `index.html: data-chart-step="${match[1]}" is not "-1" or "1", so the key does not step to another chart`);
-        }
-    }
+// The section names a fact sheet knows (factsheet.js SECTIONS), or null if not found.
+function factsheetSections() {
+    const file = abs('src/js/factsheet.js');
+    const list = exists(file) && /^export const SECTIONS = \[([^\]]*)\]/m.exec(read(file));
+    return list ? [...list[1].matchAll(/'([^']+)'/g)].map(match => match[1]) : null;
 }
-
-// ---------------------------------------------------------------------- panels
 
 // Each view window's content scrolls in its body (view-window-body), which fills it inside
 // its border, leaving only its bare edges for the double-click that puts it back
 // (view-window.js); view-toggle.js closes it with the key in its top left corner
-// (data-view-close).
+// (data-view-close). A window's tab keys (data-tab) sit in its .view-window-tabs row,
+// where view-window.js setUpTabs finds them. In a window with sections of its own
+// (data-tab-panel), each key names one of them and each has a key; in the government
+// window (government.js), each key names a fact sheet section, or the history
+// (history.js).
 function checkViewWindows(html) {
     if (!html) return;
     const markup = withoutComments(html);
@@ -523,6 +513,51 @@ function checkViewWindows(html) {
     }
     if (count(/\sdata-view-close\b/g) < windows) {
         warn('html', 'index.html: a view window has no close key (data-view-close)');
+    }
+
+    const sections = factsheetSections();
+    if (!sections) warn('html', 'SECTIONS was not found in src/js/factsheet.js, so the government window\'s tab keys were not checked');
+    for (const [, id, body] of markup.matchAll(/<article\b[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)) {
+        const tabs = [...body.matchAll(/\sdata-tab="([^"]*)"/g)].map(match => match[1]);
+        const panels = [...body.matchAll(/\sdata-tab-panel="([^"]*)"/g)].map(match => match[1]);
+        if (tabs.length && !/\sclass="[^"]*\bview-window-tabs\b/.test(body)) {
+            warn('html', `index.html #${id}: its tab keys are not in a .view-window-tabs row, so view-window.js never finds them`);
+        }
+        if (panels.length) {
+            tabs.filter(tab => !panels.includes(tab)).forEach(tab => {
+                warn('html', `index.html #${id}: the tab key "${tab}" has no data-tab-panel of that name, so pressing it hides every section`);
+            });
+            panels.filter(panel => !tabs.includes(panel)).forEach(panel => {
+                warn('html', `index.html #${id}: the section data-tab-panel="${panel}" has no tab key, so it never shows`);
+            });
+        } else if (sections) {
+            tabs.filter(tab => !sections.includes(tab) && tab !== 'history').forEach(tab => {
+                warn('html', `index.html #${id}: the tab key "${tab}" names no fact sheet section (factsheet.js SECTIONS) and is not the history, so its section is empty`);
+            });
+        }
+    }
+}
+
+// top-bar.js fills the top bar (.top-bar): the bloc's icon goes in the image of its
+// corner key (.top-bar-bloc), which view-toggle.js makes the government window's key,
+// its name and regime in the .top-bar-title and .top-bar-sub of .top-bar-name, and its
+// numbers in .top-bar-items. Without the name's two lines it shows nothing.
+function checkTopBar(html) {
+    if (!html) return;
+    const markup = withoutComments(html);
+    const has = name => new RegExp(`\\sclass="[^"]*\\b${name}\\b(?!-)`).test(markup);
+    if (!has('top-bar')) {
+        warn('html', 'index.html: there is no top bar (.top-bar), so the player\'s bloc and its numbers are never on screen');
+        return;
+    }
+    ['top-bar-name', 'top-bar-title', 'top-bar-sub'].filter(name => !has(name)).forEach(name => {
+        warn('html', `index.html: the top bar has no .${name}, so top-bar.js leaves the whole bar empty`);
+    });
+    if (!has('top-bar-items')) warn('html', 'index.html: the top bar has no .top-bar-items, so it shows none of the bloc\'s numbers');
+    if (!has('top-bar-bloc')) {
+        warn('html', 'index.html: the top bar has no corner key (.top-bar-bloc), so no key opens and closes the government window, and the bloc\'s icon is never shown');
+    } else if (!/\sclass="[^"]*\btop-bar-bloc\b[^"]*"[^>]*>\s*<img\b/.test(markup)) {
+        warn('html', 'index.html: the top bar\'s corner key (.top-bar-bloc) holds no <img>, so the bloc\'s icon is never shown');
     }
 }
 
@@ -570,6 +605,10 @@ function checkGlitchSliders(html) {
 
 // -------------------------------------------------------------- scenario data
 
+// data/scenario-data.json is the setting's backstory: the outlook up to the game's start,
+// in series of yearly points, eras and events. Nothing on the page draws it any more (see
+// data/scenario-data.md), but it is kept whole, and the globe's coastline is built at its
+// last sea level.
 function checkScenario() {
     const rel = 'data/scenario-data.json';
     const scenario = readJson(rel);
@@ -578,71 +617,29 @@ function checkScenario() {
     const pointsBySeries = scenario.points || {};
     const timeline = scenario.timeline || {};
 
-    const range = {};
     Object.keys(pointsBySeries).forEach(key => {
-        if (!series[key]) warn(rel, `points "${key}" has no entry in series, so it never gets a chart`);
+        if (!series[key]) warn(rel, `points "${key}" has no entry in series`);
         const points = Array.isArray(pointsBySeries[key]) ? pointsBySeries[key] : [];
         const valid = points.filter(p => Number.isFinite(p.year) && Number.isFinite(p.value));
-        if (valid.length !== points.length) warn(rel, `${key}: ${points.length - valid.length} point(s) without a numeric year/value are ignored`);
-        if (valid.length < 2) {
-            warn(rel, `${key}: needs at least 2 valid points to draw a line`);
-            return;
-        }
+        if (valid.length !== points.length) warn(rel, `${key}: ${points.length - valid.length} point(s) without a numeric year/value`);
         const years = valid.map(p => p.year);
         if (new Set(years).size !== years.length) warn(rel, `${key}: has duplicate years`);
-        range[key] = [Math.min(...years), Math.max(...years)];
-        if (Number.isFinite(timeline.baselineYear) && !years.includes(timeline.baselineYear)) {
-            warn(rel, `${key}: no ${timeline.baselineYear} point, so its summary row shows N/A`);
-        }
-    });
-    Object.keys(series).forEach(key => {
-        if (!range[key]) warn(rel, `series "${key}" has no usable points, so it gets no chart`);
-        // chart.js no longer shows series icons, so an icon is left over from the old chart tabs.
-        if ('icon' in series[key]) warn(rel, `series "${key}": "icon" is no longer used by the charts`);
     });
 
-    // chart.js marks a chart's year axis every YEAR_STEP years from its first year, but not
-    // at its first or last year, so a series that spans no more than that shows no years.
-    const chartJs = abs('src/js/chart.js');
-    const yearStepMatch = exists(chartJs) && /^\s*const\s+YEAR_STEP\s*=\s*(\d+)/m.exec(read(chartJs));
-    if (!yearStepMatch) {
-        warn('chart', 'YEAR_STEP was not found in src/js/chart.js, so the year axes were not checked');
-    } else {
-        const yearStep = Number(yearStepMatch[1]);
-        Object.entries(range).forEach(([key, [first, last]]) => {
-            if (last - first <= yearStep) {
-                warn(rel, `${key}: spans ${last - first} years, no more than YEAR_STEP (${yearStep}) in src/js/chart.js, so its chart shows no year labels`);
-            }
-        });
-    }
-
-    const unknownSeries = (item, kind, label) => (item.series || []).filter(s => {
-        if (series[s]) return false;
-        warn(rel, `${kind} "${label}" refers to unknown series "${s}"`);
-        return true;
+    const unknownSeries = (item, kind, label) => (item.series || []).forEach(s => {
+        if (!series[s]) warn(rel, `${kind} "${label}" refers to unknown series "${s}"`);
     });
-
     (timeline.events || []).forEach(event => {
-        const label = `${event.label} (${event.year})`;
-        if (!Number.isFinite(event.year)) {
-            warn(rel, `event "${event.label}" has no numeric year and is never drawn`);
-            return;
-        }
-        if (Array.isArray(event.series)) {
-            const known = event.series.filter(s => series[s]);
-            unknownSeries(event, 'event', label);
-            const drawn = known.some(s => range[s] && event.year >= range[s][0] && event.year <= range[s][1]);
-            if (known.length && !drawn) warn(rel, `event "${label}" is outside the year range of its series and is never drawn`);
-        }
+        if (!Number.isFinite(event.year)) warn(rel, `event "${event.label}" has no numeric year`);
+        unknownSeries(event, 'event', `${event.label} (${event.year})`);
     });
-
     (timeline.eras || []).forEach(era => {
         if (!(era.start < era.end)) warn(rel, `era "${era.label}": start (${era.start}) must be before end (${era.end})`);
         unknownSeries(era, 'era', era.label);
     });
 
     // The globe's coastline is built at the sea level in tools/make-land-mask.mjs, so it
-    // should match where the chart ends.
+    // should match where the outlook ends.
     const maskTool = abs('tools/make-land-mask.mjs');
     const sea = Array.isArray(pointsBySeries.seaLevel) ? pointsBySeries.seaLevel.slice().sort((a, b) => a.year - b.year) : [];
     if (sea.length) {
@@ -1004,6 +1001,13 @@ async function checkModel() {
         if (!(isNumber(policy.capital) && policy.capital >= 0)) error('model', `${at}: capital must be a number, 0 or more`);
         if (!(Number.isInteger(policy.turns) && policy.turns >= 0)) error('model', `${at}: turns must be a whole number, 0 or more`);
         if (policy.cost !== undefined) checkFormula(policy.cost, `${at} cost`);
+        // The cost is multiplied by this key's value each turn (world.js budgetOf).
+        if (policy.scale !== undefined) {
+            const kind = kinds.get(policy.scale);
+            if (!kind) error('model', `${at}: scale "${policy.scale}" is not a key`);
+            else if (kind !== 'stat' && kind !== 'derived') warn('model', `${at}: scale "${policy.scale}" is a ${kind}, so its cost follows a ${kind}'s level rather than a stat`);
+            if (policy.cost === undefined) warn('model', `${at}: has a scale but no cost, so the scale does nothing`);
+        }
         if (typeof policy.category !== 'string' || !policy.category) warn('model', `${at}: has no category`);
         checkAffinity(policy.affinity, at);
     });
@@ -1104,6 +1108,17 @@ async function checkModel() {
             checkRule(budget.income, `${rulesAt} budget.income`);
             // Income moves the treasury, and so debt, within the same turn.
             if (isObject(budget.income) && kinds.has(budget.income.fromKey)) link(budget.income.fromKey, 'debt');
+            // Every bloc's revenue is scaled so its budget starts at this balance (world.js).
+            if (budget.balance !== undefined && !isNumber(budget.balance)) {
+                error('model', `${rulesAt}: budget.balance must be a number, the balance per turn every bloc starts at`);
+            } else if (isNumber(budget.balance) && budget.balance < 0) {
+                warn('model', `${rulesAt}: budget.balance is below 0, so every bloc starts in deficit, on its way to a default`);
+            }
+            if (budget.interest !== undefined) {
+                checkRule(budget.interest, `${rulesAt} budget.interest`);
+            } else {
+                info('model', `${rulesAt}: budget has no interest, so a debt costs nothing until it reaches debtLimit`);
+            }
         }
         const drift = section('drift');
         if (drift) {
@@ -1191,6 +1206,7 @@ async function checkModel() {
             }
             checkFormula(movements.revolution, `${rulesAt} movements.revolution`);
         }
+        if (rules.ai !== undefined) warn('model', `${rulesAt}: the "ai" section is left over; no bloc but the one played is governed any more`);
         ['leanings', 'leaningPolicies'].forEach(field => {
             const list = rules[field];
             if (list !== undefined && !(Array.isArray(list) && list.every(isNumber))) error('model', `${rulesAt}: ${field} must be a list of numbers`);
@@ -1263,8 +1279,23 @@ async function checkModel() {
         });
     });
     blocTags.forEach(tag => {
-        if (!profiled.has(tag)) info('model', `bloc "${tag}" has no profile in ${dir}/blocs.json, so the game does not play it`);
+        if (!profiled.has(tag)) info('model', `bloc "${tag}" has no profile in ${dir}/blocs.json, so it cannot be played`);
     });
+    // Any bloc with a profile can be played, chosen from its POI's popup with the key on
+    // its data side (factsheet.js), and the top bar shows it by that POI's icon.
+    let pois = null;
+    try {
+        pois = JSON.parse(read(abs('data/pois.json')));
+    } catch {
+        // checkPois reports a missing or broken file.
+    }
+    if (Array.isArray(pois)) {
+        profiled.forEach(tag => {
+            const poi = pois.find(entry => entry?.dataKey === tag);
+            if (!poi) warn('model', `bloc "${tag}" has no POI with that dataKey in data/pois.json, so it can never be chosen to play, and would show no icon in the top bar`);
+            else if (!poi.icon) warn('model', `bloc "${tag}": its POI "${poi.id}" has no icon, so the top bar shows none when it is played`);
+        });
+    }
 
     // What loads but does nothing.
     policies.forEach(policy => {
@@ -1625,8 +1656,8 @@ checkStylesheets(html);
 checkFontCoverage(html);
 checkFeedFiles(html);
 checkFeeds(html);
-checkChartWindow(html);
 checkViewWindows(html);
+checkTopBar(html);
 checkTreemapPanels(html);
 checkTurnKey(html);
 checkGlitchSliders(html);

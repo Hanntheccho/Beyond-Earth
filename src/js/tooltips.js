@@ -13,6 +13,7 @@
 // so the next one opens at its trigger again.
 import { formatLocalizationValue, localizationData } from './loc.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
+import { bringToFront, floatingBoxOf } from './front.js';
 
 const TRIGGER_SELECTOR = '.has-tooltip';
 // The close key's icon, from the page's folder.
@@ -200,8 +201,10 @@ function showTooltip(trigger) {
         }
     });
 
-    // At the end of the body, so a nested tooltip stacks over its parent (tooltip.css).
+    // On top of the floating boxes, and from then on brought up with the box its trigger
+    // lies in, such as a window or the tooltip it nests in (front.js).
     document.body.appendChild(popup);
+    bringToFront(popup, floatingBoxOf(trigger));
     trigger.setAttribute('aria-describedby', popup.id);
     tooltipEntries.push(entry);
     positionTooltip(popup, trigger);

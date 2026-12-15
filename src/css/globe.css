@@ -1,4 +1,6 @@
-/* globe.css - Globe preview and markers (see src/js/globe.js, globe-markers.js). */
+/* globe.css - Globe preview and markers (see src/js/globe.js, globe-markers.js). The
+   preview is a stack of its own, under everything else on the page: the canvas, the
+   marker layer over it, and the vignette over both (vfx.css). */
 
 .globe-preview {
     position: fixed;

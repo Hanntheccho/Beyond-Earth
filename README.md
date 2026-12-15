@@ -6,11 +6,13 @@ Interactive scenario briefing for the world after the Great Mistake of 2070, and
 
 - Interactive globe with hotspots
 - Faction profiles and points of interest
-- Bloc and corp treemaps, and bloc, corp, and good ledgers (shown as World, Market, and Resource values)
-- A turn key: each turn moves the bloc, corp, and good values one step, and plays a month of every bloc's politics
-- The government window: the North American Union's policies, coalition, interest groups, movements, and stats, with the player's controls, and every bloc of the world; the game bar beside the turn key, and the turn's headlines at the head of the ticker
-- Bloc and corp fact sheets on the data side of their POI popups: government, legitimacy, popularity, interest groups, movements, policies, stats, affinities, output, and market links
-- Scenario outlook from 2070 to 2200
+- The game, as in Democracy 4: you govern one bloc, any of the sixteen, chosen from its popup on the globe; the North American Union first
+- The market, a window the ticker opens and closes: the bloc and corp treemaps and the bloc, corp, and good ledgers
+- A turn key: each turn moves the bloc, corp, and good values one step, and plays a month of your bloc's politics
+- The top bar: your bloc's icon, which opens and closes the government window, its name, regime and coalition, then its capital, treasury, legitimacy, popularity, laws on their way, the gravest danger, and the date, each a key to the section that explains it
+- The government window: your bloc's government, budget (every line of taxes and spending, the debt and its interest), policies, coalition, interest groups, movements, and stats, with the player's controls, and its history in small charts, from its legitimacy and treasury to its groups' approval and its movements' activism; and the turn's headlines at the head of the ticker
+- Bloc and corp fact sheets on the data side of their POI popups: government, legitimacy, popularity, interest groups, movements, policies, stats, affinities, output, and market links; any bloc but yours as a game with it would start, with the key to play it
+- A quote from the setting on the loading screen
 
 ## Layout
 
@@ -24,7 +26,7 @@ Interactive scenario briefing for the world after the Great Mistake of 2070, and
 | `assets/` | Icons, faction marks, and audio |
 | `docs/legacy/` | Legacy worldbuilding text, not loaded by the site |
 | `tools/validate.mjs` | Data checks (`npm run validate`) |
-| `tools/sim.mjs` | Plays the model without the page and prints a table, for balancing (`npm run sim`) |
+| `tools/sim.mjs` | Plays a game without the page and prints a table, for balancing; `--all` plays every bloc in turn (`npm run sim`) |
 | `tools/serve.mjs` | Serves the page at `http://localhost:8080` while developing (`npm run serve`) |
 | `tools/make-land-mask.mjs` | Rebuilds `data/globe-land-mask.png` from `data/globe-heightmap.png` (`node tools/make-land-mask.mjs`) |
 

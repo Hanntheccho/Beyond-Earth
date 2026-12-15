@@ -52,7 +52,6 @@ body::after {
 
 /* Faint artwork centered behind a panel or the POI popup. Each component sets its own
    background-image and background-size. */
-.chart-plot::before,
 .treemap::before,
 .loading-spinner::before,
 .poi-popup.has-icon::before {

@@ -26,9 +26,8 @@
     <link rel="stylesheet" href="src/css/tooltip.css">
     <link rel="stylesheet" href="src/css/pois.css">
     <link rel="stylesheet" href="src/css/factsheet.css">
-    <link rel="stylesheet" href="src/css/government.css">
-    <link rel="stylesheet" href="src/css/game-bar.css">
-    <link rel="stylesheet" href="src/css/chart.css">
+    <link rel="stylesheet" href="src/css/history.css">
+    <link rel="stylesheet" href="src/css/top-bar.css">
     <link rel="stylesheet" href="src/css/globe.css">
     <link rel="stylesheet" href="src/css/treemap.css">
     <link rel="stylesheet" href="src/css/ledger.css">
@@ -52,10 +51,13 @@
         <div class="loading-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="loading-bar-fill"></div>
         </div>
+        <!-- Quote: a datalink under the bar; loc.js picks one once the text has loaded -->
+        <div class="loading-quote"></div>
     </div>
 
-    <!-- Screen Effects: halftone, glitch, scanline and vignette overlays (vfx.css). They
-         are the effects themselves, so no glitch ever picks them (data-no-glitch). -->
+    <!-- Screen Effects: halftone, glitch and scanline overlays (vfx.css); the vignette is
+         the globe's (below). They are the effects themselves, so no glitch ever picks them
+         (data-no-glitch). -->
     <div id="vfx-container" aria-hidden="true" data-no-glitch>
         <div class="vfx-halftone"></div>
         <!-- Glitches (glitch.js): bars across the screen, and the filter that tears an
@@ -94,38 +96,31 @@
                 <feBlend in="red-green" in2="blue" mode="screen"/>
             </filter>
         </svg>
-        <div class="vfx-vignette"></div>
         <div class="vfx-scanline"></div>
     </div>
 
-    <!-- Header: toggle column, turn key and background title (header.css) -->
+    <!-- Header: top bar, toggle column, turn key and background title (header.css) -->
     <header class="app-header">
-        <!-- Toggle column: content, options, briefing (the last point of interest a globe marker opened, pois.js), data view and government -->
+        <!-- Top bar: the bloc the player governs at a glance, across the top of the screen (top-bar.js, placed by top-bar.css). Its icon is the government window's key, which opens and closes it like a header key (view-toggle.js), and its name opens the window on its government section; top-bar.js fills in the date and the bloc's numbers, each opening the section that explains it. The screen's glitches leave it alone (data-no-glitch) -->
+        <div class="top-bar" role="region" aria-label="Your bloc" data-no-glitch>
+            <button type="button" class="top-bar-bloc btn-icon" aria-label="Government" aria-controls="government-view" aria-pressed="false"><img alt="" hidden></button>
+            <div class="top-bar-panel">
+                <button type="button" class="top-bar-name btn-plain">
+                    <span class="top-bar-title">Loading</span>
+                    <span class="top-bar-sub"></span>
+                </button>
+                <div class="top-bar-items"></div>
+            </div>
+        </div>
+        <!-- Toggle column: the options key -->
         <div class="header-controls btn-group is-column">
-            <button class="main-visibility-toggle btn-icon" type="button" aria-label="Hide content" aria-controls="main-content" aria-expanded="true">
-                <img src="assets/btn/btn01.svg" alt="">
-            </button>
             <button id="options-toggle" class="options-toggle btn-icon" type="button" aria-label="Open options" aria-controls="options-menu" aria-expanded="false">
                 <img src="assets/btn/btn05.svg" alt="">
-            </button>
-            <button id="briefing-toggle" class="briefing-toggle btn-icon" type="button" aria-label="Show last point of interest" aria-pressed="false" disabled>
-                <img src="assets/btn/btn03.svg" alt="">
-            </button>
-            <button id="data-view-toggle" class="data-view-toggle btn-icon" type="button" aria-label="Show data view" aria-controls="data-view" aria-pressed="false">
-                <img src="assets/btn/btn08.svg" alt="">
-            </button>
-            <button id="government-view-toggle" class="government-view-toggle btn-icon" type="button" aria-label="Show government" aria-controls="government-view" aria-pressed="false">
-                <img src="assets/btn/btn06.svg" alt="">
             </button>
         </div>
         <!-- Turn key: in line with the toggle column, just above the ticker; each press plays one turn (turn.js) -->
         <button id="turn-key" class="turn-key btn-icon" type="button" aria-label="Next turn">
             <img src="assets/btn/next.svg" alt="">
-        </button>
-        <!-- Game bar: the date and the player's bloc at a glance, beside the turn key (game-bar.js); a click opens and closes the government window -->
-        <button id="game-bar" class="game-bar" type="button" aria-controls="government-view">
-            <span class="game-bar-date">Loading</span>
-            <span class="game-bar-stats"></span>
         </button>
         <img class="byond-logo" src="assets/BYOND.svg" alt="" aria-hidden="true">
     </header>
@@ -217,87 +212,73 @@
         </div>
     </div>
 
-    <!-- Main Content: the quote and the data view window over the globe (layout.css), hidden and shown by the content toggle. The window opens and closes with its header key and the ticker (view-toggle.js), closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The points of interest open from the globe markers, in a popup that is part of the content too (pois.js), and the briefing key opens the last one again -->
+    <!-- Main Content: the view windows over the globe (layout.css): the market and the government window. Each opens and closes with its key (view-toggle.js): the market with the ticker, the government window with the bloc's icon in the top bar, whose numbers open it on one of its sections. Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows one section at a time, picked with the tab keys over its content (view-window.js setUpTabs). The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
     <main class="div-main" id="main-content">
-        <!-- Quote: a datalink in the top left corner; loc.js fills it and swaps it for another now and then -->
-        <div class="quote"><span class="quote-txt"></span></div>
 
-        <!-- Data View, a window: the scenario charts and their summary, the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger; a ledger row's tooltip lists the goods that push it. The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed.
+        <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the ticker opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed. The treemaps and ledgers only draw while they are on screen.
              data-sort orders a ledger by "value" or "change"; data-compact leaves out unit and value, which the row tooltip gives instead (ledger.js) -->
-        <article class="view-window data-view" id="data-view" hidden>
-            <button type="button" class="close-key" data-view-close aria-label="Close data view"><img src="assets/btn/close.svg" alt=""></button>
+        <article class="view-window market-view" id="market-view" aria-label="Market" hidden>
+            <button type="button" class="close-key" data-view-close aria-label="Close market"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
-                <section id="data-view-panel">
-                    <!-- Scenario charts and their summary ledger in one window. Its nav bar names the chart on screen, and its keys show the previous and next chart (chart.js) -->
-                    <div class="div-win chart-window">
-                        <div class="nav-bar">
-                            <button type="button" class="btn-nav" data-chart-step="-1" hidden>[‹‹‹]</button>
-                            <div class="nav-bar-name" data-chart-name role="heading" aria-level="2" aria-live="polite"></div>
-                            <button type="button" class="btn-nav is-next" data-chart-step="1" hidden>[›››]</button>
-                        </div>
-                        <div data-chart-panels></div>
-                        <div class="div-win-top"><span>MÜNINSTEK EcoData & Model · 2070 to 2200 outlook</span></div>
-                        <div class="ledger" data-chart-summary></div>
+                <!-- Each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->
+                <div class="div-win" data-treemap-panel>
+                    <div class="nav-bar">
+                        <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
+                        <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
                     </div>
+                    <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
+                </div>
+                <div class="div-win">
+                    <div class="div-win-top"><span>MONDAYMARKET · blocs</span></div>
+                    <div class="ledger" data-ledger="blocs" data-sort="value"></div>
+                </div>
 
-                    <!-- Each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->
-                    <div class="div-win" data-treemap-panel>
-                        <div class="nav-bar">
-                            <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
-                            <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
-                        </div>
-                        <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
+                <div class="div-win" data-treemap-panel>
+                    <div class="nav-bar">
+                        <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
+                        <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
                     </div>
-                    <div class="div-win">
-                        <div class="div-win-top"><span>MONDAYMARKET · blocs</span></div>
-                        <div class="ledger" data-ledger="blocs" data-sort="value"></div>
-                    </div>
+                    <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
+                </div>
+                <div class="div-win">
+                    <div class="div-win-top"><span>MONDAYMARKET · corps</span></div>
+                    <div class="ledger" data-ledger="corps" data-sort="value"></div>
+                </div>
 
-                    <div class="div-win" data-treemap-panel>
-                        <div class="nav-bar">
-                            <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
-                            <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
-                        </div>
-                        <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
-                    </div>
-                    <div class="div-win">
-                        <div class="div-win-top"><span>MONDAYMARKET · corps</span></div>
-                        <div class="ledger" data-ledger="corps" data-sort="value"></div>
-                    </div>
-
-                    <div class="div-win">
-                        <div class="div-win-top"><span>MONDAYMARKET · goods</span></div>
-                        <div class="ledger" data-ledger="goods" data-sort="change" data-compact></div>
-                    </div>
-                </section>
+                <div class="div-win">
+                    <div class="div-win-top"><span>MONDAYMARKET · goods</span></div>
+                    <div class="ledger" data-ledger="goods" data-sort="change" data-compact></div>
+                </div>
             </div>
         </article>
 
-        <!-- Government, a window: the bloc the player governs, one section at a time behind the tab keys, with the player's controls (government.js, factsheet.js); its header key and the game bar open and close it, like the data view's -->
-        <article class="view-window government-view" id="government-view" hidden>
+        <!-- Government, a window: the bloc the player governs, one section at a time behind the tab keys, with the player's controls (government.js, factsheet.js), and its history in charts (history.js); the bloc's icon in the top bar opens and closes it, and the top bar's numbers open it on one section -->
+        <article class="view-window government-view" id="government-view" aria-label="Government" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close government"><img src="assets/btn/close.svg" alt=""></button>
-            <div class="government-tabs btn-group" role="group" aria-label="Government sections">
-                <button type="button" data-government-tab="government">Government</button>
-                <button type="button" data-government-tab="policies">Policies</button>
-                <button type="button" data-government-tab="groups">Groups</button>
-                <button type="button" data-government-tab="movements">Movements</button>
-                <button type="button" data-government-tab="stats">Stats</button>
-                <button type="button" data-government-tab="world">World</button>
+            <div class="view-window-tabs btn-group" role="group" aria-label="Government sections">
+                <button type="button" data-tab="government">Government</button>
+                <button type="button" data-tab="budget">Budget</button>
+                <button type="button" data-tab="policies">Policies</button>
+                <button type="button" data-tab="groups">Groups</button>
+                <button type="button" data-tab="movements">Movements</button>
+                <button type="button" data-tab="stats">Stats</button>
+                <button type="button" data-tab="history">History</button>
             </div>
             <div class="view-window-body">
-                <div class="div-win government-sheet" data-government-sheet></div>
+                <div class="div-win" data-government-sheet></div>
             </div>
         </article>
     </main>
 
-    <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide, and it stays on screen while the content is hidden. It declares the goods feed, which the goods ledger and the ledger row tooltips read too; a click toggles the data view -->
-    <div class="ticker" data-feed="goods" data-url="data/good-data.json"><div class="ticker-line"><span class="ticker-txt"></span></div></div>
+    <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide. It declares the goods feed, which the goods ledger and the ledger row tooltips read too. It is the market's key: a click, or Enter or Space while it has the focus, opens and closes the market (view-toggle.js) -->
+    <div class="ticker" role="button" tabindex="0" aria-label="Market" aria-controls="market-view" aria-pressed="false" data-feed="goods" data-url="data/good-data.json"><div class="ticker-line"><span class="ticker-txt"></span></div></div>
 
-    <!-- Globe: the map behind everything and its hotspot markers (globe.js), always live. Drawn behind the content by its z-index, but last in the markup, so the Tab key reaches the header and the view windows first. The canvas takes the keys while it has the focus -->
+    <!-- Globe: the map behind everything and its hotspot markers (globe.js), always live, under the vignette, which darkens them and nothing else (vfx.css). Drawn behind the content by its z-index, but last in the markup, so the Tab key reaches the header and the view windows first. The canvas takes the keys while it has the focus -->
     <section id="background-stage" aria-label="Global Visualization">
         <div class="globe-preview">
             <canvas id="map" class="globe-canvas" data-view="lon=-30&lat=15" tabindex="0" role="application" aria-label="Globe: arrow keys turn it, + and - zoom, Home zooms out"></canvas>
             <div id="globe-markers" class="globe-marker-layer" role="group" aria-label="Globe hotspots"></div>
+            <div class="vfx-vignette" aria-hidden="true" data-no-glitch></div>
         </div>
     </section>
 

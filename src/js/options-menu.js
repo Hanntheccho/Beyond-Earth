@@ -4,6 +4,7 @@
 // Dragging it from anywhere but its controls (drag.js) moves it within the screen. Where it was moved to is not kept: each time it
 // opens, it is back at its spot beside its toggle (options.css).
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
+import { bringToFront } from './front.js';
 
 const optionsToggle = document.getElementById('options-toggle');
 const optionsMenu = document.getElementById('options-menu');
@@ -12,7 +13,9 @@ function setOpen(open) {
     optionsMenu.hidden = !open;
     optionsToggle.setAttribute('aria-expanded', String(open));
     optionsToggle.setAttribute('aria-label', open ? 'Close options' : 'Open options');
-    if (!open) ['left', 'top', 'right'].forEach(side => optionsMenu.style.removeProperty(side));
+    // It opens over the other floating boxes (front.js).
+    if (open) bringToFront(optionsMenu);
+    else ['left', 'top', 'right'].forEach(side => optionsMenu.style.removeProperty(side));
 }
 
 if (optionsToggle && optionsMenu) {
@@ -42,3 +45,4 @@ if (optionsToggle && optionsMenu) {
         }
     });
 }
+

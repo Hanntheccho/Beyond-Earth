@@ -14,8 +14,6 @@
         .globe-canvas,
         .ticker,
         .ticker-line,
-        .chart-plot .chart-reveal,
-        .chart-plot .chart-event-group,
         .loading-spinner,
         .loading-bar-fill,
         button
@@ -37,8 +35,6 @@ body.reduced-motion :is(
     .globe-canvas,
     .ticker,
     .ticker-line,
-    .chart-plot .chart-reveal,
-    .chart-plot .chart-event-group,
     .loading-spinner,
     .loading-bar-fill,
     button
@@ -50,3 +46,4 @@ body.reduced-motion::after {
     animation-delay: 0ms !important;
 }
 body.reduced-motion button:hover { translate: none; }
+
