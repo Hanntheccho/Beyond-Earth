@@ -32,15 +32,16 @@
 .factsheet-rows.is-trends { --factsheet-columns: minmax(0, 1fr) auto 5ch; }
 .factsheet-rows.is-groups { --factsheet-columns: minmax(0, 1fr) 9ch 6ch 8ch 7ch 5ch 9ch 9ch; }
 .factsheet-rows.is-movements { --factsheet-columns: minmax(0, 1fr) 7ch 8ch minmax(0, 1.6fr) 10ch 5ch; }
-.factsheet-rows.is-policies { --factsheet-columns: minmax(0, 1fr) 6ch 8ch minmax(0, 1.2fr); }
-.factsheet-rows.is-controls { --factsheet-columns: minmax(0, 1fr) 6ch 8ch 12ch 5ch 9ch minmax(0, 1fr); }
+/* The policies (factsheet.js policiesSection), as ledger rows with no column names: the
+   name, the level's bar (a slider, with controls), the level, the money a turn, and with
+   controls the play key that enacts a move. */
+.factsheet-rows.is-policies { --factsheet-columns: minmax(min-content, 1fr) var(--factsheet-bar-width) 4ch 10ch; }
+.factsheet-rows.is-controls { --factsheet-columns: minmax(min-content, 1fr) var(--factsheet-bar-width) 4ch 10ch auto; }
 .factsheet-rows.is-budget { --factsheet-columns: minmax(0, 1fr) 7ch 10ch 7ch; }
 
 .factsheet-cell:not(:first-child) { text-align: right; }
-/* Long text that reads better from the left: what a movement wants, and what a policy
-   move costs. */
-.factsheet-cell.factsheet-wants,
-.factsheet-cell.factsheet-preview { text-align: left; }
+/* Long text that reads better from the left: what a movement wants. */
+.factsheet-cell.factsheet-wants { text-align: left; }
 /* The labels of a list of pairs, and the column names over a table. */
 .factsheet-rows.is-pairs .factsheet-cell:first-child,
 .factsheet-rows.is-trends .factsheet-cell:first-child,
@@ -100,17 +101,72 @@
 .factsheet-name:focus-visible,
 .factsheet-name[aria-expanded="true"] { text-decoration-style: solid; }
 
-/* A small text key in a row: join or leave the coalition, enact a policy move. It fills
-   its column, in the sheet's own type size. */
+/* A small text key in a row: join or leave the coalition, change the stance toward a
+   group. It fills its column, in the sheet's own type size. */
 .factsheet-key {
     width: 100%;
     padding: 0 .5ch;
     border-bottom-width: 2px;
     font-size: inherit;
 }
-.factsheet-slider { display: block; }
 
-/* What a policy changes, shown under its row when its name is pressed. */
+/* A policy's row opens its details on a press anywhere but its controls. */
+.factsheet-policy {
+    cursor: pointer;
+    transition: background-color var(--transition-time-quick) ease;
+}
+.factsheet-policy:hover { background-color: color-mix(in srgb, var(--clr-body), transparent 96%); }
+
+/* A policy's level bar, the stats' meters' kin (ledger.css): a track as thin as the
+   sliders', filled from the left to the level (--level, from 0 to 1, set by
+   factsheet.js) in the body color, and cut in quarters, as the turning rings are ticked
+   (base.css). With controls it is the slider, its thumb a slim mark standing on the
+   level; the quarter cuts are drawn in the panel's color there, so the mark is never cut
+   with them. */
+.factsheet {
+    --factsheet-bar-width: 12ch;
+    --factsheet-quarters: linear-gradient(to right,
+        transparent 0 calc(25% - 1px), var(--clr-background) calc(25% - 1px) calc(25% + 1px),
+        transparent calc(25% + 1px) calc(50% - 1px), var(--clr-background) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px) calc(75% - 1px), var(--clr-background) calc(75% - 1px) calc(75% + 1px),
+        transparent calc(75% + 1px));
+}
+.factsheet-meter,
+input[type="range"].factsheet-slider {
+    display: block;
+    width: 100%;
+    height: var(--track-height);
+    background:
+        var(--factsheet-quarters),
+        linear-gradient(var(--clr-body), var(--clr-body)) left / calc(var(--level, 0) * 100%) 100% no-repeat,
+        var(--clr-border);
+}
+input[type="range"].factsheet-slider { cursor: pointer; }
+input[type="range"].factsheet-slider:disabled { cursor: default; opacity: .5; }
+/* Each engine's own track and thumb, as the shared range input's (controls.css), which
+   these outrank. */
+input[type="range"].factsheet-slider::-moz-range-track { background: transparent; }
+input[type="range"].factsheet-slider::-webkit-slider-thumb {
+    width: 4px;
+    height: calc(var(--track-height) * 4);
+}
+input[type="range"].factsheet-slider::-moz-range-thumb {
+    width: 4px;
+    height: calc(var(--track-height) * 4);
+}
+
+/* A policy's play key, which enacts what its slider is set to: play.svg drawn in the
+   key's color (.icon-mask, buttons.css), a line and a half high. */
+.factsheet-play {
+    --btn-icon-size: 1.8em;
+    --btn-icon-padding: .3em;
+    display: block;
+    margin-left: auto;
+}
+
+/* What a policy is, what a change costs and brings, and what more of it moves, shown
+   under its row once it is opened, in the row's own type: its lines are paragraphs, which
+   would take the text size and spacing (typography.css) otherwise. */
 .factsheet-details {
     margin: 0;
     padding: var(--gap-s) 0;
@@ -118,16 +174,30 @@
     color: var(--clr-data);
     line-height: 1.6;
 }
+.factsheet-details p {
+    margin: 0;
+    font-size: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+}
+.factsheet-details > p + p,
+.factsheet-details > .factsheet-effects,
+.factsheet-effects-line + .factsheet-effects-line { margin-top: var(--gap-s); }
 .factsheet-details-label { color: var(--clr-p); }
+/* The stats, groups and movements more of it moves, a line each with no name: their icons
+   tell them apart, and the lines stand apart as the details' others do. Each one's icon,
+   name and arrow (factsheet.js effectChip), wrapping closer than the lines stand. */
+.factsheet-effects-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .2em 2ch;
+}
+.factsheet-chip { white-space: nowrap; }
 .factsheet-details .is-positive { color: var(--clr-positive); }
 .factsheet-details .is-negative { color: var(--clr-negative); }
 .factsheet-details .is-neutrale { color: var(--clr-neutrale); }
 
-/* A line under a table that sums it up. */
-.factsheet-summary {
-    margin: var(--gap-s) 0 0;
-    color: var(--clr-data);
-}
 /* What a refused move says, under its section. */
 .factsheet-note {
     min-height: 1lh;

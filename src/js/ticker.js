@@ -11,7 +11,7 @@ import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { subscribeGame } from './game.js';
-import { describeNews } from './game-news.js';
+import { describeNews, iconText } from './game-news.js';
 
 (function () {
     const ticker = document.querySelector('.ticker-txt');
@@ -160,7 +160,8 @@ import { describeNews } from './game-news.js';
             const [what, detail] = describeNews(game, item);
             return `${game.world.blocKey} ${what}${detail ? `: ${detail}` : ''}`;
         });
-        headlines.textContent = lines.length ? `${lines.join(' | ')} ||| ` : '';
+        // Political capital goes by its icon there too (iconText).
+        headlines.replaceChildren(...iconText(lines.length ? `${lines.join(' | ')} ||| ` : ''));
     });
 })();
 

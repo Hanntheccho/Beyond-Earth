@@ -4,9 +4,9 @@
 <svg
    version="1.1"
    id="svg1"
-   width="70.710678"
-   height="70.710678"
-   viewBox="0 0 70.710678 70.710678"
+   width="42.426407"
+   height="42.426456"
+   viewBox="0 0 42.426407 42.426456"
    sodipodi:docname="good.svg"
    inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
@@ -91,8 +91,8 @@
      inkscape:deskcolor="#505050"
      showgrid="false"
      inkscape:zoom="8"
-     inkscape:cx="17.3125"
-     inkscape:cy="43.6875"
+     inkscape:cx="3.25"
+     inkscape:cy="29.4375"
      inkscape:window-width="1920"
      inkscape:window-height="991"
      inkscape:window-x="-9"
@@ -104,11 +104,7 @@
      inkscape:groupmode="layer"
      inkscape:label="Image"
      id="g1"
-     transform="rotate(45,28.691131,38.115786)">
-    <path
-       id="rect1"
-       style="fill:#ffffff;stroke-width:5.76598;stroke-linejoin:round;stroke-opacity:0.920611"
-       d="M 6.4515072,6.4515484 V 56.451548 H 56.451507 V 6.4515484 Z m 4.9999998,4.9999996 h 40 v 40 h -40 z" />
+     transform="rotate(45,38.691072,13.973673)">
     <rect
        style="display:none;fill:#ffffff;stroke-width:5.50971;stroke-linejoin:round;stroke-opacity:0.920611"
        id="rect2"
@@ -182,4 +178,3 @@
     </g>
   </g>
 </svg>
-

@@ -2,7 +2,8 @@
 // src/engine/world.js) for the ticker (ticker.js) and the fact sheets (factsheet.js), how
 // the government fell, for those and the top bar (top-bar.js), and its money. Groups and
 // movements go by the names their bloc's profile gives them (data/model/blocs.json
-// names), or else by their shared names, and by their icons.
+// names), or else by their shared names, and by their icons; political capital goes by
+// its icon in the middle of a text too (iconText).
 import { turnDate } from '../engine/world.js';
 
 // A group's name in a bloc.
@@ -21,6 +22,27 @@ export const groupIcon = id => `assets/groups/${id}.svg`;
 export const affinityIcon = id => `assets/affy/${id}.svg`;
 export const numberIcon = key => `assets/numbers/${key}.svg`;
 export const kindIcon = kind => `assets/kinds/${kind}.svg`;
+
+// Political capital in the game's words: CAPITAL in a text stands for its icon, so an
+// amount of it reads as its number and the icon rather than its number and the word.
+// iconText makes a text's nodes, each CAPITAL an image of the icon in the line
+// (.inline-icon, base.css) that reads out as the word; no text makes none. A native
+// tooltip (title) holds text alone, so the word stays there.
+export const CAPITAL = '{capital}';
+export function iconText(text) {
+    return String(text ?? '').split(CAPITAL).flatMap((piece, index) => {
+        const nodes = [];
+        if (index) {
+            const image = document.createElement('img');
+            image.className = 'inline-icon';
+            image.src = numberIcon('capital');
+            image.alt = 'capital';
+            nodes.push(image);
+        }
+        if (piece) nodes.push(document.createTextNode(piece));
+        return nodes;
+    });
+}
 
 // An affinity movement's name in a bloc.
 export function movementName(game, blocKey, affinity) {
@@ -63,7 +85,8 @@ export function formatTurnDate(model, turnNumber) {
     return `${year}-${String(month).padStart(2, '0')}`;
 }
 
-// [what, detail] for one news item of the bloc played: what happened, and to whom or what.
+// [what, detail] for one news item of the bloc played: what happened, and to whom or what,
+// political capital by its icon (CAPITAL, iconText).
 export function describeNews(game, item) {
     const { model, world } = game;
     const policy = id => model.policyById.get(id)?.name ?? id;
@@ -72,7 +95,7 @@ export function describeNews(game, item) {
         case 'law-failed': return ['Law failed', `${policy(item.key)} to ${percent(item.level)}`];
         case 'election-won': return ['Election won', `${formatVote(item.share)} of the vote`];
         case 'election-lost': return ['Election lost', `${formatVote(item.share)} of the vote`];
-        case 'stances-lapsed': return ['Stances lapsed', 'no political capital left to keep them'];
+        case 'stances-lapsed': return ['Stances lapsed', `no ${CAPITAL} left to keep them`];
         case 'revolt': return [model.groupById.get(item.key)?.revolt ?? 'Revolt', groupName(game, world.blocKey, item.key)];
         case 'revolution': return ['Revolution', movementName(game, world.blocKey, item.key)];
         case 'default': return ['Default', 'the debt reached its limit'];

@@ -555,6 +555,18 @@ function checkFactsheetMakers() {
     });
 }
 
+// Political capital goes by its icon in the middle of a text (game-news.js CAPITAL), which
+// only iconText's nodes draw: a CAPITAL put straight into a native tooltip (title) or a
+// plain text (textContent, innerText) shows its mark as it is.
+function checkCapitalMarks() {
+    for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
+        read(abs(`src/js/${file}`)).split('\n').forEach((text, index) => {
+            if (!/\.(title|textContent|innerText)\s*=[^=]/.test(text) || !/\bCAPITAL\b/.test(text)) return;
+            warn('modules', `src/js/${file}:${index + 1}: CAPITAL goes into a title or a plain text, which shows its mark rather than the capital's icon; pass the text through iconText, or name it in words there`);
+        });
+    }
+}
+
 // Each view window's content scrolls in its body (view-window-body), which fills it inside
 // its border, leaving only its bare edges for the double-click that puts it back
 // (view-window.js); view-toggle.js closes it with the key in its top left corner
@@ -1484,13 +1496,14 @@ async function checkModel() {
         warn('model', `affinity "${stat.id}" has no icon, assets/affy/${stat.id}.svg, so its movement's rows and charts show a broken image`);
     });
     // The bloc's numbers with an icon (game-news.js numberIcon, as the scripts call it):
-    // political capital and the reserves, in the top bar, the fact sheets and the charts.
+    // political capital and the reserves, in the top bar, the fact sheets and the charts,
+    // and political capital's in the middle of a text too (iconText).
     const numberKeys = new Set();
     for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
         for (const match of read(abs(`src/js/${file}`)).matchAll(/\bnumberIcon\('([^']+)'\)/g)) numberKeys.add(match[1]);
     }
     numberKeys.forEach(key => {
-        if (!exists(abs(`assets/numbers/${key}.svg`))) warn('assets', `the number "${key}" has no icon, assets/numbers/${key}.svg, so the top bar and its rows show a broken image`);
+        if (!exists(abs(`assets/numbers/${key}.svg`))) warn('assets', `the number "${key}" has no icon, assets/numbers/${key}.svg, so the top bar, its rows and any text that names it show a broken image`);
     });
     // The kinds of keys with an icon (game-news.js kindIcon, as the scripts call it): every
     // stat but the affinities, and every policy, in the fact sheets.
@@ -1867,6 +1880,7 @@ checkGlobeRing(html);
 checkTreemapPanels(html);
 checkTreemapRatio();
 checkFactsheetMakers();
+checkCapitalMarks();
 checkTurnKey(html);
 checkGlitchSliders(html);
 checkDataFileDuplicates('data/good-data.json');

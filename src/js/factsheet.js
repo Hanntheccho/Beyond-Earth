@@ -17,8 +17,11 @@
 //               and one to change the stance toward it
 //   movements   the affinity movements: support, activism, what they want, and their
 //               revolution chance
-//   policies    each policy's level, money per turn and any law on its way, and what it
-//               changes; with controls, a slider and an enact key for each
+//   policies    each policy as a ledger row: a bar of its level, the level, and the money
+//               it earns or spends a turn; a press on the row, or a move of its slider,
+//               opens what it is, what a change costs and brings (any law on its way
+//               too), and what more of it moves: stats, groups and movements, each with
+//               its icon. With controls, the bar is a slider and a play key enacts it
 //   stats       the stats and the affinities, in ledgers like the market window's
 //               (ledger.js), each with its change and sparkline (statsPart)
 //   market      a bloc's output and members, or a corp's value and divisions (the feeds,
@@ -35,8 +38,8 @@
 // the trail game.js keeps.
 import { applyGovernment, applyPolicy, applyStance, newGame, subscribeGame } from './game.js';
 import {
-    affinityIcon, describeFall, describeNews, formatMoney, formatVote, groupIcon, groupName, kindIcon,
-    movementName, numberIcon
+    affinityIcon, CAPITAL, describeFall, describeNews, formatMoney, formatVote, groupIcon, groupName, iconText,
+    kindIcon, movementName, numberIcon
 } from './game-news.js';
 import { feedLine, goodsTooltip, mountLedger, shiftPercent } from './ledger.js';
 import { simulation } from './simulation.js';
@@ -58,6 +61,14 @@ const STILL = 0.0005;
 const LEANING = 0.15;
 // A policy slider moves in steps of this many percent.
 const SLIDER_STEP = 5;
+// In a policy's details: a push on a group smaller than this is left out, and one at
+// least as big as STRONG_PUSH gets a double arrow.
+const NOTICEABLE_PUSH = 0.03;
+const STRONG_PUSH = 0.15;
+// The play key's icon, which enacts a policy move (as a POI's play key starts a game). It
+// is drawn as a mask (.icon-mask, buttons.css), where a relative url() would resolve
+// against the stylesheet, so it is made whole from the page's address.
+const PLAY_ICON = new URL('assets/btn/play.svg', document.baseURI).href;
 // The turns a sparkline, and a row's change, look back over.
 const SPARK_TURNS = 60;
 
@@ -69,13 +80,15 @@ const percent = value => `${Math.round(value * 100)}%`;
 // A change in a value from 0 to 1, in percentage points. Rounded first, so a change too
 // small to show reads as none rather than as a signed zero.
 const points = change => signedFormat.format(Math.round(change * 1000) / 10 || 0);
+// An amount of political capital: its number, then its icon (CAPITAL) on the same line.
+const capitalAmount = amount => `${amountFormat.format(amount)}\u00a0${CAPITAL}`;
 
 // What the player sees when a move is refused (setPolicy and setGovernment in world.js).
 const ERRORS = {
     over: 'Your government has fallen.',
     loading: 'The game is still loading.',
     pending: 'A law for this policy is already on its way.',
-    capital: 'Not enough political capital.',
+    capital: `Not enough ${CAPITAL}.`,
     marginal: 'Too little clout to govern.',
     groups: 'A government needs at least one group.',
     coalition: 'A government does not suppress its own partners.',
@@ -93,10 +106,12 @@ function toneOf(change, trend = 'positive') {
 // Its class: is-positive, is-negative or is-neutrale.
 const changeClass = (change, trend) => `is-${toneOf(change, trend)}`;
 
+// An element, with its class and its text, in which political capital goes by its icon
+// (CAPITAL, iconText in game-news.js).
 function element(tag, className = '', text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
+    if (text !== undefined) node.append(...iconText(text));
     return node;
 }
 
@@ -356,15 +371,13 @@ function budgetSection(ctx) {
     const income = budget.lines.filter(line => line.amount > 0).sort((a, b) => b.amount - a.amount);
     const spending = budget.lines.filter(line => line.amount < 0).sort((a, b) => a.amount - b.amount);
     const nothing = [row(['Nothing', '', '', ''])];
-    const sections = [
+    return [
         section('Budget', 'trends', null, rows),
         section(`Income, ${ctx.money(budget.income)} a turn`, 'budget', ['source', 'level', 'per turn', 'share'],
             income.length ? income.map(line => lineRow(line, budget.income)) : nothing),
         section(`Spending, ${ctx.money(budget.spending)} a turn`, 'budget', ['item', 'level', 'per turn', 'share'],
             spending.length ? spending.map(line => lineRow(line, budget.spending)) : nothing)
     ];
-    if (ctx.controls) sections[sections.length - 1].append(element('p', 'factsheet-summary', 'Taxes and spending are set in Policies.'));
-    return sections;
 }
 
 // What the government does to a group (world.js setStance): a key's label for it, and
@@ -384,7 +397,7 @@ function stanceCell(ctx, groupId, inside) {
     const next = order[(order.indexOf(current) + 1) % order.length];
     const button = key(STANCE_KEYS[current] ?? 'None', `stance:${groupId}`, () => {
         const error = applyStance(groupId, next);
-        if (error && ctx.note) ctx.note.textContent = errorText(error);
+        if (error && ctx.note) ctx.note.replaceChildren(...iconText(errorText(error)));
     });
     button.setAttribute('aria-pressed', String(Boolean(current)));
     const rule = next ? model.rules.stances[next] : null;
@@ -420,7 +433,7 @@ function groupsSection(ctx) {
             const cost = governmentChangeCost(bloc, model, ids);
             const button = key(inside ? 'Leave' : 'Join', `group:${group.id}`, () => {
                 const error = applyGovernment(ids);
-                if (error && ctx.note) ctx.note.textContent = errorText(error);
+                if (error && ctx.note) ctx.note.replaceChildren(...iconText(errorText(error)));
             });
             button.title = `${inside ? 'Out of' : 'Into'} the coalition, for ${amountFormat.format(cost)} capital: legitimacy would be ${percent(coalitionLegitimacy(bloc, model, ids))}`;
             button.disabled = cost > bloc.capital || (!inside && tier === 'marginal') || (inside && bloc.government.length === 1);
@@ -440,11 +453,6 @@ function groupsSection(ctx) {
         ], inside ? 'is-government' : '');
     });
     const node = section('Interest groups', 'groups', headers, rows);
-    // What the coalition holds, under the table.
-    const held = bloc.government.reduce((sum, id) => sum + shares.get(id), 0);
-    const summary = element('p', 'factsheet-summary',
-        `The coalition holds ${percent(held)} of all clout; legitimacy ${percent(values.legitimacy)}.`);
-    node.append(summary);
     if (ctx.controls) node.append(noteLine(ctx));
     return [node];
 }
@@ -469,118 +477,213 @@ function movementsSection(ctx) {
     return [section('Movements', 'movements', ['movement', 'support', 'activism', 'wants', 'revolution', 'trend'], rows)];
 }
 
-// What a policy changes, in words: each stat it pushes and each group it pleases or
-// angers, through its effects and the groups' ideologies, up for more and down for less.
-function policyDetails(ctx, policy) {
+// A push in a policy's details: the icon and name of what it moves, and an arrow for the
+// way more of the policy moves it, doubled when it moves it far (STRONG_PUSH), colored by
+// what that means: good news, bad news, or neither.
+function effectChip(icon, name, delta, colorClass) {
+    const chip = element('span', `factsheet-chip icon-name ${colorClass}`.trim());
+    const image = element('img');
+    image.src = icon;
+    image.alt = '';
+    const arrow = (delta > 0 ? '↑' : '↓').repeat(Math.abs(delta) >= STRONG_PUSH ? 2 : 1);
+    chip.append(image, element('span', '', `${name} ${arrow}`));
+    return chip;
+}
+
+// What more of a policy moves, each with its icon, so a stat, a group and a movement tell
+// apart at a glance: the stats its effects push; the groups it pleases or angers, through
+// its effects and, for an affinity's policy, their ideology, summed; and the movements of
+// its affinity, which backs it, and of the opposite one, which opposes it. One line each,
+// with no name: the icons tell them apart.
+function policyEffects(ctx, policy) {
     const { model, bloc } = ctx;
-    const node = element('p', 'factsheet-details');
-    const parts = [];
+    const statChips = [];
+    const groupPush = new Map();
     (model.outgoing.get(policy.id) || []).forEach(effect => {
         const delta = effect.formula(1) - effect.formula(0);
         if (!Number.isFinite(delta) || !delta) return;
         const stat = model.statById.get(effect.toKey);
-        const name = stat ? stat.name : ctx.name(effect.toKey);
-        parts.push({ text: `${name} ${delta > 0 ? '↑' : '↓'}`, className: changeClass(delta, stat?.trend ?? 'positive') });
+        if (!stat) {
+            groupPush.set(effect.toKey, (groupPush.get(effect.toKey) || 0) + delta);
+            return;
+        }
+        const icon = model.affinities.includes(stat.id) ? affinityIcon(stat.id) : kindIcon('stat');
+        statChips.push(effectChip(icon, stat.name, delta, changeClass(delta, stat.trend ?? 'positive')));
     });
     if (policy.affinity) {
         model.groups.forEach(group => {
-            const leaning = ideologyOf(bloc, model, group.id, policy.affinity);
-            if (Math.abs(leaning) < LEANING) return;
-            parts.push({ text: `${ctx.name(group.id)} ${leaning > 0 ? '↑' : '↓'}`, className: changeClass(leaning) });
+            const push = model.rules.ideology.weight * ideologyOf(bloc, model, group.id, policy.affinity);
+            groupPush.set(group.id, (groupPush.get(group.id) || 0) + push);
         });
     }
-    node.append(element('span', 'factsheet-details-label', policy.desc ?? ''));
-    parts.forEach(part => node.append(' ', element('span', part.className, part.text)));
+    const groupChips = model.groups
+        .filter(group => Math.abs(groupPush.get(group.id) || 0) >= NOTICEABLE_PUSH)
+        .map(group => {
+            const push = groupPush.get(group.id);
+            return effectChip(groupIcon(group.id), ctx.name(group.id), push, changeClass(push));
+        });
+    const movementChips = [];
+    if (policy.affinity) {
+        [[policy.affinity, true], [model.opposites.get(policy.affinity), false]].forEach(([affinity, backs]) => {
+            if (!affinity) return;
+            const chip = element('span', `factsheet-chip icon-name ${backs ? 'is-positive' : 'is-negative'}`);
+            const image = element('img');
+            image.src = affinityIcon(affinity);
+            image.alt = '';
+            chip.title = backs ? 'More of it calms this movement' : 'More of it stirs this movement up';
+            chip.append(image, element('span', '', `${movementName(ctx.game, ctx.blocKey, affinity)} ${backs ? 'backs it' : 'opposes it'}`));
+            movementChips.push(chip);
+        });
+    }
+    const node = element('div', 'factsheet-effects');
+    [statChips, groupChips, movementChips].forEach(chips => {
+        if (!chips.length) return;
+        const line = element('p', 'factsheet-effects-line');
+        line.append(...chips);
+        node.append(line);
+    });
     return node;
 }
 
+// What changing a policy costs and brings, as parts of a line ({ text, className }): with
+// a law on its way, that law; with the slider moved (target, from 0 to 1), the move to it:
+// its capital, whether it passes now or is a law (its turns and its chance), and what it
+// does to the balance a turn; otherwise what bringing it in or ending it takes.
+function changeParts(ctx, policy, target) {
+    const { model, bloc } = ctx;
+    const level = bloc.values[policy.id];
+    const law = bloc.laws.find(entry => entry.policyId === policy.id);
+    if (law) {
+        return [{ text: `A law to bring it to ${percent(law.level)} is on its way: ${law.turnsLeft} turn${law.turnsLeft === 1 ? '' : 's'} left, ${percent(lawPassChance(bloc, model, policy.id, law.level))} to pass.` }];
+    }
+    if (target === null || Math.abs(target - level) < STILL) {
+        const whole = policyChangeCost(bloc, model, policy.id, level ? 0 : 1);
+        const how = policy.turns ? `a law over ${policy.turns} turn${policy.turns === 1 ? '' : 's'}` : 'done at once';
+        return [{ text: `${level ? 'Ending it' : 'Bringing it in'} is ${how}, for ${capitalAmount(whole.capital)}; moving it while it stays in force costs a share of that.` }];
+    }
+    const change = policyChangeCost(bloc, model, policy.id, target);
+    const affordable = change.capital <= bloc.capital;
+    const { balance } = budgetOf(bloc, model);
+    const money = budgetOf({ ...bloc, values: { ...bloc.values, [policy.id]: target } }, model).balance - balance;
+    const parts = [{ text: `To ${percent(target)}: ` }];
+    parts.push({
+        text: change.law
+            ? `a law over ${policy.turns} turn${policy.turns === 1 ? '' : 's'}, ${percent(lawPassChance(bloc, model, policy.id, target))} to pass, `
+            : 'at once, '
+    });
+    parts.push({ text: capitalAmount(change.capital), className: affordable ? '' : 'is-negative' });
+    if (Math.abs(money) >= 0.05) parts.push({ text: ', ' }, { text: `${ctx.money(money, true)} a turn`, className: money > 0 ? 'is-positive' : 'is-negative' });
+    parts.push({ text: affordable ? '.' : `; not enough ${CAPITAL}.`, className: affordable ? '' : 'is-negative' });
+    return parts;
+}
+
+// A policy's per-turn money cell: what it earns this turn in green, or spends in red.
+function moneyCell(ctx, amount) {
+    if (!amount) return { text: '-', className: 'is-dimmed' };
+    return { text: ctx.money(amount, true), className: amount > 0 ? 'is-positive' : 'is-negative' };
+}
+
+// The policies, as ledger rows: each one's icon and name, a bar of its level with the
+// level after it, and the money it earns or spends a turn. With controls, the bar is a
+// slider and a play key enacts what it is set to. A press anywhere on a row but its
+// controls, or a move of its slider, opens its details under it: what it is, what a
+// change costs and brings, and what more of it moves (policyEffects).
 function policiesSection(ctx, openDetails) {
     const { model, bloc } = ctx;
-    const headers = ctx.controls
-        ? ['policy', 'level', 'per turn', 'set to', '', '', 'cost or law']
-        : ['policy', 'level', 'per turn', 'law'];
-    // What each policy in force earns (a tax) or spends this turn (budgetOf in world.js).
-    const { balance, lines } = budgetOf(bloc, model);
+    const { lines } = budgetOf(bloc, model);
     const amounts = new Map(lines.map(line => [line.key, line.amount]));
     const rows = [];
     model.policies.forEach(policy => {
         const level = bloc.values[policy.id];
-        const amount = amounts.get(policy.id) ?? 0;
         const law = bloc.laws.find(entry => entry.policyId === policy.id);
-        const lawText = law
-            ? `to ${percent(law.level)} in ${law.turnsLeft}, ${percent(lawPassChance(bloc, model, policy.id, law.level))} to pass`
-            : '';
+        const shown = law ? law.level : level;
+
+        // The name, after the policies' icon: the key that opens the details, for the
+        // keyboard; a press anywhere on the row opens them too.
         const nameKey = element('button', 'factsheet-name btn-plain', policy.name);
         nameKey.type = 'button';
         nameKey.dataset.focusKey = `details:${policy.id}`;
         nameKey.setAttribute('aria-expanded', String(openDetails.has(policy.id)));
-        nameKey.title = 'What it changes';
-        // The name, after the policies' icon, opens what the policy changes.
+        nameKey.title = 'What it is, what a change costs, and what it moves';
         const nameCell = holder(nameKey, 'icon-name');
         const icon = element('img');
         icon.src = kindIcon('policy');
         icon.alt = '';
         nameCell.prepend(icon);
-        const cells = [
-            nameCell,
-            percent(level),
-            amount ? { text: ctx.money(amount, true), className: amount > 0 ? 'is-positive' : '' } : '-'
-        ];
+
+        const levelCell = element('span', 'factsheet-cell', percent(shown));
+        const details = element('div', 'factsheet-details');
+        details.hidden = !openDetails.has(policy.id);
+        const changeLine = element('p', 'factsheet-details-change');
+        const showChange = target => changeLine.replaceChildren(...changeParts(ctx, policy, target)
+            .flatMap(part => (part.className ? [element('span', part.className, part.text)] : iconText(part.text))));
+        showChange(null);
+        details.append(element('p', 'factsheet-details-label', policy.desc ?? ''), changeLine, policyEffects(ctx, policy));
+        const open = () => {
+            details.hidden = false;
+            nameKey.setAttribute('aria-expanded', 'true');
+            openDetails.add(policy.id);
+        };
+
+        const cells = [nameCell];
         if (ctx.controls) {
             const slider = element('input', 'factsheet-slider');
             slider.type = 'range';
             slider.min = '0';
             slider.max = '100';
             slider.step = String(SLIDER_STEP);
-            slider.value = String(Math.round((law ? law.level : level) * 100));
+            slider.value = String(Math.round(shown * 100));
+            slider.style.setProperty('--level', String(shown));
             slider.disabled = Boolean(law);
             slider.dataset.focusKey = `slider:${policy.id}`;
             slider.setAttribute('aria-label', `${policy.name} level`);
-            const target = element('span', 'factsheet-cell', percent(law ? law.level : level));
-            const note = element('span', 'factsheet-cell factsheet-preview', lawText);
-            const enact = key(law ? 'Pending' : 'Enact', `enact:${policy.id}`, () => {
+            const play = element('button', 'btn-icon factsheet-play');
+            play.type = 'button';
+            play.dataset.focusKey = `enact:${policy.id}`;
+            play.setAttribute('aria-label', `Enact ${policy.name}`);
+            play.title = law ? 'A law for it is already on its way' : 'Move the slider, then enact the change';
+            const glyph = element('span', 'icon-mask');
+            glyph.style.setProperty('--icon', `url("${PLAY_ICON}")`);
+            play.append(glyph);
+            play.disabled = true;
+            play.addEventListener('click', () => {
                 const error = applyPolicy(policy.id, Number(slider.value) / 100);
-                if (error) note.textContent = errorText(error);
+                if (!error) return;
+                open();
+                changeLine.replaceChildren(element('span', 'is-negative', errorText(error)));
             });
-            enact.disabled = true;
             slider.addEventListener('input', () => {
                 const value = Number(slider.value) / 100;
-                target.textContent = percent(value);
-                note.classList.remove('is-negative');
-                if (Math.abs(value - level) < STILL) {
-                    enact.disabled = true;
-                    note.textContent = '';
-                    return;
-                }
-                const change = policyChangeCost(bloc, model, policy.id, value);
-                const affordable = change.capital <= bloc.capital;
-                enact.disabled = !affordable;
-                // What the new level would do to the balance per turn.
-                const money = budgetOf({ ...bloc, values: { ...bloc.values, [policy.id]: value } }, model).balance - balance;
-                const moneyText = Math.abs(money) >= 0.05 ? `, ${ctx.money(money, true)} a turn` : '';
-                note.textContent = change.law
-                    ? `law in ${policy.turns}, ${percent(lawPassChance(bloc, model, policy.id, value))} to pass, ${amountFormat.format(change.capital)} capital${moneyText}`
-                    : `now, ${amountFormat.format(change.capital)} capital${moneyText}`;
-                note.classList.toggle('is-negative', !affordable);
+                slider.style.setProperty('--level', String(value));
+                levelCell.textContent = percent(value);
+                open();
+                showChange(value);
+                const moved = Math.abs(value - level) >= STILL;
+                play.disabled = !moved || policyChangeCost(bloc, model, policy.id, value).capital > bloc.capital;
+                play.title = moved ? 'Enact this change, as its details show it' : 'Move the slider, then enact the change';
             });
-            cells.push(holder(slider), target, holder(enact), note);
+            cells.push(holder(slider), levelCell, moneyCell(ctx, amounts.get(policy.id) ?? 0), holder(play));
         } else {
-            cells.push(lawText);
+            const meter = element('span', 'factsheet-meter');
+            meter.style.setProperty('--level', String(shown));
+            meter.setAttribute('aria-hidden', 'true');
+            cells.push(holder(meter), levelCell, moneyCell(ctx, amounts.get(policy.id) ?? 0));
         }
-        const policyRow = row(cells, level || law ? '' : 'is-dimmed');
-        rows.push(policyRow);
-        const details = policyDetails(ctx, policy);
-        details.hidden = !openDetails.has(policy.id);
-        rows.push(details);
-        nameKey.addEventListener('click', () => {
-            const open = details.hidden;
-            details.hidden = !open;
-            nameKey.setAttribute('aria-expanded', String(open));
-            if (open) openDetails.add(policy.id);
-            else openDetails.delete(policy.id);
+        const policyRow = row(cells, `factsheet-policy${level || law ? '' : ' is-dimmed'}`);
+        // A press anywhere on the row but its slider and its play key opens or closes the
+        // details; the name key's own press lands here too.
+        policyRow.addEventListener('click', event => {
+            if (event.target.closest('input, .factsheet-play')) return;
+            if (details.hidden) open();
+            else {
+                details.hidden = true;
+                nameKey.setAttribute('aria-expanded', 'false');
+                openDetails.delete(policy.id);
+            }
         });
+        rows.push(policyRow, details);
     });
-    return [section('Policies', ctx.controls ? 'controls' : 'policies', headers, rows)];
+    return [section('Policies', ctx.controls ? 'controls' : 'policies', null, rows)];
 }
 
 // What having more of a stat is (stats.json trend): good news ("positive"), bad

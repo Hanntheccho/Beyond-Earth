@@ -147,6 +147,15 @@ body::after {
     height: 1.4em;
     object-fit: contain;
 }
+/* An icon standing for a word in a line of text (game-news.js iconText): political
+   capital's after an amount of it, in a cost, a refusal or the news. About as tall as the
+   letters, it sits on their baseline, in its own white like the names' icons. */
+.inline-icon {
+    display: inline-block;
+    width: auto;
+    height: 1.2em;
+    vertical-align: -.2em;
+}
 
 /* ------------------------------------------------------------- floating boxes */
 /* Every floating box (front.js: the view windows, the POI popup, the options menu and the
