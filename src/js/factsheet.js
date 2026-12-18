@@ -9,11 +9,12 @@
 // SECTIONS
 //   government  regime, coalition, legitimacy, popularity, capital and money, and what
 //               happened during the last turn
-//   budget      the reserves, or the debt, and the output that brings the money in,
-//               then each line of income and spending
+//   budget      the reserves, or the debt, the output that brings the money in, and the
+//               share of it collected, then each line of income and spending
 //   groups      the interest groups: their leaning, clout (and its tier), approval (and
-//               its mood) and revolt chance, in the coalition or out; with controls, a key
-//               to bring each one in or out
+//               its mood) and revolt chance, in the coalition or out, bolstered,
+//               suppressed or neither; with controls, a key to bring each one in or out,
+//               and one to change the stance toward it
 //   movements   the affinity movements: support, activism, what they want, and their
 //               revolution chance
 //   policies    each policy's level, money per turn and any law on its way, and what it
@@ -32,7 +33,7 @@
 // are made anew on every render. Values from 0 to 1 show as percentages, and a row's
 // change is how far it has moved along its sparkline: the turns played so far, up to
 // the trail game.js keeps.
-import { applyGovernment, applyPolicy, newGame, subscribeGame } from './game.js';
+import { applyGovernment, applyPolicy, applyStance, newGame, subscribeGame } from './game.js';
 import {
     affinityIcon, describeFall, describeNews, formatMoney, formatVote, groupIcon, groupName, movementName,
     numberIcon
@@ -42,8 +43,9 @@ import { simulation } from './simulation.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { mountTreemap } from './treemap.js';
 import {
-    budgetOf, capitalIncomeOf, cloutShares, cloutTier, coalitionLegitimacy, governmentChangeCost, growthOf,
-    ideologyOf, lawPassChance, moodOf, movementsOf, policyChangeCost, revoltChance
+    budgetOf, capitalIncomeOf, capitalUpkeepOf, cloutShares, cloutTier, coalitionLegitimacy, collectionOf,
+    costFactorOf, debtLimitOf, governmentChangeCost, growthOf, ideologyOf, lawPassChance, moodOf, movementsOf,
+    outputTargetOf, policyChangeCost, revoltChance
 } from '../engine/world.js';
 
 export const SECTIONS = ['government', 'budget', 'groups', 'movements', 'policies', 'stats', 'market'];
@@ -75,7 +77,9 @@ const ERRORS = {
     pending: 'A law for this policy is already on its way.',
     capital: 'Not enough political capital.',
     marginal: 'Too little clout to govern.',
-    groups: 'A government needs at least one group.'
+    groups: 'A government needs at least one group.',
+    coalition: 'A government does not suppress its own partners.',
+    stance: 'No such stance.'
 };
 const errorText = error => ERRORS[error] ?? `Refused (${error}).`;
 
@@ -273,12 +277,16 @@ function withRate(value, rate) {
     return cell;
 }
 
-// The bloc's political capital, of the most it can hold, with what a turn adds to it.
+// The bloc's political capital, of the most it can hold, with what a turn adds to it, the
+// stances' upkeep taken off; its tooltip tells what authority does to every cost.
 function capitalRow(ctx) {
     const { model, bloc } = ctx;
     const income = capitalIncomeOf(bloc, model);
+    const upkeep = capitalUpkeepOf(bloc, model);
+    const factor = costFactorOf(bloc, model);
+    const title = `Spent on changes, which cost ${percent(factor)} of their price at this authority${upkeep ? `; the stances take ${amountFormat.format(upkeep)} a turn` : ''}`;
     return row([
-        iconName(numberIcon('capital'), 'Political capital'),
+        iconName(numberIcon('capital'), 'Political capital', title),
         withRate({ text: `${amountFormat.format(bloc.capital)} of ${model.rules.capital.max}` }, { text: signedFormat.format(income), className: changeClass(income) }),
         ctx.trend('capital')
     ]);
@@ -296,22 +304,22 @@ function reservesRow(ctx) {
     if (bloc.reserves >= 0) {
         return row([iconName(icon, 'Reserves', 'Money in hand'), withRate({ text: ctx.money(bloc.reserves) }, rate), ctx.trend('reserves')]);
     }
-    const { debtLimit } = model.rules.budget;
     return row([
         iconName(icon, 'Debt', 'The reserves run below zero'),
-        withRate({ text: `${ctx.money(-bloc.reserves)} of ${ctx.money(debtLimit)}, ${percent(bloc.values.debt)}`, className: 'is-negative', title: 'The government defaults, and falls, once the debt reaches its limit' }, rate),
+        withRate({ text: `${ctx.money(-bloc.reserves)} of ${ctx.money(debtLimitOf(bloc, model))}, ${percent(bloc.values.debt)}`, className: 'is-negative', title: `The government defaults, and falls, once the debt reaches its limit: ${percent(model.rules.budget.debtLimit)} of a year's output, so it grows and shrinks with the output` }, rate),
         ctx.trend('reserves')
     ]);
 }
 
 // The bloc's output on the market, against where it stood when the game started, with
-// what its economy grows it by a turn: what brings the revenue and the taxes in.
+// where its economy takes it and how far its trend moves a turn on the way: what brings
+// the revenue and the taxes in.
 function outputRow(ctx) {
     const { model, bloc } = ctx;
     const growth = growthOf(bloc, model);
     return row([
-        { text: 'Output', title: 'The bloc\'s output on the market, against where it stood when the game started. The revenue and the taxes follow it. The Economy sets how fast it grows a turn, and the market links push it too' },
-        withRate({ text: `${percent(bloc.values.output)} of the start` }, { text: `${growthFormat.format(Math.round(growth * 10000) / 100 || 0)}%`, className: changeClass(growth) }),
+        { text: 'Output', title: 'The bloc\'s output (its GDP) on the market, against where it stood when the game started. The revenue, the taxes and the debt limit follow it. The Economy sets the level it heads for, a little of the way each turn, and the market links push it around that' },
+        withRate({ text: `${percent(bloc.values.output)} of the start, toward ${percent(outputTargetOf(bloc, model))}` }, { text: `${growthFormat.format(Math.round(growth * 10000) / 100 || 0)}%`, className: changeClass(growth) }),
         ctx.trend('output')
     ]);
 }
@@ -322,10 +330,17 @@ function outputRow(ctx) {
 function budgetSection(ctx) {
     const { model, bloc } = ctx;
     const { values } = bloc;
-    const { debtLimit } = model.rules.budget;
+    const debtLimit = debtLimitOf(bloc, model);
     const budget = budgetOf(bloc, model);
-    const rows = [reservesRow(ctx), outputRow(ctx)];
-    if (bloc.reserves >= 0) rows.push(row(['Debt limit', { text: ctx.money(debtLimit), title: 'The government defaults, and falls, once the debt reaches it' }]));
+    const rows = [
+        reservesRow(ctx),
+        outputRow(ctx),
+        row([
+            { text: 'Collection', title: 'The share of what the revenue and the taxes come to that the government collects: the more authority it has, the more it collects' },
+            { text: percent(collectionOf(bloc, model)), title: `At ${percent(values.authority)} authority` }
+        ])
+    ];
+    if (bloc.reserves >= 0) rows.push(row(['Debt limit', { text: `${ctx.money(debtLimit)}, ${percent(model.rules.budget.debtLimit)} of a year's output`, title: 'The government defaults, and falls, once the debt reaches it; it grows and shrinks with the output' }]));
     // At this balance, the turns left before the debt reaches its limit, the default.
     if (budget.balance < 0) {
         const turns = Math.max(0, Math.ceil((debtLimit + bloc.reserves) / -budget.balance));
@@ -351,12 +366,40 @@ function budgetSection(ctx) {
     return sections;
 }
 
+// What the government does to a group (world.js setStance): a key's label for it, and
+// the word for it in a sheet without controls.
+const STANCE_KEYS = { bolster: 'Bolster', suppress: 'Suppress' };
+const STANCE_NAMES = { bolster: 'Bolstered', suppress: 'Suppressed' };
+
+// A group's stance cell: what the government does to it. With controls, a key that shows
+// it, pressed while it does something, and moves on to the next stance the group can
+// take: none, bolster, then suppress (never for a coalition partner), and back to none.
+// Its tooltip says what the next one does.
+function stanceCell(ctx, groupId, inside) {
+    const { model, bloc } = ctx;
+    const current = bloc.stances?.[groupId] ?? null;
+    if (!ctx.controls) return { text: STANCE_NAMES[current] ?? '-' };
+    const order = [null, ...Object.keys(model.rules.stances)].filter(stance => !(stance === 'suppress' && inside));
+    const next = order[(order.indexOf(current) + 1) % order.length];
+    const button = key(STANCE_KEYS[current] ?? 'None', `stance:${groupId}`, () => {
+        const error = applyStance(groupId, next);
+        if (error && ctx.note) ctx.note.textContent = errorText(error);
+    });
+    button.setAttribute('aria-pressed', String(Boolean(current)));
+    const rule = next ? model.rules.stances[next] : null;
+    button.title = rule
+        ? `Press to ${next}: clout ×${rule.clout}, approval ${rule.approval >= 0 ? 'up' : 'down'}, ${amountFormat.format(rule.upkeep)} capital a turn`
+        : 'Press to leave it be';
+    button.disabled = order.length < 2;
+    return holder(button);
+}
+
 function groupsSection(ctx) {
     const { model, bloc } = ctx;
     const { values } = bloc;
     const shares = cloutShares(bloc, model);
     const groups = model.groups.slice().sort((a, b) => shares.get(b.id) - shares.get(a.id));
-    const headers = ['group', 'leans', 'clout', 'approval', 'revolt', 'trend', 'coalition'];
+    const headers = ['group', 'leans', 'clout', 'approval', 'revolt', 'trend', 'coalition', 'stance'];
     const rows = groups.map(group => {
         const share = shares.get(group.id);
         const tier = cloutTier(share, model);
@@ -378,7 +421,7 @@ function groupsSection(ctx) {
                 const error = applyGovernment(ids);
                 if (error && ctx.note) ctx.note.textContent = errorText(error);
             });
-            button.title = `${inside ? 'Out of' : 'Into'} the coalition, for ${cost} capital: legitimacy would be ${percent(coalitionLegitimacy(bloc, model, ids))}`;
+            button.title = `${inside ? 'Out of' : 'Into'} the coalition, for ${amountFormat.format(cost)} capital: legitimacy would be ${percent(coalitionLegitimacy(bloc, model, ids))}`;
             button.disabled = cost > bloc.capital || (!inside && tier === 'marginal') || (inside && bloc.government.length === 1);
             coalition = holder(button);
         } else {
@@ -391,7 +434,8 @@ function groupsSection(ctx) {
             { text: percent(values[group.id]), className: moodClass, title: mood },
             { text: risk > 0 ? `${amountFormat.format(risk * 100)}%` : '-', className: risk > 0 ? 'is-negative' : '' },
             spark(ctx.history(group.id), changeClass(ctx.change(group.id))),
-            coalition
+            coalition,
+            stanceCell(ctx, group.id, inside)
         ], inside ? 'is-government' : '');
     });
     const node = section('Interest groups', 'groups', headers, rows);
@@ -532,6 +576,12 @@ function policiesSection(ctx, openDetails) {
     return [section('Policies', ctx.controls ? 'controls' : 'policies', headers, rows)];
 }
 
+// What a stat does on its own (stats.json creep, world.js), for its tooltip.
+function creepNote(stat) {
+    if (!stat.creep) return '';
+    return `Left alone, it ${stat.creep > 0 ? 'rises' : 'falls'} a little every turn.`;
+}
+
 // How the stats ledgers write their numbers (ledger.js): shares as percentages, and
 // their change in percentage points.
 const SHARES = { value: percent, change: points };
@@ -539,7 +589,7 @@ const SHARES = { value: percent, change: points };
 // A bloc's stats, in the model's order, and its affinities, the most supported first,
 // each with its icon: a ledger of each (ledger.js), live, fed the context of every
 // render (update). A row's change is in percentage points, its color what the stat's
-// trend makes of it, and its tooltip what the stat is.
+// trend makes of it, and its tooltip what the stat is and what it does on its own.
 function statsPart(blocKey) {
     let ctx = null;
     const nodes = [];
@@ -565,7 +615,7 @@ function statsPart(blocKey) {
             line,
             sort,
             format: SHARES,
-            tooltip: stat => stat.desc ?? ''
+            tooltip: stat => [stat.desc, creepNote(stat)].filter(Boolean).join(' ')
         }));
     });
     return {

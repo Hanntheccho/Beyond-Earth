@@ -486,6 +486,16 @@ function checkFeeds(html) {
         else if (match[1] !== 'true') warn('html', `index.html: data-growth="${match[1]}" on the "${id}" feed is not "true", so the feed does not grow`);
         else growing.add(id);
     }
+    // A feed's icon (data-icon on its declaration), which its items' names start with in
+    // the ledgers (ledger.js feedLine): a file that is there, on a feed's declaration.
+    for (const match of withoutComments(html).matchAll(/<[a-z][\w-]*\b[^>]*\sdata-icon="([^"]*)"[^>]*>/g)) {
+        const tag = match[0];
+        if (!/\bdata-url="/.test(tag) || !/\bdata-(?:treemap|feed)="/.test(tag)) {
+            warn('html', `index.html: data-icon="${match[1]}" is on an element that declares no feed, so nothing reads it`);
+        } else if (!match[1] || !exists(abs(match[1]))) {
+            warn('html', `index.html: data-icon="${match[1]}" names no file, so the feed's items show a broken icon`);
+        }
+    }
     const gameFile = abs('src/js/game.js');
     const driven = exists(gameFile) && /^const OUTPUT_FEED = '([^']+)'/m.exec(read(gameFile))?.[1];
     if (driven && !growing.has(driven)) {
@@ -1072,6 +1082,13 @@ async function checkModel() {
         if (stat.trend !== undefined && !['positive', 'negative', 'neutral'].includes(stat.trend)) {
             warn('model', `${at}: trend "${stat.trend}" is not positive, negative or neutral`);
         }
+        // How far its resting point moves every turn on its own (world.js creep): small,
+        // or the stat runs off to an end within a few years.
+        if (stat.creep !== undefined && !isNumber(stat.creep)) {
+            error('model', `${at}: creep must be a number, how far its resting point moves a turn`);
+        } else if (isNumber(stat.creep) && Math.abs(stat.creep) > 0.01) {
+            warn('model', `${at}: creep of ${stat.creep} a turn moves its resting point across the whole range within a decade of turns`);
+        }
         if (stat.volatility !== undefined && !(isNumber(stat.volatility) && stat.volatility >= 0)) {
             error('model', `${at}: volatility must be a number, 0 or more`);
         }
@@ -1183,12 +1200,21 @@ async function checkModel() {
                 error('model', `${rulesAt}: capital needs a start of 0 or more and a max no lower than the start`);
             }
             checkRule(capital.income, `${rulesAt} capital.income`);
+            // What every capital cost is multiplied by (world.js costFactorOf), from a stat
+            // such as authority.
+            if (capital.cost !== undefined) checkRule(capital.cost, `${rulesAt} capital.cost`);
         }
         const budget = section('budget');
         if (budget) {
-            if (!isNumber(budget.reserves)) error('model', `${rulesAt}: budget.reserves must be a number, the money each bloc starts with`);
+            if (!isNumber(budget.reserves)) error('model', `${rulesAt}: budget.reserves must be a number, the money each bloc starts with, as a share of its yearly output`);
             if (budget.treasury !== undefined) warn('model', `${rulesAt}: budget.treasury is now budget.reserves; the engine reads only budget.reserves`);
-            if (!(isNumber(budget.debtLimit) && budget.debtLimit > 0)) error('model', `${rulesAt}: budget.debtLimit must be a number above 0`);
+            if (!(isNumber(budget.debtLimit) && budget.debtLimit > 0)) {
+                error('model', `${rulesAt}: budget.debtLimit must be a number above 0, a share of a bloc's yearly output`);
+            } else if (budget.debtLimit > 5) {
+                // A share of the yearly output (world.js debtLimitOf): one this big is likely
+                // left over from when the limit was a sum of money.
+                warn('model', `${rulesAt}: budget.debtLimit of ${budget.debtLimit} is ${budget.debtLimit} years of output; it is a share of the yearly output, not a sum of money`);
+            }
             checkRule(budget.income, `${rulesAt} budget.income`);
             // Income moves the reserves, and so debt, within the same turn.
             if (isObject(budget.income) && kinds.has(budget.income.fromKey)) link(budget.income.fromKey, 'debt');
@@ -1198,29 +1224,58 @@ async function checkModel() {
             } else if (isNumber(budget.balance) && budget.balance < 0) {
                 warn('model', `${rulesAt}: budget.balance is below 0, so every bloc starts in deficit, on its way to a default`);
             }
+            // The share of the revenue and the taxes collected (world.js collectionOf).
+            if (budget.collection !== undefined) checkRule(budget.collection, `${rulesAt} budget.collection`);
             if (budget.interest !== undefined) {
                 checkRule(budget.interest, `${rulesAt} budget.interest`);
             } else {
                 info('model', `${rulesAt}: budget has no interest, so a debt costs nothing until it reaches debtLimit`);
             }
-            // What a bloc's money is worth: its income at the start comes to this share of
-            // its yearly output (world.js moneyScale).
-            if (budget.outputShare !== undefined && !(isNumber(budget.outputShare) && budget.outputShare > 0 && budget.outputShare <= 1)) {
-                error('model', `${rulesAt}: budget.outputShare must be above 0 and at most 1, the share of a bloc's yearly output its income comes to`);
-            } else if (budget.outputShare === undefined) {
-                info('model', `${rulesAt}: budget has no outputShare, so money shows in the model's own units, whatever a bloc is worth`);
+            // What every bloc's budget is measured against: its output a turn at the start,
+            // in the budget's units (world.js), so every cost is a share of the output.
+            if (!(isNumber(budget.output) && budget.output > 0)) {
+                error('model', `${rulesAt}: budget.output must be a number above 0, a bloc's output a turn in the budget's units`);
+            }
+            if (budget.outputShare !== undefined) {
+                warn('model', `${rulesAt}: budget.outputShare is left over; the budget is measured against budget.output now, and the engine reads no outputShare`);
             }
         }
-        // What grows a bloc's output each turn (world.js growthOf): a rule, read from a stat
-        // (the economy), as a share of the output. Left out, only the market moves it.
-        if (rules.output === undefined || rules.output?.growth === undefined) {
-            info('model', `${rulesAt}: no output.growth, so nothing the player does grows a bloc's output; only the market moves it`);
-        } else if (!isObject(rules.output)) {
-            error('model', `${rulesAt}: output must be an object with a growth rule`);
+        // Where a bloc's output heads (world.js outputTargetOf): a rule, read from a stat
+        // (the economy), and the share of the way its trend goes a turn (speed).
+        if (rules.output !== undefined && !isObject(rules.output)) {
+            error('model', `${rulesAt}: output must be an object with a level rule and a speed`);
+        } else if (rules.output?.level === undefined) {
+            info('model', `${rulesAt}: no output.level, so nothing the player does moves a bloc's output; only the market moves it`);
         } else {
-            checkRule(rules.output.growth, `${rulesAt} output.growth`);
-            const from = isObject(rules.output.growth) ? kinds.get(rules.output.growth.fromKey) : null;
-            if (from && from !== 'stat') warn('model', `${rulesAt}: output.growth reads a ${from}, but a bloc's growth should follow a stat, its economy`);
+            checkRule(rules.output.level, `${rulesAt} output.level`);
+            const from = isObject(rules.output.level) ? kinds.get(rules.output.level.fromKey) : null;
+            if (from && from !== 'stat') warn('model', `${rulesAt}: output.level reads a ${from}, but where a bloc's output heads should follow a stat, its economy`);
+            if (!(isNumber(rules.output.speed) && rules.output.speed > 0 && rules.output.speed <= 1)) {
+                error('model', `${rulesAt}: output.speed must be above 0 and at most 1, the share of the way to its level the output's trend goes a turn`);
+            }
+        }
+        if (rules.output?.growth !== undefined) {
+            warn('model', `${rulesAt}: output.growth is left over; the engine reads output.level and output.speed`);
+        }
+        // The stances a government can take toward a group (world.js setStance): each a
+        // clout multiplier, an approval push and an upkeep in political capital a turn.
+        if (rules.stances !== undefined && !isObject(rules.stances)) {
+            error('model', `${rulesAt}: stances must be an object of bolster and suppress`);
+        } else {
+            Object.entries(rules.stances || {}).forEach(([name, stance]) => {
+                const at = `${rulesAt} stances.${name}`;
+                if (!['bolster', 'suppress'].includes(name)) error('model', `${at}: is not bolster or suppress`);
+                if (!(isNumber(stance?.clout) && stance.clout >= 0)) error('model', `${at}: clout must be a multiplier, 0 or more`);
+                if (!isNumber(stance?.approval)) error('model', `${at}: approval must be a number, the push on the group's approval`);
+                if (!(isNumber(stance?.upkeep) && stance.upkeep >= 0)) error('model', `${at}: upkeep must be a number, 0 or more, the capital it takes a turn`);
+                if (isObject(stance) && isNumber(stance.upkeep) && stance.upkeep === 0) warn('model', `${at}: costs nothing a turn, so a government would keep it up for free`);
+            });
+            if (isObject(rules.stances?.bolster) && isNumber(rules.stances.bolster.clout) && rules.stances.bolster.clout < 1) {
+                warn('model', `${rulesAt}: stances.bolster.clout is below 1, so bolstering a group shrinks its clout`);
+            }
+            if (isObject(rules.stances?.suppress) && isNumber(rules.stances.suppress.clout) && rules.stances.suppress.clout > 1) {
+                warn('model', `${rulesAt}: stances.suppress.clout is above 1, so suppressing a group grows its clout`);
+            }
         }
         const drift = section('drift');
         if (drift) {
@@ -1347,7 +1402,7 @@ async function checkModel() {
         if (profile.reserves !== undefined) {
             const debtLimit = rules?.budget?.debtLimit;
             if (!isNumber(profile.reserves)) {
-                error('model', `${at}: reserves must be a number, the money it starts with (below zero, its debt)`);
+                error('model', `${at}: reserves must be a number, the money it starts with as a share of its yearly output (below zero, its debt)`);
             } else if (isNumber(debtLimit) && -profile.reserves >= debtLimit) {
                 error('model', `${at}: reserves of ${profile.reserves} are a debt at or past budget.debtLimit (${debtLimit}), so the government would default on its first turn`);
             }

@@ -19,6 +19,10 @@
 //                                                repeat it for more
 //   node tools/sim.mjs --government <a,b,...>    the coalition before the first turn, at
 //                                                no cost
+//   node tools/sim.mjs --stance <group>=<stance> bolster or suppress a group from the
+//                                                first turn (its upkeep still comes off
+//                                                the capital every turn); repeat it for
+//                                                more
 //   node tools/sim.mjs --keys <a,b,...>          the columns: keys, stat categories,
 //                                                "groups" or "policies". By default, every
 //                                                stat outside the affinity category, then
@@ -27,7 +31,8 @@
 // The reserves, the budget balance of the next turn and the political capital always
 // print, and so does what happened. A game ends early if the government falls. There is
 // no market here: a bloc's output (the derived key output, which its revenue and taxes
-// follow) grows by its economy alone (growthOf in src/engine/world.js).
+// follow) is the trend its economy sets alone (outputTargetOf and growthOf in
+// src/engine/world.js).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,7 +46,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_TURNS = 120;
 const DEFAULT_EVERY = 6;
 const DEFAULT_SEED = 1;
-const OPTIONS = ['--bloc', '--all', '--turns', '--every', '--seed', '--set', '--government', '--keys'];
+const OPTIONS = ['--bloc', '--all', '--turns', '--every', '--seed', '--set', '--government', '--stance', '--keys'];
 // The options that take no value.
 const FLAGS = ['--all'];
 
@@ -59,7 +64,7 @@ function wholeNumber(option, text, min) {
 const listOf = text => text.split(',').map(item => item.trim()).filter(Boolean);
 
 function readOptions(args) {
-    const options = { bloc: null, all: false, turns: DEFAULT_TURNS, every: DEFAULT_EVERY, seed: DEFAULT_SEED, set: [], government: null, keys: null };
+    const options = { bloc: null, all: false, turns: DEFAULT_TURNS, every: DEFAULT_EVERY, seed: DEFAULT_SEED, set: [], government: null, stances: [], keys: null };
     for (let i = 0; i < args.length; i += 2) {
         const [option, value] = [args[i], args[i + 1]];
         if (!OPTIONS.includes(option)) fail(`unknown option ${option}`);
@@ -88,6 +93,12 @@ function readOptions(args) {
             case '--keys':
                 options.keys = listOf(value);
                 break;
+            case '--stance': {
+                const match = /^([^=]+)=(.+)$/.exec(value);
+                if (!match) fail('--stance needs <group>=<stance>');
+                options.stances.push([match[1].trim(), match[2].trim()]);
+                break;
+            }
             case '--set': {
                 const match = /^([^=]+)=(.+)$/.exec(value);
                 const level = match ? Number(match[2]) : NaN;
@@ -140,6 +151,7 @@ function describeNews(item, model) {
         case 'law-failed': return `failed ${item.key}=${item.level}`;
         case 'election-won': return `election won (${item.share.toFixed(2)})`;
         case 'election-lost': return `election lost (${item.share.toFixed(2)})`;
+        case 'stances-lapsed': return 'stances lapsed';
         case 'revolt': return `REVOLT ${item.key} (${model.groupById.get(item.key)?.revolt ?? 'revolt'})`;
         case 'revolution': return `REVOLUTION ${item.key}`;
         case 'default': return 'DEFAULT';
@@ -199,6 +211,11 @@ function startGame(model, blocTree, blocKey, options) {
         if (unknown.length || !options.government.length) fail(`--government needs group ids; not groups: ${unknown.join(', ')}`);
         world.bloc.government = model.groups.map(group => group.id).filter(id => options.government.includes(id));
     }
+    options.stances.forEach(([id, stance]) => {
+        if (!model.groupById.has(id)) fail(`--stance: "${id}" is not a group`);
+        if (!model.rules.stances[stance]) fail(`--stance: "${stance}" is not one of ${Object.keys(model.rules.stances).join(', ') || 'the rules\' stances (none)'}`);
+        world.bloc.stances[id] = stance;
+    });
     return world;
 }
 

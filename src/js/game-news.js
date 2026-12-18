@@ -68,6 +68,7 @@ export function describeNews(game, item) {
         case 'law-failed': return ['Law failed', `${policy(item.key)} to ${percent(item.level)}`];
         case 'election-won': return ['Election won', `${formatVote(item.share)} of the vote`];
         case 'election-lost': return ['Election lost', `${formatVote(item.share)} of the vote`];
+        case 'stances-lapsed': return ['Stances lapsed', 'no political capital left to keep them'];
         case 'revolt': return [model.groupById.get(item.key)?.revolt ?? 'Revolt', groupName(game, world.blocKey, item.key)];
         case 'revolution': return ['Revolution', movementName(game, world.blocKey, item.key)];
         case 'default': return ['Default', 'the debt reached its limit'];

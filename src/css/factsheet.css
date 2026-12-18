@@ -30,7 +30,7 @@
    left), wide enough for their column names, and line up from row to row. */
 .factsheet-rows.is-pairs { --factsheet-columns: minmax(0, 1fr) auto; }
 .factsheet-rows.is-trends { --factsheet-columns: minmax(0, 1fr) auto 5ch; }
-.factsheet-rows.is-groups { --factsheet-columns: minmax(0, 1fr) 9ch 6ch 8ch 7ch 5ch 9ch; }
+.factsheet-rows.is-groups { --factsheet-columns: minmax(0, 1fr) 9ch 6ch 8ch 7ch 5ch 9ch 9ch; }
 .factsheet-rows.is-movements { --factsheet-columns: minmax(0, 1fr) 7ch 8ch minmax(0, 1.6fr) 10ch 5ch; }
 .factsheet-rows.is-policies { --factsheet-columns: minmax(0, 1fr) 6ch 8ch minmax(0, 1.2fr); }
 .factsheet-rows.is-controls { --factsheet-columns: minmax(0, 1fr) 6ch 8ch 12ch 5ch 9ch minmax(0, 1fr); }

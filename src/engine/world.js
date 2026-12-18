@@ -23,13 +23,26 @@
 //                                                 if given, { output }: the bloc's
 //                                                 output as the market moved it, as a
 //                                                 share of its output at the start
-//   growthOf(bloc, model)                         -> how much its output grows a turn
+//   outputTargetOf(bloc, model)                   -> where its output heads, as a share of
+//                                                 its start (its economy)
+//   growthOf(bloc, model)                         -> how much its output's trend grows a
+//                                                 turn, on its way there
 //   setPolicy(world, model, id, level)            -> { world, error } a policy move
 //   setGovernment(world, model, ids)              -> { world, error } a new coalition
+//   setStance(world, model, groupId, stance)      -> { world, error } bolster a group,
+//                                                 suppress it, or neither (null)
 //   policyChangeCost(bloc, model, id, level)      -> { capital, law }
 //   governmentChangeCost(bloc, model, ids)        -> the capital a new coalition costs
 //   coalitionLegitimacy(bloc, model, ids)         -> the legitimacy it would have
-//   capitalIncomeOf(bloc, model)                  -> the capital a turn brings
+//   capitalIncomeOf(bloc, model)                  -> the capital a turn brings, the
+//                                                 stances' upkeep taken off
+//   capitalUpkeepOf(bloc, model)                  -> what the stances take a turn
+//   costFactorOf(bloc, model)                     -> what every capital cost is
+//                                                 multiplied by (its authority)
+//   collectionOf(bloc, model)                     -> the share of the revenue and the
+//                                                 taxes it collects (its authority)
+//   debtLimitOf(bloc, model)                      -> the debt it defaults at, which grows
+//                                                 with its output
 //   lawPassChance(bloc, model, id, level)         -> the chance such a law passes now
 //   stancesOf(bloc, model, id, level)             -> each group's stance on such a law
 //   cloutOf(bloc, model, groupId)                 -> a group's clout in a bloc
@@ -49,7 +62,8 @@
 //   blocKey     the key of the bloc the player governs
 //   bloc        its state (below)
 //   news        what happened during the last turn: { type, ... } with type law-passed,
-//               law-failed, election-won, election-lost, revolt, revolution or default
+//               law-failed, election-won, election-lost, stances-lapsed, revolt,
+//               revolution or default
 //   over        null while the government stands, then { kind, reason, turn }: kind
 //               "revolt" (reason: the group), "revolution" (the affinity), "election",
 //               or "default" (the debt went past its limit)
@@ -65,17 +79,25 @@
 //   activism    each affinity movement's activism, from 0 to 1
 //   history     the recent values of every key an effect reads with inertia, oldest first
 //   laws        laws on their way: { policyId, level, turnsLeft }
-//   capital     political capital, spent on policy and coalition changes
-//   reserves    money in hand; below zero they are debt
-//   growthBase  what the rules' output growth gives at the start, which growthOf() takes
-//               off, so the output of every bloc starts flat
+//   capital     political capital, spent on policy and coalition changes and on the
+//               stances' upkeep
+//   stances     the groups the government bolsters or suppresses (Victoria 3), by id:
+//               "bolster" or "suppress" (rules.json stances)
+//   reserves    money in hand; below zero they are debt. A bloc starts with a share of its
+//               yearly output (rules.json budget reserves, or its profile's)
+//   yearlyOutput  its yearly output in the budget's units when the game started: the
+//               rules' budget output a turn, for a year of turns
+//   outputLevel the output's trend, as a share of the output at the start: where the
+//               economy has taken it so far, around which the market moves it
+//   levelBase   what the rules' output level gives at the start, which outputTargetOf()
+//               takes off, so the output of every bloc starts at rest
 //   revenueScale  what the bloc's own revenue is multiplied by, worked out when the game
 //               starts so that its budget starts at the rules' balance
 //   moneyScale  what one unit of the budget's money is worth in the currency of the
 //               bloc's market value (data/bloc-data.json), worked out when the game
-//               starts so that its income comes to the rules' share of its yearly
-//               output (rules.json budget outputShare): the budget plays the same in
-//               every bloc, and shows in proportion to what the bloc is worth
+//               starts so that a turn's output comes to the rules' budget output in
+//               units: the budget plays the same in every bloc, every cost the same
+//               share of its output, and shows in proportion to what the bloc is worth
 //
 // A turn reads every value as it stood when the turn began, so the order of the effects
 // never matters, and a change reaches the next link of the effect graph a turn later.
@@ -99,11 +121,19 @@ function average(past, count) {
     return sum / count;
 }
 
-// A group's clout: its clout rule, times what the bloc's regime gives it.
+// What a stance does to a group (rules.json stances), or null for none.
+function stanceOf(bloc, model, groupId) {
+    const stance = bloc.stances?.[groupId];
+    return stance ? model.rules.stances[stance] ?? null : null;
+}
+
+// A group's clout: its clout rule, times what the bloc's regime gives it, and what the
+// government's stance toward it does (bolstered, it weighs more; suppressed, less).
 export function cloutOf(bloc, model, groupId) {
     const group = model.groupById.get(groupId);
     const multiplier = model.regimeById.get(bloc.regime)?.clout[groupId] ?? 1;
-    return Math.max(0, evaluate(group.clout, bloc.values)) * multiplier;
+    const stance = stanceOf(bloc, model, groupId)?.clout ?? 1;
+    return Math.max(0, evaluate(group.clout, bloc.values)) * multiplier * stance;
 }
 
 // Each group's share of all clout in a bloc, by id.
@@ -160,9 +190,37 @@ function legitimacyOf(bloc, model) {
     return clamp01(clout * share + approval * content - crowding * Math.max(0, bloc.government.length - size));
 }
 
-// The political capital a bloc's government gains each turn (rules.json capital income).
+// What the government's stances take from its political capital each turn: each one's
+// upkeep (rules.json stances).
+export function capitalUpkeepOf(bloc, model) {
+    return model.groups.reduce((sum, group) => sum + (stanceOf(bloc, model, group.id)?.upkeep ?? 0), 0);
+}
+
+// The political capital a bloc's government gains each turn (rules.json capital income),
+// less what its stances take.
 export function capitalIncomeOf(bloc, model) {
-    return evaluate(model.rules.capital.income, bloc.values);
+    return evaluate(model.rules.capital.income, bloc.values) - capitalUpkeepOf(bloc, model);
+}
+
+// What every political capital cost is multiplied by (rules.json capital cost): with more
+// authority, the government's writ runs further, and a change takes less.
+export function costFactorOf(bloc, model) {
+    const rule = model.rules.capital.cost;
+    return rule ? Math.max(0, evaluate(rule, bloc.values)) : 1;
+}
+
+// The share of what its revenue and taxes come to that the government collects
+// (rules.json budget collection): with less authority, more slips past it.
+export function collectionOf(bloc, model) {
+    const rule = model.rules.budget.collection;
+    return rule ? Math.max(0, evaluate(rule, bloc.values)) : 1;
+}
+
+// The debt at which the government defaults: the rules' debtLimit, a share of the bloc's
+// yearly output, so it grows and shrinks with the output, as a bigger economy carries a
+// bigger debt.
+export function debtLimitOf(bloc, model) {
+    return model.rules.budget.debtLimit * (bloc.yearlyOutput ?? 0) * (bloc.values.output ?? 1);
 }
 
 // The legitimacy a bloc's government would have with the groups ids as its coalition.
@@ -170,28 +228,33 @@ export function coalitionLegitimacy(bloc, model, ids) {
     return legitimacyOf({ ...bloc, government: ids }, model);
 }
 
-// Debt: how far the reserves are below zero, as a share of the debt limit.
-function debtOf(reserves, model) {
-    return clamp01(-reserves / model.rules.budget.debtLimit);
+// Debt: how far the reserves are below zero, as a share of the debt limit; all of it,
+// with a debt and no limit.
+function debtOf(bloc, model) {
+    const limit = debtLimitOf(bloc, model);
+    if (limit > 0) return clamp01(-bloc.reserves / limit);
+    return bloc.reserves < 0 ? 1 : 0;
 }
 
 // One turn's money in a bloc, line by line, as Democracy 4's budget shows it: its own
 // revenue (rules.json budget income, times the bloc's revenueScale), what each policy in
 // force earns (a tax: a negative cost) or spends, its cost times the value of its scale
-// key if it has one (a tax on the economy brings more from a bigger one), and the
+// key if it has one (a tax on the output brings more from a bigger one), and the
 // interest on the debt (rules.json budget interest, the share of the debt it takes each
-// turn). A policy not in force costs nothing. Returns { income, spending, balance, lines },
-// each line { key, amount } with key "revenue", a policy's id or "interest", and amount
-// positive for income and negative for spending.
+// turn). The revenue and the taxes come in as far as the government collects them
+// (collectionOf). A policy not in force costs nothing. Returns { income, spending,
+// balance, lines }, each line { key, amount } with key "revenue", a policy's id or
+// "interest", and amount positive for income and negative for spending.
 export function budgetOf(bloc, model) {
     const { budget } = model.rules;
     const { values } = bloc;
-    const lines = [{ key: 'revenue', amount: evaluate(budget.income, values) * (bloc.revenueScale ?? 1) }];
+    const collection = collectionOf(bloc, model);
+    const lines = [{ key: 'revenue', amount: evaluate(budget.income, values) * (bloc.revenueScale ?? 1) * collection }];
     model.policies.forEach(policy => {
         const level = values[policy.id];
         if (!level) return;
         const amount = -finite(policy.cost(level) * (policy.scale ? values[policy.scale] : 1));
-        if (amount) lines.push({ key: policy.id, amount });
+        if (amount) lines.push({ key: policy.id, amount: amount > 0 ? amount * collection : amount });
     });
     const debt = Math.max(0, -bloc.reserves);
     if (debt > 0 && budget.interest) lines.push({ key: 'interest', amount: -debt * Math.max(0, evaluate(budget.interest, values)) });
@@ -258,6 +321,7 @@ function pushesOf(bloc, model) {
     const { inside, outside } = model.rules.government;
     model.groups.forEach(group => {
         add(group.id, bloc.government.includes(group.id) ? inside : outside);
+        add(group.id, stanceOf(bloc, model, group.id)?.approval ?? 0);
         model.affinities.forEach(affinity => {
             const level = affinityLevel(values, model, affinity);
             if (level) add(group.id, model.rules.ideology.weight * ideologyOf(bloc, model, group.id, affinity) * level);
@@ -398,8 +462,11 @@ function createBloc(profile, model, measure) {
         activism: {},
         history: {},
         laws: [],
+        stances: {},
         capital: profile.capital ?? rules.capital.start,
-        reserves: profile.reserves ?? rules.budget.reserves,
+        // Worked out with the budget below.
+        reserves: 0,
+        yearlyOutput: 0,
         revenueScale: 1,
         moneyScale: 1
     };
@@ -419,25 +486,34 @@ function createBloc(profile, model, measure) {
         values[group.id] = start ?? clamp01(group.start + (bloc.government.includes(group.id) ? inside : outside));
     });
 
-    values.debt = debtOf(bloc.reserves, model);
+    // The output is measured against where it starts. The reserves, or the debt, are a
+    // share of the yearly output, and so is the debt limit, so the debt starts at the same
+    // share of its limit in a bloc of any size.
+    values.output = 1;
+    const reservesShare = profile.reserves ?? rules.budget.reserves;
+    const debtShare = Math.max(0, -reservesShare);
+    values.debt = clamp01(debtShare / rules.budget.debtLimit);
     values.popularity = popularityOf(bloc, model);
     values.legitimacy = legitimacyOf(bloc, model);
-    // The output is measured against where it starts.
-    values.output = 1;
-    // The revenue is scaled so that the budget starts at the rules' balance, whatever the
-    // economy and the policies the bloc starts with; never below none, so a bloc whose
-    // taxes alone pass that balance starts above it.
+    // The revenue is scaled so that the budget starts at the rules' balance before the
+    // interest on any debt, whatever the economy and the policies the bloc starts with;
+    // never below none, so a bloc whose taxes alone pass that balance starts above it. The
+    // interest comes on top: a bloc in debt starts in deficit, the deeper the debt, the
+    // deeper the deficit, and pays it off only as its government finds the money.
     if (rules.budget.balance !== null) {
+        // Without reserves yet, the budget has no interest line.
         const { lines, balance } = budgetOf(bloc, model);
         const revenue = lines[0].amount;
         if (revenue > 0) bloc.revenueScale = Math.max(0, (rules.budget.balance - (balance - revenue)) / revenue);
     }
-    // The money is worth so much of the bloc's market value that its income for a year
-    // of turns comes to the rules' share of its output for a year.
-    const { income } = budgetOf(bloc, model);
-    if (rules.budget.outputShare !== null && measure?.value > 0 && income > 0) {
-        bloc.moneyScale = measure.value * rules.budget.outputShare / (income * 12 / rules.turnMonths);
-    }
+    // Every bloc's budget is measured against its output: a turn's output at the start is
+    // the rules' budget output in units, whatever the bloc's size, so a policy costs every
+    // bloc the same share of its output, and a unit is worth that share of its market
+    // value, a year of which the bloc tree gives (measure.value).
+    bloc.yearlyOutput = rules.budget.output * 12 / rules.turnMonths;
+    bloc.reserves = reservesShare * bloc.yearlyOutput;
+    values.debt = debtOf(bloc, model);
+    if (measure?.value > 0) bloc.moneyScale = measure.value / bloc.yearlyOutput;
     // Each movement starts as active as its grievance makes it.
     model.affinities.forEach(affinity => { bloc.activism[affinity] = grievanceOf(bloc, model, affinity); });
     // The past is taken to be the present, so what is in force at the start is already
@@ -449,16 +525,30 @@ function createBloc(profile, model, measure) {
     [...model.stats, ...model.groups].forEach(node => {
         bloc.bases[node.id] = values[node.id] - (pushes.get(node.id) || 0);
     });
-    bloc.growthBase = rules.output.growth ? evaluate(rules.output.growth, values) : 0;
+    bloc.outputLevel = 1;
+    bloc.levelBase = rules.output.level ? evaluate(rules.output.level, values) : 0;
     return bloc;
 }
 
-// How much a bloc's output grows in a turn, as a share of it: what the rules' output
-// growth gives from its values now (its economy), less what it gave when the game
-// started, so every bloc starts flat, and grows or shrinks only as its economy moves.
+// The least a bloc's output heads for, as a share of its start, however low its economy.
+const MIN_OUTPUT_TARGET = 0.1;
+
+// Where a bloc's output heads, as a share of its output when the game started: one, and
+// what the rules' output level gives from its values now (its economy), less what it gave
+// at the start, so every bloc's output starts at rest, and rises or falls only as its
+// economy does.
+export function outputTargetOf(bloc, model) {
+    const rule = model.rules.output.level;
+    return rule ? Math.max(MIN_OUTPUT_TARGET, 1 + evaluate(rule, bloc.values) - (bloc.levelBase ?? 0)) : 1;
+}
+
+// How much the bloc's output's trend grows in a turn, as a share of it: the rules' output
+// speed of the way to its target (in log terms, so a rise and a fall of the same factor
+// take as long), shrinking as it nears it.
 export function growthOf(bloc, model) {
-    const rule = model.rules.output.growth;
-    return rule ? evaluate(rule, bloc.values) - (bloc.growthBase ?? 0) : 0;
+    const target = outputTargetOf(bloc, model);
+    const level = bloc.outputLevel ?? 1;
+    return level > 0 ? (target / level) ** model.rules.output.speed - 1 : 0;
 }
 
 // A new game with the bloc blocKey, from a seed for its random numbers. Throws for a bloc
@@ -520,24 +610,26 @@ export function lawPassChance(bloc, model, policyId, level) {
 // What moving a policy to a level costs: { capital, law }. Bringing a policy in (from 0)
 // or ending it (to 0) costs its full capital, and is a law (law: true) that takes its
 // turns and can fail, unless it takes no turns. Moving a policy that stays in force
-// costs its capital in proportion to the move, and is immediate.
+// costs its capital in proportion to the move, and is immediate. Authority scales every
+// cost (costFactorOf).
 export function policyChangeCost(bloc, model, id, level) {
     const policy = model.policyById.get(id);
     const current = bloc.values[id];
     const bigChange = (current === 0) !== (level === 0);
+    const capital = bigChange ? policy.capital : policy.capital * Math.abs(level - current);
     return {
-        capital: bigChange ? policy.capital : policy.capital * Math.abs(level - current),
+        capital: capital * costFactorOf(bloc, model),
         law: bigChange && policy.turns > 0
     };
 }
 
 // What a new coalition of ids costs: the rules' government capital for each group that
-// joins or leaves.
+// joins or leaves, scaled by authority (costFactorOf).
 export function governmentChangeCost(bloc, model, ids) {
     const wanted = new Set(ids);
     const moves = [...wanted].filter(id => !bloc.government.includes(id)).length
         + bloc.government.filter(id => !wanted.has(id)).length;
-    return moves * model.rules.government.capital;
+    return moves * model.rules.government.capital * costFactorOf(bloc, model);
 }
 
 // A policy move: set a policy's level, from 0 (not in force) to 1. Returns { world,
@@ -586,8 +678,38 @@ export function setGovernment(world, model, ids) {
     const nextBloc = next.bloc;
     nextBloc.capital -= cost;
     nextBloc.government = model.groups.map(group => group.id).filter(id => wanted.has(id));
+    // A government does not suppress its own partners.
+    nextBloc.government.forEach(id => {
+        if (nextBloc.stances[id] === 'suppress') delete nextBloc.stances[id];
+    });
     // The new coalition's legitimacy shows at once; approval follows over the turns.
     nextBloc.values.legitimacy = legitimacyOf(nextBloc, model);
+    return { world: next, error: null };
+}
+
+// A stance move (Victoria 3's bolster and suppress): the government bolsters a group
+// (stance "bolster"), suppresses it ("suppress"), or leaves it be (null). A stance costs
+// nothing to take up, but takes its upkeep in political capital every turn
+// (rules.json stances). Errors as setPolicy(), plus 'groups' for an unknown group,
+// 'stance' for an unknown stance, 'coalition' to suppress a group in the coalition, and
+// 'capital' when the capital would not cover a turn of the upkeep.
+export function setStance(world, model, groupId, stance) {
+    if (world.over) return { world, error: 'over' };
+    const { bloc } = world;
+    if (!model.groupById.has(groupId)) return { world, error: 'groups' };
+    if (stance !== null && !model.rules.stances[stance]) return { world, error: 'stance' };
+    if ((bloc.stances[groupId] ?? null) === stance) return { world, error: null };
+    if (stance === 'suppress' && bloc.government.includes(groupId)) return { world, error: 'coalition' };
+    if (stance && bloc.capital < capitalUpkeepOf(bloc, model) - (stanceOf(bloc, model, groupId)?.upkeep ?? 0) + model.rules.stances[stance].upkeep) {
+        return { world, error: 'capital' };
+    }
+
+    const next = structuredClone(world);
+    if (stance) next.bloc.stances[groupId] = stance;
+    else delete next.bloc.stances[groupId];
+    // The new stance's clout shows at once; approval follows over the turns.
+    next.bloc.values.legitimacy = legitimacyOf(next.bloc, model);
+    next.bloc.values.popularity = popularityOf(next.bloc, model);
     return { world: next, error: null };
 }
 
@@ -606,8 +728,11 @@ function playTurn(world, model, rng, market) {
         world.over = { kind, reason, turn: world.turn + 1 };
     };
 
+    // The trend moves on, as the market moved it (setGrowth in simulation.js); the output
+    // is what the market made of it, links and all, or without one, the trend itself.
+    bloc.outputLevel *= 1 + growthOf(bloc, model);
     const measured = market?.output;
-    values.output = Number.isFinite(measured) && measured > 0 ? measured : values.output * (1 + growthOf(bloc, model));
+    values.output = Number.isFinite(measured) && measured > 0 ? measured : bloc.outputLevel;
 
     // Laws whose turns are up pass or fail, with the chance their support gives them.
     bloc.laws = bloc.laws.filter(law => {
@@ -633,6 +758,14 @@ function playTurn(world, model, rng, market) {
         bloc.drift[node.id] = bloc.drift[node.id] * decay + (rng.next() * 2 - 1) * size;
     });
 
+    // Creep: a stat's resting point can move a little every turn on its own (stats.json
+    // creep): the climate wears the land down and drives people out, the corporations'
+    // grip tightens, the members drift apart, what was rebuilt wears out. Left alone, a
+    // bloc slides; holding it takes policies, and so money and political capital.
+    model.stats.forEach(stat => {
+        if (stat.creep) bloc.bases[stat.id] += stat.creep;
+    });
+
     // Each stat and group approval moves toward its target (its base plus every push,
     // clamped to the 0-1 range) by its speed: the share of the gap it closes per turn.
     const pushes = pushesOf(bloc, model);
@@ -642,17 +775,28 @@ function playTurn(world, model, rng, market) {
     });
 
     bloc.reserves += budgetOf(bloc, model).balance;
-    values.debt = debtOf(bloc.reserves, model);
+    values.debt = debtOf(bloc, model);
     values.popularity = popularityOf(bloc, model);
     values.legitimacy = legitimacyOf(bloc, model);
-    bloc.capital = Math.min(rules.capital.max, Math.max(0, bloc.capital + evaluate(rules.capital.income, values)));
+    // The capital takes its income, less the stances' upkeep; when it cannot pay that, the
+    // government lets every stance go.
+    const capital = bloc.capital + capitalIncomeOf(bloc, model);
+    if (capital < 0 && Object.keys(bloc.stances).length) {
+        bloc.stances = {};
+        report('stances-lapsed');
+        values.popularity = popularityOf(bloc, model);
+        values.legitimacy = legitimacyOf(bloc, model);
+        bloc.capital = Math.min(rules.capital.max, Math.max(0, bloc.capital + capitalIncomeOf(bloc, model)));
+    } else {
+        bloc.capital = Math.min(rules.capital.max, Math.max(0, capital));
+    }
     model.affinities.forEach(affinity => {
         bloc.activism[affinity] += (grievanceOf(bloc, model, affinity) - bloc.activism[affinity]) * rules.movements.speed;
     });
 
-    // A default: once the debt reaches its limit (rules.json budget debtLimit), the
-    // government has no credit left, and falls.
-    if (-bloc.reserves >= rules.budget.debtLimit) {
+    // A default: once the debt reaches its limit (debtLimitOf), the government has no
+    // credit left, and falls.
+    if (bloc.reserves < 0 && -bloc.reserves >= debtLimitOf(bloc, model)) {
         report('default');
         return fall('default', 'debt');
     }
@@ -685,7 +829,7 @@ function playTurn(world, model, rng, market) {
 // The bloc's next turn. rng is the game's random sequence (rng.js), advanced by every
 // chance the turn rolls. market, on the page: { output }, the bloc's output as the market
 // moved it this turn, as a share of its output when the game started; without it, the
-// output grows by growthOf() alone. Once the government has fallen, nothing moves.
+// output is its trend alone (growthOf). Once the government has fallen, nothing moves.
 export function turn(world, model, rng, market = null) {
     if (world.over) return world;
     const next = structuredClone(world);

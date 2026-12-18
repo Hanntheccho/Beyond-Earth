@@ -2,7 +2,8 @@
 // bloc with a profile. It loads the model (data/model) and the bloc tree
 // (data/bloc-data.json), starts a game with the bloc chosen last (the rules' playerBloc
 // on a first visit; storage.js), plays one turn of it each time the turn key plays one
-// (turn.js), and makes the player's moves: policy changes and coalition changes.
+// (turn.js), and makes the player's moves: policy changes, coalition changes, and the
+// stances toward the groups (bolster or suppress).
 // newGame() starts again, with the same bloc or another. Views follow it with
 // subscribeGame(): the top bar (top-bar.js), the government window (government.js), the
 // ticker's news (ticker.js) and the POI popups' fact sheets (factsheet.js).
@@ -20,7 +21,7 @@
 // game with it would start (startingBlocs in world.js), to choose from, and for what
 // the fact sheets show of the blocs not played.
 import { createModel, MODEL_FILES } from '../engine/model.js';
-import { createWorld, growthOf, setGovernment, setPolicy, startingBlocs, turn } from '../engine/world.js';
+import { createWorld, growthOf, setGovernment, setPolicy, setStance, startingBlocs, turn } from '../engine/world.js';
 import { createRng } from '../engine/rng.js';
 import { holdLoadingScreen } from './loading-screen.js';
 import { simulation } from './simulation.js';
@@ -155,6 +156,11 @@ export function applyPolicy(id, level) {
 // Makes the groups ids the coalition.
 export function applyGovernment(ids) {
     return move(world => setGovernment(world, game.model, ids));
+}
+
+// Bolsters the group groupId ("bolster"), suppresses it ("suppress"), or leaves it be (null).
+export function applyStance(groupId, stance) {
+    return move(world => setStance(world, game.model, groupId, stance));
 }
 
 // listener(game) gets the game once it has loaded (at once, if it already has) and after

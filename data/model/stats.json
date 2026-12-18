@@ -4,7 +4,7 @@
       "id": "authority",
       "name": "Authority",
       "category": "state",
-      "desc": "How far the bloc's government reaches into its members.",
+      "desc": "How far the bloc's government reaches into its members: the further, the more of its taxes it collects, and the less political capital each change takes.",
       "start": 0.4,
       "speed": 0.04
     },
@@ -15,7 +15,8 @@
       "desc": "How much of the bloc the corporations run, through their checkpoints, water and rations.",
       "trend": "negative",
       "start": 0.35,
-      "speed": 0.03
+      "speed": 0.03,
+      "creep": 0.0006
     },
     {
       "id": "separatism",
@@ -24,7 +25,8 @@
       "desc": "How hard the bloc's members pull away from it.",
       "trend": "negative",
       "start": 0.4,
-      "speed": 0.04
+      "speed": 0.04,
+      "creep": 0.0006
     },
     {
       "id": "order",
@@ -49,7 +51,8 @@
       "desc": "People still living in refugee towns and camps.",
       "trend": "negative",
       "start": 0.35,
-      "speed": 0.03
+      "speed": 0.03,
+      "creep": 0.0008
     },
     {
       "id": "economy",
@@ -65,7 +68,8 @@
       "category": "economy",
       "desc": "Cities, roads and sea walls being rebuilt.",
       "start": 0.3,
-      "speed": 0.03
+      "speed": 0.03,
+      "creep": -0.0004
     },
     {
       "id": "biosphere",
@@ -73,7 +77,8 @@
       "category": "land",
       "desc": "The health of the land, the air and the water.",
       "start": 0.3,
-      "speed": 0.02
+      "speed": 0.02,
+      "creep": -0.001
     },
     {
       "id": "purity",

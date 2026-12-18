@@ -47,9 +47,11 @@
     cursor: grabbing;
     user-select: none;
 }
-.tooltip-popup h2,
+.tooltip-popup h2 {
+    margin: 0 0 var(--space-s);
+}
 .tooltip-popup p {
-    margin: 0 0 1lh;
+    margin: 0 0 var(--space-s);
 }
 .tooltip-popup p:last-child {
     margin-bottom: 0;

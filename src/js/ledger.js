@@ -40,12 +40,14 @@ const keyOf = item => item.tag || item.name;
 // restingShifts() in simulation.js sums it), as a percent.
 export const shiftPercent = shift => (Math.exp(shift) - 1) * 100;
 
-// What a row shows of an item of a feed's tree: its name, value, unit, trend change and
-// history. A ledger's line() can show something else, or more (see mountLedger).
+// What a row shows of an item of a feed's tree: its name after its feed's icon
+// (data-icon in index.html), value, unit, trend change and history. A ledger's line() can
+// show something else, or more (see mountLedger).
 export function feedLine(item) {
     return {
         key: keyOf(item),
         name: item.name,
+        icon: simulation.iconOf(item),
         value: item.value,
         unit: item.unit || '',
         change: Number(item.trendPercent ?? item.changePercent) || 0,

@@ -40,7 +40,9 @@
 // PUBLIC API: import { simulation } from './simulation.js'
 //   getFeed(id)    -> feed object with getSnapshot/subscribe/publish
 //   registerTree(id, root, options)   register a tree to simulate; options.growth makes
-//                                     it a growing tree
+//                                     it a growing tree, and options.icon is its items'
+//                                     icon
+//   iconOf(node)          -> the icon of the feed a node's tree belongs to ('' for none)
 //   setGrowth(id, rates)              the growth per tick of a growing feed's top-level
 //                                     items, by key
 //   setRelations(data)                load data/relations.json
@@ -211,10 +213,16 @@ export const simulation = (function () {
         return feeds.get(id);
     }
 
-    // Called by feed-loader.js once per normalized tree. options.growth: a growing tree.
+    // Every registered node's tree, so a node leads to its feed's icon (iconOf).
+    const treeOfNode = new WeakMap();
+
+    // Called by feed-loader.js once per normalized tree. options.growth: a growing tree;
+    // options.icon: the icon its items' names start with.
     function registerTree(key, root, options = {}) {
         prepareValues(root);
-        trees.push({ root, key, grows: options.growth === true });
+        const tree = { root, key, grows: options.growth === true, icon: options.icon || '' };
+        trees.push(tree);
+        walk(root, node => treeOfNode.set(node, tree));
         resolved = null;
 
         if (key) {
@@ -436,6 +444,7 @@ export const simulation = (function () {
     return {
         getFeed,
         registerTree,
+        iconOf: node => treeOfNode.get(node)?.icon || '',
         setGrowth,
         setRelations,
         getRelationsTo,

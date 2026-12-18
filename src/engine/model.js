@@ -19,7 +19,7 @@ export const MODEL_FILES = ['rules', 'stats', 'policies', 'groups', 'effects', '
 //   debt        how far the reserves are below zero, as a share of the debt limit
 //   output      the bloc's output on the market, as a share of what it was when the game
 //               started: as the market moves it on the page (simulation.js), or without
-//               one, as its growth alone moves it (world.js growthOf). The revenue and the
+//               one, its trend alone (world.js growthOf). The revenue and the
 //               taxes read it, so the money follows the market
 export const DERIVED_KEYS = ['legitimacy', 'popularity', 'debt', 'output'];
 
@@ -78,7 +78,8 @@ export function createModel(files) {
     rawPolicies.forEach(policy => addKey(policy, 'policy', 'policies'));
     rawGroups.forEach(group => addKey(group, 'group', 'groups'));
 
-    const stats = rawStats.map(stat => ({ ...stat }));
+    // A stat's creep: how far its resting point moves every turn on its own (world.js).
+    const stats = rawStats.map(stat => ({ ...stat, creep: Number.isFinite(stat.creep) ? stat.creep : 0 }));
     const affinities = stats.filter(stat => stat.category === AFFINITY_CATEGORY).map(stat => stat.id);
     const requireAffinity = (id, where) => {
         if (!affinities.includes(id)) throw new Error(`${where}: "${id}" is not an affinity stat`);
@@ -169,10 +170,11 @@ export function createModel(files) {
     const blocs = listOf('blocs', 'blocs').map(profile => {
         if (typeof profile?.blocKey !== 'string' || !profile.blocKey) throw new Error('data/model/blocs.json: a profile has no blocKey');
         requireRegime(profile.regime, `bloc "${profile.blocKey}" regime`);
-        // The money the bloc starts with; below zero, its debt, which must fall short of the
-        // debt limit, or the government would default on its first turn.
+        // The money the bloc starts with, as a share of its yearly output; below zero, its
+        // debt, which must fall short of the debt limit (a share of the output too), or the
+        // government would default on its first turn.
         if (profile.reserves !== undefined && !(Number.isFinite(profile.reserves) && -profile.reserves < rules.budget.debtLimit)) {
-            throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" reserves must be a number, and below zero a debt short of the debt limit`);
+            throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" reserves must be a share of its yearly output, and below zero a debt short of the debt limit`);
         }
         // The political capital it starts with, within what the rules let a bloc hold.
         if (profile.capital !== undefined && !(Number.isFinite(profile.capital) && profile.capital >= 0 && profile.capital <= rules.capital.max)) {
@@ -184,14 +186,40 @@ export function createModel(files) {
         throw new Error(`rules.json playerBloc: "${rules.playerBloc}" has no profile in blocs.json`);
     }
 
+    // What every bloc's budget is measured against: its output a turn at the start.
+    if (!(Number.isFinite(rules.budget.output) && rules.budget.output > 0)) {
+        throw new Error('rules.json budget.output must be a number above 0, a bloc\'s output a turn in the budget\'s units');
+    }
+
+    // The stances a government can take toward a group (world.js setStance), by name:
+    // what it multiplies the group's clout by, the push on its approval, and its upkeep
+    // in political capital a turn. None leaves the government no stance to take.
+    const STANCES = ['bolster', 'suppress'];
+    const stances = {};
+    Object.entries(rules.stances || {}).forEach(([name, raw]) => {
+        if (!STANCES.includes(name)) throw new Error(`rules.json stances: "${name}" is not one of ${STANCES.join(', ')}`);
+        if (!(Number.isFinite(raw?.clout) && raw.clout >= 0 && Number.isFinite(raw?.approval) && Number.isFinite(raw?.upkeep) && raw.upkeep >= 0)) {
+            throw new Error(`rules.json stances.${name} needs a clout of 0 or more, an approval and an upkeep of 0 or more`);
+        }
+        stances[name] = { clout: raw.clout, approval: raw.approval, upkeep: raw.upkeep };
+    });
+
     const { capital, budget, drift, government, legitimacy, clout, laws, revolt, ideology, movements } = rules;
     return {
         rules: {
             start: rules.start,
             turnMonths: rules.turnMonths,
             playerBloc: rules.playerBloc,
-            capital: { start: capital.start, max: capital.max, income: makeRule(capital.income, 'rules.json capital.income') },
+            capital: {
+                start: capital.start,
+                max: capital.max,
+                income: makeRule(capital.income, 'rules.json capital.income'),
+                // What every capital cost is multiplied by (world.js costFactorOf); none
+                // to leave the costs as the policies and the rules give them.
+                cost: capital.cost === undefined ? null : makeRule(capital.cost, 'rules.json capital.cost')
+            },
             budget: {
+                // Both shares of a bloc's yearly output (world.js).
                 reserves: budget.reserves,
                 debtLimit: budget.debtLimit,
                 income: makeRule(budget.income, 'rules.json budget.income'),
@@ -200,9 +228,12 @@ export function createModel(files) {
                 balance: Number.isFinite(budget.balance) ? budget.balance : null,
                 // The share of the debt paid in interest each turn; none without it.
                 interest: budget.interest === undefined ? null : makeRule(budget.interest, 'rules.json budget.interest'),
-                // The share of a bloc's yearly output its income comes to at the start, which
-                // sets what its money is worth; none to leave the money as it is.
-                outputShare: Number.isFinite(budget.outputShare) ? budget.outputShare : null
+                // The share of the revenue and the taxes the government collects (world.js
+                // collectionOf); none to collect it all.
+                collection: budget.collection === undefined ? null : makeRule(budget.collection, 'rules.json budget.collection'),
+                // A bloc's output a turn at the start, in the budget's units: what every amount
+                // of the budget is measured against (world.js).
+                output: budget.output
             },
             drift: { volatility: drift.volatility ?? 0, decay: drift.decay ?? 0 },
             government: {
@@ -237,9 +268,14 @@ export function createModel(files) {
             leanings: rules.leanings || [],
             leaningPolicies: rules.leaningPolicies || [],
             derive,
-            // How much a bloc's output grows in a turn, as a share of it (world.js
-            // growthOf); none to leave the output to the market alone.
-            output: { growth: rules.output?.growth === undefined ? null : makeRule(rules.output.growth, 'rules.json output.growth') }
+            // Where a bloc's output heads, from its economy, and the share of the way it
+            // goes a turn (world.js outputTargetOf, growthOf); without a level, the
+            // output is left to the market alone.
+            output: {
+                level: rules.output?.level === undefined ? null : makeRule(rules.output.level, 'rules.json output.level'),
+                speed: Number.isFinite(rules.output?.speed) ? rules.output.speed : 0
+            },
+            stances
         },
         regimes,
         regimeById,

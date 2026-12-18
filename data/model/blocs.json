@@ -3,7 +3,7 @@
     {
       "blocKey": "NAU",
       "regime": "junta",
-      "reserves": -117.6,
+      "reserves": -0.1176,
       "capital": 6.8,
       "government": ["military", "corporations"],
       "leanings": ["purity", "synergy", "divinity"],
@@ -39,7 +39,7 @@
     {
       "blocKey": "BRA",
       "regime": "junta",
-      "reserves": -183.4,
+      "reserves": -0.1834,
       "capital": 9.3,
       "government": ["military"],
       "leanings": ["purity", "mastery"],
@@ -49,7 +49,7 @@
     {
       "blocKey": "ANDEA",
       "regime": "democracy",
-      "reserves": 92.7,
+      "reserves": 0.0947,
       "capital": 15.6,
       "government": ["corporations", "elites", "syndicates"],
       "leanings": ["harmony", "mastery"],
@@ -60,7 +60,7 @@
     {
       "blocKey": "CONOSUR",
       "regime": "confederation",
-      "reserves": -58.3,
+      "reserves": -0.0583,
       "capital": 7.4,
       "government": ["elites"],
       "leanings": ["purity", "divinity"],
@@ -70,7 +70,7 @@
     {
       "blocKey": "NSA",
       "regime": "democracy",
-      "reserves": 61.9,
+      "reserves": 0.0701,
       "capital": 10.2,
       "government": ["corporations", "elites"],
       "leanings": ["mastery", "supremacy"],
@@ -79,7 +79,7 @@
     {
       "blocKey": "MEDBLOC",
       "regime": "democracy",
-      "reserves": 38.4,
+      "reserves": 0.0559,
       "capital": 13.7,
       "government": ["syndicates", "bureaucrats"],
       "leanings": ["purity", "divinity", "supremacy"],
@@ -88,7 +88,7 @@
     {
       "blocKey": "INTEGR",
       "regime": "democracy",
-      "reserves": 63.1,
+      "reserves": 0.0822,
       "capital": 17.9,
       "government": ["technocrats", "syndicates"],
       "leanings": ["harmony", "supremacy"],
@@ -99,7 +99,7 @@
     {
       "blocKey": "SLAV",
       "regime": "oligarchy",
-      "reserves": -91.7,
+      "reserves": -0.0917,
       "capital": 8.1,
       "government": ["elites", "military"],
       "leanings": ["purity", "supremacy"],
@@ -109,7 +109,7 @@
     {
       "blocKey": "BAMAKO",
       "regime": "confederation",
-      "reserves": -122.8,
+      "reserves": -0.1228,
       "capital": 7.9,
       "government": ["elites", "military"],
       "leanings": ["divinity", "purity"],
@@ -119,7 +119,7 @@
     {
       "blocKey": "PAU",
       "regime": "party",
-      "reserves": -73.5,
+      "reserves": -0.0735,
       "capital": 16.4,
       "government": ["syndicates", "military"],
       "leanings": ["harmony", "purity"],
@@ -129,7 +129,7 @@
     {
       "blocKey": "KIMP",
       "regime": "autocracy",
-      "reserves": 28.6,
+      "reserves": 0.032,
       "capital": 18.6,
       "government": ["military", "elites"],
       "leanings": ["purity", "supremacy"],
@@ -139,7 +139,7 @@
     {
       "blocKey": "ALFALAH",
       "regime": "oligarchy",
-      "reserves": 57.3,
+      "reserves": 0.0978,
       "capital": 11.2,
       "government": ["elites", "military"],
       "leanings": ["divinity", "purity"],
@@ -149,7 +149,7 @@
     {
       "blocKey": "CAF",
       "regime": "democracy",
-      "reserves": 103.9,
+      "reserves": 0.1443,
       "capital": 19.3,
       "government": ["syndicates", "bureaucrats"],
       "leanings": ["supremacy", "purity"],
@@ -158,7 +158,7 @@
     {
       "blocKey": "HYDER",
       "regime": "confederation",
-      "reserves": -148.2,
+      "reserves": -0.1482,
       "capital": 9.6,
       "government": ["elites"],
       "leanings": ["divinity", "harmony"],
@@ -168,7 +168,7 @@
     {
       "blocKey": "PAC",
       "regime": "party",
-      "reserves": -88.9,
+      "reserves": -0.0889,
       "capital": 10.8,
       "government": ["military", "corporations"],
       "leanings": ["supremacy", "mastery"],
@@ -177,7 +177,7 @@
     {
       "blocKey": "POLYS",
       "regime": "corporate",
-      "reserves": 31.4,
+      "reserves": 0.0282,
       "capital": 12.7,
       "government": ["corporations", "elites"],
       "leanings": ["mastery", "supremacy"],

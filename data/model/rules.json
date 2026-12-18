@@ -5,18 +5,25 @@
   "capital": {
     "start": 12,
     "max": 40,
-    "income": { "fromKey": "legitimacy", "formula": "0.5+2*x" }
+    "income": { "fromKey": "legitimacy", "formula": "0.2+3*x" },
+    "cost": { "fromKey": "authority", "formula": "1.4-x" }
   },
   "budget": {
-    "reserves": 20,
-    "balance": 1,
-    "debtLimit": 300,
+    "reserves": 0.02,
+    "balance": 0,
+    "debtLimit": 0.3,
     "income": { "fromKey": "output", "formula": "22*x" },
-    "interest": { "fromKey": "debt", "formula": "0.005+0.02*x" },
-    "outputShare": 0.25
+    "interest": { "fromKey": "debt", "formula": "0.004+0.015*x" },
+    "collection": { "fromKey": "authority", "formula": "0.8+0.5*x" },
+    "output": 100
   },
   "output": {
-    "growth": { "fromKey": "economy", "formula": "0.02*x" }
+    "level": { "fromKey": "economy", "formula": "2*x" },
+    "speed": 0.02
+  },
+  "stances": {
+    "bolster": { "clout": 1.25, "approval": 0.06, "upkeep": 0.4 },
+    "suppress": { "clout": 0.6, "approval": -0.12, "upkeep": 0.4 }
   },
   "drift": { "volatility": 0.015, "decay": 0.95 },
   "government": { "inside": 0.1, "outside": -0.05, "weight": 2, "capital": 6, "majority": 0.5 },
