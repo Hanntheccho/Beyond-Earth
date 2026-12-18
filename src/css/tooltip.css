@@ -15,7 +15,7 @@
    thick left border, is not cut off: only its text does, in a box of its own
    (.tooltip-text) that takes the padding, so its scrollbar runs down the popup's edge. */
 .tooltip-popup {
-    --tooltip-padding: 18px 26px;
+    --tooltip-padding: var(--space-s);
     position: absolute;
     z-index: calc(var(--z-floating) + var(--stack, 0));
     display: flex;
@@ -47,8 +47,12 @@
     cursor: grabbing;
     user-select: none;
 }
+.tooltip-popup h2,
 .tooltip-popup p {
-    margin: 0 0 .75em;
+    margin: 0 0 1lh;
+}
+.tooltip-popup p:last-child {
+    margin-bottom: 0;
 }
 .has-tooltip:hover,
 .has-tooltip:focus-visible {

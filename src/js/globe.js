@@ -144,13 +144,23 @@ function main() {
 
   // ------------------------------------------------------------- render
 
+  // The rings round the globe (globe.css) are sized from the globe's radius on screen, in
+  // CSS px, which the preview keeps for them in --globe-radius, set only when it changes.
+  const stage = canvas.parentElement;
+  let stageRadius = 0;
+
   function draw() {
     if (!landMaskLoaded) return;
 
+    const radius = view.s * DEG_R;
+    if (radius !== stageRadius) {
+      stageRadius = radius;
+      stage.style.setProperty('--globe-radius', `${radius}px`);
+    }
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u.uViewport, canvas.width, canvas.height);
     gl.uniform2f(u.uCenter, view.lon, view.lat);
-    gl.uniform1f(u.uRadius, view.s * DEG_R * dpr);
+    gl.uniform1f(u.uRadius, radius * dpr);
     gl.uniform1f(u.uGlitch, glitchStrength);
     gl.uniform1f(u.uGlitchSeed, glitchSeed);
 

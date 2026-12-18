@@ -17,18 +17,29 @@
 //               revolution chance
 //   policies    each policy's level, money per turn and any law on its way, and what it
 //               changes; with controls, a slider and an enact key for each
-//   stats       the stats and the affinities, with their change and sparkline
+//   stats       the stats and the affinities, in ledgers like the market window's
+//               (ledger.js), each with its change and sparkline (statsPart)
 //   market      a bloc's output and members, or a corp's value and divisions (the feeds,
-//               simulation.js), and what pushes it on the market (data/relations.json)
-// Values from 0 to 1 show as percentages, and a row's change is how far it has moved
-// along its sparkline: the turns played so far, up to the trail game.js keeps.
+//               simulation.js), and what pushes it on the market (data/relations.json),
+//               in ledgers like the market window's: the bloc or corp itself; its
+//               members, or divisions, under their treemap (treemap.js); and its market
+//               links, each what pushes it, with its value and its change weighted by
+//               the link: how far that change moves where the bloc or corp settles
+//               (marketPart)
+// The sections of ledgers are live (LIVE_PARTS): made once and kept across the sheet's
+// renders, so their numbers move from turn to turn as the market window's do; the rest
+// are made anew on every render. Values from 0 to 1 show as percentages, and a row's
+// change is how far it has moved along its sparkline: the turns played so far, up to
+// the trail game.js keeps.
 import { applyGovernment, applyPolicy, newGame, subscribeGame } from './game.js';
 import {
     affinityIcon, describeFall, describeNews, formatMoney, formatVote, groupIcon, groupName, movementName,
     numberIcon
 } from './game-news.js';
+import { feedLine, goodsTooltip, mountLedger, shiftPercent } from './ledger.js';
 import { simulation } from './simulation.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
+import { mountTreemap } from './treemap.js';
 import {
     budgetOf, capitalIncomeOf, cloutShares, cloutTier, coalitionLegitimacy, governmentChangeCost, ideologyOf,
     lawPassChance, moodOf, movementsOf, policyChangeCost, revoltChance
@@ -49,9 +60,6 @@ const SPARK_TURNS = 60;
 
 const amountFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const signedFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
-const valueFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-// Link weights, as the ledger row tooltips show them (ledger.js).
-const weightFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
 const percent = value => `${Math.round(value * 100)}%`;
 // A change in a value from 0 to 1, in percentage points. Rounded first, so a change too
 // small to show reads as none rather than as a signed zero.
@@ -68,12 +76,15 @@ const ERRORS = {
 };
 const errorText = error => ERRORS[error] ?? `Refused (${error}).`;
 
-// is-positive for good news, is-negative for bad, is-neutrale for a neutral stat or no
-// change at all. trend: "positive" when higher is better, "negative" when higher is worse.
-function changeClass(change, trend = 'positive') {
-    if (trend === 'neutral' || Math.abs(change) < STILL) return 'is-neutrale';
-    return (change > 0) === (trend !== 'negative') ? 'is-positive' : 'is-negative';
+// What a change is: "positive" for good news, "negative" for bad, "neutrale" for a
+// neutral stat or no change at all. trend: "positive" when higher is better, "negative"
+// when higher is worse.
+function toneOf(change, trend = 'positive') {
+    if (trend === 'neutral' || Math.abs(change) < STILL) return 'neutrale';
+    return (change > 0) === (trend !== 'negative') ? 'positive' : 'negative';
 }
+// Its class: is-positive, is-negative or is-neutrale.
+const changeClass = (change, trend) => `is-${toneOf(change, trend)}`;
 
 function element(tag, className = '', text) {
     const node = document.createElement(tag);
@@ -107,11 +118,11 @@ function row(cells, className = '') {
     return node;
 }
 
-// A name cell with its icon before it (an interest group's, an affinity's); the name is
-// cut short with an ellipsis, and title tells more.
+// A name cell with its icon before it (.icon-name, base.css: an interest group's, a
+// movement's); the name is cut short with an ellipsis, and title tells more.
 function iconName(icon, text, title = '') {
-    const cell = element('span', 'factsheet-cell factsheet-named');
-    const image = element('img', 'factsheet-icon');
+    const cell = element('span', 'factsheet-cell icon-name');
+    const image = element('img');
     image.src = icon;
     image.alt = '';
     cell.append(image, element('span', 'factsheet-named-text', text));
@@ -126,28 +137,32 @@ function holder(child, className = '') {
     return span;
 }
 
-// A section: a status bar with its title (layout.css), then its rows, laid out by kind
-// (factsheet.css). headers names the columns, when the rows are a table.
-function section(title, kind, headers, rows) {
+// A section: a status bar with its title (layout.css), then what it holds.
+function titled(title, ...content) {
     const node = element('section', 'factsheet-section');
     const bar = element('div', 'div-win-top');
     const heading = element('span', '', title);
     heading.setAttribute('role', 'heading');
     heading.setAttribute('aria-level', '3');
     bar.append(heading);
-    const list = element('div', `factsheet-rows is-${kind}`);
-    if (headers) list.append(row(headers, 'is-header'));
-    list.append(...rows);
-    node.append(bar, list);
+    node.append(bar, ...content);
     return node;
 }
 
-// A sparkline of a history, colored like its change.
+// A section of rows, laid out by kind (factsheet.css). headers names the columns, when
+// the rows are a table.
+function section(title, kind, headers, rows) {
+    const list = element('div', `factsheet-rows is-${kind}`);
+    if (headers) list.append(row(headers, 'is-header'));
+    list.append(...rows);
+    return titled(title, list);
+}
+
+// A sparkline of a history, colored like its change, at the right end of its cell.
 function spark(history, colorClass) {
     const span = element('span', 'factsheet-cell');
     const sparkline = createSparkline(span, 'factsheet-spark');
-    updateSparkline(sparkline, history, colorClass === 'is-positive');
-    if (colorClass === 'is-neutrale') sparkline.svg.classList.remove('is-positive', 'is-negative');
+    updateSparkline(sparkline, history, colorClass === 'is-neutrale' ? null : colorClass === 'is-positive');
     return span;
 }
 
@@ -501,24 +516,51 @@ function policiesSection(ctx, openDetails) {
     return [section('Policies', ctx.controls ? 'controls' : 'policies', headers, rows)];
 }
 
-function statsSections(ctx) {
-    const { model, bloc } = ctx;
-    const meter = stat => {
+// How the stats ledgers write their numbers (ledger.js): shares as percentages, and
+// their change in percentage points.
+const SHARES = { value: percent, change: points };
+
+// A bloc's stats, in the model's order, and its affinities, the most supported first,
+// each with its icon: a ledger of each (ledger.js), live, fed the context of every
+// render (update). A row's change is in percentage points, its color what the stat's
+// trend makes of it, and its tooltip what the stat is.
+function statsPart(blocKey) {
+    let ctx = null;
+    const nodes = [];
+    const ledgers = [];
+    const isAffinity = stat => ctx.model.affinities.includes(stat.id);
+    const line = stat => {
         const change = ctx.change(stat.id);
-        const colorClass = changeClass(change, stat.trend);
-        return row([
-            model.affinities.includes(stat.id) ? iconName(affinityIcon(stat.id), stat.name, stat.desc) : { text: stat.name, title: stat.desc },
-            percent(bloc.values[stat.id]),
-            { text: points(change), className: colorClass },
-            spark(ctx.history(stat.id), colorClass)
-        ]);
+        return {
+            key: stat.id,
+            name: stat.name,
+            icon: isAffinity(stat) ? affinityIcon(stat.id) : '',
+            value: ctx.bloc.values[stat.id],
+            change,
+            tone: toneOf(change, stat.trend),
+            history: ctx.history(stat.id)
+        };
     };
-    const stats = model.stats.filter(stat => !model.affinities.includes(stat.id));
-    const affinities = model.stats.filter(stat => model.affinities.includes(stat.id)).sort((a, b) => bloc.values[b.id] - bloc.values[a.id]);
-    return [
-        section('Stats', 'meters', ['stat', 'value', 'change', 'trend'], stats.map(meter)),
-        section('Affinities', 'meters', ['affinity', 'support', 'change', 'trend'], affinities.map(meter))
-    ];
+    [['Stats', stat => !isAffinity(stat), 'given'], ['Affinities', isAffinity, 'value']].forEach(([title, shows, sort]) => {
+        const host = element('div', 'ledger');
+        nodes.push(titled(title, host));
+        ledgers.push(mountLedger(host, {
+            items: () => (ctx ? ctx.model.stats.filter(shows) : []),
+            line,
+            sort,
+            format: SHARES,
+            tooltip: stat => stat.desc ?? ''
+        }));
+    });
+    return {
+        key: blocKey,
+        nodes,
+        update(next) {
+            ctx = next;
+            ledgers.forEach(ledger => ledger.refresh());
+        },
+        destroy: () => ledgers.forEach(ledger => ledger.destroy())
+    };
 }
 
 // The node a key names in a feed's tree: its tag first, then its name, at any depth.
@@ -532,57 +574,124 @@ function findNode(root, dataKey) {
     return null;
 }
 
-function trendCell(item) {
-    const trend = Number(item.trendPercent) || 0;
-    return { text: `${signedFormat.format(trend)}%`, className: changeClass(trend / 100) };
+// A market link's row in its ledger (ledger.js): what pushes, with its value and unit,
+// and for its change, its change weighted by the link: how far that change moves where
+// the bloc or corp settles, in percent. A link shifts where its target rests by its
+// weight times the log of its own move (restingShifts in simulation.js), so over the
+// change's turns, that is the change's growth factor to the power of the weight. The
+// sparkline weighs its history the same way, so it runs the way the weighted change
+// goes: down for a rise that pushes the bloc or corp down.
+function linkLine({ from, weight }) {
+    const line = feedLine(from);
+    line.change = shiftPercent(weight * Math.log1p(line.change / 100));
+    line.history = line.history.map(value => weight * simulation.distanceFromStart({ value, baseValue: from.baseValue }));
+    return line;
 }
 
-function marketSections(dataKey) {
-    const blocNode = findNode(simulation.getFeed('blocs').root, dataKey);
-    const node = blocNode || findNode(simulation.getFeed('corps').root, dataKey);
-    if (!node) return [];
+// The market sections of a bloc or a corp: ledgers like the market window's, and a
+// treemap. They are live: made once and kept across the sheet's renders
+// (renderFactsheet), while the ledgers and the treemap follow the feed's ticks on their
+// own. null while the feeds load. Returns { key, nodes, destroy }.
+function marketPart(blocKey) {
+    const blocs = simulation.getFeed('blocs');
+    const blocNode = findNode(blocs.root, blocKey);
+    const feed = blocNode ? blocs : simulation.getFeed('corps');
+    const node = blocNode || findNode(feed.root, blocKey);
+    if (!node) return null;
     const label = blocNode ? 'Output' : 'Value';
-    const sections = [section(label, 'pairs', null, [
-        row([label, `${valueFormat.format(node.value)} ${node.unit || ''}`.trim()]),
-        row(['Trend', trendCell(node)])
-    ])];
+    const nodes = [];
+    const parts = [];
+    const tooltip = item => goodsTooltip(feed, item);
+    // A section of a ledger of the feed under its title, the className its variation
+    // (ledger.css).
+    const ledgerSection = (title, options, className = '') => {
+        const host = element('div', `ledger ${className}`.trim());
+        const sectionNode = titled(title, host);
+        nodes.push(sectionNode);
+        const ledger = mountLedger(host, { feed, ...options });
+        parts.push(ledger);
+        return { sectionNode, ledger };
+    };
+
+    // The bloc or corp itself, one row.
+    ledgerSection(label, { items: () => [node], tooltip }, 'is-single');
+
+    // Its members, or divisions, by value, under their treemap, as in the market window:
+    // a tile with more in it opens it, in the treemap and the ledger alike, and the back
+    // key of the treemap's nav bar (buttons.css) goes up again. The ledger's title adds
+    // up the values on show.
     if (node.children.length) {
-        const [title, column] = blocNode ? ['Members', 'member'] : ['Divisions', 'division'];
-        const children = node.children.slice().sort((a, b) => b.value - a.value).map(child => row([
-            child.name,
-            `${valueFormat.format(child.value)} ${child.unit || ''}`.trim(),
-            trendCell(child)
-        ]));
-        sections.push(section(title, 'market', [column, 'value', 'trend'], children));
+        const title = blocNode ? 'Members' : 'Divisions';
+        const back = element('button', 'btn-nav', '[‹‹‹]');
+        back.type = 'button';
+        back.hidden = true;
+        const level = element('div', 'nav-bar-name');
+        level.setAttribute('role', 'heading');
+        level.setAttribute('aria-level', '3');
+        level.setAttribute('aria-live', 'polite');
+        const nav = element('div', 'nav-bar');
+        nav.append(back, level);
+        const board = element('div', 'treemap');
+        board.setAttribute('role', 'group');
+        board.setAttribute('aria-label', `${title} treemap`);
+        const treemapSection = element('section', 'factsheet-section');
+        treemapSection.append(nav, board);
+        nodes.push(treemapSection);
+        let shown = null;
+        const { ledger } = ledgerSection(title, { items: () => shown || node.children, tooltip, total: 'sum' });
+        parts.push(mountTreemap(board, node, {
+            feedId: feed.key,
+            backButton: back,
+            nameElement: level,
+            onItems: items => {
+                shown = items;
+                ledger.refresh();
+            }
+        }));
     }
-    const links = simulation.getRelationsTo(node)
-        .slice()
-        .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))
-        .map(({ from, weight }) => row([from.name, weightFormat.format(weight), trendCell(from)]));
-    if (links.length) sections.push(section('Market links', 'links', ['pushed by', 'weight', 'trend'], links));
-    return sections;
+
+    // Its market links, the biggest weighted change either way first. The title adds them
+    // up.
+    const links = simulation.getRelationsTo(node);
+    if (links.length) {
+        const { sectionNode } = ledgerSection('Market links', { items: () => links, line: linkLine, sort: 'magnitude', total: 'compound' });
+        sectionNode.querySelector('.div-win-top > span').title = `What pushes the ${label.toLowerCase()}, each with its value, and its change weighted by the link: how far that change moves where the ${label.toLowerCase()} settles. In the title, all of them together`;
+    }
+    return { key: blocKey, nodes, destroy: () => parts.forEach(part => part.destroy()) };
 }
 
-// view: what the sheet keeps across renders: the policies whose details are open
-// (openDetails).
-function buildSheet(dataKey, game, options, view) {
-    const { sections, controls } = options;
-    const { openDetails } = view;
-    const wanted = id => sections.includes(id);
-    const nodes = [];
-    const blocKey = dataKey ?? game?.world.blocKey;
-    if (game && blocKey && (blocKey === game.world.blocKey || game.starts.has(blocKey))) {
-        const ctx = blocContext(blocKey, game, controls);
-        if (wanted('government')) nodes.push(...governmentSection(ctx));
-        if (wanted('budget')) nodes.push(...budgetSection(ctx));
-        if (wanted('groups')) nodes.push(...groupsSection(ctx));
-        if (wanted('movements')) nodes.push(...movementsSection(ctx));
-        if (wanted('policies')) nodes.push(...policiesSection(ctx, openDetails));
-        if (wanted('stats')) nodes.push(...statsSections(ctx));
-    }
-    if (blocKey && wanted('market')) nodes.push(...marketSections(blocKey));
-    if (!nodes.length) nodes.push(element('p', 'factsheet-empty', game ? 'No data yet.' : 'Loading the game...'));
-    return nodes;
+// The sections made anew on every render, from a bloc's context. view: what the sheet
+// keeps across renders: the policies whose details are open (openDetails).
+const MADE = {
+    government: ctx => governmentSection(ctx),
+    budget: ctx => budgetSection(ctx),
+    groups: ctx => groupsSection(ctx),
+    movements: ctx => movementsSection(ctx),
+    policies: (ctx, view) => policiesSection(ctx, view.openDetails)
+};
+
+// The live sections: each made once for a bloc or corp, by its key, then kept across the
+// sheet's renders, and fed each render's context, if it takes one (update). Each returns
+// { key, nodes, update?, destroy }, or null while what it shows is still loading. The
+// stats need the bloc's context; the market only its key.
+const LIVE_PARTS = { stats: statsPart, market: marketPart };
+const NEEDS_CONTEXT = new Set(['stats']);
+
+// Puts nodes in host, in order: what is not among them leaves, the live sections stay
+// where they are, and the rest goes in around them.
+function placeNodes(host, nodes) {
+    const keep = new Set(nodes);
+    [...host.children].forEach(child => {
+        if (!keep.has(child)) child.remove();
+    });
+    let next = host.firstElementChild;
+    nodes.forEach(node => {
+        if (node === next) {
+            next = next.nextElementSibling;
+            return;
+        }
+        host.insertBefore(node, next);
+    });
 }
 
 // Fills host with the fact sheet of dataKey (a bloc's or corp's tag; null for the
@@ -592,20 +701,55 @@ function buildSheet(dataKey, game, options, view) {
 export function renderFactsheet(host, dataKey, { sections = POI_SECTIONS, controls = false } = {}) {
     let game = null;
     let queued = false;
-    // What is kept across renders (buildSheet).
-    const view = { openDetails: new Set() };
+    let stopped = false;
+    // What is kept across renders: the policies whose details are open (MADE), and the
+    // live sections of the bloc or corp on show (LIVE_PARTS), by section.
+    const view = { openDetails: new Set(), live: new Map() };
     host.classList.add('factsheet');
     // Its numbers are read closely, so the screen's text glitches leave them alone (glitch.js).
     host.dataset.noGlitch = '';
 
+    // A live section of the bloc or corp on show: made once what it shows has loaded,
+    // then kept; made anew for another (the government window's bloc, once a new game
+    // starts with another).
+    function livePart(id, blocKey) {
+        const current = view.live.get(id);
+        if (current?.key === blocKey) return current;
+        current?.destroy();
+        view.live.delete(id);
+        const part = LIVE_PARTS[id](blocKey);
+        if (part) view.live.set(id, part);
+        return part;
+    }
+
+    // A section's nodes for this render: made anew, or live and fed the context.
+    function sectionNodes(id, blocKey, ctx) {
+        if (!blocKey) return [];
+        if (MADE[id]) return ctx ? MADE[id](ctx, view) : [];
+        if (!LIVE_PARTS[id] || (!ctx && NEEDS_CONTEXT.has(id))) return [];
+        const part = livePart(id, blocKey);
+        part?.update?.(ctx);
+        return part?.nodes ?? [];
+    }
+
     // The game and the feeds publish in the same turn, so their updates merge into one
-    // render. The scroll position and the focused control are kept across it.
+    // render. The sections are made anew, but for the live ones, which stay where they
+    // are, so their ledgers and treemap keep their state (placeNodes). The scroll
+    // position and the focused control are kept across it.
     function render() {
         queued = false;
+        if (stopped) return;
         const box = host.closest('.tooltip-text, .view-window-body');
         const top = box?.scrollTop ?? 0;
         const focused = host.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
-        host.replaceChildren(...buildSheet(dataKey, game, { sections, controls }, view));
+        const blocKey = dataKey ?? game?.world.blocKey ?? null;
+        // The bloc's context: the bloc played, or another as a game with it would start.
+        const ctx = game && blocKey && (blocKey === game.world.blocKey || game.starts.has(blocKey))
+            ? blocContext(blocKey, game, controls)
+            : null;
+        const nodes = SECTIONS.filter(id => sections.includes(id)).flatMap(id => sectionNodes(id, blocKey, ctx));
+        if (!nodes.length) nodes.push(element('p', 'factsheet-empty', game ? 'No data yet.' : 'Loading the game...'));
+        placeNodes(host, nodes);
         if (box) box.scrollTop = top;
         if (focused) host.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
     }
@@ -624,6 +768,11 @@ export function renderFactsheet(host, dataKey, { sections = POI_SECTIONS, contro
         simulation.getFeed('corps').subscribe(requestRender, { immediate: false })
     ];
     requestRender();
-    return () => stops.forEach(stop => stop());
+    return () => {
+        stopped = true;
+        stops.forEach(stop => stop());
+        view.live.forEach(part => part.destroy());
+        view.live.clear();
+    };
 }
 

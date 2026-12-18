@@ -4,14 +4,14 @@ Interactive scenario briefing for the world after the Great Mistake of 2070, and
 
 ## What it shows
 
-- Interactive globe with hotspots
+- Interactive globe with hotspots, in three faint turning rings that zoom with it
 - Faction profiles and points of interest
 - The game, as in Democracy 4: you govern one bloc, any of the sixteen, chosen from its popup on the globe; the North American Union first
-- The market, a window the ticker opens and closes: the bloc and corp treemaps and the bloc, corp, and good ledgers
+- The market, a window the ticker opens and closes: the bloc and corp treemaps, whose height `--treemap-ratio` in `src/css/treemap.css` sets, and the bloc, corp, and good ledgers
 - A turn key: each turn moves the bloc, corp, and good values one step, and plays a month of your bloc's politics
 - The top bar: your bloc's name, regime and coalition, which open and close the government window, over its icon, faint, in a turning ring; then its political capital, its reserves (its debt, below zero), legitimacy, popularity, laws on their way, the gravest danger, and the date, each a key to the section that explains it; and while a revolt, a revolution or a default draws near, a red glow round the screen, in full once the government falls
 - The government window: your bloc's government, budget (every line of taxes and spending, the debt and its interest), policies, coalition, interest groups, movements, and stats, with the player's controls, every number with a sparkline of its recent past; and the turn's headlines at the head of the ticker
-- Bloc and corp fact sheets on the data side of their POI popups: government, legitimacy, popularity, interest groups, movements, policies, stats, affinities, output, and market links; any bloc but yours as a game with it would start; under the data key, a play key starts a new game as that bloc, or yours over again
+- Bloc and corp fact sheets on the data side of their POI popups: government, legitimacy, popularity, interest groups, movements and policies; then, in ledgers like the market window's, the stats, the affinities, the output, the members under their treemap, and the market links, each with its value and its change weighted by the link, how far that change moves the output; any bloc but yours as a game with it would start; under the data key, a play key starts a new game as that bloc, or yours over again
 - A quote from the setting on the loading screen
 
 ## Layout

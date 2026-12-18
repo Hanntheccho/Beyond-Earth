@@ -37,30 +37,14 @@
 .ticker-val.is-negative { color: var(--clr-negative); }
 .ticker-val.is-neutrale { color: var(--clr-neutrale); }
 
-/* Each item's sparkline (see src/js/sparkline.js), colored by the trend like the
-   ledger's. Fixed size, so a redraw never changes the line width. */
+/* Each item's sparkline: the shared one (.sparkline, base.css), colored by the trend like
+   the ledger's, set in the line of text, a line tall. Fixed size, so a redraw never
+   changes the line width. */
 .ticker-spark {
     display: inline-block;
     width: 2lh;
     height: 1lh;
     margin-left: 1ch;
     vertical-align: middle;
-    overflow: visible;
-    pointer-events: none;
-    color: var(--clr-neutrale);
-    transition: color var(--transition-time-clr) ease;
-}
-.ticker-spark.is-positive { color: var(--clr-positive); }
-.ticker-spark.is-negative { color: var(--clr-negative); }
-.ticker-spark-area {
-    fill: currentColor;
-    fill-opacity: 0;
-    stroke: none;
-}
-.ticker-spark-line {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: var(--stroke-width);
-    vector-effect: non-scaling-stroke;
 }
 

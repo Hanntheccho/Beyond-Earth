@@ -1,9 +1,10 @@
 /* factsheet.css - Fact sheets (src/js/factsheet.js), on the data side of a POI popup and
    in the government window: sections, each a status bar (.div-win-top, layout.css) over
-   rows of cells. The kind of section (is-pairs, is-trends, is-meters, is-groups,
-   is-movements, is-policies, is-controls, is-budget, is-market, is-links) sets the
-   columns: the name first, then the numbers, right-aligned. is-trends is a list of pairs
-   with a column for a sparkline after the value, left empty in a row with none. Loaded
+   rows of cells. The kind of section (is-pairs, is-trends, is-groups, is-movements,
+   is-policies, is-controls, is-budget) sets the columns: the name first, then the
+   numbers, right-aligned. is-trends is a list of pairs with a column for a sparkline
+   after the value, left empty in a row with none. The stats, the affinities and the
+   market sections are ledgers (ledger.css) and a treemap (treemap.css) instead. Loaded
    after pois.css. */
 
 .factsheet {
@@ -11,8 +12,10 @@
     font-size: var(--fnt-size-data);
 }
 /* In the government window, a size up from the POI popup's, so the controls are easy to
-   read and use. */
+   read and use. Its ledgers take the sheet's size too, so a tab of them reads like the
+   others. */
 .view-window .factsheet { font-size: var(--fnt-size-bttn); }
+.factsheet .ledger { font-size: inherit; }
 .factsheet-section + .factsheet-section { margin-top: var(--space-m); }
 
 .factsheet-row {
@@ -27,13 +30,10 @@
    left), wide enough for their column names, and line up from row to row. */
 .factsheet-rows.is-pairs { --factsheet-columns: minmax(0, 1fr) auto; }
 .factsheet-rows.is-trends { --factsheet-columns: minmax(0, 1fr) auto 5ch; }
-.factsheet-rows.is-meters { --factsheet-columns: minmax(0, 1fr) 7ch 7ch 5ch; }
 .factsheet-rows.is-groups { --factsheet-columns: minmax(0, 1fr) 9ch 6ch 8ch 7ch 5ch 9ch; }
 .factsheet-rows.is-movements { --factsheet-columns: minmax(0, 1fr) 7ch 8ch minmax(0, 1.6fr) 10ch 5ch; }
 .factsheet-rows.is-policies { --factsheet-columns: minmax(0, 1fr) 6ch 8ch minmax(0, 1.2fr); }
 .factsheet-rows.is-controls { --factsheet-columns: minmax(0, 1fr) 6ch 8ch 12ch 5ch 9ch minmax(0, 1fr); }
-.factsheet-rows.is-market { --factsheet-columns: minmax(0, 1fr) 12ch 7ch; }
-.factsheet-rows.is-links { --factsheet-columns: minmax(0, 1fr) 7ch 7ch; }
 .factsheet-rows.is-budget { --factsheet-columns: minmax(0, 1fr) 7ch 10ch 7ch; }
 
 .factsheet-cell:not(:first-child) { text-align: right; }
@@ -74,19 +74,7 @@
 :is(.factsheet-cell, .factsheet-part).is-negative { color: var(--clr-negative); }
 :is(.factsheet-cell, .factsheet-part).is-neutrale { color: var(--clr-neutrale); }
 
-/* A name with its icon before it (factsheet.js iconName): an interest group's or an
-   affinity's, a line high, in the icons' own white, which the light theme inverts. */
-.factsheet-named {
-    display: flex;
-    align-items: center;
-    gap: .6ch;
-}
-.factsheet-icon {
-    flex: none;
-    width: 1.4em;
-    height: 1.4em;
-    object-fit: contain;
-}
+/* The name after an icon (factsheet.js iconName, .icon-name in base.css), cut short. */
 .factsheet-named-text {
     min-width: 0;
     overflow: hidden;
@@ -146,28 +134,7 @@
 }
 .factsheet-empty { color: var(--clr-data); }
 
-/* The sparkline: a faint area with its line on top, colored by the change, at the right
-   end of its cell (src/js/sparkline.js). */
-.factsheet-spark {
-    display: block;
-    width: 4ch;
-    height: 2ch;
-    margin-left: auto;
-    overflow: visible;
-    pointer-events: none;
-    color: var(--clr-neutrale);
-}
-.factsheet-spark.is-positive { color: var(--clr-positive); }
-.factsheet-spark.is-negative { color: var(--clr-negative); }
-.factsheet-spark-area {
-    fill: currentColor;
-    fill-opacity: 0;
-    stroke: none;
-}
-.factsheet-spark-line {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: var(--stroke-width);
-    vector-effect: non-scaling-stroke;
-}
+/* A row's sparkline: the shared one (.sparkline, base.css), colored by the change, at the
+   right end of its cell. */
+.factsheet-spark { margin-left: auto; }
 

@@ -220,7 +220,7 @@
     <main class="div-main" id="main-content">
 
         <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the ticker opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed. The treemaps and ledgers only draw while they are on screen.
-             data-sort orders a ledger by "value" or "change"; data-compact leaves out unit and value, which the row tooltip gives instead (ledger.js) -->
+             data-sort orders a ledger (ledger.js SORTS): the biggest first by "value", "change", or "magnitude", the change's size either way; or "given", as the feed lists them -->
         <article class="view-window market-view" id="market-view" aria-label="Market" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close market"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
@@ -251,7 +251,7 @@
 
                 <div class="div-win">
                     <div class="div-win-top"><span>MONDAYMARKET · goods</span></div>
-                    <div class="ledger" data-ledger="goods" data-sort="change" data-compact></div>
+                    <div class="ledger" data-ledger="goods" data-sort="change"></div>
                 </div>
             </div>
         </article>
@@ -276,11 +276,14 @@
     <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide. It declares the goods feed, which the goods ledger and the ledger row tooltips read too. It is the market's key: a click, or Enter or Space while it has the focus, opens and closes the market (view-toggle.js) -->
     <div class="ticker" role="button" tabindex="0" aria-label="Market" aria-controls="market-view" aria-pressed="false" data-feed="goods" data-url="data/good-data.json"><div class="ticker-line"><span class="ticker-txt"></span></div></div>
 
-    <!-- Globe: the map behind everything and its hotspot markers (globe.js), always live, under the vignette, which darkens them and nothing else (vfx.css). Drawn behind the content by its z-index, but last in the markup, so the Tab key reaches the header and the view windows first. The canvas takes the keys while it has the focus -->
+    <!-- Globe: the map behind everything, its hotspot markers and the turning rings round it, each bigger than the one before it (globe.js, globe.css), always live, under the vignette, which darkens them and nothing else (vfx.css). The rings lie under the canvas, but after it in the markup, as globe.css shows them once the canvas has loaded. Drawn behind the content by its z-index, but last in the markup, so the Tab key reaches the header and the view windows first. The canvas takes the keys while it has the focus -->
     <section id="background-stage" aria-label="Global Visualization">
         <div class="globe-preview">
             <canvas id="map" class="globe-canvas" data-view="lon=-30&lat=15" tabindex="0" role="application" aria-label="Globe: arrow keys turn it, + and - zoom, Home zooms out"></canvas>
             <div id="globe-markers" class="globe-marker-layer" role="group" aria-label="Globe hotspots"></div>
+            <div class="globe-ring" aria-hidden="true"></div>
+            <div class="globe-ring is-middle" aria-hidden="true"></div>
+            <div class="globe-ring is-outer" aria-hidden="true"></div>
             <div class="vfx-vignette" aria-hidden="true" data-no-glitch></div>
         </div>
     </section>

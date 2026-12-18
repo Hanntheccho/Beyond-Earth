@@ -460,19 +460,20 @@ function checkFeeds(html) {
             warn('html', `index.html: data-ledger="${match[1]}" names a feed that no element declares with a data-url (data-treemap or data-feed), so the ledger stays empty`);
         }
     }
-    // data-sort orders a ledger (ledger.js): "value" or "change".
+    // data-sort orders a ledger: one of the orders ledger.js knows (SORTS).
+    const sorts = ledgerSorts();
+    if (!sorts) warn('modules', 'src/js/ledger.js: no SORTS found, so the data-sort values in index.html go unchecked');
     for (const match of html.matchAll(/<[a-z][\w-]*\b[^>]*\bdata-sort="([^"]*)"[^>]*>/g)) {
         if (!/\bdata-ledger="/.test(match[0])) {
             warn('html', `index.html: data-sort="${match[1]}" is on an element without data-ledger, so nothing reads it`);
-        } else if (!['value', 'change'].includes(match[1])) {
-            warn('html', `index.html: data-sort="${match[1]}" is not "value" or "change", so the ledger sorts by value`);
+        } else if (sorts && !sorts.includes(match[1])) {
+            warn('html', `index.html: data-sort="${match[1]}" is not one of ${sorts.map(sort => `"${sort}"`).join(', ')} (ledger.js SORTS), so the ledger sorts by value`);
         }
     }
-    // data-compact trims a ledger to name and change (ledger.js, ledger.css).
-    for (const match of html.matchAll(/<[a-z][\w-]*\b[^>]*\bdata-compact\b[^>]*>/g)) {
-        if (!/\bdata-ledger="/.test(match[0])) {
-            warn('html', 'index.html: data-compact is on an element without data-ledger, so nothing reads it');
-        }
+    // Every ledger row shows its value and unit (ledger.js): nothing trims a ledger any
+    // more.
+    if (/\sdata-compact\b/.test(withoutComments(html))) {
+        warn('html', 'index.html: data-compact is left on an element, but nothing reads it any more: every ledger row shows its value and unit');
     }
     listJs('src/js').forEach(rel => {
         for (const match of read(abs(rel)).matchAll(/\bgetFeed\(\s*['"]([^'"]+)['"]\s*\)/g)) {
@@ -488,11 +489,44 @@ function checkFeeds(html) {
 // index.html without its comments, so the markup checks below only see real elements.
 const withoutComments = html => html.replace(/<!--[\s\S]*?-->/g, '');
 
+// The orders a ledger knows (ledger.js SORTS), or null if not found.
+function ledgerSorts() {
+    const file = abs('src/js/ledger.js');
+    const block = exists(file) && /^const SORTS = \{([\s\S]*?)^\};/m.exec(read(file));
+    return block ? [...block[1].matchAll(/^\s*([A-Za-z_$][\w$]*)\s*:/gm)].map(match => match[1]) : null;
+}
+
 // The section names a fact sheet knows (factsheet.js SECTIONS), or null if not found.
 function factsheetSections() {
     const file = abs('src/js/factsheet.js');
     const list = exists(file) && /^export const SECTIONS = \[([^\]]*)\]/m.exec(read(file));
     return list ? [...list[1].matchAll(/'([^']+)'/g)].map(match => match[1]) : null;
+}
+
+// Every fact sheet section is made anew on each render (factsheet.js MADE) or kept live
+// across them (LIVE_PARTS). A section with neither shows nothing, without an error in
+// the browser.
+function checkFactsheetMakers() {
+    const file = abs('src/js/factsheet.js');
+    const sections = factsheetSections();
+    if (!sections) return;
+    const code = read(file);
+    const keysOf = name => {
+        const block = new RegExp(`^const ${name} = \\{([\\s\\S]*?)\\};`, 'm').exec(code);
+        return block ? [...block[1].matchAll(/(?:^|[{,])\s*([A-Za-z_$][\w$]*)\s*:/gm)].map(match => match[1]) : null;
+    };
+    const made = keysOf('MADE');
+    const live = keysOf('LIVE_PARTS');
+    if (!made || !live) {
+        warn('modules', 'src/js/factsheet.js: MADE or LIVE_PARTS was not found, so its sections were not checked');
+        return;
+    }
+    sections.filter(id => !made.includes(id) && !live.includes(id)).forEach(id => {
+        warn('modules', `src/js/factsheet.js: the "${id}" section is in SECTIONS but neither MADE nor LIVE_PARTS makes it, so it never shows`);
+    });
+    [...made, ...live].filter(id => !sections.includes(id)).forEach(id => {
+        warn('modules', `src/js/factsheet.js: ${made.includes(id) ? 'MADE' : 'LIVE_PARTS'} makes "${id}", which is not in SECTIONS, so it never shows`);
+    });
 }
 
 // Each view window's content scrolls in its body (view-window-body), which fills it inside
@@ -567,6 +601,19 @@ function checkTopBar(html) {
     }
 }
 
+// The turning rings round the globe (.globe-ring, globe.css) show once the globe's canvas
+// has loaded, through a selector that only reaches what comes after the canvas.
+function checkGlobeRing(html) {
+    if (!html) return;
+    const markup = withoutComments(html);
+    const canvas = markup.search(/\sclass="[^"]*\bglobe-canvas\b(?!-)/);
+    if (canvas < 0) return;
+    const rings = [...markup.matchAll(/\sclass="[^"]*\bglobe-ring\b(?!-)/g)].map(match => match.index);
+    if (!rings.length) warn('html', 'index.html: the globe has no rings (.globe-ring), so no turning ring is drawn round it');
+    const early = rings.filter(index => index < canvas).length;
+    if (early) warn('html', `index.html: ${early} of the globe's rings (.globe-ring) come before its canvas (.globe-canvas), so they never show: globe.css shows them after a loaded canvas`);
+}
+
 // treemap.js fills the nav bar of each treemap panel: the level name (data-treemap-name)
 // and the back key (data-treemap-back).
 function checkTreemapPanels(html) {
@@ -580,6 +627,19 @@ function checkTreemapPanels(html) {
     if (count('data-treemap-back') < panels) {
         warn('html', 'index.html: a data-treemap-panel has no data-treemap-back, so there is no key back up from a level');
     }
+}
+
+// treemap.js draws each treemap as tall as --treemap-ratio (treemap.css) times its width,
+// and square when that is not a positive number.
+function checkTreemapRatio() {
+    const rel = 'src/css/treemap.css';
+    if (!exists(abs(rel))) return;
+    const css = read(abs(rel)).replace(/\/\*[\s\S]*?\*\//g, '');
+    const values = [...css.matchAll(/--treemap-ratio\s*:\s*([^;}]*)/g)].map(match => match[1].trim());
+    if (!values.length) warn('css', `${rel} sets no --treemap-ratio, so every treemap is drawn square`);
+    values.filter(value => !(Number(value) > 0)).forEach(value => {
+        warn('css', `${rel}: --treemap-ratio "${value}" is not a positive number, so a treemap given it is drawn square`);
+    });
 }
 
 // Nothing but the turn key steps the simulation (turn.js), so without it the numbers
@@ -1712,7 +1772,10 @@ checkFeedFiles(html);
 checkFeeds(html);
 checkViewWindows(html);
 checkTopBar(html);
+checkGlobeRing(html);
 checkTreemapPanels(html);
+checkTreemapRatio();
+checkFactsheetMakers();
 checkTurnKey(html);
 checkGlitchSliders(html);
 checkDataFileDuplicates('data/good-data.json');

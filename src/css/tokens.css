@@ -54,8 +54,8 @@
     /* Size of each view window over the globe (layout.css), its border included: its
        width, and the most it grows to, as tall as its content up to that. The page never
        scrolls (base.css), so a window wider than the screen is cut off at it. */
-    --view-window-width: 800px;
-    --view-window-max-height: 600px;
+    --view-window-width: 620px;
+    --view-window-max-height: 500px;
     --track-height: 4px;
     --slider-width: 200px;
     --img-filter: none; /* the light theme inverts the icons and background art */

@@ -1,9 +1,16 @@
-/* treemap.css - Treemap tiles, labels and color animation (see src/js/treemap.js). The
-   nav bar above each treemap is the shared one in buttons.css. */
+/* treemap.css - Treemap tiles, labels and color animation (see src/js/treemap.js): the
+   market window's, and the members' in a fact sheet (factsheet.js). The nav bar above
+   each treemap is the shared one in buttons.css. */
 
+/* --treemap-ratio: each board's height over its width (treemap.js); the smaller, the
+   shorter the board. Set it on one treemap's host to change that one alone: a market
+   window's [data-treemap], or .factsheet .treemap for the fact sheets'. The host takes
+   that shape before its board is drawn, so nothing below it moves once it is. */
 .treemap {
+    --treemap-ratio: .5;
     position: relative;
     width: 100%;
+    aspect-ratio: 1 / var(--treemap-ratio);
 }
 /* Loading message in index.html, replaced by the board on its first render; treemap.js
    writes the load error here instead when a feed fails. */
@@ -13,10 +20,11 @@
     font-size: var(--fnt-size-bttn);
     letter-spacing: var(--letter-spacing);
 }
-/* Background art: the shared rule is in base.css. */
+/* Background art (the shared rule is in base.css): a share of the board's width, or of
+   its height on a board shorter than it is wide, so it stays whole. */
 .treemap::before {
     background-image: var(--img-url-alt);
-    background-size: 80%;
+    background-size: calc(80% * min(1, var(--treemap-ratio)));
 }
 /* treemap.js sizes the SVG to the host width in real pixels, so CSS does not scale it. */
 .treemap svg {

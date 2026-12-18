@@ -1,65 +1,47 @@
-/* ledger.css - Ledgers: rows of name, unit, value and change (compact ledgers: name
-   and change). The live bloc, corp and goods ledgers of the market window come from
-   src/js/ledger.js. */
+/* ledger.css - Ledgers (src/js/ledger.js), all on one base, .ledger: the market window's,
+   and the fact sheets' stats, affinities and market sections (factsheet.js). It sets its
+   own colors, so it looks the same wherever it is, and the data type size, which a fact
+   sheet trades for its own (factsheet.css). Its rows run in lists side by side
+   (--ledger-columns of them), in reading order, across and then down. Each row has the
+   name on the left, after its icon if it has one (.icon-name, base.css), then on the
+   right its figures, the value with its unit right after it and then the change, and
+   after a gap its sparkline (the shared one, base.css). A row without a value shows its
+   change alone. The change, the sparkline and the row's flash take the row's tone:
+   is-positive, is-negative or is-neutrale. Variations:
+     .is-single  one list, as wide as the ledger: a ledger of one row */
 
 .ledger {
+    --ledger-columns: 2;
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(var(--ledger-columns), minmax(0, 1fr));
     gap: 0 var(--space-m);
+    color: var(--clr-body);
     font-size: var(--fnt-size-data);
 }
+.ledger.is-single { --ledger-columns: 1; }
+/* The figures take what they need while the name keeps room for its longest word, and
+   the name wraps where it needs to; the sparkline has its own width. A row is at least
+   --row-height tall, and only grows once its name or its figures outgrow that. */
 .ledger-row {
     display: grid;
-    grid-template-columns: 1fr 7ch 10ch 10ch;
+    grid-template-columns: minmax(min-content, 1fr) auto auto;
     align-items: center;
     gap: 1ch;
     min-height: var(--row-height);
     border-bottom: var(--border);
 }
-/* Live ledgers (data-ledger) add a sparkline as the last column. Keyed on the ledger
-   rather than on :has(.ledger-spark), which would be re-checked on every frame of the
-   number tweens. */
-.ledger[data-ledger] .ledger-row {
-    grid-template-columns: 1fr 6ch 10ch 7ch 4ch;
-}
-/* Compact ledgers (data-compact) leave out unit and value, so their rows (name,
-   change and sparkline) fit more columns side by side. */
-.ledger[data-compact] { grid-template-columns: repeat(4, 1fr); }
-.ledger[data-ledger][data-compact] .ledger-row {
-    grid-template-columns: 1fr 7ch 4ch;
-}
-
-.ledger-unit,
-.ledger-value,
-.ledger-change { text-align: right; }
+/* A name's words are never broken inside, not even in a popup that breaks words anywhere
+   (tooltip.css). */
+.ledger-name { overflow-wrap: normal; }
+/* The figures, one run of text: on one line while it fits the row, else broken between
+   its parts (the value with its unit, and the change), never inside one. */
+.ledger-figures { text-align: right; }
+.ledger-figures > * { white-space: nowrap; }
 .ledger-unit { color: var(--clr-data); }
 .ledger-change { transition: color var(--transition-time-clr) ease; }
 .ledger-change.is-positive { color: var(--clr-positive); }
 .ledger-change.is-negative { color: var(--clr-negative); }
-
-/* The sparkline: a faint area with its line on top, colored by the trend. */
-.ledger-spark {
-    display: block;
-    width: 4ch;
-    height: 2ch;
-    overflow: visible;
-    pointer-events: none;
-    color: var(--clr-neutrale);
-    transition: color var(--transition-time-clr) ease;
-}
-.ledger-spark.is-positive { color: var(--clr-positive); }
-.ledger-spark.is-negative { color: var(--clr-negative); }
-.ledger-spark-area {
-    fill: currentColor;
-    fill-opacity: 0;
-    stroke: none;
-}
-.ledger-spark-line {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: var(--stroke-width);
-    vector-effect: non-scaling-stroke;
-}
+.ledger-change.is-neutrale { color: var(--clr-neutrale); }
 
 /* A row flashes when its direction flips (ledger.js adds .is-flashing). */
 @keyframes ledger-flash-positive {

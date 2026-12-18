@@ -1,12 +1,15 @@
 // treemap.js - Shared treemap layout, labels, colors, and optional hierarchical navigation.
 // Tiles are persistent (keyed by tag/name) and tweened between feed ticks, so
 // geometry and change numbers animate instead of being rebuilt each tick.
+// The market window's treemaps (index.html, each a [data-treemap] that also declares its
+// feed) mount once their feed loads, here; a fact sheet (factsheet.js) mounts its own
+// with mountTreemap, from a node of a feed's tree.
 import { motionPreference } from './motion.js';
 import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { CHAR_WIDTH, appendSvg as add } from './svg.js';
 
-(function () {
+export const mountTreemap = (function () {
     const numberFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     const tooltipNumberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
     const percentFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
@@ -33,7 +36,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
     const LABEL_SIZE = 0.14;
     const TAG_LABEL_SIZE = 0.2;
     const LABEL_SIZE_STEP = 0.25;
-    const MIN_LABEL_SIZE = 1;
+    const MIN_LABEL_SIZE = 2;
     // Spacing between wrapped label lines, as a fraction of the font size.
     const LABEL_LINE_HEIGHT = 0.8;
 
@@ -133,6 +136,20 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
         return null;
     }
 
+    // A board's height over its width: --treemap-ratio on its host (treemap.css). A board
+    // is square when that is not a positive number (tools/validate.mjs warns about it).
+    function boardRatio(host) {
+        const value = getComputedStyle(host).getPropertyValue('--treemap-ratio').trim();
+        const ratio = Number(value);
+        if (value && ratio > 0) return ratio;
+        const name = host.dataset.treemap || host.getAttribute('aria-label') || 'treemap';
+        console.warn(`Treemap "${name}": --treemap-ratio "${value}" is not a positive number, so the board is square.`);
+        return 1;
+    }
+
+    // options: root, the node whose children the board starts with; backButton and
+    // nameElement, its nav bar's back key and level name; onItems(items), told the items
+    // on the board after each draw; useTags, accessible. Returns { update, destroy }.
     function mount(host, options) {
         let path = [];
         const getChildren = node => Array.isArray(node.children) ? node.children : [];
@@ -142,7 +159,8 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
         const backButton = options.backButton || null;
         const nameElement = options.nameElement || null;
         const labelSize = options.useTags ? TAG_LABEL_SIZE : LABEL_SIZE;
-        backButton?.addEventListener('click', () => { path.pop(); render(); });
+        const goBack = () => { path.pop(); render(); };
+        backButton?.addEventListener('click', goBack);
 
         // Persistent render state: tiles survive between ticks and only get new targets.
         const tiles = new Map();
@@ -150,11 +168,13 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
         let svg = null;
         let raf = 0;
 
-        // The board is square and as wide as the host, with one SVG unit per CSS pixel,
-        // so sizes, insets and font sizes are real pixels instead of being scaled by CSS.
-        // mountTree only mounts a visible host, so its width is known here.
+        // The board is as wide as the host and as tall as its ratio (boardRatio) makes it,
+        // with one SVG unit per CSS pixel, so sizes, insets and font sizes are real pixels
+        // instead of being scaled by CSS. mountTree only mounts a visible host, so its
+        // width is known here.
+        const ratio = boardRatio(host);
         let width = host.clientWidth;
-        let height = width;
+        let height = Math.round(width * ratio);
 
         function setBoardSize() {
             svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -162,14 +182,16 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
             svg.setAttribute('height', height);
         }
 
-        // Lays the tiles out again when the host's width changes. The SVG sets the host's
-        // height, so only width changes count; a hidden host reports no width and is skipped.
-        new ResizeObserver(([entry]) => {
+        // Lays the tiles out again when the host's width changes. Its height follows its
+        // width, so only width changes count; a hidden host reports no width and is skipped.
+        const resizer = new ResizeObserver(([entry]) => {
             const nextWidth = Math.round(entry.contentRect.width);
             if (!nextWidth || nextWidth === width) return;
-            width = height = nextWidth;
+            width = nextWidth;
+            height = Math.round(width * ratio);
             if (svg) { setBoardSize(); render(); }
-        }).observe(host);
+        });
+        resizer.observe(host);
 
         // A tile's tooltip: its name (with its label when that differs), value and change.
         function tooltipText(item) {
@@ -288,9 +310,10 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
             if (!raf) raf = requestAnimationFrame(step);
         }
 
-        document.addEventListener('visibilitychange', () => {
+        const resume = () => {
             if (!document.hidden && tiles.size) startLoop();
-        });
+        };
+        document.addEventListener('visibilitychange', resume);
 
         // The nav bar only depends on the path, so it is updated when the path changes:
         // the name of the level on screen, and the back key, shown below the root level
@@ -307,12 +330,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
             const current = path.length ? path[path.length - 1] : { node: options.root, depth: -1 };
             const children = getChildren(current.node);
             const items = children.length ? children : [current.node];
-            if (options.feedId) {
-                host.dispatchEvent(new CustomEvent('treemap:items', {
-                    bubbles: true,
-                    detail: { feedId: options.feedId, items }
-                }));
-            }
+            options.onItems?.(items);
 
             // Drilling in or out changes which tiles exist, so rebuild from scratch.
             // Normal feed ticks keep the same path and only update tile targets.
@@ -358,21 +376,37 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
             startLoop();
         }
         render();
-        return { update: render };
+        return {
+            update: render,
+            destroy() {
+                resizer.disconnect();
+                document.removeEventListener('visibilitychange', resume);
+                backButton?.removeEventListener('click', goBack);
+                cancelAnimationFrame(raf);
+                raf = 0;
+            }
+        };
     }
 
     function findHost(id) {
         return id ? document.querySelector(`.treemap[data-treemap="${CSS.escape(id)}"]`) : null;
     }
 
-    // Draws the treemap the first time it is on screen, then follows its feed. The
-    // board's first render replaces the loading message inside the host. The nav bar
-    // (back key and level name, see buttons.css) sits above the host in the treemap
-    // panel, outside what each render replaces, and names the root as soon as the feed
-    // loads.
-    function mountTree(host, root) {
-        const panel = host.closest('[data-treemap-panel]');
-        const nameElement = panel?.querySelector('[data-treemap-name]') || null;
+    // Whether a feed's labels are its tags: the element that declares the feed says so
+    // (data-use-tags), as feed-files.js reads its labels from it.
+    function usesTags(feedId) {
+        const id = CSS.escape(feedId);
+        return document.querySelector(`[data-url][data-treemap="${id}"], [data-url][data-feed="${id}"]`)?.dataset.useTags === 'true';
+    }
+
+    // Draws the treemap of root, a node of the feedId feed's tree (its root, in the market
+    // window), in host the first time it is on screen, then follows the feed. The board's
+    // first render replaces whatever the host holds, such as a loading message. options:
+    // backButton and nameElement, the back key and level name of the nav bar (buttons.css)
+    // above the host, outside what each render replaces, which names the root at once;
+    // onItems(items), told the items on the board after each draw. Returns { destroy },
+    // which stops it.
+    function mountTree(host, root, { feedId, backButton = null, nameElement = null, onItems = null }) {
         if (nameElement) nameElement.textContent = getName(root);
         let chart = null;
         let inViewport = false;
@@ -383,33 +417,45 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
                 chart.update();
                 return;
             }
-            chart = mount(host, {
-                root,
-                feedId: host.dataset.treemap,
-                backButton: panel?.querySelector('[data-treemap-back]') || null,
-                nameElement,
-                useTags: host.dataset.useTags === 'true',
-                accessible: true
-            });
+            chart = mount(host, { root, backButton, nameElement, onItems, useTags: usesTags(feedId), accessible: true });
         }
 
-        observeVisibility(host, isVisible => {
-            const changed = inViewport !== isVisible;
-            inViewport = isVisible;
-            if (inViewport && changed) updateChart();
-        });
-        simulation.getFeed(host.dataset.treemap).subscribe(updateChart, { immediate: false });
+        const stops = [
+            observeVisibility(host, isVisible => {
+                const changed = inViewport !== isVisible;
+                inViewport = isVisible;
+                if (inViewport && changed) updateChart();
+            }),
+            simulation.getFeed(feedId).subscribe(updateChart, { immediate: false })
+        ];
+        return {
+            destroy() {
+                stops.forEach(stop => stop());
+                chart?.destroy();
+            }
+        };
     }
 
+    // The market window's treemaps, each in its panel with its nav bar. Each reports the
+    // items on its board to the ledger of its feed (ledger.js) with a treemap:items event.
     window.addEventListener('feeds:loaded', event => {
         const { id, root } = event.detail || {};
         const host = findHost(id);
-        if (host && root) mountTree(host, root);
+        if (!host || !root) return;
+        const panel = host.closest('[data-treemap-panel]');
+        mountTree(host, root, {
+            feedId: id,
+            backButton: panel?.querySelector('[data-treemap-back]') || null,
+            nameElement: panel?.querySelector('[data-treemap-name]') || null,
+            onItems: items => host.dispatchEvent(new CustomEvent('treemap:items', { bubbles: true, detail: { feedId: id, items } }))
+        });
     });
     window.addEventListener('feeds:error', event => {
         const { id, url } = event.detail || {};
         const message = findHost(id)?.querySelector('.treemap-message');
         if (message) message.textContent = `${id || 'Treemap'} data could not be loaded. Check ${url || 'the data url'}.`;
     });
+
+    return mountTree;
 })();
 

@@ -1,6 +1,7 @@
-/* globe.css - Globe preview and markers (see src/js/globe.js, globe-markers.js). The
-   preview is a stack of its own, under everything else on the page: the canvas, the
-   marker layer over it, and the vignette over both (vfx.css). */
+/* globe.css - Globe preview, markers and rings (see src/js/globe.js, globe-markers.js).
+   The preview is a stack of its own, under everything else on the page: the canvas, the
+   rings round the globe under it, the marker layer over it, and the vignette over them
+   all (vfx.css). */
 
 .globe-preview {
     position: fixed;
@@ -39,6 +40,36 @@
     outline-offset: calc(var(--space-s) * -1);
 }
 .globe-canvas.dragging { cursor: grabbing; }
+
+/* The rings of faint artwork (base.css) round the globe, one element each, from the
+   inner one out: the canvas over them is clear past the globe's edge. Each is bigger than
+   the one before it, with a wider line, and turns the other way, more slowly. All are
+   sized from the globe's radius on screen, which globe.js keeps in --globe-radius, so
+   they grow and shrink with the zoom, and fade in with the globe, once the land mask is
+   drawn. */
+.globe-ring {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition-time-emphasis) ease;
+}
+.globe-canvas.is-loaded ~ .globe-ring { opacity: var(--opacity-faint); }
+/* The inner ring is wider than the globe by the share the top bar's and a POI popup's
+   ring are wider than their art. */
+.globe-ring::before { --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.43); }
+.globe-ring.is-middle::before {
+    --ring-size: calc(var(--globe-radius, 0px) * 2 * 2);
+    --ring-line: 4px;
+    animation-duration: 60s;
+    animation-direction: reverse;
+}
+.globe-ring.is-outer::before {
+    --ring-size: calc(var(--globe-radius, 0px) * 2 * 2.8);
+    --ring-line: 6px;
+    animation-duration: 80s;
+}
 
 /* The markers show once the globe has placed them, at its first frame. */
 .globe-marker-layer {

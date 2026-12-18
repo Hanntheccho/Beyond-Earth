@@ -1,6 +1,7 @@
 /* base.css - Page base: the hidden attribute, the page's height, body, its background art,
-   the faint artwork drawn behind panels with its turning ring, and how the floating boxes
-   open and close. */
+   the faint artwork drawn behind panels, the turning rings round it and round the
+   globe, the sparklines, names with their icons, and how the floating boxes open and
+   close. */
 
 /* The scripts hide panels, menus, markers and readouts with the hidden attribute.
    Without !important, a component's own display (flex, grid...) would win over it. */
@@ -68,13 +69,17 @@ body::after {
 }
 
 /* A dashed ring with a tick at each quarter, which turns slowly round faint artwork: the
-   bloc's art in the top bar (top-bar.css) and a POI popup's icon (pois.css). Each sets
-   --ring-size, its width, which may be a share of its box's width: it is as tall. It is
-   centered in its box, which cuts it off where it outgrows it, and stands still with
-   reduced motion (reduced-motion.css). Its ticks are a share of its own size (--tick). */
+   bloc's art in the top bar (top-bar.css) and a POI popup's icon (pois.css); and round
+   the globe in the page's background, rings each bigger than the last (globe.css). Each
+   sets --ring-size, its width, which may be a share of its box's width: it is as tall.
+   It is centered in its box, which cuts it off where it outgrows it, and stands still
+   with reduced motion (reduced-motion.css). Its line is --ring-line wide, and its ticks
+   are as wide and a share of its own size long (--tick). */
 .top-bar-art::before,
-.poi-ring::before {
+.poi-ring::before,
+.globe-ring::before {
     --tick: 9%;
+    --ring-line: 2px;
     content: "";
     position: absolute;
     top: 50%;
@@ -83,18 +88,64 @@ body::after {
     width: var(--ring-size);
     aspect-ratio: 1;
     translate: -50% -50%;
-    border: 2px dashed var(--clr-body);
+    border: var(--ring-line) dashed var(--clr-body);
     border-radius: 50%;
     background:
-        linear-gradient(var(--clr-body), var(--clr-body)) top / 2px var(--tick),
-        linear-gradient(var(--clr-body), var(--clr-body)) bottom / 2px var(--tick),
-        linear-gradient(var(--clr-body), var(--clr-body)) left / var(--tick) 2px,
-        linear-gradient(var(--clr-body), var(--clr-body)) right / var(--tick) 2px;
+        linear-gradient(var(--clr-body), var(--clr-body)) top / var(--ring-line) var(--tick),
+        linear-gradient(var(--clr-body), var(--clr-body)) bottom / var(--ring-line) var(--tick),
+        linear-gradient(var(--clr-body), var(--clr-body)) left / var(--tick) var(--ring-line),
+        linear-gradient(var(--clr-body), var(--clr-body)) right / var(--tick) var(--ring-line);
     background-repeat: no-repeat;
     animation: art-ring-turn 40s linear infinite;
 }
 @keyframes art-ring-turn {
     to { rotate: 1turn; }
+}
+
+/* ------------------------------------------------------------- sparklines */
+/* A sparkline (sparkline.js): a faint area under a history with its line on top, in the
+   color of its trend, which it eases into. The ledgers draw it as it is; the fact sheets
+   and the ticker vary its place or size with a class of their own (factsheet.css,
+   ticker.css). Its viewBox is only the space its points are worked out in, so the line
+   keeps its width at any size, and the svg shows what overflows it, so the line's peak
+   and low are not cut off. */
+.sparkline {
+    display: block;
+    width: 4ch;
+    height: 2ch;
+    overflow: visible;
+    pointer-events: none;
+    color: var(--clr-neutrale);
+    transition: color var(--transition-time-clr) ease;
+}
+.sparkline.is-positive { color: var(--clr-positive); }
+.sparkline.is-negative { color: var(--clr-negative); }
+.sparkline-area {
+    fill: currentColor;
+    fill-opacity: 0;
+    stroke: none;
+}
+.sparkline-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--stroke-width);
+    vector-effect: non-scaling-stroke;
+}
+
+/* ------------------------------------------------------------- names with icons */
+/* A name with its icon before it, a line high, in the icon's own white, which the light
+   theme inverts: an interest group's or a movement's in the fact sheets (factsheet.js),
+   an affinity's in a ledger (ledger.js). */
+.icon-name {
+    display: flex;
+    align-items: center;
+    gap: .6ch;
+}
+.icon-name > img {
+    flex: none;
+    width: 1.4em;
+    height: 1.4em;
+    object-fit: contain;
 }
 
 /* ------------------------------------------------------------- floating boxes */

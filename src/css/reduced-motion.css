@@ -12,6 +12,7 @@
         .tooltip-popup,
         .globe-preview,
         .globe-canvas,
+        .globe-ring,
         .ticker,
         .ticker-line,
         .loading-spinner,
@@ -23,7 +24,8 @@
     body::before,
     body::after,
     .top-bar-art::before,
-    .poi-ring::before {
+    .poi-ring::before,
+    .globe-ring::before {
         animation: none !important;
         transition: none !important;
         animation-delay: 0ms !important;
@@ -37,6 +39,7 @@ body.reduced-motion :is(
     .tooltip-popup,
     .globe-preview,
     .globe-canvas,
+    .globe-ring,
     .ticker,
     .ticker-line,
     .loading-spinner,
@@ -48,7 +51,8 @@ body.reduced-motion :is(
 body.reduced-motion::before,
 body.reduced-motion::after,
 body.reduced-motion .top-bar-art::before,
-body.reduced-motion .poi-ring::before {
+body.reduced-motion .poi-ring::before,
+body.reduced-motion .globe-ring::before {
     animation: none !important;
     transition: none !important;
     animation-delay: 0ms !important;
