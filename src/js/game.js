@@ -7,6 +7,12 @@
 // subscribeGame(): the top bar (top-bar.js), the government window (government.js), the
 // ticker's news (ticker.js) and the POI popups' fact sheets (factsheet.js).
 //
+// The game and the market (simulation.js) drive each other. Each turn, the market moves
+// the bloc played's output, and the game reads how far (playGameTurn): its revenue and
+// taxes follow the output. And after every change, the game gives the market the bloc's
+// growth from its economy (growthOf in world.js), which the next turn grows it by; the
+// blocs not played grow by none, as nobody governs them.
+//
 // A game starts from a new random seed; nothing is saved yet. Besides the world, this
 // keeps the bloc's past for the sparklines: its last TRAIL_LENGTH turns of
 // every key, of every movement's activism under "activism:<affinity>", and of its
@@ -14,14 +20,18 @@
 // game with it would start (startingBlocs in world.js), to choose from, and for what
 // the fact sheets show of the blocs not played.
 import { createModel, MODEL_FILES } from '../engine/model.js';
-import { createWorld, setGovernment, setPolicy, startingBlocs, turn } from '../engine/world.js';
+import { createWorld, growthOf, setGovernment, setPolicy, startingBlocs, turn } from '../engine/world.js';
 import { createRng } from '../engine/rng.js';
 import { holdLoadingScreen } from './loading-screen.js';
+import { simulation } from './simulation.js';
 import { readStored, writeStored } from './storage.js';
 
 const TRAIL_LENGTH = 600;
 // Where the bloc chosen last is kept between visits.
 const BLOC_STORAGE_KEY = 'be-bloc';
+// The market feed whose top-level items are the blocs: it grows by the rates the game
+// gives it (data-growth in index.html), and its numbers are the blocs' output.
+const OUTPUT_FEED = 'blocs';
 
 // { model, world, rng, trail, starts, blocNames, currencies } once loaded: trail maps
 // each key to its recent values, oldest first; starts each bloc's key to its state at the
@@ -51,8 +61,25 @@ function record(trail, world) {
     add('reserves', bloc.reserves);
 }
 
+// The market's growth for the turns to come: the bloc played's, from its economy, and
+// none once its government has fallen; every other bloc's none.
+function driveMarket() {
+    const rates = new Map();
+    if (game && !game.world.over) rates.set(game.world.blocKey, growthOf(game.world.bloc, game.model));
+    simulation.setGrowth(OUTPUT_FEED, rates);
+}
+
 function publish() {
+    driveMarket();
     listeners.forEach(listener => listener(game));
+}
+
+// The bloc played's output on the market now (simulation.js), or null before the game
+// and the market have loaded.
+export function playedOutput() {
+    if (!game) return null;
+    const node = simulation.getFeed(OUTPUT_FEED).root?.children.find(item => item.tag === game.world.blocKey);
+    return node?.value > 0 ? node.value : null;
 }
 
 // A new game with the bloc blocKey, from a new random seed.
@@ -84,11 +111,18 @@ async function loadGame() {
     }
 }
 
-// One turn of the game, published to the subscribers. Before the game has loaded, or
-// once the government has fallen, it does nothing.
-export function playGameTurn() {
+// One turn of the game, published to the subscribers, once the market has played its own
+// (turn.js): outputBefore is the bloc's output before the market moved it, which the
+// output now is measured against. Without both, the engine grows the output by the
+// bloc's economy alone. Before the game has loaded, or once the government has fallen,
+// it does nothing.
+export function playGameTurn(outputBefore = null) {
     if (!game || game.world.over) return;
-    game.world = turn(game.world, game.model, game.rng);
+    const outputNow = playedOutput();
+    const market = outputBefore > 0 && outputNow > 0
+        ? { output: game.world.bloc.values.output * outputNow / outputBefore }
+        : null;
+    game.world = turn(game.world, game.model, game.rng, market);
     record(game.trail, game.world);
     publish();
 }

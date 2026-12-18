@@ -9,7 +9,8 @@
 // SECTIONS
 //   government  regime, coalition, legitimacy, popularity, capital and money, and what
 //               happened during the last turn
-//   budget      the reserves, or the debt, then each line of income and spending
+//   budget      the reserves, or the debt, and the output that brings the money in,
+//               then each line of income and spending
 //   groups      the interest groups: their leaning, clout (and its tier), approval (and
 //               its mood) and revolt chance, in the coalition or out; with controls, a key
 //               to bring each one in or out
@@ -41,8 +42,8 @@ import { simulation } from './simulation.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { mountTreemap } from './treemap.js';
 import {
-    budgetOf, capitalIncomeOf, cloutShares, cloutTier, coalitionLegitimacy, governmentChangeCost, ideologyOf,
-    lawPassChance, moodOf, movementsOf, policyChangeCost, revoltChance
+    budgetOf, capitalIncomeOf, cloutShares, cloutTier, coalitionLegitimacy, governmentChangeCost, growthOf,
+    ideologyOf, lawPassChance, moodOf, movementsOf, policyChangeCost, revoltChance
 } from '../engine/world.js';
 
 export const SECTIONS = ['government', 'budget', 'groups', 'movements', 'policies', 'stats', 'market'];
@@ -59,6 +60,8 @@ const SLIDER_STEP = 5;
 const SPARK_TURNS = 60;
 
 const amountFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+// A growth a turn, in percent, which is small.
+const growthFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const signedFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 const percent = value => `${Math.round(value * 100)}%`;
 // A change in a value from 0 to 1, in percentage points. Rounded first, so a change too
@@ -252,7 +255,7 @@ function governmentSection(ctx) {
 // What a budget line is called, and what it is: the bloc's own revenue, a policy, or
 // the interest on the debt (budgetOf in world.js).
 function budgetLineName(model, line) {
-    if (line.key === 'revenue') return { text: 'Revenue', title: 'What the bloc\'s own enterprises and duties bring in; it grows with the economy' };
+    if (line.key === 'revenue') return { text: 'Revenue', title: 'What the bloc\'s own enterprises and duties bring in; it follows the bloc\'s output on the market' };
     if (line.key === 'interest') return { text: 'Interest on the debt', title: 'A share of the debt each turn, which grows with the debt' };
     const policy = model.policyById.get(line.key);
     return { text: policy?.name ?? line.key, title: policy?.desc ?? '' };
@@ -301,14 +304,27 @@ function reservesRow(ctx) {
     ]);
 }
 
-// The budget, as Democracy 4 shows it: the reserves, or the debt, then each line of
-// income and each of spending this turn, biggest first, with its share of the total.
+// The bloc's output on the market, against where it stood when the game started, with
+// what its economy grows it by a turn: what brings the revenue and the taxes in.
+function outputRow(ctx) {
+    const { model, bloc } = ctx;
+    const growth = growthOf(bloc, model);
+    return row([
+        { text: 'Output', title: 'The bloc\'s output on the market, against where it stood when the game started. The revenue and the taxes follow it. The Economy sets how fast it grows a turn, and the market links push it too' },
+        withRate({ text: `${percent(bloc.values.output)} of the start` }, { text: `${growthFormat.format(Math.round(growth * 10000) / 100 || 0)}%`, className: changeClass(growth) }),
+        ctx.trend('output')
+    ]);
+}
+
+// The budget, as Democracy 4 shows it: the reserves, or the debt, and the output that
+// brings the money in, then each line of income and each of spending this turn, biggest
+// first, with its share of the total.
 function budgetSection(ctx) {
     const { model, bloc } = ctx;
     const { values } = bloc;
     const { debtLimit } = model.rules.budget;
     const budget = budgetOf(bloc, model);
-    const rows = [reservesRow(ctx)];
+    const rows = [reservesRow(ctx), outputRow(ctx)];
     if (bloc.reserves >= 0) rows.push(row(['Debt limit', { text: ctx.money(debtLimit), title: 'The government defaults, and falls, once the debt reaches it' }]));
     // At this balance, the turns left before the debt reaches its limit, the default.
     if (budget.balance < 0) {

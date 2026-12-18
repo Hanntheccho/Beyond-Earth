@@ -475,6 +475,22 @@ function checkFeeds(html) {
     if (/\sdata-compact\b/.test(withoutComments(html))) {
         warn('html', 'index.html: data-compact is left on an element, but nothing reads it any more: every ledger row shows its value and unit');
     }
+    // A growing feed (data-growth, simulation.js) is one the game drives: the one
+    // game.js names as OUTPUT_FEED. Declared without it, the feed swings at random and
+    // the bloc played's growth changes nothing.
+    const growing = new Set();
+    for (const match of withoutComments(html).matchAll(/<[a-z][\w-]*\b[^>]*\sdata-growth="([^"]*)"[^>]*>/g)) {
+        const tag = match[0];
+        const id = /\bdata-(?:treemap|feed)="([^"]+)"/.exec(tag)?.[1];
+        if (!/\bdata-url="/.test(tag) || !id) warn('html', 'index.html: data-growth is on an element that declares no feed (data-url with data-treemap or data-feed), so nothing reads it');
+        else if (match[1] !== 'true') warn('html', `index.html: data-growth="${match[1]}" on the "${id}" feed is not "true", so the feed does not grow`);
+        else growing.add(id);
+    }
+    const gameFile = abs('src/js/game.js');
+    const driven = exists(gameFile) && /^const OUTPUT_FEED = '([^']+)'/m.exec(read(gameFile))?.[1];
+    if (driven && !growing.has(driven)) {
+        warn('html', `index.html: the "${driven}" feed, whose blocs the game grows (game.js OUTPUT_FEED), is not declared with data-growth="true", so it swings at random and the bloc played's economy grows nothing`);
+    }
     listJs('src/js').forEach(rel => {
         for (const match of read(abs(rel)).matchAll(/\bgetFeed\(\s*['"]([^'"]+)['"]\s*\)/g)) {
             if (!declared.has(match[1])) {
@@ -1194,6 +1210,17 @@ async function checkModel() {
             } else if (budget.outputShare === undefined) {
                 info('model', `${rulesAt}: budget has no outputShare, so money shows in the model's own units, whatever a bloc is worth`);
             }
+        }
+        // What grows a bloc's output each turn (world.js growthOf): a rule, read from a stat
+        // (the economy), as a share of the output. Left out, only the market moves it.
+        if (rules.output === undefined || rules.output?.growth === undefined) {
+            info('model', `${rulesAt}: no output.growth, so nothing the player does grows a bloc's output; only the market moves it`);
+        } else if (!isObject(rules.output)) {
+            error('model', `${rulesAt}: output must be an object with a growth rule`);
+        } else {
+            checkRule(rules.output.growth, `${rulesAt} output.growth`);
+            const from = isObject(rules.output.growth) ? kinds.get(rules.output.growth.fromKey) : null;
+            if (from && from !== 'stat') warn('model', `${rulesAt}: output.growth reads a ${from}, but a bloc's growth should follow a stat, its economy`);
         }
         const drift = section('drift');
         if (drift) {

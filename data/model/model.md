@@ -15,13 +15,18 @@ Every bloc shares the same stats, policies, groups, effects and rules; a bloc's 
 
 ## Resting points
 
-No file sets where a stat or a group's approval rests. When a game starts, the engine works out each bloc's resting points from where the bloc starts and everything that pushes it then, so every bloc starts at rest. Nothing moves until something changes: a policy, the coalition, or the drift, a small random push on every stat and group approval that fades turn by turn. A formula therefore never needs a constant tuned to one bloc: `a*x` and `a*(x-c)` play the same.
+No file sets where a stat or a group's approval rests. When a game starts, the engine works out each bloc's resting points from where the bloc starts and everything that pushes it then, so every bloc starts at rest. Nothing moves until something changes: a policy, the coalition, or the drift, a small random push on every stat and group approval that fades turn by turn. A formula therefore never needs a constant tuned to one bloc: `a*x` and `a*(x-c)` play the same. The output's growth (`output` below) starts flat the same way.
+
+## The market and the money
+
+A bloc's output is its market value, the sum of its members in `data/bloc-data.json`, which the market on the page moves turn by turn (`src/js/simulation.js`): there, a bloc never swings at random as a whole. Its Economy grows it (`output` in `rules.json`), its market links (`data/relations.json`) push it, and its members shift among themselves. The game reads it back every turn as the derived key `output`, the output as a share of what it was when the game started, and the money follows it: the revenue and the taxes read it, so a growing economy pays for more, and an oil crash empties an oil bloc's coffers. Only the bloc played grows by its Economy; nobody governs the others, so they move with their links alone. Without the page (`node tools/sim.mjs`), the output grows by the Economy alone.
 
 ## rules.json
 
 - `start`: the `year` and `month` of turn 0. `turnMonths`: months per turn. `playerBloc`: the bloc a first game is played with; after that, the page plays the bloc chosen last.
 - `capital`: political capital, spent on policy and coalition changes: `start`, what a bloc starts with unless its profile says otherwise, `max`, and `income`, a rule for what each turn adds.
-- `budget`: `reserves`, the money each bloc starts with unless its profile says otherwise (below zero they are debt); `balance`, the balance per turn every bloc's budget starts at: each bloc's own revenue is scaled to it when a game starts, whatever its economy and the policies it starts with, so no bloc starts out rich or broke by accident; `debtLimit`, the debt at which the derived key `debt` reaches 1 and the government defaults, which ends the game; `income`, a rule for the bloc's own revenue each turn (duties and its enterprises), before what the policies earn and spend; `interest`, a rule for the share of the debt paid each turn, read from `debt` so it grows as the debt does; and `outputShare`, the share of a bloc's yearly output its income comes to at the start. The budget plays in the model's own units, the same in every bloc; the page shows it in the currency of the bloc's market value (`data/bloc-data.json`), each unit worth what that share makes it, so a big bloc's reserves run to many times a small one's, as in Democracy 4.
+- `budget`: `reserves`, the money each bloc starts with unless its profile says otherwise (below zero they are debt); `balance`, the balance per turn every bloc's budget starts at: each bloc's own revenue is scaled to it when a game starts, whatever its economy and the policies it starts with, so no bloc starts out rich or broke by accident; `debtLimit`, the debt at which the derived key `debt` reaches 1 and the government defaults, which ends the game; `income`, a rule for the bloc's own revenue each turn (duties and its enterprises), before what the policies earn and spend, read from `output` so that it follows the market; `interest`, a rule for the share of the debt paid each turn, read from `debt` so it grows as the debt does; and `outputShare`, the share of a bloc's yearly output its income comes to at the start. The budget plays in the model's own units, the same in every bloc; the page shows it in the currency of the bloc's market value (`data/bloc-data.json`), each unit worth what that share makes it, so a big bloc's reserves run to many times a small one's, as in Democracy 4.
+- `output`: `growth`, a rule for how much a bloc's output grows each turn, as a share of it, read from its Economy. What it gives when a game starts is taken off, so every bloc's output starts flat, and grows or shrinks only as its Economy rises above or falls below where it started.
 - `drift`: the random push on every stat and group approval: `volatility`, the most a turn adds to it, and `decay`, the share of it kept from one turn to the next. A stat's or group's own `volatility` overrides the first.
 - `government`: `inside` and `outside`, the push on the approval of the groups in the coalition and of those outside it; `weight`, how much more a governing group counts when a law is weighed; `capital`, what each group joining or leaving the coalition costs; and `majority`, the share of all clout a new coalition gathers and the vote an election needs.
 - `legitimacy`: how it weighs the coalition's share of all clout (`clout`) and the coalition's own approval (`approval`), and what it loses (`crowding`) for every group past `size`.
@@ -32,7 +37,7 @@ No file sets where a stat or a group's approval rests. When a game starts, the e
 - `ideology`: `weight`, how much a group's ideology toward an affinity pushes its approval for every level of that affinity's policies; `pairs`, the opposed affinities; `opposite`, the share of a group's leaning toward an affinity that counts against its opposite; and `blend`, how far an affinity's support in a bloc, above or below the bloc's average, colors every group's leaning toward it.
 - `movements`: `demand`, how high a movement wants its affinity's policies for every bit of support; `speed`, the share of the gap between its activism and its grievance closed each turn; `weight`, how much a movement weighs on a law that moves its policies, times its support; and `revolution`, a formula for the chance it rises each turn from `x`, its support times its activism.
 - `leanings` and `leaningPolicies`: what a bloc's leading affinities get, first one first: more support, and the level of the policies of that affinity.
-- `derive`: stats a bloc starts at from its data in `data/bloc-data.json`, each a `measure` and a `formula` of it. The measures are `output`, the bloc's output on a log scale from the smallest bloc (0) to the largest (1), and `fragmentation`, from 0 when one member holds all of its output toward 1 when many members share it evenly.
+- `derive`: stats a bloc starts at from its data in `data/bloc-data.json`, each a `measure` and a `formula` of it. The measures are `size`, the bloc's output on a log scale from the smallest bloc (0) to the largest (1), and `fragmentation`, from 0 when one member holds all of its output toward 1 when many members share it evenly.
 - `regimes`: who holds power. Each has an `id` and a `name`; `clout`, what it multiplies the clout of some groups by; `policies`, the levels it decrees, when a bloc starts under it or a revolt brings it in; and `elections`, the turns between elections (none when left out).
 
 A rule is a `fromKey` and a `formula`: the formula applied to the current value of `fromKey`. Where a fixed value will do, a plain number works too.
@@ -58,7 +63,7 @@ A rule is a `fromKey` and a `formula`: the formula applied to the current value 
 - `capital`: the political capital it takes to bring the policy in or to end it. Moving a policy that stays in force costs this in proportion to the move, and is immediate.
 - `turns`: how long a law that brings the policy in or ends it takes. Once its turns are up it passes or fails, and a failed law keeps the capital spent on it. 0 makes the change immediate.
 - `cost`: a formula in the level for what the policy costs each turn; a negative cost is income, a tax. A policy not in force costs nothing.
-- `scale`: a key whose value multiplies the cost each turn, if any. The taxes scale with `economy`, so a bigger economy brings more; a spending policy could scale with what it answers, such as relief with `displacement`.
+- `scale`: a key whose value multiplies the cost each turn, if any. The taxes scale with `output`, so a bigger output brings more; a spending policy could scale with what it answers, such as relief with `displacement`.
 
 A group's stance on a law comes from the policy's own effects on that group and, for an affinity's policy, from the group's ideology: it backs a change that raises its approval, and opposes one that lowers it.
 
@@ -105,12 +110,13 @@ The engine works these out every turn. Effects and rules can read them, but noth
 - `legitimacy`: how firmly the coalition holds power: its share of all clout and its own approval, less its crowding. It feeds the chance laws pass and the political capital each turn brings.
 - `popularity`: every group's approval, weighted by its clout. In a regime with elections it is the vote.
 - `debt`: how far the reserves are below zero, as a share of `debtLimit`.
+- `output`: the bloc's output on the market, as a share of what it was when the game started (1 then): as the market moved it, or without the page, as its growth alone did. The revenue and the taxes read it.
 
 ## A turn
 
 The bloc played goes through these steps each turn.
 
-1. Laws whose turns are up pass or fail.
+1. Its output moves: on the page, as the market moved it this turn, which the Economy's growth was part of; without it, by that growth alone. Then laws whose turns are up pass or fail.
 2. Every stat's and group's drift moves, and every effect works out its push from the values the turn started with, along with the groups' coalition, ideology and debate pushes.
 3. Each stat and group approval moves toward its target (its resting point plus every push on it, kept between 0 and 1) by its `speed`.
 4. The budget's balance, interest on the debt included, goes into the reserves; then debt, popularity, legitimacy, political capital and each movement's activism are updated.

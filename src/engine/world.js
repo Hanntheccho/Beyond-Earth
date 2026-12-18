@@ -19,7 +19,11 @@
 //   createWorld(model, blocTree, seed, blocKey)   a new game with a bloc (the rules'
 //                                                 playerBloc by default)
 //   startingBlocs(model, blocTree)                -> every bloc as a game would start it
-//   turn(world, model, rng)                       -> the world one turn later
+//   turn(world, model, rng, market)               -> the world one turn later; market,
+//                                                 if given, { output }: the bloc's
+//                                                 output as the market moved it, as a
+//                                                 share of its output at the start
+//   growthOf(bloc, model)                         -> how much its output grows a turn
 //   setPolicy(world, model, id, level)            -> { world, error } a policy move
 //   setGovernment(world, model, ids)              -> { world, error } a new coalition
 //   policyChangeCost(bloc, model, id, level)      -> { capital, law }
@@ -63,6 +67,8 @@
 //   laws        laws on their way: { policyId, level, turnsLeft }
 //   capital     political capital, spent on policy and coalition changes
 //   reserves    money in hand; below zero they are debt
+//   growthBase  what the rules' output growth gives at the start, which growthOf() takes
+//               off, so the output of every bloc starts flat
 //   revenueScale  what the bloc's own revenue is multiplied by, worked out when the game
 //               starts so that its budget starts at the rules' balance
 //   moneyScale  what one unit of the budget's money is worth in the currency of the
@@ -324,7 +330,7 @@ function formGovernment(bloc, model) {
     return model.groups.map(group => group.id).filter(id => chosen.has(id));
 }
 
-// Output and fragmentation (model.js MEASURES) of every top-level bloc in the bloc tree,
+// Size and fragmentation (model.js MEASURES) of every top-level bloc in the bloc tree,
 // by tag, with its output as the tree gives it (value), in its market's currency.
 function measureBlocs(blocTree) {
     const total = node => (Array.isArray(node.children) && node.children.length
@@ -340,7 +346,7 @@ function measureBlocs(blocTree) {
     const low = Math.min(...logs);
     const high = Math.max(...logs);
     return new Map(blocs.map(bloc => [bloc.key, {
-        output: bloc.output > 0 && high > low ? (Math.log(bloc.output) - low) / (high - low) : 0.5,
+        size: bloc.output > 0 && high > low ? (Math.log(bloc.output) - low) / (high - low) : 0.5,
         fragmentation: bloc.fragmentation,
         value: bloc.output
     }]));
@@ -416,6 +422,8 @@ function createBloc(profile, model, measure) {
     values.debt = debtOf(bloc.reserves, model);
     values.popularity = popularityOf(bloc, model);
     values.legitimacy = legitimacyOf(bloc, model);
+    // The output is measured against where it starts.
+    values.output = 1;
     // The revenue is scaled so that the budget starts at the rules' balance, whatever the
     // economy and the policies the bloc starts with; never below none, so a bloc whose
     // taxes alone pass that balance starts above it.
@@ -435,12 +443,22 @@ function createBloc(profile, model, measure) {
     // The past is taken to be the present, so what is in force at the start is already
     // fully felt.
     model.memory.forEach((length, key) => { bloc.history[key] = new Array(length).fill(values[key]); });
-    // Every stat and group approval rests where it starts, given everything that pushes it.
+    // Every stat and group approval rests where it starts, given everything that pushes it,
+    // and the output starts flat.
     const pushes = pushesOf(bloc, model);
     [...model.stats, ...model.groups].forEach(node => {
         bloc.bases[node.id] = values[node.id] - (pushes.get(node.id) || 0);
     });
+    bloc.growthBase = rules.output.growth ? evaluate(rules.output.growth, values) : 0;
     return bloc;
+}
+
+// How much a bloc's output grows in a turn, as a share of it: what the rules' output
+// growth gives from its values now (its economy), less what it gave when the game
+// started, so every bloc starts flat, and grows or shrinks only as its economy moves.
+export function growthOf(bloc, model) {
+    const rule = model.rules.output.growth;
+    return rule ? evaluate(rule, bloc.values) - (bloc.growthBase ?? 0) : 0;
 }
 
 // A new game with the bloc blocKey, from a seed for its random numbers. Throws for a bloc
@@ -573,12 +591,13 @@ export function setGovernment(world, model, ids) {
     return { world: next, error: null };
 }
 
-// The bloc's turn, in place on the world's copy. The laws whose turns are up pass or
-// fail, every stat and group approval moves toward where its pushes take it, and the
-// money, the capital and the movements follow. Then come the ways the government can
-// fall, each of which ends the game: a default, an election lost, a revolt and a
-// revolution.
-function playTurn(world, model, rng) {
+// The bloc's turn, in place on the world's copy. Its output moves first, as the market
+// moved it, or without one, by its growth. Then the laws whose turns are up pass or fail,
+// every stat and group approval moves toward where its pushes take it, and the money
+// (which the output brings in), the capital and the movements follow. Then come the ways
+// the government can fall, each of which ends the game: a default, an election lost, a
+// revolt and a revolution.
+function playTurn(world, model, rng, market) {
     const { rules } = model;
     const { bloc } = world;
     const { values, history } = bloc;
@@ -586,6 +605,9 @@ function playTurn(world, model, rng) {
     const fall = (kind, reason) => {
         world.over = { kind, reason, turn: world.turn + 1 };
     };
+
+    const measured = market?.output;
+    values.output = Number.isFinite(measured) && measured > 0 ? measured : values.output * (1 + growthOf(bloc, model));
 
     // Laws whose turns are up pass or fail, with the chance their support gives them.
     bloc.laws = bloc.laws.filter(law => {
@@ -661,12 +683,14 @@ function playTurn(world, model, rng) {
 }
 
 // The bloc's next turn. rng is the game's random sequence (rng.js), advanced by every
-// chance the turn rolls. Once the government has fallen, nothing moves.
-export function turn(world, model, rng) {
+// chance the turn rolls. market, on the page: { output }, the bloc's output as the market
+// moved it this turn, as a share of its output when the game started; without it, the
+// output grows by growthOf() alone. Once the government has fallen, nothing moves.
+export function turn(world, model, rng, market = null) {
     if (world.over) return world;
     const next = structuredClone(world);
     next.news = [];
-    playTurn(next, model, rng);
+    playTurn(next, model, rng, market);
     next.turn += 1;
     next.rngState = rng.state();
     return next;

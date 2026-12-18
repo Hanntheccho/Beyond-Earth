@@ -17,15 +17,19 @@ export const MODEL_FILES = ['rules', 'stats', 'policies', 'groups', 'effects', '
 //   popularity  every group's approval, weighted by its clout: how the bloc feels about
 //               its government, and in a regime with elections, the vote (Democracy 4)
 //   debt        how far the reserves are below zero, as a share of the debt limit
-export const DERIVED_KEYS = ['legitimacy', 'popularity', 'debt'];
+//   output      the bloc's output on the market, as a share of what it was when the game
+//               started: as the market moves it on the page (simulation.js), or without
+//               one, as its growth alone moves it (world.js growthOf). The revenue and the
+//               taxes read it, so the money follows the market
+export const DERIVED_KEYS = ['legitimacy', 'popularity', 'debt', 'output'];
 
-// What the engine measures on each bloc of data/bloc-data.json, for the rules' derive
-// section (world.js):
-//   output         the bloc's total output, on a log scale from the smallest bloc's (0)
+// What the engine measures on each bloc of data/bloc-data.json when a game starts, for
+// the rules' derive section (world.js):
+//   size           the bloc's total output, on a log scale from the smallest bloc's (0)
 //                  to the largest bloc's (1)
 //   fragmentation  how evenly that output is split among its members: 0 when one member
 //                  holds it all, toward 1 for many equal members
-export const MEASURES = ['output', 'fragmentation'];
+export const MEASURES = ['size', 'fragmentation'];
 
 // The stat category of the Big Six affinities: each has a movement and an ideology axis.
 export const AFFINITY_CATEGORY = 'affinity';
@@ -232,7 +236,10 @@ export function createModel(files) {
             },
             leanings: rules.leanings || [],
             leaningPolicies: rules.leaningPolicies || [],
-            derive
+            derive,
+            // How much a bloc's output grows in a turn, as a share of it (world.js
+            // growthOf); none to leave the output to the market alone.
+            output: { growth: rules.output?.growth === undefined ? null : makeRule(rules.output.growth, 'rules.json output.growth') }
         },
         regimes,
         regimeById,

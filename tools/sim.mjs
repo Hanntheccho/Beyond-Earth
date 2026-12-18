@@ -25,7 +25,9 @@
 //                                                the derived keys.
 //
 // The reserves, the budget balance of the next turn and the political capital always
-// print, and so does what happened. A game ends early if the government falls.
+// print, and so does what happened. A game ends early if the government falls. There is
+// no market here: a bloc's output (the derived key output, which its revenue and taxes
+// follow) grows by its economy alone (growthOf in src/engine/world.js).
 
 import fs from 'node:fs';
 import path from 'node:path';

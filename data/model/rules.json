@@ -11,9 +11,12 @@
     "reserves": 20,
     "balance": 1,
     "debtLimit": 300,
-    "income": { "fromKey": "economy", "formula": "4+36*x" },
+    "income": { "fromKey": "output", "formula": "22*x" },
     "interest": { "fromKey": "debt", "formula": "0.005+0.02*x" },
     "outputShare": 0.25
+  },
+  "output": {
+    "growth": { "fromKey": "economy", "formula": "0.02*x" }
   },
   "drift": { "volatility": 0.015, "decay": 0.95 },
   "government": { "inside": 0.1, "outside": -0.05, "weight": 2, "capital": 6, "majority": 0.5 },
@@ -38,7 +41,7 @@
   "leanings": [0.25, 0.15, 0.08],
   "leaningPolicies": [0.4, 0.3, 0.2],
   "derive": {
-    "economy": { "measure": "output", "formula": "0.3+0.4*x" },
+    "economy": { "measure": "size", "formula": "0.3+0.4*x" },
     "separatism": { "measure": "fragmentation", "formula": "0.2+0.6*x" }
   },
   "regimes": [

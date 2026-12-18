@@ -24,7 +24,8 @@ async function loadFeeds() {
             if (parentValues.length) {
                 console.warn(`[Feeds] Explicit parent values are ignored in ${url}: ${parentValues.join(', ')}.`);
             }
-            simulation.registerTree(id, root);
+            // A feed declared with data-growth grows by the game's rates (simulation.js).
+            simulation.registerTree(id, root, { growth: host.dataset.growth === 'true' });
             window.dispatchEvent(new CustomEvent('feeds:loaded', { detail: { id, root, url } }));
             return true;
         } catch (error) {

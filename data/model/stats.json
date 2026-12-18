@@ -55,7 +55,7 @@
       "id": "economy",
       "name": "Economy",
       "category": "economy",
-      "desc": "Output and trade, from the factories to the markets.",
+      "desc": "Investment, trade and confidence: how fast the bloc's output grows on the market, and with it the money it brings in.",
       "start": 0.5,
       "speed": 0.05
     },

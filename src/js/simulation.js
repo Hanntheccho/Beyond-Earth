@@ -9,6 +9,12 @@
 // its linked items are from theirs), linked entities push each other around, and
 // parent values are re-summed. Afterwards every subscriber (treemaps, ledgers,
 // the ticker) is notified so it can animate to the new numbers.
+// A growing tree (the blocs, declared with data-growth in index.html) moves otherwise:
+// its top-level items never swing at random. Each grows by the rate the game gives it
+// (setGrowth: the bloc played, by its economy; game.js), and where it rests grows with
+// it; its links push it as any item's do; and its leaves share out random moves among
+// themselves, so its members still shift while its total moves by its growth and its
+// links alone. The game reads that total back: the money a bloc's output brings in.
 //
 // DATA SHAPE (after feed-files.js normalizes it)
 //   node = { name, tag?, value, volatility?, children: [...] }
@@ -25,12 +31,18 @@
 //   momentum              : smoothed recent % change (leaves only)
 //   history               : the last HISTORY_LENGTH values, oldest first (read-only
 //                           for subscribers; snapshots share the array)
+//   trend                 : the log of what the growth has added to it so far (the
+//                           top-level items of a growing tree), which moves where its
+//                           leaves rest
 //   trendPercent          : % change over the last TREND_TICKS ticks; the views
 //                           color by this, since a single tick is mostly noise
 //
 // PUBLIC API: import { simulation } from './simulation.js'
 //   getFeed(id)    -> feed object with getSnapshot/subscribe/publish
-//   registerTree(id, root)            register a tree to simulate
+//   registerTree(id, root, options)   register a tree to simulate; options.growth makes
+//                                     it a growing tree
+//   setGrowth(id, rates)              the growth per tick of a growing feed's top-level
+//                                     items, by key
 //   setRelations(data)                load data/relations.json
 //   getRelationsTo(node) -> the relations that push a registered node, as
 //                           [{ from, weight }] with the live "from" nodes
@@ -56,6 +68,9 @@ export const simulation = (function () {
     // (a fraction of its value). Relations that start from it pass that push on
     // during the next tick, so effects travel one link per tick.
     let lastPushes = new Map();
+    // The growth per tick of the top-level items of growing trees, by feed, then by the
+    // item's key (setGrowth).
+    const growthRates = new Map();
 
     // Safety rails so a value can never collapse to zero or explode: values stay
     // between MIN_VALUE_RATIO and MAX_VALUE_RATIO times their starting value. The
@@ -82,6 +97,12 @@ export const simulation = (function () {
     function walk(node, callback) {
         callback(node);
         node.children.forEach(child => walk(child, callback));
+    }
+
+    // Re-sums a node's value from its leaves, and every parent's on the way, and returns it.
+    function sumUp(node) {
+        if (node.children.length) node.value = node.children.reduce((sum, child) => sum + sumUp(child), 0);
+        return node.value;
     }
 
     // Keep a value within the MIN_VALUE_RATIO..MAX_VALUE_RATIO range of the node's starting value.
@@ -125,6 +146,7 @@ export const simulation = (function () {
         node.momentum = 0;  // Initialize momentum tracking
         node.history = [node.value];
         node.trendPercent = 0;
+        node.trend = 0;
     }
 
     // Append the node's new value to its history and update its trend change.
@@ -189,10 +211,10 @@ export const simulation = (function () {
         return feeds.get(id);
     }
 
-    // Called by feed-loader.js once per normalized tree.
-    function registerTree(key, root) {
+    // Called by feed-loader.js once per normalized tree. options.growth: a growing tree.
+    function registerTree(key, root, options = {}) {
         prepareValues(root);
-        trees.push({ root });
+        trees.push({ root, key, grows: options.growth === true });
         resolved = null;
 
         if (key) {
@@ -247,9 +269,10 @@ export const simulation = (function () {
     }
 
     // One simulation step. Runs in four passes over all registered trees:
-    //   1. random movement of every leaf, and a pull back toward its resting value
+    //   1. random movement of every leaf, and a pull back toward its resting value (in a
+    //      growing tree: each item's growth, and its members' moves shared out)
     //   2. incoming relations push their targets
-    //   3. momentum: recent movement slightly extends itself
+    //   3. momentum: recent movement slightly extends itself (not in a growing tree)
     //   4. roll parent values up from their children and record change/changePercent
     // A relation carries how much its FROM item moved during pass 1, plus how far the
     // FROM item was itself pushed by relations during the previous tick. So a push
@@ -270,6 +293,7 @@ export const simulation = (function () {
         // size is limited by the leaf's volatility, and is pulled back by
         // REVERSION_RATE of its distance from its resting value. A shift on a parent
         // applies to every leaf below it. Parents are re-summed as the recursion unwinds.
+        // A growing tree's leaves move otherwise (growTree).
         const shifts = restingShifts();
         function updateLeaf(node, inheritedShift) {
             const shift = inheritedShift + (shifts.get(node) || 0);
@@ -283,7 +307,33 @@ export const simulation = (function () {
                 node.value = clampValue(node, node.value * (1 + sentiment * 0.2 + drift + shock + pull));
             }
         }
-        trees.forEach(tree => updateLeaf(tree.root, 0));
+        // A growing tree's top-level items each grow by their rate, which moves where they
+        // rest too (trend). Their leaves' random moves are weighed by value and then less
+        // their mean, so they add up to none: an item's total moves by its growth, its
+        // links and the pull back to rest, while its members shift among themselves.
+        function growTree(tree) {
+            const rates = growthRates.get(tree.key);
+            const rootShift = shifts.get(tree.root) || 0;
+            tree.root.children.forEach(item => {
+                const rate = rates?.get(item.tag) ?? rates?.get(item.name) ?? 0;
+                item.trend += Math.log1p(rate);
+                const leaves = [];
+                const collect = (node, inheritedShift) => {
+                    const shift = inheritedShift + (shifts.get(node) || 0);
+                    if (node.children.length) node.children.forEach(child => collect(child, shift));
+                    else leaves.push({ node, shift, shock: (Math.random() * 2 - 1) * node.volatility });
+                };
+                collect(item, rootShift + item.trend);
+                const total = leaves.reduce((sum, leaf) => sum + leaf.node.value, 0);
+                const mean = total > 0 ? leaves.reduce((sum, leaf) => sum + leaf.node.value * leaf.shock, 0) / total : 0;
+                leaves.forEach(({ node, shift, shock }) => {
+                    const pull = -REVERSION_RATE * (distanceFromStart(node) - shift);
+                    node.value = clampValue(node, node.value * (1 + rate + shock - mean + pull));
+                });
+            });
+            sumUp(tree.root);
+        }
+        trees.forEach(tree => (tree.grows ? growTree(tree) : updateLeaf(tree.root, 0)));
 
         // Pass 2: work out every target's push from the values pass 1 left, then apply
         // them all, so no push is measured on top of another push from this tick.
@@ -307,8 +357,9 @@ export const simulation = (function () {
         // Pass 3: speculative momentum (leaves only; parents are re-aggregated in finalize)
         // Momentum is an exponential moving average of the leaf's % change so far
         // this tick, weighted mostly toward the old momentum. The leaf then gets a small
-        // extra push in the same direction, so trends tend to continue briefly.
-        trees.forEach(tree => walk(tree.root, node => {
+        // extra push in the same direction, so trends tend to continue briefly. A growing
+        // tree has none: its items' trend is their growth.
+        trees.filter(tree => !tree.grows).forEach(tree => walk(tree.root, node => {
             if (node.children.length) return;
             const oldValue = previous.get(node) || 0;
             const rawChange = node.value - oldValue;
@@ -340,6 +391,15 @@ export const simulation = (function () {
             recordHistory(node);
         }
         trees.forEach(tree => finalize(tree.root));
+    }
+
+    // The growth of a growing feed's top-level items for every tick from now on, each a
+    // share of its value: rates maps an item's key (its tag, or its name) to its rate, and
+    // an item left out grows by none. A feed whose tree does not grow takes none.
+    function setGrowth(feedId, rates) {
+        growthRates.set(feedId, new Map(rates instanceof Map ? rates : Object.entries(rates || {})));
+        const tree = trees.find(entry => entry.key === feedId);
+        if (tree && !tree.grows) console.warn(`[Simulation] The "${feedId}" feed does not grow (data-growth in index.html), so setGrowth() changes nothing.`);
     }
 
     // Publish the latest numbers to feed subscribers.
@@ -376,6 +436,7 @@ export const simulation = (function () {
     return {
         getFeed,
         registerTree,
+        setGrowth,
         setRelations,
         getRelationsTo,
         distanceFromStart,

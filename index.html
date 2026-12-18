@@ -219,7 +219,7 @@
     <!-- Main Content: the view windows over the globe (layout.css): the market and the government window. Each opens and closes with its key (view-toggle.js): the market with the ticker, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections. Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows one section at a time, picked with the tab keys over its content (view-window.js setUpTabs). The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
     <main class="div-main" id="main-content">
 
-        <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the ticker opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed. The treemaps and ledgers only draw while they are on screen.
+        <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the ticker opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed. The blocs feed grows (data-growth): a bloc never swings at random as a whole, but grows by the rate the game gives it, the bloc played by its economy, and moves with its market links (simulation.js setGrowth). The treemaps and ledgers only draw while they are on screen.
              data-sort orders a ledger (ledger.js SORTS): the biggest first by "value", "change", or "magnitude", the change's size either way; or "given", as the feed lists them -->
         <article class="view-window market-view" id="market-view" aria-label="Market" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close market"><img src="assets/btn/close.svg" alt=""></button>
@@ -230,7 +230,7 @@
                         <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
                         <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
                     </div>
-                    <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
+                    <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" data-growth="true" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
                 </div>
                 <div class="div-win">
                     <div class="div-win-top"><span>MONDAYMARKET · blocs</span></div>

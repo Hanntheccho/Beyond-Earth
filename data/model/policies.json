@@ -48,8 +48,8 @@
       "level": 0.2,
       "capital": 10,
       "turns": 4,
-      "cost": "-28*x",
-      "scale": "economy"
+      "cost": "-14*x",
+      "scale": "output"
     },
     {
       "id": "incomeTax",
@@ -59,8 +59,8 @@
       "level": 0.2,
       "capital": 10,
       "turns": 4,
-      "cost": "-40*x",
-      "scale": "economy"
+      "cost": "-20*x",
+      "scale": "output"
     },
     {
       "id": "memberCharters",
