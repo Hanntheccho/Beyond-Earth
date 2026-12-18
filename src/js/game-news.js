@@ -12,11 +12,15 @@ export function groupName(game, blocKey, groupId) {
 }
 
 // The icon of an interest group (assets/groups) and of an affinity, which its movement
-// goes by too (assets/affy), each named after its id; and of a number of the bloc's that
-// has one (assets/numbers): political capital and the reserves, named after their keys.
+// goes by too (assets/affy), each named after its id; of a number of the bloc's that has
+// one (assets/numbers): political capital and the reserves, named after their keys; and
+// of a kind of thing (assets/kinds), which every stat but the affinities and every policy
+// go by: "stat" and "policy". The market's blocs, corps and goods go by theirs there too
+// (bloc, corp and good), each named on its feed in index.html (data-icon).
 export const groupIcon = id => `assets/groups/${id}.svg`;
 export const affinityIcon = id => `assets/affy/${id}.svg`;
 export const numberIcon = key => `assets/numbers/${key}.svg`;
+export const kindIcon = kind => `assets/kinds/${kind}.svg`;
 
 // An affinity movement's name in a bloc.
 export function movementName(game, blocKey, affinity) {

@@ -55,7 +55,7 @@ A rule is a `fromKey` and a `formula`: the formula applied to the current value 
 - `category`: groups the stats in the interface; `affinity` marks the Big Six, which each also have a movement and an ideology axis.
 - `start`: the value a bloc starts at unless its profile, its data (`derive`) or its leanings say otherwise.
 - `speed`: the share of the gap to its target that it closes each turn.
-- `trend`: `positive` (higher is better, the default), `negative` (higher is worse) or `neutral`.
+- `trend`: `positive` (higher is better, the default), `negative` (higher is worse) or `neutral`. The fact sheets give each stat a meter filled to its value, in the color of having more of it: green, red, or grey for neutral.
 - `volatility`: optional, its own drift size.
 - `creep`: optional, how far its resting point moves each turn on its own, up or down: the slide a bloc's government has to hold back.
 
@@ -75,7 +75,7 @@ A group's stance on a law comes from the policy's own effects on that group and,
 
 ## groups.json
 
-`groups` lists the interest groups every bloc has. Each goes by an icon named after its `id`, `assets/groups/<id>.svg`, as each affinity and its movement go by `assets/affy/<id>.svg`.
+`groups` lists the interest groups every bloc has. Each goes by an icon named after its `id`, `assets/groups/<id>.svg`, as each affinity and its movement go by `assets/affy/<id>.svg`; every other stat goes by `assets/kinds/stat.svg`, and every policy by `assets/kinds/policy.svg`. The market's blocs, corps and goods go by `bloc.svg`, `corp.svg` and `good.svg` in the same folder, each named on its feed in `index.html` (`data-icon`).
 
 - `id`, `name`, `desc`.
 - `start` and `speed`: like a stat's, for the group's approval of the government. A group in the starting coalition starts higher, one outside it lower (`government`).

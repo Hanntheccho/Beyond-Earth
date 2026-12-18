@@ -1492,6 +1492,15 @@ async function checkModel() {
     numberKeys.forEach(key => {
         if (!exists(abs(`assets/numbers/${key}.svg`))) warn('assets', `the number "${key}" has no icon, assets/numbers/${key}.svg, so the top bar and its rows show a broken image`);
     });
+    // The kinds of keys with an icon (game-news.js kindIcon, as the scripts call it): every
+    // stat but the affinities, and every policy, in the fact sheets.
+    const kindKeys = new Set();
+    for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
+        for (const match of read(abs(`src/js/${file}`)).matchAll(/\bkindIcon\('([^']+)'\)/g)) kindKeys.add(match[1]);
+    }
+    kindKeys.forEach(kind => {
+        if (!exists(abs(`assets/kinds/${kind}.svg`))) warn('assets', `the kind "${kind}" has no icon, assets/kinds/${kind}.svg, so its rows in the fact sheets show a broken image`);
+    });
 
     // What loads but does nothing.
     policies.forEach(policy => {

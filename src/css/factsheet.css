@@ -94,6 +94,8 @@
     text-underline-offset: .2em;
     cursor: pointer;
 }
+/* After its icon (.icon-name, base.css), it shrinks to what the row leaves it. */
+.icon-name > .factsheet-name { min-width: 0; }
 .factsheet-name:hover,
 .factsheet-name:focus-visible,
 .factsheet-name[aria-expanded="true"] { text-decoration-style: solid; }

@@ -35,8 +35,8 @@
 // the trail game.js keeps.
 import { applyGovernment, applyPolicy, applyStance, newGame, subscribeGame } from './game.js';
 import {
-    affinityIcon, describeFall, describeNews, formatMoney, formatVote, groupIcon, groupName, movementName,
-    numberIcon
+    affinityIcon, describeFall, describeNews, formatMoney, formatVote, groupIcon, groupName, kindIcon,
+    movementName, numberIcon
 } from './game-news.js';
 import { feedLine, goodsTooltip, mountLedger, shiftPercent } from './ledger.js';
 import { simulation } from './simulation.js';
@@ -256,13 +256,14 @@ function governmentSection(ctx) {
     return sections;
 }
 
-// What a budget line is called, and what it is: the bloc's own revenue, a policy, or
-// the interest on the debt (budgetOf in world.js).
+// A budget line's name cell, after its icon: the bloc's own revenue and the interest on
+// the debt, the treasury's own lines, go by the reserves' icon, and a policy by the
+// policies' (budgetOf in world.js).
 function budgetLineName(model, line) {
-    if (line.key === 'revenue') return { text: 'Revenue', title: 'What the bloc\'s own enterprises and duties bring in; it follows the bloc\'s output on the market' };
-    if (line.key === 'interest') return { text: 'Interest on the debt', title: 'A share of the debt each turn, which grows with the debt' };
+    if (line.key === 'revenue') return iconName(numberIcon('reserves'), 'Revenue', 'What the bloc\'s own enterprises and duties bring in; it follows the bloc\'s output on the market');
+    if (line.key === 'interest') return iconName(numberIcon('reserves'), 'Interest on the debt', 'A share of the debt each turn, which grows with the debt');
     const policy = model.policyById.get(line.key);
-    return { text: policy?.name ?? line.key, title: policy?.desc ?? '' };
+    return iconName(kindIcon('policy'), policy?.name ?? line.key, policy?.desc ?? '');
 }
 
 // A value cell with, after it, what a turn adds to the value or takes from it, each part
@@ -514,8 +515,14 @@ function policiesSection(ctx, openDetails) {
         nameKey.dataset.focusKey = `details:${policy.id}`;
         nameKey.setAttribute('aria-expanded', String(openDetails.has(policy.id)));
         nameKey.title = 'What it changes';
+        // The name, after the policies' icon, opens what the policy changes.
+        const nameCell = holder(nameKey, 'icon-name');
+        const icon = element('img');
+        icon.src = kindIcon('policy');
+        icon.alt = '';
+        nameCell.prepend(icon);
         const cells = [
-            holder(nameKey),
+            nameCell,
             percent(level),
             amount ? { text: ctx.money(amount, true), className: amount > 0 ? 'is-positive' : '' } : '-'
         ];
@@ -576,6 +583,15 @@ function policiesSection(ctx, openDetails) {
     return [section('Policies', ctx.controls ? 'controls' : 'policies', headers, rows)];
 }
 
+// What having more of a stat is (stats.json trend): good news ("positive"), bad
+// ("negative"), or neither ("neutrale"), the tone of its meter (ledger.css).
+const natureOf = stat => (stat.trend === 'negative' ? 'negative' : stat.trend === 'neutral' ? 'neutrale' : 'positive');
+const NATURE_NOTES = {
+    positive: 'The higher, the better.',
+    negative: 'The higher, the worse.',
+    neutrale: 'Neither good nor bad in itself.'
+};
+
 // What a stat does on its own (stats.json creep, world.js), for its tooltip.
 function creepNote(stat) {
     if (!stat.creep) return '';
@@ -588,8 +604,10 @@ const SHARES = { value: percent, change: points };
 
 // A bloc's stats, in the model's order, and its affinities, the most supported first,
 // each with its icon: a ledger of each (ledger.js), live, fed the context of every
-// render (update). A row's change is in percentage points, its color what the stat's
-// trend makes of it, and its tooltip what the stat is and what it does on its own.
+// render (update). Each row has a meter filled to its value, green for a stat where more
+// is better, red where more is worse, grey for the affinities, which are neither. A
+// row's change is in percentage points, its color what the stat's trend makes of it, and
+// its tooltip what the stat is, which way is better, and what it does on its own.
 function statsPart(blocKey) {
     let ctx = null;
     const nodes = [];
@@ -600,10 +618,11 @@ function statsPart(blocKey) {
         return {
             key: stat.id,
             name: stat.name,
-            icon: isAffinity(stat) ? affinityIcon(stat.id) : '',
+            icon: isAffinity(stat) ? affinityIcon(stat.id) : kindIcon('stat'),
             value: ctx.bloc.values[stat.id],
             change,
             tone: toneOf(change, stat.trend),
+            meter: natureOf(stat),
             history: ctx.history(stat.id)
         };
     };
@@ -615,7 +634,7 @@ function statsPart(blocKey) {
             line,
             sort,
             format: SHARES,
-            tooltip: stat => [stat.desc, creepNote(stat)].filter(Boolean).join(' ')
+            tooltip: stat => [stat.desc, NATURE_NOTES[natureOf(stat)], creepNote(stat)].filter(Boolean).join(' ')
         }));
     });
     return {

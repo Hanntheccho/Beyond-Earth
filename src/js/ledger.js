@@ -2,7 +2,9 @@
 // the item's name on the left, after its icon if it has one, and on the right its
 // figures, its value with its unit right after it and then its change, and after a gap
 // a sparkline of its history. What a row shows is its line's to say: a market link's,
-// in a fact sheet, shows the pushing item's change weighted by the link.
+// in a fact sheet, shows the pushing item's change weighted by the link, and a stat's
+// adds a meter between its name and its figures, filled to its value in the color of
+// having more of it.
 // The market window has one ledger per <div data-ledger="feed id"> in index.html (the
 // blocs, corps and goods), mounted here; a bloc's or a corp's fact sheet mounts its own
 // with mountLedger (factsheet.js): its stats and affinities, and its market sections.
@@ -126,10 +128,12 @@ export function goodsTooltip(feed, item) {
 //   feed           the feed whose ticks redraw it (simulation.js), if any
 //   items()        the items to show, read on every redraw
 //   line(item)     what an item's row shows (feedLine by default): { key, name, value,
-//                  unit, change, history }, and if it likes, its icon (an image's url)
-//                  and its tone ("positive", "negative" or "neutrale"; by default the way
-//                  the change goes, none counting as up). A line without a value shows
-//                  its change alone.
+//                  unit, change, history }, and if it likes, its icon (an image's url),
+//                  its tone ("positive", "negative" or "neutrale"; by default the way the
+//                  change goes, none counting as up), and its meter: a bar filled to its
+//                  value, a share from 0 to 1, in the color of the tone it names (the
+//                  tone of having more of it). A line without a value shows its change
+//                  alone.
 //   sort           one of SORTS, value by default
 //   format         { value(number), change(number) }, the texts of its numbers
 //                  (AMOUNTS by default)
@@ -186,7 +190,16 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
             name.classList.add('icon-name');
             name.prepend(icon);
         }
-        row.append(name, figures);
+        // The meter, between the name and the figures, which paint() keeps filled to the
+        // value (ledger.css).
+        if (TONES.includes(line.meter)) {
+            const meter = span('ledger-meter');
+            meter.setAttribute('aria-hidden', 'true');
+            row.classList.add('has-meter', `is-meter-${line.meter}`);
+            row.append(name, meter, figures);
+        } else {
+            row.append(name, figures);
+        }
         // The sparkline is the last column (sparkline.js).
         const spark = createSparkline(row);
         const entry = {
@@ -201,7 +214,8 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
             to: null,
             t0: 0,
             lastValueText: null,
-            lastChangeText: null
+            lastChangeText: null,
+            lastLevel: null
         };
         // The tooltip is a snapshot taken on entering the row (entry.item is the latest
         // item, set on every render).
@@ -222,6 +236,14 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
             if (valueText !== entry.lastValueText) {
                 entry.lastValueText = valueText;
                 entry.valueEl.textContent = valueText;
+            }
+        }
+        if (entry.line.meter) {
+            // Kept to a thousandth, so a tween rewrites it only as far as it shows.
+            const level = Math.round(Math.min(1, Math.max(0, entry.cur.value)) * 1000) / 1000;
+            if (level !== entry.lastLevel) {
+                entry.lastLevel = level;
+                entry.row.style.setProperty('--ledger-level', String(level));
             }
         }
         const changeText = format.change(entry.cur.change);

@@ -230,7 +230,7 @@
                         <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
                         <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
                     </div>
-                    <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" data-growth="true" data-icon="assets/btn/btn02.svg" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
+                    <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" data-growth="true" data-icon="assets/kinds/bloc.svg" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
                 </div>
                 <div class="div-win">
                     <div class="div-win-top"><span>MONDAYMARKET · blocs</span></div>
@@ -242,7 +242,7 @@
                         <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
                         <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
                     </div>
-                    <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" data-icon="assets/btn/btn04.svg" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
+                    <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" data-icon="assets/kinds/corp.svg" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
                 </div>
                 <div class="div-win">
                     <div class="div-win-top"><span>MONDAYMARKET · corps</span></div>
@@ -274,7 +274,7 @@
     </main>
 
     <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide. It declares the goods feed, which the goods ledger and the ledger row tooltips read too. It is the market's key: a click, or Enter or Space while it has the focus, opens and closes the market (view-toggle.js) -->
-    <div class="ticker" role="button" tabindex="0" aria-label="Market" aria-controls="market-view" aria-pressed="false" data-feed="goods" data-url="data/good-data.json" data-icon="assets/btn/btn07.svg"><div class="ticker-line"><span class="ticker-txt"></span></div></div>
+    <div class="ticker" role="button" tabindex="0" aria-label="Market" aria-controls="market-view" aria-pressed="false" data-feed="goods" data-url="data/good-data.json" data-icon="assets/kinds/good.svg"><div class="ticker-line"><span class="ticker-txt"></span></div></div>
 
     <!-- Globe: the map behind everything, its hotspot markers and the turning rings round it, each bigger than the one before it (globe.js, globe.css), always live, under the vignette, which darkens them and nothing else (vfx.css). The rings lie under the canvas, but after it in the markup, as globe.css shows them once the canvas has loaded. Drawn behind the content by its z-index, but last in the markup, so the Tab key reaches the header and the view windows first. The canvas takes the keys while it has the focus -->
     <section id="background-stage" aria-label="Global Visualization">

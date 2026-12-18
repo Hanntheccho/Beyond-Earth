@@ -7,7 +7,8 @@
    right its figures, the value with its unit right after it and then the change, and
    after a gap its sparkline (the shared one, base.css). A row without a value shows its
    change alone. The change, the sparkline and the row's flash take the row's tone:
-   is-positive, is-negative or is-neutrale. Variations:
+   is-positive, is-negative or is-neutrale. A row can also have a meter (has-meter),
+   filled to its value in the color of having more of it. Variations:
      .is-single  one list, as wide as the ledger: a ledger of one row */
 
 .ledger {
@@ -42,6 +43,35 @@
 .ledger-change.is-positive { color: var(--clr-positive); }
 .ledger-change.is-negative { color: var(--clr-negative); }
 .ledger-change.is-neutrale { color: var(--clr-neutrale); }
+
+/* A row's meter (a line with a meter, ledger.js), in a column of its own between the name
+   and the figures, so the meters of a list line up: a track as thin as the sliders' and
+   the loading bar's, filled from the left to the row's value, a share from 0 to 1
+   (--ledger-level), in the color of having more of it: green where more is better, red
+   where more is worse, grey where it is neither (is-meter-*). Gaps cut it in quarters,
+   as the turning rings are ticked (base.css). */
+.ledger {
+    --ledger-meter-width: 8ch;
+}
+.ledger-row.has-meter {
+    grid-template-columns: minmax(min-content, 1fr) var(--ledger-meter-width) auto auto;
+}
+.ledger-meter {
+    height: var(--track-height);
+    background:
+        linear-gradient(var(--ledger-meter-color), var(--ledger-meter-color)) left / calc(var(--ledger-level, 0) * 100%) 100% no-repeat,
+        var(--clr-border);
+    -webkit-mask: var(--ledger-meter-quarters);
+    mask: var(--ledger-meter-quarters);
+    --ledger-meter-quarters: linear-gradient(to right,
+        #000 0 calc(25% - 1px), transparent calc(25% - 1px) calc(25% + 1px),
+        #000 calc(25% + 1px) calc(50% - 1px), transparent calc(50% - 1px) calc(50% + 1px),
+        #000 calc(50% + 1px) calc(75% - 1px), transparent calc(75% - 1px) calc(75% + 1px),
+        #000 calc(75% + 1px));
+}
+.ledger-row.is-meter-positive { --ledger-meter-color: var(--clr-positive); }
+.ledger-row.is-meter-negative { --ledger-meter-color: var(--clr-negative); }
+.ledger-row.is-meter-neutrale { --ledger-meter-color: var(--clr-neutrale); }
 
 /* A row flashes when its direction flips (ledger.js adds .is-flashing). */
 @keyframes ledger-flash-positive {

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Stats: three bars, each taller than the last. (data/model/stats.json, every stat but the affinities, which go by their own icons in assets/affy) -->
+  <path fill="#ffffff" d="M10,62 H30 V90 H10 Z M40,38 H60 V90 H40 Z M70,12 H90 V90 H70 Z"/>
+</svg>
+

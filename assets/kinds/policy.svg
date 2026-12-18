@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Policies: a decree, a scroll rolled at both ends with two lines written on it. (data/model/policies.json) -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M21,8 H79 A7,7 0 0 1 79,22 H21 A7,7 0 0 1 21,8 Z M22,22 H78 V78 H22 Z M32,34 H68 V44 H32 Z M32,55 H68 V65 H32 Z M21,78 H79 A7,7 0 0 1 79,92 H21 A7,7 0 0 1 21,78 Z"/>
+</svg>
+
