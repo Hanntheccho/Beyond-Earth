@@ -5,8 +5,8 @@
    after this one.
 
    Classes
-     .btn-icon     on a button: a square key holding only an icon (an <img> or an
-                   .icon-mask). A button with neither variant is a text key.
+     .btn-icon     on a button: a square key holding only an icon (an <img>). A button
+                   with neither variant is a text key.
      .btn-plain    on a button: no key look at all, for buttons that read as part of
                    what surrounds them (inline POI links, globe markers).
      .btn-nav      on a button: a bare glyph that steps back, such as [‹‹‹]. With
@@ -14,9 +14,12 @@
      .close-key    on a button: a box's close key, its icon alone (close.svg), set in
                    the top of the box's thick left border (the view windows, the
                    options menu, the tooltips and the POI popup).
-     .icon-mask    an icon drawn in the text color from an image's shape (--icon).
+     .side-key     on a button: an icon alone, as big as the close key, in a .side-keys
+                   column under it; dimmed but while pressed.
      .btn-group    on a container: its buttons in a row that wraps, or stacked in a
                    column with .is-column.
+     .side-keys    on a container: side keys stacked in a box's thick left border right
+                   under its close key (the POI popup's sides and play key, pois.js).
      .nav-bar      on a container: a header row with a .btn-nav at each end and the
                    name of what is on screen (an element with .nav-bar-name) centered
                    between them in square brackets. The treemaps each start with
@@ -97,10 +100,6 @@
     width: 100%;
     height: auto;
 }
-.btn-icon > .icon-mask {
-    width: 100%;
-    height: 100%;
-}
 
 /* Plain: no key look. Add the class, then style only what the component needs. */
 .btn-plain {
@@ -152,16 +151,31 @@
     object-fit: contain;
 }
 
-/* ------------------------------------------------------------- icons */
-/* An icon drawn in the text color: only the shape of the image in --icon (set by the
-   script that builds it) is used, so it dims, lights up and follows the theme with
-   its button. A relative url() in --icon may resolve against this stylesheet rather
-   than the page, so the scripts pass absolute ones. */
-.icon-mask {
+/* Side key: like the close key, its icon alone, no key look, and as big, set in a
+   .side-keys column under it (below). Dimmed but for the one pressed (the side on
+   screen), brighter when pointed at; it stays put on hover. */
+.side-key {
+    --btn-lift: 0;
+    width: var(--border-left);
+    height: var(--border-left);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    opacity: .45;
+    transition: opacity var(--transition-time) ease;
+}
+.side-key > img {
     display: block;
-    background-color: currentColor;
-    -webkit-mask: var(--icon) center / contain no-repeat;
-    mask: var(--icon) center / contain no-repeat;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.side-key:hover,
+.side-key:focus-visible { opacity: .8; }
+.side-key[aria-pressed="true"] {
+    background: none;
+    opacity: 1;
 }
 
 /* ------------------------------------------------------------- containers */
@@ -175,6 +189,21 @@
 .btn-group.is-column {
     flex-direction: column;
     flex-wrap: nowrap;
+}
+
+/* Side keys: a column of side keys in a box's thick left border, right under its close
+   key, a small gap (--side-gap) after it and between them. Like the close key, it is
+   placed against its box, which must be positioned. */
+.side-keys {
+    --side-gap: calc(var(--gap-s) / 2);
+    position: absolute;
+    top: calc(var(--border-left) + var(--side-gap));
+    left: calc(var(--border-left) * -1);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--side-gap);
+    width: var(--border-left);
 }
 
 /* Nav bar: the back key in the first column, the name in the middle one and the next

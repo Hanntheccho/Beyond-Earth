@@ -216,7 +216,7 @@
         </div>
     </div>
 
-    <!-- Main Content: the view windows over the globe (layout.css): the market and the government window. Each opens and closes with its key (view-toggle.js): the market with the ticker, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections. Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows one section at a time, picked with the tab keys over its content (view-window.js setUpTabs). The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
+    <!-- Main Content: the view windows over the globe (layout.css): the market and the government window. Each opens and closes with its key (view-toggle.js): the market with the ticker, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections. Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows every section of the bloc's fact sheet on one page, and the top bar's numbers open it scrolled to theirs. The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
     <main class="div-main" id="main-content">
 
         <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the ticker opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed. The blocs feed grows (data-growth): a bloc never swings at random as a whole, but grows by the rate the game gives it, the bloc played by its economy, and moves with its market links (simulation.js setGrowth). data-icon on a feed's declaration is the icon its items' names start with in the ledgers. The treemaps and ledgers only draw while they are on screen.
@@ -256,17 +256,9 @@
             </div>
         </article>
 
-        <!-- Government, a window: the bloc the player governs, one section at a time behind the tab keys, with the player's controls (government.js, factsheet.js); the bloc's name in the top bar opens and closes it, and the top bar's numbers open it on one section -->
+        <!-- Government, a window: the bloc the player governs on one page, its fact sheet's sections in the order a POI popup's data side has them, with the budget after the government, and the player's controls (government.js, factsheet.js). The bloc's name in the top bar opens and closes it, and each of the top bar's numbers opens it scrolled to the section that explains it -->
         <article class="view-window government-view" id="government-view" aria-label="Government" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close government"><img src="assets/btn/close.svg" alt=""></button>
-            <div class="view-window-tabs btn-group" role="group" aria-label="Government sections">
-                <button type="button" data-tab="government">Government</button>
-                <button type="button" data-tab="budget">Budget</button>
-                <button type="button" data-tab="policies">Policies</button>
-                <button type="button" data-tab="groups">Groups</button>
-                <button type="button" data-tab="movements">Movements</button>
-                <button type="button" data-tab="stats">Stats</button>
-            </div>
             <div class="view-window-body">
                 <div class="div-win" data-government-sheet></div>
             </div>

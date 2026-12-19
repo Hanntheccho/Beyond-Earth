@@ -2,8 +2,10 @@
 // player governs at a glance, across the top of the screen as in a strategy game. First
 // the bloc's name, regime and the coalition's leading group (the whole coalition in its
 // title), the government window's key, which opens and closes it (view-toggle.js), over
-// the bloc's art: its icon (its POI's, data/pois.json), faint, in a turning ring. Then each number, a key that opens the section explaining it,
-// the first two beside their icons (assets/numbers):
+// the bloc's art: its icon (its POI's, data/pois.json), faint, in a turning ring. Then
+// each number, a key that opens the government window scrolled to the section explaining
+// it (government.js showGovernmentSection), the first two beside their icons
+// (assets/numbers):
 //   capital     political capital, and what a turn adds  the policies
 //   reserves    money in hand, or the debt below zero,   the budget
 //               and the balance per turn
@@ -19,8 +21,8 @@
 import { subscribeGame } from './game.js';
 import { describeFall, formatMoney, formatTurnDate, formatVote, groupName, movementName, numberIcon } from './game-news.js';
 import { getPois } from './poi-data.js';
-import { showGovernmentTab } from './government.js';
-import { budgetOf, capitalIncomeOf, cloutShares, movementsOf, revoltChance } from '../engine/world.js';
+import { showGovernmentSection } from './government.js';
+import { budgetOf, capitalChangeOf, cloutShares, movementsOf, revoltChance } from '../engine/world.js';
 
 const bar = document.querySelector('.top-bar');
 const art = bar?.querySelector('.top-bar-art');
@@ -38,16 +40,16 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const signClass = value => (value > 0 ? 'is-positive' : value < 0 ? 'is-negative' : '');
 
 // Where the danger key leads: the groups for a revolt, the movements for a revolution.
-let dangerTab = 'groups';
+let dangerSection = 'groups';
 
 const ITEMS = [
-    { id: 'capital', label: 'Capital', icon: numberIcon('capital'), about: 'Political capital, spent to change policies and the coalition', opens: 'the policies', open: () => showGovernmentTab('policies') },
-    { id: 'reserves', label: 'Reserves', icon: numberIcon('reserves'), about: 'Money in hand, or the debt once it runs out, and what the budget adds or takes each turn', opens: 'the budget', open: () => showGovernmentTab('budget') },
-    { id: 'legitimacy', label: 'Legitimacy', about: 'How firmly the coalition holds power: its share of all clout and its own approval', opens: 'the interest groups', open: () => showGovernmentTab('groups') },
-    { id: 'popularity', label: 'Popularity', about: 'Every group\'s approval, weighted by clout; the vote, where there are elections', opens: 'the interest groups', open: () => showGovernmentTab('groups') },
-    { id: 'laws', label: 'Laws', about: 'Policy changes on their way through the debate', opens: 'the policies', open: () => showGovernmentTab('policies') },
-    { id: 'danger', label: 'Danger', about: 'The likeliest revolt or revolution this turn', opens: 'the groups or movements behind it', open: () => showGovernmentTab(dangerTab) },
-    { id: 'date', label: 'Date', about: 'The date and the turn', opens: 'the government', open: () => showGovernmentTab('government') }
+    { id: 'capital', label: 'Capital', icon: numberIcon('capital'), about: 'Political capital, spent to change policies and the coalition', opens: 'the policies', open: () => showGovernmentSection('policies') },
+    { id: 'reserves', label: 'Reserves', icon: numberIcon('reserves'), about: 'Money in hand, or the debt once it runs out, and what the budget adds or takes each turn', opens: 'the budget', open: () => showGovernmentSection('budget') },
+    { id: 'legitimacy', label: 'Legitimacy', about: 'How firmly the coalition holds power: its share of all clout and its own approval', opens: 'the interest groups', open: () => showGovernmentSection('groups') },
+    { id: 'popularity', label: 'Popularity', about: 'Every group\'s approval, weighted by clout; the vote, where there are elections', opens: 'the interest groups', open: () => showGovernmentSection('groups') },
+    { id: 'laws', label: 'Laws', about: 'Policy changes on their way through the debate', opens: 'the policies', open: () => showGovernmentSection('policies') },
+    { id: 'danger', label: 'Danger', about: 'The likeliest revolt or revolution this turn', opens: 'the groups or movements behind it', open: () => showGovernmentSection(dangerSection) },
+    { id: 'date', label: 'Date', about: 'The date and the turn', opens: 'the government', open: () => showGovernmentSection('government') }
 ];
 
 // Each item's key and lines: { item, key, label, value, sub }, made once. An item with
@@ -102,16 +104,17 @@ function rename(id, text) {
     if (entry) entry.label.textContent = text;
 }
 
-// The likeliest revolt or revolution in the bloc this turn: { chance, who, tab }.
+// The likeliest revolt or revolution in the bloc this turn: { chance, who, section }, with
+// section the government window's section that shows it.
 function gravestDanger(game, bloc, blocKey) {
     const { model } = game;
-    let worst = { chance: 0, who: '', tab: 'groups' };
+    let worst = { chance: 0, who: '', section: 'groups' };
     model.groups.forEach(group => {
         const chance = revoltChance(bloc, model, group.id);
-        if (chance > worst.chance) worst = { chance, who: `${group.revolt}: ${groupName(game, blocKey, group.id)}`, tab: 'groups' };
+        if (chance > worst.chance) worst = { chance, who: `${group.revolt}: ${groupName(game, blocKey, group.id)}`, section: 'groups' };
     });
     movementsOf(bloc, model).forEach(movement => {
-        if (movement.chance > worst.chance) worst = { chance: movement.chance, who: `Revolution: ${movementName(game, blocKey, movement.affinity)}`, tab: 'movements' };
+        if (movement.chance > worst.chance) worst = { chance: movement.chance, who: `Revolution: ${movementName(game, blocKey, movement.affinity)}`, section: 'movements' };
     });
     return worst;
 }
@@ -178,8 +181,9 @@ subscribeGame(game => {
     nameKey.title = `${name}: ${about}`;
     showIcon(blocKey);
 
-    const income = capitalIncomeOf(bloc, model);
-    fill('capital', amountFormat.format(bloc.capital), `${signedFormat.format(income)} a turn`, '', signClass(income));
+    // What a turn adds to the capital: its income, less the stances' upkeep and the waning.
+    const capitalChange = capitalChangeOf(bloc, model);
+    fill('capital', amountFormat.format(bloc.capital), `${signedFormat.format(capitalChange)} a turn`, '', signClass(capitalChange));
     // The reserves, or below zero the debt, in red.
     const { balance } = budgetOf(bloc, model);
     const inDebt = bloc.reserves < 0;
@@ -203,11 +207,11 @@ subscribeGame(game => {
 
     let chance = 0;
     if (world.over) {
-        dangerTab = 'government';
+        dangerSection = 'government';
         fill('danger', 'Fallen', '', 'is-negative');
     } else {
         const danger = gravestDanger(game, bloc, blocKey);
-        dangerTab = danger.tab;
+        dangerSection = danger.section;
         chance = danger.chance;
         if (danger.chance > 0) fill('danger', `${amountFormat.format(danger.chance * 100)}%`, danger.who, 'is-negative', 'is-negative');
         else fill('danger', 'None', 'all quiet', 'is-positive');

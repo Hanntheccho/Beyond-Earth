@@ -20,51 +20,14 @@
 }
 /* POI with a dataKey in data/pois.json (pois.js): it switches between its briefing and
    its fact sheet (factsheet.css) with a key for each, stacked in its thick left border
-   right under its close key. It is wider and taller than a plain popup, and the same
-   size on both sides, so switching does not resize it. */
+   right under its close key, and under them the play key of a bloc that can be played
+   (side keys, buttons.css). It is wider and taller than a plain popup, and the same size
+   on both sides, so switching does not resize it. */
 .poi-popup.has-data {
     width: 620px;
     max-width: none;
     height: 500px;
     max-height: none;
-}
-/* The side keys: icons alone, each one as big as the close key (buttons.css), in a
-   column under it, a small gap (--side-gap) after the close key and between them; dimmed
-   but for the side on screen (pressed). Under them, the play key of a bloc that can be
-   played (pois.js), dimmed the same way until pointed at. */
-.poi-sides {
-    --side-gap: calc(var(--gap-s) / 2);
-    position: absolute;
-    top: calc(var(--border-left) + var(--side-gap));
-    left: calc(var(--border-left) * -1);
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: var(--side-gap);
-    width: var(--border-left);
-}
-.poi-side-key {
-    --btn-lift: 0;
-    width: var(--border-left);
-    height: var(--border-left);
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-    opacity: .45;
-    transition: opacity var(--transition-time) ease;
-}
-.poi-side-key > img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-.poi-side-key:hover,
-.poi-side-key:focus-visible { opacity: .8; }
-.poi-side-key[aria-pressed="true"] {
-    background: none;
-    opacity: 1;
 }
 /* POI with a background in data/pois.json: its icon, faded, behind the text, which is not
    positioned (the shared artwork rule in base.css), as wide as a share of the popup

@@ -31,10 +31,13 @@
 .factsheet-rows.is-pairs { --factsheet-columns: minmax(0, 1fr) auto; }
 .factsheet-rows.is-trends { --factsheet-columns: minmax(0, 1fr) auto 5ch; }
 .factsheet-rows.is-groups { --factsheet-columns: minmax(0, 1fr) 9ch 6ch 8ch 7ch 5ch 9ch 9ch; }
+/* With the player's controls, the coalition and stance keys carry their cost in political
+   capital, so their columns widen to fit it. */
+.factsheet-rows.is-groups:has(.factsheet-key) { --factsheet-columns: minmax(0, 1fr) 9ch 6ch 8ch 7ch 5ch 17ch 20ch; }
 .factsheet-rows.is-movements { --factsheet-columns: minmax(0, 1fr) 7ch 8ch minmax(0, 1.6fr) 10ch 5ch; }
 /* The policies (factsheet.js policiesSection), as ledger rows with no column names: the
    name, the level's bar (a slider, with controls), the level, the money a turn, and with
-   controls the play key that enacts a move. */
+   controls the enact key that enacts a move. */
 .factsheet-rows.is-policies { --factsheet-columns: minmax(min-content, 1fr) var(--factsheet-bar-width) 4ch 10ch; }
 .factsheet-rows.is-controls { --factsheet-columns: minmax(min-content, 1fr) var(--factsheet-bar-width) 4ch 10ch auto; }
 .factsheet-rows.is-budget { --factsheet-columns: minmax(0, 1fr) 7ch 10ch 7ch; }
@@ -102,12 +105,14 @@
 .factsheet-name[aria-expanded="true"] { text-decoration-style: solid; }
 
 /* A small text key in a row: join or leave the coalition, change the stance toward a
-   group. It fills its column, in the sheet's own type size. */
+   group, with what it costs in political capital after it (by its icon, .inline-icon in
+   base.css). It fills its column, in the sheet's own type size, on one line. */
 .factsheet-key {
     width: 100%;
     padding: 0 .5ch;
     border-bottom-width: 2px;
     font-size: inherit;
+    white-space: nowrap;
 }
 
 /* A policy's row opens its details on a press anywhere but its controls. */
@@ -155,14 +160,32 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     height: calc(var(--track-height) * 4);
 }
 
-/* A policy's play key, which enacts what its slider is set to: play.svg drawn in the
-   key's color (.icon-mask, buttons.css), a line and a half high. */
-.factsheet-play {
-    --btn-icon-size: 1.8em;
-    --btn-icon-padding: .3em;
+/* A policy's enact key, which enacts what its slider is set to: its icon alone
+   (enact.svg), framed like the side keys' (buttons.css), with no key look of its own.
+   Faint while there is nothing it could enact, whole once the slider moves to a level
+   the capital covers, and brighter still when pointed at. */
+.factsheet-enact {
+    --btn-lift: 0;
     display: block;
+    width: 1.6em;
+    height: 1.6em;
     margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    opacity: .8;
+    transition: opacity var(--transition-time) ease;
 }
+.factsheet-enact > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.factsheet-enact:not(:disabled):hover,
+.factsheet-enact:not(:disabled):focus-visible { opacity: 1; }
+.factsheet-enact:disabled { opacity: .3; }
 
 /* What a policy is, what a change costs and brings, and what more of it moves, shown
    under its row once it is opened, in the row's own type: its lines are paragraphs, which

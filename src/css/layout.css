@@ -90,15 +90,6 @@
 /* While its height eases to its content's (view-window.js). */
 .view-window.is-fitting { transition: height var(--transition-time-mid) ease; }
 
-/* A window's tab keys (view-window.js setUpTabs): a row over its content, which scrolls
-   below them. */
-.view-window-tabs {
-    --btn-gap: var(--gap-s);
-    flex: none;
-    padding: var(--space-s);
-    border-bottom: var(--border);
-}
-
 /* The content, scrolling on its own. It scrolls on its own on a touch screen too, so
    there a drag in it scrolls it, and only the window's bare edges move the window. */
 .view-window-body {

@@ -38,7 +38,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createModel, MODEL_FILES, DERIVED_KEYS } from '../src/engine/model.js';
-import { createWorld, turn, turnDate, budgetOf } from '../src/engine/world.js';
+import { createWorld, turn, turnDate, budgetOf, capitalTargetOf } from '../src/engine/world.js';
 import { createRng } from '../src/engine/rng.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -230,6 +230,8 @@ if (options.all) {
         const rng = createRng(world.rngState);
         for (let i = 1; i <= options.turns && !world.over; i++) world = turn(world, model, rng);
         const { bloc } = world;
+        // Where the capital settles at the income it has then (capitalTargetOf), if it wanes.
+        const settles = capitalTargetOf(bloc, model);
         return [
             blocKey,
             bloc.regime,
@@ -237,11 +239,13 @@ if (options.all) {
             bloc.values.popularity.toFixed(2),
             bloc.reserves.toFixed(1),
             budgetOf(bloc, model).balance.toFixed(1),
+            bloc.capital.toFixed(1),
+            settles === null ? '-' : settles.toFixed(1),
             describeEnd(world, model)
         ];
     });
     console.log(`Every bloc, seed ${options.seed}, up to ${options.turns} turn(s) from ${formatDate(model, 0)}\n`);
-    printTable(['bloc', 'regime', 'legitimacy', 'popularity', 'reserves', 'balance', 'end'], lines);
+    printTable(['bloc', 'regime', 'legitimacy', 'popularity', 'reserves', 'balance', 'capital', 'settles', 'end'], lines);
 } else {
     const blocKey = options.bloc ?? model.rules.playerBloc;
     let world = startGame(model, blocTree, blocKey, options);

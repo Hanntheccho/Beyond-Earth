@@ -570,10 +570,9 @@ function checkCapitalMarks() {
 // Each view window's content scrolls in its body (view-window-body), which fills it inside
 // its border, leaving only its bare edges for the double-click that puts it back
 // (view-window.js); view-toggle.js closes it with the key in its top left corner
-// (data-view-close). A window's tab keys (data-tab) sit in its .view-window-tabs row,
-// where view-window.js setUpTabs finds them. In a window with sections of its own
-// (data-tab-panel), each key names one of them and each has a key; in the government
-// window (government.js), each key names a fact sheet section.
+// (data-view-close). The government window (government.js) shows the fact sheet sections
+// in its GOVERNMENT_SECTIONS on one page, in its [data-government-sheet] box, and the
+// scripts open it scrolled to one of them (showGovernmentSection).
 function checkViewWindows(html) {
     if (!html) return;
     const markup = withoutComments(html);
@@ -586,27 +585,30 @@ function checkViewWindows(html) {
         warn('html', 'index.html: a view window has no close key (data-view-close)');
     }
 
-    const sections = factsheetSections();
-    if (!sections) warn('html', 'SECTIONS was not found in src/js/factsheet.js, so the government window\'s tab keys were not checked');
-    for (const [, id, body] of markup.matchAll(/<article\b[^>]*\sid="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)) {
-        const tabs = [...body.matchAll(/\sdata-tab="([^"]*)"/g)].map(match => match[1]);
-        const panels = [...body.matchAll(/\sdata-tab-panel="([^"]*)"/g)].map(match => match[1]);
-        if (tabs.length && !/\sclass="[^"]*\bview-window-tabs\b/.test(body)) {
-            warn('html', `index.html #${id}: its tab keys are not in a .view-window-tabs row, so view-window.js never finds them`);
-        }
-        if (panels.length) {
-            tabs.filter(tab => !panels.includes(tab)).forEach(tab => {
-                warn('html', `index.html #${id}: the tab key "${tab}" has no data-tab-panel of that name, so pressing it hides every section`);
-            });
-            panels.filter(panel => !tabs.includes(panel)).forEach(panel => {
-                warn('html', `index.html #${id}: the section data-tab-panel="${panel}" has no tab key, so it never shows`);
-            });
-        } else if (sections) {
-            tabs.filter(tab => !sections.includes(tab)).forEach(tab => {
-                warn('html', `index.html #${id}: the tab key "${tab}" names no fact sheet section (factsheet.js SECTIONS), so its section is empty`);
-            });
-        }
+    const governmentFile = abs('src/js/government.js');
+    if (!exists(governmentFile)) return;
+    if (!/\sdata-government-sheet\b/.test(markup)) {
+        warn('html', 'index.html: the government window has no [data-government-sheet] box, so it shows nothing');
     }
+    const list = /^export const GOVERNMENT_SECTIONS = \[([^\]]*)\]/m.exec(read(governmentFile));
+    if (!list) {
+        warn('modules', 'src/js/government.js: GOVERNMENT_SECTIONS was not found, so the government window\'s sections were not checked');
+        return;
+    }
+    const shown = [...list[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+    const sections = factsheetSections();
+    if (sections) {
+        shown.filter(section => !sections.includes(section)).forEach(section => {
+            warn('modules', `src/js/government.js: GOVERNMENT_SECTIONS names "${section}", which is no fact sheet section (factsheet.js SECTIONS), so the window shows nothing for it`);
+        });
+    }
+    listJs('src/js').forEach(rel => {
+        for (const match of read(abs(rel)).matchAll(/\bshowGovernmentSection\('([^']+)'\)/g)) {
+            if (!shown.includes(match[1])) {
+                warn('modules', `${rel} opens the government window on "${match[1]}", which is not in its GOVERNMENT_SECTIONS, so it opens unscrolled`);
+            }
+        }
+    });
 }
 
 // top-bar.js fills the top bar (.top-bar): the bloc's icon goes in the image of its art
@@ -775,11 +777,19 @@ function checkHtmlAndAssets(loc) {
         if (isExternal(match[1])) continue;
         if (!exists(abs(stripQuery(match[1])))) error('assets', `index.html references "${match[1]}" which does not exist`);
     }
+    // The images the scripts name in their own code ('assets/...'), which resolve against
+    // the page, as index.html's do: the keys' icons, such as the POI popup's and the
+    // policies' enact key.
+    listJs('src/js').forEach(rel => {
+        for (const match of read(abs(rel)).matchAll(/['"`](assets\/[^'"`$]+\.(?:svg|png|jpe?g|webp|gif))['"`]/g)) {
+            if (!exists(abs(match[1]))) error('assets', `${rel} names "${match[1]}", which does not exist, so it shows a broken image`);
+        }
+    });
 
     // A button only fits an image to itself when its class says how (src/css/buttons.css):
     // btn-icon for an icon key, btn-plain for a button with no key look, close-key for a
-    // box's close key.
-    const FITTING = ['btn-icon', 'btn-plain', 'close-key'];
+    // box's close key, side-key for a key in the column under it.
+    const FITTING = ['btn-icon', 'btn-plain', 'close-key', 'side-key'];
     for (const match of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
         if (!/<img\b/.test(match[2])) continue;
         const classes = (/\bclass="([^"]*)"/.exec(match[1])?.[1] || '').split(/\s+/);
@@ -1208,8 +1218,18 @@ async function checkModel() {
         };
         const capital = section('capital');
         if (capital) {
-            if (!(isNumber(capital.start) && capital.start >= 0 && isNumber(capital.max) && capital.max >= capital.start)) {
-                error('model', `${rulesAt}: capital needs a start of 0 or more and a max no lower than the start`);
+            if (!(isNumber(capital.start) && capital.start >= 0)) {
+                error('model', `${rulesAt}: capital needs a start of 0 or more`);
+            }
+            // The share of the capital held that fades each turn (world.js capitalChangeOf),
+            // so it settles where its income and the waning meet; there is no fixed limit.
+            if (capital.wane === undefined) {
+                warn('model', `${rulesAt}: capital has no wane, so the political capital piles up without end`);
+            } else if (!(isNumber(capital.wane) && capital.wane > 0 && capital.wane < 1)) {
+                error('model', `${rulesAt}: capital.wane must be a share above 0 and below 1, what of the capital held fades each turn; the engine reads it as none`);
+            }
+            if (capital.max !== undefined) {
+                warn('model', `${rulesAt}: capital.max is left over; the capital settles where its income meets capital.wane now, and the engine reads no max`);
             }
             checkRule(capital.income, `${rulesAt} capital.income`);
             // What every capital cost is multiplied by (world.js costFactorOf), from a stat
@@ -1420,14 +1440,9 @@ async function checkModel() {
             }
         }
         // The political capital the bloc starts with (world.js), in place of the rules'
-        // capital.start, and within its max.
-        if (profile.capital !== undefined) {
-            const max = rules?.capital?.max;
-            if (!(isNumber(profile.capital) && profile.capital >= 0)) {
-                error('model', `${at}: capital must be a number, 0 or more, the political capital it starts with`);
-            } else if (isNumber(max) && profile.capital > max) {
-                error('model', `${at}: capital of ${profile.capital} is past rules.json capital.max (${max}), which no bloc can hold`);
-            }
+        // capital.start.
+        if (profile.capital !== undefined && !(isNumber(profile.capital) && profile.capital >= 0)) {
+            error('model', `${at}: capital must be a number, 0 or more, the political capital it starts with`);
         }
         if (profile.government !== undefined) {
             if (!Array.isArray(profile.government) || !profile.government.length) {

@@ -36,6 +36,10 @@
 //   coalitionLegitimacy(bloc, model, ids)         -> the legitimacy it would have
 //   capitalIncomeOf(bloc, model)                  -> the capital a turn brings, the
 //                                                 stances' upkeep taken off
+//   capitalChangeOf(bloc, model)                  -> what a turn adds to the capital: its
+//                                                 income, less what wanes
+//   capitalTargetOf(bloc, model)                  -> where the capital settles at this
+//                                                 income; null if it never wanes
 //   capitalUpkeepOf(bloc, model)                  -> what the stances take a turn
 //   costFactorOf(bloc, model)                     -> what every capital cost is
 //                                                 multiplied by (its authority)
@@ -80,7 +84,7 @@
 //   history     the recent values of every key an effect reads with inertia, oldest first
 //   laws        laws on their way: { policyId, level, turnsLeft }
 //   capital     political capital, spent on policy and coalition changes and on the
-//               stances' upkeep
+//               stances' upkeep; a share of what is left unspent wanes every turn
 //   stances     the groups the government bolsters or suppresses (Victoria 3), by id:
 //               "bolster" or "suppress" (rules.json stances)
 //   reserves    money in hand; below zero they are debt. A bloc starts with a share of its
@@ -200,6 +204,21 @@ export function capitalUpkeepOf(bloc, model) {
 // less what its stances take.
 export function capitalIncomeOf(bloc, model) {
     return evaluate(model.rules.capital.income, bloc.values) - capitalUpkeepOf(bloc, model);
+}
+
+// What a turn adds to the political capital, or takes from it: its income, less the
+// share of what is held that wanes (rules.json capital wane), as goodwill left unspent
+// fades.
+export function capitalChangeOf(bloc, model) {
+    return capitalIncomeOf(bloc, model) - model.rules.capital.wane * bloc.capital;
+}
+
+// Where the political capital settles at this income: the level where the waning takes
+// what a turn brings, so a more legitimate government holds more. Null without waning,
+// where it piles up for good.
+export function capitalTargetOf(bloc, model) {
+    const { wane } = model.rules.capital;
+    return wane > 0 ? Math.max(0, capitalIncomeOf(bloc, model) / wane) : null;
 }
 
 // What every political capital cost is multiplied by (rules.json capital cost): with more
@@ -778,17 +797,18 @@ function playTurn(world, model, rng, market) {
     values.debt = debtOf(bloc, model);
     values.popularity = popularityOf(bloc, model);
     values.legitimacy = legitimacyOf(bloc, model);
-    // The capital takes its income, less the stances' upkeep; when it cannot pay that, the
-    // government lets every stance go.
-    const capital = bloc.capital + capitalIncomeOf(bloc, model);
+    // The capital takes its income, less the stances' upkeep and the share of it that wanes
+    // (capitalChangeOf), so it settles where its income and the waning meet rather than at
+    // a fixed limit; when it cannot pay the upkeep, the government lets every stance go.
+    const capital = bloc.capital + capitalChangeOf(bloc, model);
     if (capital < 0 && Object.keys(bloc.stances).length) {
         bloc.stances = {};
         report('stances-lapsed');
         values.popularity = popularityOf(bloc, model);
         values.legitimacy = legitimacyOf(bloc, model);
-        bloc.capital = Math.min(rules.capital.max, Math.max(0, bloc.capital + capitalIncomeOf(bloc, model)));
+        bloc.capital = Math.max(0, bloc.capital + capitalChangeOf(bloc, model));
     } else {
-        bloc.capital = Math.min(rules.capital.max, Math.max(0, capital));
+        bloc.capital = Math.max(0, capital);
     }
     model.affinities.forEach(affinity => {
         bloc.activism[affinity] += (grievanceOf(bloc, model, affinity) - bloc.activism[affinity]) * rules.movements.speed;

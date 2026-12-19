@@ -1,8 +1,10 @@
 // factsheet.js - Fact sheets: every number the page has on a bloc or a corp, in
 // sections. The data side of a POI popup (pois.js) shows the sheet of the bloc or corp
 // the POI is about, read only. The government window (government.js) shows the bloc the
-// player governs one section at a time, with the controls the player governs with: the
-// policy levels and the coalition (game.js makes the moves). The bloc played shows live;
+// player governs on one page, with the controls the player governs with: the policy
+// levels, the coalition and the stances (game.js makes the moves). Each section's first
+// node carries its name (data-section), so the window can open scrolled to it. The bloc
+// played shows live;
 // any other bloc shows as a game with it would start, with a key to play it: a bloc's
 // POI popup is where the player chooses it.
 //
@@ -21,7 +23,7 @@
 //               it earns or spends a turn; a press on the row, or a move of its slider,
 //               opens what it is, what a change costs and brings (any law on its way
 //               too), and what more of it moves: stats, groups and movements, each with
-//               its icon. With controls, the bar is a slider and a play key enacts it
+//               its icon. With controls, the bar is a slider and an enact key enacts it
 //   stats       the stats and the affinities, in ledgers like the market window's
 //               (ledger.js), each with its change and sparkline (statsPart)
 //   market      a bloc's output and members, or a corp's value and divisions (the feeds,
@@ -46,7 +48,7 @@ import { simulation } from './simulation.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { mountTreemap } from './treemap.js';
 import {
-    budgetOf, capitalIncomeOf, capitalUpkeepOf, cloutShares, cloutTier, coalitionLegitimacy, collectionOf,
+    budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, cloutShares, cloutTier, coalitionLegitimacy, collectionOf,
     costFactorOf, debtLimitOf, governmentChangeCost, growthOf, ideologyOf, lawPassChance, moodOf, movementsOf,
     outputTargetOf, policyChangeCost, revoltChance
 } from '../engine/world.js';
@@ -65,10 +67,8 @@ const SLIDER_STEP = 5;
 // least as big as STRONG_PUSH gets a double arrow.
 const NOTICEABLE_PUSH = 0.03;
 const STRONG_PUSH = 0.15;
-// The play key's icon, which enacts a policy move (as a POI's play key starts a game). It
-// is drawn as a mask (.icon-mask, buttons.css), where a relative url() would resolve
-// against the stylesheet, so it is made whole from the page's address.
-const PLAY_ICON = new URL('assets/btn/play.svg', document.baseURI).href;
+// The enact key's icon: the key that enacts a policy move.
+const ENACT_ICON = 'assets/btn/enact.svg';
 // The turns a sparkline, and a row's change, look back over.
 const SPARK_TURNS = 60;
 
@@ -82,6 +82,8 @@ const percent = value => `${Math.round(value * 100)}%`;
 const points = change => signedFormat.format(Math.round(change * 1000) / 10 || 0);
 // An amount of political capital: its number, then its icon (CAPITAL) on the same line.
 const capitalAmount = amount => `${amountFormat.format(amount)}\u00a0${CAPITAL}`;
+// A key's label with an amount of political capital after it, unless it comes to nothing.
+const priced = (label, amount) => (Math.round(amount * 10) > 0 ? `${label} ${capitalAmount(amount)}` : label);
 
 // What the player sees when a move is refused (setPolicy and setGovernment in world.js).
 const ERRORS = {
@@ -293,17 +295,24 @@ function withRate(value, rate) {
     return cell;
 }
 
-// The bloc's political capital, of the most it can hold, with what a turn adds to it, the
-// stances' upkeep taken off; its tooltip tells what authority does to every cost.
+// The bloc's political capital, with where it settles at this income (capitalTargetOf in
+// world.js) and what a turn adds to it, the stances' upkeep and the waning taken off; its
+// tooltip tells what authority does to every cost, and what wanes.
 function capitalRow(ctx) {
     const { model, bloc } = ctx;
-    const income = capitalIncomeOf(bloc, model);
+    const change = capitalChangeOf(bloc, model);
+    const target = capitalTargetOf(bloc, model);
     const upkeep = capitalUpkeepOf(bloc, model);
     const factor = costFactorOf(bloc, model);
-    const title = `Spent on changes, which cost ${percent(factor)} of their price at this authority${upkeep ? `; the stances take ${amountFormat.format(upkeep)} a turn` : ''}`;
+    const { wane } = model.rules.capital;
+    const title = `Spent on changes, which cost ${percent(factor)} of their price at this authority${upkeep ? `; the stances take ${amountFormat.format(upkeep)} a turn` : ''}`
+        + (wane > 0 ? `. Left unspent, ${percent(wane)} of it wanes each turn, so it settles where a turn's income meets the waning: the more legitimacy, the higher` : '');
     return row([
         iconName(numberIcon('capital'), 'Political capital', title),
-        withRate({ text: `${amountFormat.format(bloc.capital)} of ${model.rules.capital.max}` }, { text: signedFormat.format(income), className: changeClass(income) }),
+        withRate(
+            { text: target === null ? amountFormat.format(bloc.capital) : `${amountFormat.format(bloc.capital)}, toward ${amountFormat.format(target)}` },
+            { text: signedFormat.format(change), className: changeClass(change) }
+        ),
         ctx.trend('capital')
     ]);
 }
@@ -386,24 +395,27 @@ const STANCE_KEYS = { bolster: 'Bolster', suppress: 'Suppress' };
 const STANCE_NAMES = { bolster: 'Bolstered', suppress: 'Suppressed' };
 
 // A group's stance cell: what the government does to it. With controls, a key that shows
-// it, pressed while it does something, and moves on to the next stance the group can
-// take: none, bolster, then suppress (never for a coalition partner), and back to none.
-// Its tooltip says what the next one does.
+// it, with the political capital it takes a turn, pressed while it does something; a
+// press moves on to the next stance the group can take: none, bolster, then suppress
+// (never for a coalition partner), and back to none. Its tooltip says what the stance
+// takes, and what the next one does.
 function stanceCell(ctx, groupId, inside) {
     const { model, bloc } = ctx;
     const current = bloc.stances?.[groupId] ?? null;
     if (!ctx.controls) return { text: STANCE_NAMES[current] ?? '-' };
     const order = [null, ...Object.keys(model.rules.stances)].filter(stance => !(stance === 'suppress' && inside));
     const next = order[(order.indexOf(current) + 1) % order.length];
-    const button = key(STANCE_KEYS[current] ?? 'None', `stance:${groupId}`, () => {
+    const upkeep = current ? model.rules.stances[current].upkeep : 0;
+    const button = key(current ? priced(STANCE_KEYS[current], upkeep) : 'None', `stance:${groupId}`, () => {
         const error = applyStance(groupId, next);
         if (error && ctx.note) ctx.note.replaceChildren(...iconText(errorText(error)));
     });
     button.setAttribute('aria-pressed', String(Boolean(current)));
     const rule = next ? model.rules.stances[next] : null;
-    button.title = rule
+    const now = current ? `${STANCE_NAMES[current]}, for ${amountFormat.format(upkeep)} capital a turn. ` : '';
+    button.title = now + (rule
         ? `Press to ${next}: clout ×${rule.clout}, approval ${rule.approval >= 0 ? 'up' : 'down'}, ${amountFormat.format(rule.upkeep)} capital a turn`
-        : 'Press to leave it be';
+        : 'Press to leave it be');
     button.disabled = order.length < 2;
     return holder(button);
 }
@@ -431,7 +443,7 @@ function groupsSection(ctx) {
         if (ctx.controls) {
             const ids = inside ? bloc.government.filter(id => id !== group.id) : [...bloc.government, group.id];
             const cost = governmentChangeCost(bloc, model, ids);
-            const button = key(inside ? 'Leave' : 'Join', `group:${group.id}`, () => {
+            const button = key(priced(inside ? 'Leave' : 'Join', cost), `group:${group.id}`, () => {
                 const error = applyGovernment(ids);
                 if (error && ctx.note) ctx.note.replaceChildren(...iconText(errorText(error)));
             });
@@ -585,7 +597,7 @@ function moneyCell(ctx, amount) {
 
 // The policies, as ledger rows: each one's icon and name, a bar of its level with the
 // level after it, and the money it earns or spends a turn. With controls, the bar is a
-// slider and a play key enacts what it is set to. A press anywhere on a row but its
+// slider and an enact key enacts what it is set to. A press anywhere on a row but its
 // controls, or a move of its slider, opens its details under it: what it is, what a
 // change costs and brings, and what more of it moves (policyEffects).
 function policiesSection(ctx, openDetails) {
@@ -637,16 +649,17 @@ function policiesSection(ctx, openDetails) {
             slider.disabled = Boolean(law);
             slider.dataset.focusKey = `slider:${policy.id}`;
             slider.setAttribute('aria-label', `${policy.name} level`);
-            const play = element('button', 'btn-icon factsheet-play');
-            play.type = 'button';
-            play.dataset.focusKey = `enact:${policy.id}`;
-            play.setAttribute('aria-label', `Enact ${policy.name}`);
-            play.title = law ? 'A law for it is already on its way' : 'Move the slider, then enact the change';
-            const glyph = element('span', 'icon-mask');
-            glyph.style.setProperty('--icon', `url("${PLAY_ICON}")`);
-            play.append(glyph);
-            play.disabled = true;
-            play.addEventListener('click', () => {
+            const enact = element('button', 'factsheet-enact');
+            enact.type = 'button';
+            enact.dataset.focusKey = `enact:${policy.id}`;
+            enact.setAttribute('aria-label', `Enact ${policy.name}`);
+            enact.title = law ? 'A law for it is already on its way' : 'Move the slider, then enact the change';
+            const glyph = element('img');
+            glyph.src = ENACT_ICON;
+            glyph.alt = '';
+            enact.append(glyph);
+            enact.disabled = true;
+            enact.addEventListener('click', () => {
                 const error = applyPolicy(policy.id, Number(slider.value) / 100);
                 if (!error) return;
                 open();
@@ -659,10 +672,10 @@ function policiesSection(ctx, openDetails) {
                 open();
                 showChange(value);
                 const moved = Math.abs(value - level) >= STILL;
-                play.disabled = !moved || policyChangeCost(bloc, model, policy.id, value).capital > bloc.capital;
-                play.title = moved ? 'Enact this change, as its details show it' : 'Move the slider, then enact the change';
+                enact.disabled = !moved || policyChangeCost(bloc, model, policy.id, value).capital > bloc.capital;
+                enact.title = moved ? 'Enact this change, as its details show it' : 'Move the slider, then enact the change';
             });
-            cells.push(holder(slider), levelCell, moneyCell(ctx, amounts.get(policy.id) ?? 0), holder(play));
+            cells.push(holder(slider), levelCell, moneyCell(ctx, amounts.get(policy.id) ?? 0), holder(enact));
         } else {
             const meter = element('span', 'factsheet-meter');
             meter.style.setProperty('--level', String(shown));
@@ -670,10 +683,10 @@ function policiesSection(ctx, openDetails) {
             cells.push(holder(meter), levelCell, moneyCell(ctx, amounts.get(policy.id) ?? 0));
         }
         const policyRow = row(cells, `factsheet-policy${level || law ? '' : ' is-dimmed'}`);
-        // A press anywhere on the row but its slider and its play key opens or closes the
+        // A press anywhere on the row but its slider and its enact key opens or closes the
         // details; the name key's own press lands here too.
         policyRow.addEventListener('click', event => {
-            if (event.target.closest('input, .factsheet-play')) return;
+            if (event.target.closest('input, .factsheet-enact')) return;
             if (details.hidden) open();
             else {
                 details.hidden = true;
@@ -935,7 +948,13 @@ export function renderFactsheet(host, dataKey, { sections = POI_SECTIONS, contro
         const ctx = game && blocKey && (blocKey === game.world.blocKey || game.starts.has(blocKey))
             ? blocContext(blocKey, game, controls)
             : null;
-        const nodes = SECTIONS.filter(id => sections.includes(id)).flatMap(id => sectionNodes(id, blocKey, ctx));
+        // The first of a section's nodes carries its name, for what opens the sheet on it
+        // (government.js).
+        const nodes = SECTIONS.filter(id => sections.includes(id)).flatMap(id => {
+            const list = sectionNodes(id, blocKey, ctx);
+            if (list[0]) list[0].dataset.section = id;
+            return list;
+        });
         if (!nodes.length) nodes.push(element('p', 'factsheet-empty', game ? 'No data yet.' : 'Loading the game...'));
         placeNodes(host, nodes);
         if (box) box.scrollTop = top;

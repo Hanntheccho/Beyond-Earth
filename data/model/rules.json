@@ -4,7 +4,7 @@
   "playerBloc": "NAU",
   "capital": {
     "start": 12,
-    "max": 40,
+    "wane": 0.05,
     "income": { "fromKey": "legitimacy", "formula": "0.2+3*x" },
     "cost": { "fromKey": "authority", "formula": "1.4-x" }
   },

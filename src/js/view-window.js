@@ -8,31 +8,10 @@
 // its own spot. The window touched last comes in front, over the other floating boxes
 // too (front.js). Where each window was moved to is remembered between visits
 // (storage.js), and kept within the screen whenever the screen or the window changes
-// size. view-toggle.js opens and closes the windows. A window with sections has tab keys
-// over its content (setUpTabs, below).
+// size. view-toggle.js opens and closes the windows.
 import { readStored, writeStored } from './storage.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
 import { motionPreference } from './motion.js';
-
-// A window's tab keys: the [data-tab] keys in its .view-window-tabs row. Pressing one shows
-// its section through show(id), scrolled to the top, and the key stays pressed; the one
-// last pressed is the one the window opens on, between visits too (storage.js, under
-// storageKey). Returns a function that picks a tab by its id, the first tab for an
-// unknown one.
-export function setUpTabs(view, show, storageKey) {
-    const keys = view ? [...view.querySelectorAll('.view-window-tabs [data-tab]')] : [];
-    const ids = keys.map(key => key.dataset.tab);
-    function select(id) {
-        const tab = ids.includes(id) ? id : ids[0];
-        keys.forEach(key => key.setAttribute('aria-pressed', String(key.dataset.tab === tab)));
-        writeStored(storageKey, tab);
-        show(tab);
-        view.querySelector('.view-window-body')?.scrollTo({ top: 0 });
-    }
-    keys.forEach(key => key.addEventListener('click', () => select(key.dataset.tab)));
-    if (keys.length) select(readStored(storageKey));
-    return select;
-}
 
 const windows = [...document.querySelectorAll('.view-window')];
 

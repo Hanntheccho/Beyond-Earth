@@ -176,9 +176,9 @@ export function createModel(files) {
         if (profile.reserves !== undefined && !(Number.isFinite(profile.reserves) && -profile.reserves < rules.budget.debtLimit)) {
             throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" reserves must be a share of its yearly output, and below zero a debt short of the debt limit`);
         }
-        // The political capital it starts with, within what the rules let a bloc hold.
-        if (profile.capital !== undefined && !(Number.isFinite(profile.capital) && profile.capital >= 0 && profile.capital <= rules.capital.max)) {
-            throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" capital must be a number from 0 to the rules' capital max`);
+        // The political capital it starts with.
+        if (profile.capital !== undefined && !(Number.isFinite(profile.capital) && profile.capital >= 0)) {
+            throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" capital must be a number, 0 or more`);
         }
         return { ...profile };
     });
@@ -212,7 +212,9 @@ export function createModel(files) {
             playerBloc: rules.playerBloc,
             capital: {
                 start: capital.start,
-                max: capital.max,
+                // The share of the capital held that fades each turn (world.js), so it
+                // settles where its income and the waning meet; none to let it pile up.
+                wane: Number.isFinite(capital.wane) && capital.wane > 0 && capital.wane < 1 ? capital.wane : 0,
                 income: makeRule(capital.income, 'rules.json capital.income'),
                 // What every capital cost is multiplied by (world.js costFactorOf); none
                 // to leave the costs as the policies and the rules give them.

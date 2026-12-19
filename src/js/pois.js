@@ -59,7 +59,7 @@ function closePoi(returnFocus = false) {
 function buildPlayKey(blocKey) {
     const key = document.createElement('button');
     key.type = 'button';
-    key.className = 'poi-side-key';
+    key.className = 'side-key';
     key.hidden = true;
     const image = document.createElement('img');
     image.src = PLAY_ICON;
@@ -85,22 +85,22 @@ function buildPlayKey(blocKey) {
 
 // A POI's two sides in its text box: the description (story) and the fact sheet (sheet),
 // with an icon key for each, stacked in the popup's left border under its close key
-// (pois.css), and the play key under them. The fact sheet is only made, and kept up to
-// date, once its side is shown. Returns the keys' column and what stops the sheet's and
-// the play key's updates.
+// (.side-keys, buttons.css), and the play key under them. The fact sheet is only made,
+// and kept up to date, once its side is shown. Returns the keys' column and what stops
+// the sheet's and the play key's updates.
 function buildSides(dataKey, text, story) {
     const sheet = document.createElement('div');
     sheet.hidden = true;
     text.append(sheet);
     const column = document.createElement('div');
-    column.className = 'poi-sides';
+    column.className = 'side-keys';
     column.setAttribute('role', 'group');
     column.setAttribute('aria-label', 'Popup side');
     let stopSheet = null;
     const keys = SIDES.map(([side, label, icon]) => {
         const key = document.createElement('button');
         key.type = 'button';
-        key.className = 'poi-side-key';
+        key.className = 'side-key';
         key.setAttribute('aria-label', label);
         key.title = label;
         const image = document.createElement('img');

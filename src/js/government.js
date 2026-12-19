@@ -1,41 +1,42 @@
 // government.js - The government window (#government-view in index.html, a view window
 // like the market: view-toggle.js opens and closes it, view-window.js moves it). It holds
-// the bloc the player governs, one section at a time behind its tab keys (view-window.js
-// setUpTabs): each tab names a section of its fact sheet (factsheet.js), with the
-// player's controls. The top bar (top-bar.js) opens it on the section that explains what
-// it shows. When the government falls, the window opens on its government section,
-// which tells how it fell and offers a new game.
+// the bloc the player governs on one page, with the player's controls: the sections of
+// its fact sheet (factsheet.js) in GOVERNMENT_SECTIONS, in the order a POI popup's data
+// side has them, with the budget after the government. The top bar (top-bar.js) opens it
+// on the section that explains what each of its numbers shows, scrolled to it. When the
+// government falls, the window opens on its government section, which tells how it fell
+// and offers a new game.
 import { renderFactsheet } from './factsheet.js';
 import { subscribeGame } from './game.js';
 import { openView } from './view-toggle.js';
-import { setUpTabs } from './view-window.js';
+
+// The fact sheet's sections the window shows; the sheet keeps them in its own order
+// (factsheet.js SECTIONS).
+export const GOVERNMENT_SECTIONS = ['government', 'budget', 'groups', 'movements', 'policies', 'stats'];
 
 const view = document.getElementById('government-view');
 const sheet = view?.querySelector('[data-government-sheet]');
-let stopSheet = null;
+const body = view?.querySelector('.view-window-body');
 let shownOver = false;
 
-// Each section is drawn in a box of its own, so nothing one leaves on its box reaches
-// the next.
-const selectTab = setUpTabs(view, tab => {
-    if (!sheet) return;
-    stopSheet?.();
-    const host = document.createElement('div');
-    sheet.replaceChildren(host);
-    stopSheet = renderFactsheet(host, null, { sections: [tab], controls: true });
-}, 'be-government-tab');
+if (sheet) renderFactsheet(sheet, null, { sections: GOVERNMENT_SECTIONS, controls: true });
 
-// Opens the window on a section: 'government', 'budget', 'policies', 'groups',
-// 'movements' or 'stats'.
-export function showGovernmentTab(tab) {
-    selectTab(tab);
+// Opens the window on a section, one of GOVERNMENT_SECTIONS, scrolled so that it starts at
+// the top of the window's content. The scroll waits for a render already on its way (the
+// sheet draws in a microtask, factsheet.js), so it lands on the section as drawn.
+export function showGovernmentSection(section) {
     openView('government');
+    queueMicrotask(() => {
+        const node = sheet?.querySelector(`[data-section="${CSS.escape(section)}"]`);
+        if (!body || !node) return;
+        body.scrollTop += node.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    });
 }
 
 // A fall is news the player must not miss.
 subscribeGame(game => {
     const fallen = Boolean(game.world.over);
-    if (fallen && !shownOver) showGovernmentTab('government');
+    if (fallen && !shownOver) showGovernmentSection('government');
     shownOver = fallen;
 });
 
