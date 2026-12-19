@@ -1,5 +1,6 @@
-/* vfx.css - Screen effects: scanlines, halftone, chromatic aberration, the danger alert
-   and the glitches (glitch.js) over the whole screen, and the vignette over the globe. */
+/* vfx.css - Screen effects: scanlines, halftone, chromatic aberration, the danger alert,
+   a turn's sweep and the glitches (glitch.js) over the whole screen, and the vignette over
+   the globe. */
 
 .vfx-scanline,
 .vfx-halftone {
@@ -55,6 +56,31 @@
 .vfx-alert.is-fallen {
     opacity: 1;
     animation: none;
+}
+/* A turn's sweep (turn.js): a dark band that sweeps down the screen as a turn is played,
+   its leading edge a hairline of the text color, over a veil that dims the whole screen
+   for a moment, like a signal dropping and coming back. Over everything but the
+   scanlines (--z-turn), the alert included. It plays once each time a turn is played
+   (is-sweeping), and is hidden between; with reduced motion, it never shows. */
+.vfx-turn {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-turn);
+    pointer-events: none;
+    background:
+        linear-gradient(to bottom,
+            transparent,
+            color-mix(in srgb, black 55%, transparent) 94%,
+            color-mix(in srgb, var(--clr-body) 50%, transparent) 98%,
+            transparent) 0 -30lvh / 100% 30lvh no-repeat,
+        color-mix(in srgb, black 30%, transparent);
+    opacity: 0;
+}
+.vfx-turn.is-sweeping { animation: vfx-turn 900ms ease-in-out; }
+@keyframes vfx-turn {
+    0% { opacity: 0; background-position: 0 -30lvh, 0 0; }
+    15% { opacity: 1; }
+    100% { opacity: 0; background-position: 0 100lvh, 0 0; }
 }
 @keyframes vfx-alert {
     0%, 100% { opacity: calc(var(--alert, 1) * .45); }

@@ -33,4 +33,9 @@
 /* While a dilemma waits for the player's choice (turn.js), the key opens it rather than
    playing a turn, and its border says so in the warning color. */
 .turn-key.is-waiting { --btn-border-color: var(--clr-negative); }
+/* While a turn is played (turn.js), the key's arrow turns once. */
+.turn-key.is-turning > img { animation: turn-key-turn 600ms ease-in-out; }
+@keyframes turn-key-turn {
+    to { rotate: 1turn; }
+}
 

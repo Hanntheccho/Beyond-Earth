@@ -717,11 +717,16 @@ function checkTreemapRatio() {
 }
 
 // Nothing but the turn key steps the simulation (turn.js), so without it the numbers
-// never move.
+// never move; and a turn played sweeps the screen (.vfx-turn).
 function checkTurnKey(html) {
     if (!html) return;
-    if (!/\sid="turn-key"/.test(withoutComments(html))) {
+    const markup = withoutComments(html);
+    if (!/\sid="turn-key"/.test(markup)) {
         warn('html', 'index.html: there is no turn key (id="turn-key"), so no turn is ever played and the numbers never move');
+    }
+    // A turn sweeps the screen (turn.js, .vfx-turn in vfx.css).
+    if (!/\sclass="[^"]*\bvfx-turn\b[^"]*"/.test(markup)) {
+        warn('html', 'index.html: there is no turn sweep (.vfx-turn), so a turn plays with its sound and glitches alone');
     }
 }
 

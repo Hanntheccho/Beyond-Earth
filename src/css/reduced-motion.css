@@ -18,7 +18,9 @@
         .loading-spinner,
         .loading-bar-fill,
         .vfx-alert,
+        .vfx-turn,
         .options-menu,
+        .turn-key > img,
         button
     ),
     body::before,
@@ -45,7 +47,9 @@ body.reduced-motion :is(
     .loading-spinner,
     .loading-bar-fill,
     .vfx-alert,
+    .vfx-turn,
     .options-menu,
+    .turn-key > img,
     button
 ),
 body.reduced-motion::before,

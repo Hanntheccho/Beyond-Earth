@@ -21,6 +21,7 @@
 //   at its own moment within that time, flaring up meanwhile (is-flaring, globe.css).
 // - Single markers: one globe marker on screen tears on its own and keeps its faint look.
 // Now and then a surge comes: for a moment, every glitch is SURGE_FACTOR times as strong.
+// And every turn breaks the signal everywhere at once (glitchTurn, which turn.js calls).
 //
 // How often and how hard each kind glitches is set at the top (settings), and the
 // options menu's sliders turn every kind up or down at once (factors); what each one
@@ -36,6 +37,12 @@ import { readStored, writeStored } from './storage.js';
 const SURGE_WAIT_MS = [5000, 10000];
 const SURGE_MS = [2000, 4000];
 const SURGE_FACTOR = 10;
+
+// A turn's glitch (glitchTurn): how many times as strong every glitch it sets off is, and
+// how many tears and how many broken texts it sets off at once.
+const TURN_BOOST = 4;
+const TURN_TEARS = 6;
+const TURN_SCRAMBLES = 4;
 
 // The wait between two glitches of each kind, in ms (see glitchAtRandom).
 const TEAR_WAIT_MS = [100, 500];
@@ -150,6 +157,8 @@ const within = (value, [min, max]) => Math.min(Math.max(value, min), max);
 const swing = () => randomIn([0.3, 1]) * (Math.random() < 0.5 ? -1 : 1);
 
 let surging = false;
+// What every glitch's strength is multiplied by while a turn's glitch sets them off.
+let boost = 1;
 
 // How hard, how often and how long every glitch runs, as factors the options menu's
 // sliders set (see the sliders), each on the ranges every kind of glitch sets for itself:
@@ -161,8 +170,9 @@ let surging = false;
 const factors = { strength: 1, rate: 1, duration: 1 };
 
 // A strength for one glitch: a random one in its kind's range (TEAR_STRENGTH and the
-// rest), times the strength factor, and SURGE_FACTOR during a surge.
-const glitchStrength = range => randomIn(range) * factors.strength * (surging ? SURGE_FACTOR : 1);
+// rest), times the strength factor, SURGE_FACTOR during a surge, and the boost of a turn's
+// glitch.
+const glitchStrength = range => randomIn(range) * factors.strength * (surging ? SURGE_FACTOR : 1) * boost;
 
 // A number of frames, times the duration factor, and never none.
 const lengthened = frames => Math.max(1, Math.round(frames * factors.duration));
@@ -540,6 +550,27 @@ function glitchGlobe() {
 
 function tearMarker() {
     pickOnScreen(MARKERS, 1).forEach(marker => tearElement(marker));
+}
+
+// ------------------------------------------------------------------- the turn
+
+// A turn's glitch (turn.js): the signal breaks everywhere at once for a moment, as the
+// world moves on a month: a screen glitch, an aberration jolt, the globe's tear, and a
+// handful of tears and broken texts, all TURN_BOOST times as strong as on their own
+// clocks. None while glitches are not allowed (glitchesAllowed). Each takes its strength
+// as it starts, so the boost holds only while they are set off.
+export function glitchTurn() {
+    if (!glitchesAllowed()) return;
+    boost = TURN_BOOST;
+    try {
+        glitchScreen();
+        joltAberration();
+        glitchGlobe();
+        for (let i = 0; i < TURN_TEARS; i++) tearSomething();
+        for (let i = 0; i < TURN_SCRAMBLES; i++) scrambleSomething();
+    } finally {
+        boost = 1;
+    }
 }
 
 // -------------------------------------------------------------------- sliders

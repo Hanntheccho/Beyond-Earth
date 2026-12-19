@@ -372,7 +372,8 @@ function outputRow(ctx) {
 
 // The budget, as Democracy 4 shows it: the reserves, or the debt, and the output that
 // brings the money in, then each line of income and each of spending this turn, biggest
-// first, with its share of the total.
+// first, with what it brings or takes and its share of the total, two lines to a row in
+// reading order, as a ledger's (factsheet.css is-budget).
 function budgetSection(ctx) {
     const { model, bloc } = ctx;
     const { values } = bloc;
@@ -392,21 +393,20 @@ function budgetSection(ctx) {
         const turns = Math.max(0, Math.ceil((debtLimit + bloc.reserves) / -budget.balance));
         rows.push(row(['Default', { text: `in ${turns} turn${turns === 1 ? '' : 's'} at this balance`, className: 'is-negative', title: 'The government falls once the debt reaches its limit' }]));
     }
-    const lineRow = (line, total) => row([
+    const lineRow = (line, total, of) => row([
         budgetLineName(ctx, line),
-        model.policyById.has(line.key) ? percent(values[line.key]) : '',
-        { text: ctx.money(line.amount, true), className: line.amount < 0 ? 'is-negative' : 'is-positive' },
-        total > 0 ? percent(Math.abs(line.amount) / total) : '-'
+        { text: ctx.money(line.amount, true), className: line.amount < 0 ? 'is-negative' : 'is-positive', title: 'A turn' },
+        { text: total > 0 ? percent(Math.abs(line.amount) / total) : '-', title: `Its share of all ${of}` }
     ]);
     const income = budget.lines.filter(line => line.amount > 0).sort((a, b) => b.amount - a.amount);
     const spending = budget.lines.filter(line => line.amount < 0).sort((a, b) => a.amount - b.amount);
-    const nothing = [row(['Nothing', '', '', ''])];
+    const nothing = [row([{ text: 'Nothing', className: 'is-dimmed' }, '', ''])];
     return [
         section('Budget', 'trends', null, rows),
-        section(`Income, ${ctx.money(budget.income)} a turn`, 'budget', ['source', 'level', 'per turn', 'share'],
-            income.length ? income.map(line => lineRow(line, budget.income)) : nothing),
-        section(`Spending, ${ctx.money(budget.spending)} a turn`, 'budget', ['item', 'level', 'per turn', 'share'],
-            spending.length ? spending.map(line => lineRow(line, budget.spending)) : nothing)
+        section(`Income, ${ctx.money(budget.income)} a turn`, 'budget', null,
+            income.length ? income.map(line => lineRow(line, budget.income, 'income')) : nothing),
+        section(`Spending, ${ctx.money(budget.spending)} a turn`, 'budget', null,
+            spending.length ? spending.map(line => lineRow(line, budget.spending, 'spending')) : nothing)
     ];
 }
 
@@ -1065,13 +1065,29 @@ function marketPart(blocKey) {
     }
 
     // Its market links, the biggest weighted change either way first. The title adds them
-    // up.
-    const links = simulation.getRelationsTo(node);
-    if (links.length) {
-        const { sectionNode } = ledgerSection('Market links', { items: () => links, line: linkLine, sort: 'magnitude', total: 'compound' });
-        sectionNode.querySelector('.div-win-top > span').title = `What pushes the ${label.toLowerCase()}, each with its value, and its change weighted by the link: how far that change moves where the ${label.toLowerCase()} settles. In the title, all of them together`;
-    }
-    return { key: blocKey, nodes, destroy: () => parts.forEach(part => part.destroy()) };
+    // up. They are read afresh on every refresh: the feeds come in one by one
+    // (feed-loader.js), and a link only resolves once the feed it comes from is in, so the
+    // government window's part, made as soon as the blocs feed is, would otherwise keep
+    // none. The section hides while nothing pushes the bloc or corp, and shows once a feed
+    // that does comes in (feeds:loaded) or the sheet renders anew (update).
+    const linksOf = () => simulation.getRelationsTo(node);
+    const { sectionNode: linksNode, ledger: linksLedger } = ledgerSection('Market links', { items: linksOf, line: linkLine, sort: 'magnitude', total: 'compound' });
+    linksNode.querySelector('.div-win-top > span').title = `What pushes the ${label.toLowerCase()}, each with its value, and its change weighted by the link: how far that change moves where the ${label.toLowerCase()} settles. In the title, all of them together`;
+    const showLinks = () => {
+        linksNode.hidden = !linksOf().length;
+        if (!linksNode.hidden) linksLedger.refresh();
+    };
+    showLinks();
+    window.addEventListener('feeds:loaded', showLinks);
+    return {
+        key: blocKey,
+        nodes,
+        update: showLinks,
+        destroy: () => {
+            window.removeEventListener('feeds:loaded', showLinks);
+            parts.forEach(part => part.destroy());
+        }
+    };
 }
 
 // The sections made anew on every render, from a bloc's context. view: what the sheet

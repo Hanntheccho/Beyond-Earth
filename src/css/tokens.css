@@ -1,17 +1,24 @@
 /* tokens.css - Design tokens shared by every component: the dark theme's values (:root),
-   the colors both themes derive the same way, and the light theme's changes
-   (.light-theme). */
+   its own status colors among them, the colors both themes derive the same way, and the
+   light theme's changes (.light-theme), its own status colors among them. */
 
 :root {
     /* Base colors: the light theme swaps these two (.light-theme, at the end). */
     --clr: black;
     --clr-body: white;
     --clr-background-transparency: 12%;
-    /* Status hues, the same in both themes. The status colors are derived from them in
-       the shared block below (:root, .light-theme). */
+    /* Status hues, the same in both themes, which each theme mixes into its own status
+       colors. The dark theme's lift them toward white, lighter on black; lifting them
+       also matters for the chromatic aberration (vfx.css): a pure primary lives in a
+       single color channel, so there it would only move instead of splitting into
+       fringes. The light theme's sink them toward black, each as deep as it takes to read
+       on white (.light-theme, at the end). */
     --clr-positive-base: #00ff00;
     --clr-negative-base: #ff0000;
     --clr-neutrale-base: #808080;
+    --clr-positive: color-mix(in srgb, var(--clr-positive-base) 80%, white);
+    --clr-negative: color-mix(in srgb, var(--clr-negative-base) 80%, white);
+    --clr-neutrale: color-mix(in srgb, var(--clr-neutrale-base) 80%, white);
     --max-width: 800px;
     /* The thick left border of the windows, the popups, the tooltips and the options
        menu, and so the size of the keys that sit in it: every close key (buttons.css)
@@ -74,13 +81,15 @@
        tooltips) lie over the ticker and the header (the top bar, the toggle column and
        the turn key), each one step over --z-floating for every box under it: the one
        opened, pressed or given the focus last lies on top (front.js sets its --stack).
-       The danger alert (vfx.css) glows over everything but the scanlines. */
+       The danger alert (vfx.css) glows over everything but the scanlines, and so does a
+       turn's sweep, over the alert too. */
     --z-ticker: 1000;
     --z-header: 1100;
     --z-floating: 1200;
     --z-loading-screen: 2000;
     --z-glitch-bar: 3000;
     --z-alert: 3050;
+    --z-turn: 3075;
     --z-scanline: 3100;
 }
 
@@ -101,13 +110,6 @@
     --clr-cite: var(--clr-body);
     --clr-data: color-mix(in srgb, var(--clr-body) 60%, var(--clr));
     --clr-background: color-mix(in srgb, var(--clr-body-background), transparent var(--clr-background-transparency));
-    /* Status colors: the status hues mixed toward the text color, so lighter in the dark
-       theme and darker, for contrast, in the light one. Lifting them on black also
-       matters for the chromatic aberration (vfx.css): a pure primary lives in a single
-       color channel, so there it would only move instead of splitting into fringes. */
-    --clr-positive: color-mix(in srgb, var(--clr-positive-base) 80%, var(--clr-body));
-    --clr-negative: color-mix(in srgb, var(--clr-negative-base) 80%, var(--clr-body));
-    --clr-neutrale: color-mix(in srgb, var(--clr-neutrale-base) 80%, var(--clr-body));
     /* The on state of buttons: pressed, open or current (buttons.css). */
     --clr-pressed-border: color-mix(in srgb, var(--clr-border), var(--clr-body) 60%);
     --clr-pressed-background: color-mix(in srgb, var(--clr-background), var(--clr-body) 20%);
@@ -130,5 +132,11 @@
 
     /* The icons and background art are white, so invert them */
     --img-filter: invert(1);
+
+    /* Its own status colors: the status hues sunk toward black, green the deepest, as it
+       is the lightest of them, so each reads on white (the dark theme's, :root). */
+    --clr-positive: color-mix(in srgb, var(--clr-positive-base) 45%, black);
+    --clr-negative: color-mix(in srgb, var(--clr-negative-base) 70%, black);
+    --clr-neutrale: color-mix(in srgb, var(--clr-neutrale-base) 70%, black);
 }
 

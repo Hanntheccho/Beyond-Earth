@@ -40,7 +40,15 @@
    controls the enact key that enacts a move. */
 .factsheet-rows.is-policies { --factsheet-columns: minmax(min-content, 1fr) var(--factsheet-bar-width) 4ch 10ch; }
 .factsheet-rows.is-controls { --factsheet-columns: minmax(min-content, 1fr) var(--factsheet-bar-width) 4ch 10ch auto; }
-.factsheet-rows.is-budget { --factsheet-columns: minmax(0, 1fr) 7ch 10ch 7ch; }
+/* The budget's lines of income and of spending (factsheet.js budgetSection), two to a row
+   in reading order, across and then down, as a ledger's (ledger.css): the name, what it
+   brings or takes a turn, and its share of the total. */
+.factsheet-rows.is-budget {
+    --factsheet-columns: minmax(0, 1fr) 11ch 4ch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--space-m);
+}
 /* The situations (factsheet.js situationsSection): the name, the key that sets one off
    with its icon and where it stands, and how the situation stands. */
 .factsheet-rows.is-situations { --factsheet-columns: minmax(0, 1fr) 34ch 9ch; }
@@ -61,11 +69,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-/* A group in the governing coalition, and the player's bloc in the world list. */
-.factsheet-row.is-government {
-    color: var(--clr-body);
-    font-weight: bold;
-}
+/* A group in the governing coalition: the brighter text color, as the names that open
+   something have (below). */
+.factsheet-row.is-government { color: var(--clr-body); }
 /* A government that has fallen. */
 .factsheet-row.is-alert,
 .factsheet-rows.is-pairs .factsheet-row.is-alert .factsheet-cell:first-child,
@@ -90,8 +96,13 @@
     white-space: nowrap;
 }
 
-/* A name that opens something: a policy's details. Plain buttons
-   (.btn-plain, buttons.css) that read as the row's name. */
+/* A name that opens something: a policy's, a situation's or an event's details. Plain
+   buttons (.btn-plain, buttons.css) that read as the row's name, in the brighter text
+   color, as the ledgers' names are (ledger.css), and so are the budget's lines; dimmed
+   with their row. */
+.factsheet-name,
+.factsheet-rows.is-budget .icon-name { color: var(--clr-body); }
+.factsheet-row.is-dimmed .factsheet-name { color: inherit; }
 .factsheet-name {
     max-width: 100%;
     overflow: hidden;

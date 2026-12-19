@@ -8,7 +8,7 @@ Interactive scenario briefing for the world after the Great Mistake of 2070, and
 - Faction profiles and points of interest
 - The game, as in Democracy 4: you govern one bloc, any of the sixteen, chosen from its popup on the globe; the North American Union first
 - The market, a window the ticker opens and closes: the bloc and corp treemaps, whose height `--treemap-ratio` in `src/css/treemap.css` sets, and the bloc, corp, and good ledgers
-- A turn key: each turn moves the bloc, corp, and good values one step, and plays a month of your bloc's politics
+- A turn key: each turn moves the bloc, corp, and good values one step, and plays a month of your bloc's politics, with weight: a sound of its own, a burst of glitches and a dark sweep down the screen
 - The market and the game drive each other: your bloc's Economy sets the level its output (its GDP) heads for, its market links push it, and its output brings in its revenue and taxes, every budget measured against its own output; a bloc never swings at random as a whole, while its members shift among themselves
 - A world that slides: the climate wears the land down and fills the camps, the corporations' grip tightens, the members drift apart and what was rebuilt wears out, a little every turn, so holding a bloc together takes money and political capital all game
 - The top bar: your bloc's name, regime and coalition, which open and close the government window, over its icon, faint, in a turning ring; then its political capital, its reserves (its debt, below zero), legitimacy, popularity, laws on their way, the gravest danger, and the date, each a key to the section that explains it; and while a revolt, a revolution or a default draws near, a red glow round the screen, in full once the government falls

@@ -54,7 +54,7 @@
         <div class="loading-quote"></div>
     </div>
 
-    <!-- Screen Effects: halftone, danger alert, glitch and scanline overlays (vfx.css);
+    <!-- Screen Effects: halftone, danger alert, turn sweep, glitch and scanline overlays (vfx.css);
          the vignette is the globe's (below). They are the effects themselves, so no glitch
          ever picks them (data-no-glitch). -->
     <div id="vfx-container" aria-hidden="true" data-no-glitch>
@@ -64,6 +64,9 @@
              (top-bar.js shows it). The top bar's danger key and debt say the same in
              words. -->
         <div class="vfx-alert" hidden></div>
+        <!-- Turn sweep: a dark band that sweeps down the screen as a turn is played, over a
+             veil that dims it for a moment (turn.js shows it) -->
+        <div class="vfx-turn" hidden></div>
         <!-- Glitches (glitch.js): bars across the screen, and the filter that tears an
              element. glitch.js tears each element through its own copy of the filter,
              sized to it, and sets the noise seed and the shift per frame. The noise is a
@@ -122,7 +125,7 @@
                 <img src="assets/btn/btn05.svg" alt="">
             </button>
         </div>
-        <!-- Turn key: in line with the toggle column, just above the ticker; each press plays one turn (turn.js) -->
+        <!-- Turn key: in line with the toggle column, just above the ticker; each press plays one turn, with its own sound, a sweep of the screen and a burst of glitches (turn.js) -->
         <button id="turn-key" class="turn-key btn-icon" type="button" aria-label="Next turn">
             <img src="assets/btn/next.svg" alt="">
         </button>
