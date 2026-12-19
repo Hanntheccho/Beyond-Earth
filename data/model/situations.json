@@ -1,0 +1,221 @@
+{
+  "situations": [
+    {
+      "id": "refugeeCrisis",
+      "name": "Refugee Crisis",
+      "desc": "The camps are full and the roads keep filling them: more people on the move than the bloc can house, feed or count.",
+      "key": "displacement",
+      "above": 0.55,
+      "ends": 0.45
+    },
+    {
+      "id": "corporateCapture",
+      "name": "Corporate Capture",
+      "desc": "{corporations} write the rules they are meant to follow, and the ministries take their orders from the boardrooms.",
+      "key": "corporatePower",
+      "above": 0.6,
+      "ends": 0.5
+    },
+    {
+      "id": "secessionCrisis",
+      "name": "Secession Crisis",
+      "desc": "Whole regions treat the government's writ as a suggestion, and some of them have stopped pretending otherwise.",
+      "key": "separatism",
+      "above": 0.7,
+      "ends": 0.6
+    },
+    {
+      "id": "ecologicalCollapse",
+      "name": "Ecological Collapse",
+      "desc": "Soil, water and weather fail together: land that fed millions feeds no one, and the {faithful} call it judgement.",
+      "key": "biosphere",
+      "below": 0.2,
+      "ends": 0.26
+    },
+    {
+      "id": "debtCrisis",
+      "name": "Debt Crisis",
+      "desc": "The lenders want more for every loan and the bonds trade at a discount: every budget is a negotiation with the creditors.",
+      "key": "debt",
+      "above": 0.6,
+      "ends": 0.45
+    },
+    {
+      "id": "generalStrike",
+      "name": "General Strike",
+      "desc": "{syndicates} have downed tools. The ports, the mines and the foundries stand still until someone gives way.",
+      "key": "syndicates",
+      "below": 0.25,
+      "ends": 0.32
+    },
+    {
+      "id": "civilDisorder",
+      "name": "Civil Disorder",
+      "desc": "Riots, blackouts and checkpoints that nobody mans: the streets belong to whoever holds them tonight.",
+      "key": "order",
+      "below": 0.25,
+      "ends": 0.32
+    },
+    {
+      "id": "depression",
+      "name": "Depression",
+      "desc": "The factories shut and stay shut, and the queues for ration cards grow longer every month.",
+      "key": "economy",
+      "below": 0.3,
+      "ends": 0.36
+    },
+    {
+      "id": "reconstructionBoom",
+      "name": "Reconstruction Boom",
+      "desc": "Cranes on every skyline: rebuilding pays, and the work draws people out of the camps and into the cities.",
+      "key": "reconstruction",
+      "above": 0.5,
+      "ends": 0.42,
+      "good": true
+    },
+    {
+      "id": "economicBoom",
+      "name": "Economic Boom",
+      "desc": "Full order books, rising wages and investors who answer the phone: for once, the bloc's members want to be in it.",
+      "key": "economy",
+      "above": 0.65,
+      "ends": 0.58,
+      "good": true
+    },
+    {
+      "id": "failingState",
+      "name": "Failing State",
+      "desc": "Beyond the capital, the government's writ is a rumour: its checkpoints stand unmanned, its taxes unpaid and its decrees unread.",
+      "key": "authority",
+      "below": 0.18,
+      "ends": 0.24
+    },
+    {
+      "id": "famine",
+      "name": "Famine",
+      "desc": "Ration lines that end at empty depots: people are going hungry across the bloc, and the hungry take to the roads.",
+      "key": "welfare",
+      "below": 0.2,
+      "ends": 0.26
+    },
+    {
+      "id": "crumblingCities",
+      "name": "Crumbling Cities",
+      "desc": "Bridges close, sea walls crack and the grid fails district by district, faster than any crew can mend it.",
+      "key": "reconstruction",
+      "below": 0.15,
+      "ends": 0.2
+    },
+    {
+      "id": "purityCrusade",
+      "name": "Purity Crusade",
+      "desc": "The {movement:purity} march through the camps and the markets, hunting the spliced, the foreign and the impure, and they no longer ask the police for leave.",
+      "key": "purity",
+      "above": 0.45,
+      "ends": 0.4,
+      "revolution": { "fromKey": "purity", "formula": "0.15*max(0,x-0.42)" }
+    },
+    {
+      "id": "greenInsurgency",
+      "name": "Green Insurgency",
+      "desc": "Saboteurs of the {movement:harmony} blow up pipelines and terraforming rigs, and the forests hide them.",
+      "key": "harmony",
+      "above": 0.45,
+      "ends": 0.4,
+      "revolution": { "fromKey": "harmony", "formula": "0.15*max(0,x-0.42)" }
+    },
+    {
+      "id": "machineZeal",
+      "name": "Machine Zeal",
+      "desc": "The {movement:supremacy} smash shrines and seize data centres, preaching that the flesh is a phase humanity must outgrow.",
+      "key": "supremacy",
+      "above": 0.45,
+      "ends": 0.4,
+      "revolution": { "fromKey": "supremacy", "formula": "0.15*max(0,x-0.42)" }
+    },
+    {
+      "id": "splicerRiots",
+      "name": "Splicer Riots",
+      "desc": "The {movement:synergy} riot outside the licensing offices, the bodies they have remade on show, and burn the permits they were refused.",
+      "key": "synergy",
+      "above": 0.45,
+      "ends": 0.4,
+      "revolution": { "fromKey": "synergy", "formula": "0.15*max(0,x-0.42)" }
+    },
+    {
+      "id": "terraformerZeal",
+      "name": "Terraformer Zeal",
+      "desc": "The {movement:mastery} start projects of their own, damming rivers and seeding soils with no permit and no thought for who lives downstream.",
+      "key": "mastery",
+      "above": 0.45,
+      "ends": 0.4,
+      "revolution": { "fromKey": "mastery", "formula": "0.15*max(0,x-0.42)" }
+    },
+    {
+      "id": "holyFervor",
+      "name": "Holy Fervor",
+      "desc": "Revival meetings fill the stadiums, and the {movement:divinity} call the laboratories and the clinics houses of sin.",
+      "key": "divinity",
+      "above": 0.45,
+      "ends": 0.4,
+      "revolution": { "fromKey": "divinity", "formula": "0.15*max(0,x-0.42)" }
+    },
+    {
+      "id": "officersPlot",
+      "name": "Officers' Plot",
+      "desc": "Officers of the {military} meet behind locked doors, and the barracks talk of who would govern better.",
+      "key": "military",
+      "below": 0.25,
+      "ends": 0.32
+    },
+    {
+      "id": "capitalStrike",
+      "name": "Capital Strike",
+      "desc": "{corporations} hold back their investment and their payrolls until the government learns its place.",
+      "key": "corporations",
+      "below": 0.25,
+      "ends": 0.32
+    },
+    {
+      "id": "regionalDefiance",
+      "name": "Regional Defiance",
+      "desc": "The {elites} stop forwarding the taxes they collect, and start raising militias of their own.",
+      "key": "elites",
+      "below": 0.25,
+      "ends": 0.32
+    },
+    {
+      "id": "pulpitRevolt",
+      "name": "Pulpit Revolt",
+      "desc": "From every pulpit, the {faithful} preach that the government has lost heaven's favour.",
+      "key": "faithful",
+      "below": 0.25,
+      "ends": 0.32
+    },
+    {
+      "id": "brainDrain",
+      "name": "Brain Drain",
+      "desc": "The engineers, doctors and planners of the {technocrats} leave for blocs that will pay them, and take what they know with them.",
+      "key": "technocrats",
+      "below": 0.25,
+      "ends": 0.32
+    },
+    {
+      "id": "paperStrike",
+      "name": "Paper Strike",
+      "desc": "The {bureaucrats} work to rule: every permit stalls, every ration list goes missing, every order is lost on its way.",
+      "key": "bureaucrats",
+      "below": 0.25,
+      "ends": 0.32
+    },
+    {
+      "id": "campRiots",
+      "name": "Camp Riots",
+      "desc": "The camps of the {displaced} burn, and their guards keep to the far side of the wire.",
+      "key": "displaced",
+      "below": 0.25,
+      "ends": 0.32
+    }
+  ]
+}
+

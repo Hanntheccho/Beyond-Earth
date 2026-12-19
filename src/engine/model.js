@@ -1,6 +1,7 @@
 // model.js - Builds the engine's model from the files in data/model (explained in
 // data/model/model.md): the rules every bloc shares, the stats, policies and interest
-// groups every bloc has, the effects between them, and each bloc's short profile.
+// groups every bloc has, the situations it can fall into, the events that can happen to
+// it (dilemmas among them), the effects between them, and each bloc's short profile.
 // createModel() compiles every formula once and indexes every key, and throws at the
 // first thing the engine could not play (a missing list, an unknown key, a malformed
 // formula). tools/validate.mjs checks the same files more closely and reports every
@@ -8,7 +9,7 @@
 import { compileFormula, FormulaError } from './formula.js';
 
 // The files createModel() takes, by name: the parsed data/model/<name>.json.
-export const MODEL_FILES = ['rules', 'stats', 'policies', 'groups', 'effects', 'blocs'];
+export const MODEL_FILES = ['rules', 'stats', 'policies', 'groups', 'situations', 'events', 'effects', 'blocs'];
 
 // Keys the engine works out itself every turn. Effects and rules can read them as a
 // fromKey, but nothing can push them:
@@ -31,7 +32,8 @@ export const DERIVED_KEYS = ['legitimacy', 'popularity', 'debt', 'output'];
 //                  holds it all, toward 1 for many equal members
 export const MEASURES = ['size', 'fragmentation'];
 
-// The stat category of the Big Six affinities: each has a movement and an ideology axis.
+// The stat category of the Big Six affinities: each is an axis of every group's ideology,
+// with policies of its own, and a situation for its zealots once its support goes too far.
 export const AFFINITY_CATEGORY = 'affinity';
 
 function compile(text, where) {
@@ -43,7 +45,9 @@ function compile(text, where) {
     }
 }
 
-// files: { rules, stats, policies, groups, effects, blocs }, each the parsed JSON of its file.
+// files: { rules, stats, policies, groups, situations, events, effects, blocs }, each the
+// parsed JSON of its file; without situations, a bloc falls into none, and without events,
+// nothing happens to it.
 export function createModel(files) {
     const kinds = new Map(DERIVED_KEYS.map(key => [key, 'derived']));
 
@@ -58,7 +62,7 @@ export function createModel(files) {
         kinds.set(entry.id, kind);
     };
     const requireKey = (key, where) => {
-        if (!kinds.has(key)) throw new Error(`${where}: "${key}" is not a stat, policy, group or derived key`);
+        if (!kinds.has(key)) throw new Error(`${where}: "${key}" is not a stat, policy, group, situation, event, choice or derived key`);
     };
 
     // A rule is { fromKey, formula }: the formula applied to fromKey's current value.
@@ -74,9 +78,18 @@ export function createModel(files) {
     const rawStats = listOf('stats', 'stats');
     const rawPolicies = listOf('policies', 'policies');
     const rawGroups = listOf('groups', 'groups');
+    const rawSituations = files.situations ? listOf('situations', 'situations') : [];
+    const rawEvents = files.events ? listOf('events', 'events') : [];
+    const optionsOf = event => (Array.isArray(event?.options) ? event.options : []);
     rawStats.forEach(stat => addKey(stat, 'stat', 'stats'));
     rawPolicies.forEach(policy => addKey(policy, 'policy', 'policies'));
     rawGroups.forEach(group => addKey(group, 'group', 'groups'));
+    rawSituations.forEach(situation => addKey(situation, 'situation', 'situations'));
+    // An event's key, and each of its options' (a choice), share the keys too.
+    rawEvents.forEach(event => {
+        addKey(event, 'event', 'events');
+        optionsOf(event).forEach(option => addKey(option, 'choice', 'events'));
+    });
 
     // A stat's creep: how far its resting point moves every turn on its own (world.js).
     const stats = rawStats.map(stat => ({ ...stat, creep: Number.isFinite(stat.creep) ? stat.creep : 0 }));
@@ -98,13 +111,38 @@ export function createModel(files) {
             cost: policy.cost === undefined ? () => 0 : compile(policy.cost, `policy "${policy.id}" cost`)
         };
     });
-    // Every affinity's policies, for the groups' ideologies and the movements (world.js).
+    // Every affinity's policies, for the groups' ideologies (world.js).
     const affinityPolicies = new Map(affinities.map(id => [id, policies.filter(policy => policy.affinity === id)]));
 
     const groups = rawGroups.map(group => {
         const ideology = group.ideology || {};
         Object.keys(ideology).forEach(id => requireAffinity(id, `group "${group.id}" ideology`));
         return { ...group, ideology, clout: makeRule(group.clout, `group "${group.id}" clout`) };
+    });
+
+    // A situation, as in Democracy 4: a state the bloc is in or not. It begins once its
+    // key's value reaches its line, going above it (rises) or below it, and ends once the
+    // value is back past its ends, nearer, so one close to its line does not flicker on and
+    // off (world.js). While it lasts its own key reads 1, and 0 otherwise, so the effects
+    // read it as any other key; good marks the ones that are good news. One with a
+    // revolution can overthrow the government while it lasts, at that chance a turn (a
+    // number, or a rule read from a key), as an affinity's zealots can: Democracy 4's
+    // extremists.
+    const situations = rawSituations.map(situation => {
+        const where = `situation "${situation.id}"`;
+        requireKey(situation.key, `${where} key`);
+        if (situation.key === situation.id) throw new Error(`${where}: its key cannot be itself`);
+        const rises = situation.above !== undefined;
+        const line = rises ? situation.above : situation.below;
+        if (rises === (situation.below !== undefined) || !Number.isFinite(line)) {
+            throw new Error(`${where}: needs one of above and below, a number`);
+        }
+        const ends = situation.ends ?? line;
+        if (!Number.isFinite(ends) || (rises ? ends > line : ends < line)) {
+            throw new Error(`${where}: ends must be a number no further than its ${rises ? 'above' : 'below'}`);
+        }
+        const revolution = situation.revolution === undefined ? null : makeRule(situation.revolution, `${where} revolution`);
+        return { ...situation, rises, line, ends, good: situation.good === true, revolution };
     });
 
     const effects = listOf('effects', 'effects').map((effect, index) => {
@@ -115,6 +153,20 @@ export function createModel(files) {
         const inertia = effect.inertia ?? 0;
         if (!Number.isInteger(inertia) || inertia < 0) throw new Error(`${where}: inertia must be a whole number of turns, 0 or more`);
         return { fromKey: effect.fromKey, toKey: effect.toKey, formula: compile(effect.formula, where), inertia };
+    });
+    // An event's effects, and each of its options', are written with it (events.json): a
+    // push for each stat or group, which acts in full while its key reads 1 and fades with
+    // it. Each is an effect like the rest, read with no inertia, so the turn and the fact
+    // sheets treat it as they do any other.
+    const inlineEffects = (entry, where) => Object.entries(entry.effects ?? {}).map(([toKey, push]) => {
+        const toKind = kinds.get(toKey);
+        if (toKind !== 'stat' && toKind !== 'group') throw new Error(`${where} effects: "${toKey}" must be a stat or a group`);
+        if (!Number.isFinite(push)) throw new Error(`${where} effects.${toKey}: must be a number`);
+        return { fromKey: entry.id, toKey, formula: x => push * x, inertia: 0 };
+    });
+    rawEvents.forEach(event => {
+        effects.push(...inlineEffects(event, `event "${event.id}"`));
+        optionsOf(event).forEach(option => effects.push(...inlineEffects(option, `event "${event.id}" option "${option.id}"`)));
     });
 
     // Every effect by the key it reads, for a law's stances (world.js).
@@ -133,7 +185,17 @@ export function createModel(files) {
 
     const rules = files.rules;
     if (!rules || typeof rules !== 'object') throw new Error('data/model/rules.json must be an object');
-    const SECTIONS = ['capital', 'budget', 'drift', 'government', 'legitimacy', 'clout', 'laws', 'revolt', 'ideology', 'movements'];
+    // When events happen (world.js): at least gap turns after the last one, the same one
+    // at least cooldown turns after it last did, and what an event or option does fades
+    // over lasts turns, unless it says otherwise. Left out, events come with no gap
+    // between them and fade within a turn.
+    const turnsOf = (value, least) => (Number.isInteger(value) && value >= least ? value : null);
+    const eventRules = {
+        gap: turnsOf(rules.events?.gap, 0) ?? 0,
+        cooldown: turnsOf(rules.events?.cooldown, 0) ?? 0,
+        lasts: turnsOf(rules.events?.lasts, 1) ?? 1
+    };
+    const SECTIONS = ['capital', 'budget', 'drift', 'government', 'legitimacy', 'clout', 'laws', 'revolt', 'ideology'];
     SECTIONS.forEach(section => {
         if (!rules[section] || typeof rules[section] !== 'object') throw new Error(`data/model/rules.json needs a "${section}" section`);
     });
@@ -160,6 +222,67 @@ export function createModel(files) {
     groups.forEach(group => {
         if (group.seizes !== undefined) requireRegime(group.seizes, `group "${group.id}" seizes`);
     });
+
+    // An event, as in Democracy 4: something that happens to the bloc, at its chance each
+    // turn (a number, or a rule read from a key) while each of its conditions (when) holds,
+    // its key at or past its line, and its regime is one of its regimes, if it names any.
+    // Once it happens, its key reads 1 and fades back to 0 over its lasts turns, pushing as
+    // its effects say all the while, and its money and capital come at once. An event with
+    // options is a dilemma: the government chooses one, whose key, money and capital do the
+    // same; one left undecided takes its default option (default, or else its first),
+    // which can take no capital (world.js). Each option knows its event.
+    const lastsOf = (value, fallback, where) => {
+        if (value === undefined) return fallback;
+        if (!Number.isInteger(value) || value < 1) throw new Error(`${where}: lasts must be a whole number of turns, 1 or more`);
+        return value;
+    };
+    const amountOf = (value, where, field) => {
+        if (value === undefined) return 0;
+        if (!Number.isFinite(value)) throw new Error(`${where}: ${field} must be a number`);
+        return value;
+    };
+    const events = rawEvents.map(event => {
+        const where = `event "${event.id}"`;
+        ['when', 'regimes'].forEach(field => {
+            if (event[field] !== undefined && !Array.isArray(event[field])) throw new Error(`${where}: ${field} must be a list`);
+        });
+        const when = (event.when || []).map((condition, index) => {
+            const at = `${where} when[${index}]`;
+            requireKey(condition?.key, at);
+            const rises = condition.above !== undefined;
+            const line = rises ? condition.above : condition.below;
+            if (rises === (condition.below !== undefined) || !Number.isFinite(line)) throw new Error(`${at}: needs one of above and below, a number`);
+            return { key: condition.key, rises, line };
+        });
+        const regimesNamed = event.regimes || [];
+        regimesNamed.forEach(id => requireRegime(id, `${where} regimes`));
+        const lasts = lastsOf(event.lasts, eventRules.lasts, where);
+        const options = optionsOf(event).map(option => ({
+            ...option,
+            event: event.id,
+            lasts: lastsOf(option.lasts, lasts, `${where} option "${option.id}"`),
+            money: amountOf(option.money, `${where} option "${option.id}"`, 'money'),
+            capital: amountOf(option.capital, `${where} option "${option.id}"`, 'capital'),
+            default: option.default === true
+        }));
+        const fallback = options.find(option => option.default) ?? options[0] ?? null;
+        if (fallback && fallback.capital < 0) throw new Error(`${where}: its default option "${fallback.id}" cannot take capital, as it is what an undecided government does`);
+        return {
+            ...event,
+            when,
+            regimes: regimesNamed,
+            chance: makeRule(event.chance ?? 0, `${where} chance`),
+            lasts,
+            money: amountOf(event.money, where, 'money'),
+            capital: amountOf(event.capital, where, 'capital'),
+            good: event.good === true,
+            options,
+            fallback: fallback?.id ?? null
+        };
+    });
+    const choices = events.flatMap(event => event.options);
+    // How long each event's and choice's key takes to fade, by key (world.js).
+    const fades = new Map([...events, ...choices].map(entry => [entry.id, entry.lasts]));
 
     const derive = Object.entries(rules.derive || {}).map(([key, raw]) => {
         if (kinds.get(key) !== 'stat') throw new Error(`rules.json derive: "${key}" is not a stat`);
@@ -204,12 +327,13 @@ export function createModel(files) {
         stances[name] = { clout: raw.clout, approval: raw.approval, upkeep: raw.upkeep };
     });
 
-    const { capital, budget, drift, government, legitimacy, clout, laws, revolt, ideology, movements } = rules;
+    const { capital, budget, drift, government, legitimacy, clout, laws, revolt, ideology } = rules;
     return {
         rules: {
             start: rules.start,
             turnMonths: rules.turnMonths,
             playerBloc: rules.playerBloc,
+            events: eventRules,
             capital: {
                 start: capital.start,
                 // The share of the capital held that fades each turn (world.js), so it
@@ -261,12 +385,6 @@ export function createModel(files) {
             },
             revolt: { below: revolt.below ?? 0, chance: compile(revolt.chance, 'rules.json revolt.chance') },
             ideology: { weight: ideology.weight ?? 0, blend: ideology.blend ?? 0, opposite: ideology.opposite ?? 0 },
-            movements: {
-                demand: movements.demand ?? 0,
-                speed: movements.speed ?? 0,
-                weight: movements.weight ?? 0,
-                revolution: compile(movements.revolution, 'rules.json movements.revolution')
-            },
             leanings: rules.leanings || [],
             leaningPolicies: rules.leaningPolicies || [],
             derive,
@@ -288,13 +406,19 @@ export function createModel(files) {
         policies,
         affinityPolicies,
         groups,
+        situations,
+        events,
+        fades,
         effects,
         outgoing,
         kinds,
         memory,
         statById: new Map(stats.map(stat => [stat.id, stat])),
         policyById: new Map(policies.map(policy => [policy.id, policy])),
-        groupById: new Map(groups.map(group => [group.id, group]))
+        groupById: new Map(groups.map(group => [group.id, group])),
+        situationById: new Map(situations.map(situation => [situation.id, situation])),
+        eventById: new Map(events.map(event => [event.id, event])),
+        choiceById: new Map(choices.map(choice => [choice.id, choice]))
     };
 }
 

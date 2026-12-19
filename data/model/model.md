@@ -1,17 +1,21 @@
 # Game model
 
-The files in this folder are the political model that `src/engine` plays one turn at a time (`docs/plan-grand-strategy.md`). As in Democracy 4, a game is one bloc, the one the player chose: any bloc with a profile in `blocs.json`. The page plays it from the turn key (`src/js/game.js`): the player governs from the government window (`src/js/government.js`), and every bloc's numbers are on the data side of its POI popup (`src/js/factsheet.js`): the bloc played as it stands, any other as a game with it would start, with the key that chooses it. `tools/validate.mjs` checks the files, and `node tools/sim.mjs` plays them without the page and prints a table, for balancing (`--all` plays every bloc in turn).
+The files in this folder are the political model that `src/engine` plays one turn at a time (`docs/plan-grand-strategy.md`). As in Democracy 4, a game is one bloc, the one the player chose: any bloc with a profile in `blocs.json`. The page plays it from the turn key (`src/js/game.js`): the player governs from the government window (`src/js/government.js`), answers dilemmas in the event window (`src/js/events.js`), and every bloc's numbers are on the data side of its POI popup (`src/js/factsheet.js`): the bloc played as it stands, any other as a game with it would start, with the key that chooses it. `tools/validate.mjs` checks the files, and `node tools/sim.mjs` plays them without the page and prints a table, for balancing (`--all` plays every bloc in turn).
 
 ## Victoria 3 and Democracy 4, in this setting
 
 The model mixes Victoria 3's internal politics with Democracy 4's play, adapted to the world after the Great Mistake.
 
-- From Democracy 4: one country, chosen at the start; policies as levels with a cost per turn; a budget of taxes and spending, with interest on the debt and a default at its limit; stats linked by effects with inertia; groups whose clout follows the stats, like voter groups' membership; popularity as the vote; political capital to spend on changes; one-off dramatic falls (here, revolts and revolutions instead of an assassination).
-- From Victoria 3: the eight interest groups, each with clout, a clout tier and an approval mood; an ideology that sets their stance on laws; a governing coalition that raises its members' approval, and legitimacy from the coalition's clout and approval, which drops for every group past the size it allows; laws that take turns and pass on the stances of the groups and movements, while the groups for and against them warm or cool to the government; political movements, here one per Big Six affinity, with support and activism; revolutions; regimes that decide who holds power; elections in democracies.
+- From Democracy 4: one country, chosen at the start; policies as levels with a cost per turn; a budget of taxes and spending, with interest on the debt and a default at its limit; stats linked by effects with inertia; groups whose clout follows the stats, like voter groups' membership; popularity as the vote; political capital to spend on changes; situations that begin and end as the stats and the groups' approval cross their lines, among them the zealots of an affinity grown too strong, who can overthrow the government as Democracy 4's extremists can; events that happen as the stats invite them, and dilemmas, whose options the government chooses from, each pushing the stats and groups for a while; one-off dramatic falls (here, revolts and revolutions instead of an assassination).
+- From Victoria 3: the eight interest groups, each with clout, a clout tier and an approval mood; an ideology that sets their stance on laws; a governing coalition that raises its members' approval, and legitimacy from the coalition's clout and approval, which drops for every group past the size it allows; laws that take turns and pass on the groups' stances, while the groups for and against them warm or cool to the government; ideologies along the Big Six affinities, whose support each bloc's society holds; regimes that decide who holds power; elections in democracies.
 
 The eight groups are Victoria 3's, recast for 2200: the Armed Forces, Corporations (Industrialists), Regional Elites (Landowners: governors, warlords, old families), Syndicates (Trade Unions), Faithful (Devout), Technocrats (Intelligentsia), Bureaucrats (Petite Bourgeoisie, which in Victoria 3 draws on the bureaucrats too) and Displaced (Rural Folk: the refugee towns, the camps and the frontier settlements). A bloc's profile can give them local names: the North American Union's Armed Forces are the Joint Chiefs, its Corporations ARC.
 
-Every bloc shares the same stats, policies, groups, effects and rules; a bloc's profile only says what sets it apart. Every value the model moves (stats, group approval, policy levels, legitimacy, popularity and debt) runs from 0 to 1. Stats, policies and groups share one set of keys, so every `id` must be unique across their three files, and none may be a derived key.
+Every bloc shares the same stats, policies, groups, effects and rules; a bloc's profile only says what sets it apart. Every value the model moves (stats, group approval, policy levels, legitimacy, popularity and debt) runs from 0 to 1. Stats, policies, groups, situations, events and the events' options share one set of keys, so every `id` must be unique across their five files, and none may be a derived key.
+
+## Names in the texts
+
+A `desc` can name any key as `{key}`: a stat, a group, a policy, a situation, an event or an option, or an affinity's followers as `{movement:<affinity>}`. The page shows it as the key's icon, then its name in the bloc (a group's or an affinity's followers' local name, from its profile's `names`), as it shows every name in the game's words and in its rows (`src/js/game-news.js`): "{syndicates} have shut the ports" reads "Strike Action" in the North American Union, "Syndicates" elsewhere, each after the syndicates' icon. `{capital}` is political capital's icon alone, which stands for the word after an amount. A native tooltip holds text alone, so there the names show without their icons. `tools/validate.mjs` warns about a mark that names no key.
 
 ## Resting points
 
@@ -31,6 +35,7 @@ Every bloc's budget is measured against its output (`budget` `output`): a unit o
 - `capital`: political capital, spent on policy and coalition changes and on the stances' upkeep: `start`, what a bloc starts with unless its profile says otherwise, `wane`, the share of the capital held that fades every turn, as goodwill left unspent does, so the capital settles where its income meets the waning rather than at a fixed limit, and a more legitimate government holds more, `income`, a rule for what each turn adds, and `cost`, a rule for what every capital cost is multiplied by, read from `authority`: a government whose writ runs further gets a change through for less.
 - `budget`: `reserves`, the money each bloc starts with unless its profile says otherwise, as a share of its yearly output (below zero they are debt); `balance`, the balance per turn every bloc's budget starts at before the interest on its debt: each bloc's own revenue is scaled to it when a game starts, whatever its economy and the policies it starts with, so no bloc starts out rich or broke by accident, while the interest comes on top, so a bloc in debt starts in deficit, the deeper the debt, the deeper the deficit; `debtLimit`, the debt at which the derived key `debt` reaches 1 and the government defaults, which ends the game, as a share of the bloc's yearly output: it grows and shrinks with the output, as a bigger economy carries a bigger debt, and a bloc of any size has the same room to borrow for its income; `income`, a rule for the bloc's own revenue each turn (duties and its enterprises), before what the policies earn and spend, read from `output` so that it follows the market; `interest`, a rule for the share of the debt paid each turn, read from `debt` so it grows as the debt does; `collection`, a rule for the share of the revenue and the taxes the government collects, read from `authority`, so a government that reaches less of its bloc collects less of what it is owed; and `output`, a bloc's output a turn at the start, in the budget's units, which every amount of the budget is measured against: a policy's cost of 10 is a tenth of that output, in any bloc. The page shows the units in the currency of the bloc's market value (`data/bloc-data.json`), so a big bloc's reserves run to many times a small one's, as in Democracy 4.
 - `output`: `level`, a rule for where a bloc's output heads, as a share of its output at the start, read from its Economy: one, plus what the rule gives now, less what it gave when the game started, so every bloc's output starts at rest and moves only as its Economy does; and `speed`, the share of the way there (in log terms) its trend goes each turn.
+- `events`: when events happen: `gap`, the turns at least between two events, the game's start counting as one; `cooldown`, the turns before the same event can happen again; and `lasts`, the turns over which what an event or an option does fades, unless it says otherwise.
 - `stances`: what a government can do to an interest group besides bringing it into the coalition, as Victoria 3's bolster and suppress: `bolster` and `suppress`, each with `clout`, what it multiplies the group's clout by, `approval`, the push on the group's approval, and `upkeep`, the political capital it takes every turn. A government does not suppress a group in its coalition, and once its capital cannot pay the upkeep, every stance lapses. Suppressing a group can make it marginal, so it can neither revolt nor govern, at the price of its anger.
 - `drift`: the random push on every stat and group approval: `volatility`, the most a turn adds to it, and `decay`, the share of it kept from one turn to the next. A stat's or group's own `volatility` overrides the first.
 - `government`: `inside` and `outside`, the push on the approval of the groups in the coalition and of those outside it; `weight`, how much more a governing group counts when a law is weighed; `capital`, what each group joining or leaving the coalition costs; and `majority`, the share of all clout a new coalition gathers and the vote an election needs.
@@ -40,7 +45,6 @@ Every bloc's budget is measured against its output (`budget` `output`): a unit o
 - `laws`: `sensitivity`, how sharply a group takes sides on a law; `pass`, a formula for the chance a law passes from its support (`x`, from 0 when all the weight is against it to 1 when all of it is for it); `legitimacy`, a formula of the government's legitimacy that multiplies that chance; and `debate`, how far a law on its way pushes the approval of the groups for it and against it.
 - `revolt`: `below`, the approval under which a group can revolt, and `chance`, a formula for the chance it does each turn from `x`, its share of all clout times how far below that approval it has fallen.
 - `ideology`: `weight`, how much a group's ideology toward an affinity pushes its approval for every level of that affinity's policies; `pairs`, the opposed affinities; `opposite`, the share of a group's leaning toward an affinity that counts against its opposite; and `blend`, how far an affinity's support in a bloc, above or below the bloc's average, colors every group's leaning toward it.
-- `movements`: `demand`, how high a movement wants its affinity's policies for every bit of support; `speed`, the share of the gap between its activism and its grievance closed each turn; `weight`, how much a movement weighs on a law that moves its policies, times its support; and `revolution`, a formula for the chance it rises each turn from `x`, its support times its activism.
 - `leanings` and `leaningPolicies`: what a bloc's leading affinities get, first one first: more support, and the level of the policies of that affinity.
 - `derive`: stats a bloc starts at from its data in `data/bloc-data.json`, each a `measure` and a `formula` of it. The measures are `size`, the bloc's output on a log scale from the smallest bloc (0) to the largest (1), and `fragmentation`, from 0 when one member holds all of its output toward 1 when many members share it evenly.
 - `regimes`: who holds power. Each has an `id` and a `name`; `clout`, what it multiplies the clout of some groups by; `policies`, the levels it decrees, when a bloc starts under it or a revolt brings it in; and `elections`, the turns between elections (none when left out).
@@ -52,7 +56,7 @@ A rule is a `fromKey` and a `formula`: the formula applied to the current value 
 `stats` lists the stats every bloc has.
 
 - `id`, `name`, `desc`.
-- `category`: groups the stats in the interface; `affinity` marks the Big Six, which each also have a movement and an ideology axis.
+- `category`: groups the stats in the interface; `affinity` marks the Big Six, which are each an axis of every group's ideology too, with policies of their own and a situation for their zealots.
 - `start`: the value a bloc starts at unless its profile, its data (`derive`) or its leanings say otherwise.
 - `speed`: the share of the gap to its target that it closes each turn.
 - `trend`: `positive` (higher is better, the default), `negative` (higher is worse) or `neutral`. The fact sheets give each stat a meter filled to its value, in the color of having more of it: green, red, or grey for neutral.
@@ -64,7 +68,7 @@ A rule is a `fromKey` and a `formula`: the formula applied to the current value 
 `policies` lists what a government can change.
 
 - `id`, `name`, `desc`, `category`.
-- `affinity`: the Big Six affinity the policy serves, if any: an affinity stat, with an icon in `assets/affy`. The groups' ideologies and that affinity's movement and its opposite's take sides on it.
+- `affinity`: the Big Six affinity the policy serves, if any: an affinity stat, with an icon in `assets/affy`. The groups' ideologies take sides on it, and its effects raise that affinity's support and lower its opposite's, so pushing an ideology's policies hard can grow it until its zealots go too far.
 - `level`: the level a bloc starts at, from 0 (not in force) to 1, unless its profile, regime or leanings say otherwise.
 - `capital`: the political capital it takes to bring the policy in or to end it. Moving a policy that stays in force costs this in proportion to the move, and is immediate.
 - `turns`: how long a law that brings the policy in or ends it takes. Once its turns are up it passes or fails, and a failed law keeps the capital spent on it. 0 makes the change immediate.
@@ -75,7 +79,7 @@ A group's stance on a law comes from the policy's own effects on that group and,
 
 ## groups.json
 
-`groups` lists the interest groups every bloc has. Each goes by an icon named after its `id`, `assets/groups/<id>.svg`, as each affinity and its movement go by `assets/affy/<id>.svg`; every other stat goes by `assets/kinds/stat.svg`, and every policy by `assets/kinds/policy.svg`. The market's blocs, corps and goods go by `bloc.svg`, `corp.svg` and `good.svg` in the same folder, each named on its feed in `index.html` (`data-icon`).
+`groups` lists the interest groups every bloc has. Each goes by an icon named after its `id`, `assets/groups/<id>.svg`, as each affinity goes by `assets/affy/<id>.svg`, and its followers with it; every other stat goes by `assets/kinds/stat.svg`, every policy by `assets/kinds/policy.svg`, every situation by `assets/kinds/situation.svg`, and every event, and each of a dilemma's options, by `assets/kinds/event.svg`. The market's blocs, corps and goods go by `bloc.svg`, `corp.svg` and `good.svg` in the same folder, each named on its feed in `index.html` (`data-icon`).
 
 - `id`, `name`, `desc`.
 - `start` and `speed`: like a stat's, for the group's approval of the government. A group in the starting coalition starts higher, one outside it lower (`government`).
@@ -84,11 +88,38 @@ A group's stance on a law comes from the policy's own effects on that group and,
 - `revolt`: the name of its revolt (a coup, a secession...).
 - `seizes`: the regime its revolt brings in, if any, which the end of the game names.
 
+## situations.json
+
+`situations` lists the situations a bloc can fall into, as in Democracy 4: one for every stat going too far the wrong way (a refugee crisis, corporate capture, a secession crisis, ecological collapse, civil disorder, a depression, a failing state, famine, crumbling cities) and for the debt (a debt crisis); one for every group whose approval falls to where it can revolt (an officers' plot, a capital strike, regional defiance, a general strike, a pulpit revolt, a brain drain, a paper strike, camp riots); one for every affinity whose support grows too far, its zealots (a purity crusade, a green insurgency, machine zeal, splicer riots, terraformer zeal, holy fervor), each of which can overthrow the government while it lasts, as Democracy 4's extremists can; and two that are good news, a reconstruction boom and an economic boom. `tools/validate.mjs` warns about a stat, a group or an affinity with none. Each watches one key, and begins once that key reaches its line; it ends once the key is back past its `ends`, a little nearer, so a situation close to its line does not flicker on and off. A bloc starts in every situation its lore puts it in: the North American Union in a refugee crisis, corporate capture and a secession crisis. While a situation lasts, its own key reads 1, and 0 otherwise, so its weight is in `effects.json` like any other: a fromKey that the effects read. Each goes by `assets/kinds/situation.svg`.
+
+- `id`, `name`, `desc`.
+- `key`: what it watches: a stat, a group (its approval), a policy (its level) or a derived key.
+- `above` or `below`: the line where it begins, as the key goes above it or below it.
+- `ends`: where it ends, on the near side of the line.
+- `good`: true for good news; it shows in green.
+- `revolution`: optional, the chance each turn, while the situation lasts, that it overthrows the government, which ends the game: a number, or a rule (a `fromKey` and a `formula`), so it grows the further its key goes past the line. The affinities' zealots have one.
+
+The fact sheets list the situations the bloc is in, and those near their lines: looming, or in reach for a good one; and easing, for one back inside its lines. A situation's details say how likely it is to bring the government down: its revolution, or for one that watches a group's approval, the group's revolt.
+
+## events.json
+
+`events` lists what can happen to a bloc, as in Democracy 4: an event, which simply happens, or a dilemma, an event with options the government chooses from. Each turn a government still standing may meet one, at most: each event whose conditions hold has its chance, and their chances add up. Once an event happens, its key reads 1, then fades back to 0, a step each turn over its `lasts`, and its `effects` push with it, in full at first and less each turn; its `money` and `capital` come at once. A dilemma waits for the government's choice, which comes before the next turn: on the page, the event window asks it, and the turn key plays no turn until it is answered. The option chosen does as an event does, with its own key, effects, money and capital. A government that leaves a dilemma undecided (`node tools/sim.mjs`, which nobody plays) takes its default option on the next turn. An event can come again only after the rules' `cooldown`, and no event comes within the rules' `gap` of the last one. Each goes by `assets/kinds/event.svg`.
+
+- `id`, `name`, `desc`; a desc can name keys (`{key}`, above).
+- `chance`: the chance it happens each turn, from 0 to 1: a number, or a rule (a `fromKey` and a `formula`), so that it grows as things get worse, as a fever in the camps grows likelier with displacement. A formula such as `0.15*max(0,x-0.35)` gives none until its key passes a line.
+- `when`: optional, conditions that must all hold for it to happen at all, each a `key` with an `above` or a `below`, the line its key must reach.
+- `regimes`: optional, the regimes it can happen under, by id; left out, any.
+- `effects`: what it pushes while its key fades: a push for each stat or group, which acts as an effect of `x` times that push, `x` its key (`effects.json`). The turn and the fact sheets treat these pushes as they do any effect.
+- `lasts`: the turns its effects take to fade, in place of the rules' `lasts`.
+- `money`: what it brings into the reserves at once, in the budget's units (below zero, what it costs). `capital`: the political capital it brings or takes at once.
+- `good`: true for good news; it shows in green.
+- `options`: a dilemma's options, each with its own `id` (a key), `name`, `desc`, `effects`, `lasts` (the event's, unless it says otherwise), `money` and `capital`. A cost in capital must be covered to choose it. `default`: true on the option an undecided government takes; left out, the first. The default can take no capital, as an undecided government may have none.
+
 ## effects.json
 
 `effects` lists every push in the model, each `{ fromKey, toKey, formula, inertia }`.
 
-- `fromKey`: a policy (its level), a stat, a group (its approval) or a derived key.
+- `fromKey`: a policy (its level), a stat, a group (its approval), a situation (1 while the bloc is in it), an event or an option (1 once it happens or is chosen, fading to 0) or a derived key.
 - `toKey`: a stat or a group.
 - `formula`: what the effect adds to its target's resting point, from `x`, the value it reads from `fromKey`. It may use numbers, `x`, `+ - * / ^`, parentheses, `min()`, `max()` and `abs()`.
 - `inertia`: how many turns a change of `fromKey` takes to arrive in full. The effect reads the average of its last `inertia + 1` values, so 0 reads only the current one.
@@ -107,7 +138,7 @@ A loop of effects with no inertia anywhere along it acts in full every turn and 
 - `policies`: starting policy levels, likewise.
 - `reserves`: the money it starts with, in place of the budget's shared `reserves`, as a share of its yearly output too; below zero, the debt it starts with, which must fall short of `debtLimit`, and starts at that share of it. Set from the lore: the Andean Compact's lithium and the Central Asian Federation's untouched resources leave them well off, while Brasilia's junta, the North American Union's Central and the ruined subcontinent of the Pact of Hyderabad start deep in debt.
 - `capital`: the political capital it starts with, in place of the shared `start`. Set from the lore too: the steady Central Asian Federation, the Kimpwanza League and INTEGR start with plenty, while the North American Union's Central, the bickering Conosur council and the loose Bamako Compact have little to spend.
-- `names`: what the interface calls some groups in this bloc, by group id, and some movements, by affinity id (the North American Union's Purity movement is the Patriots).
+- `names`: what the interface calls some groups in this bloc, by group id, and the followers of some affinities, by affinity id, as the texts name them (`{movement:<affinity>}`): the North American Union's followers of Purity are the Patriots.
 
 ## Derived keys
 
@@ -122,13 +153,14 @@ The engine works these out every turn. Effects and rules can read them, but noth
 
 The bloc played goes through these steps each turn.
 
-1. Its output's trend moves toward the level its Economy sets, and its output follows: on the page, as the market moved it this turn, links and all; without it, the trend alone. Then laws whose turns are up pass or fail.
+1. A dilemma still waiting takes its default option. Its output's trend moves toward the level its Economy sets, and its output follows: on the page, as the market moved it this turn, links and all; without it, the trend alone. Then laws whose turns are up pass or fail.
 2. Every stat's and group's drift moves, the resting point of every stat with a `creep` moves by it, and every effect works out its push from the values the turn started with, along with the groups' coalition, ideology, stance and debate pushes.
 3. Each stat and group approval moves toward its target (its resting point plus every push on it, kept between 0 and 1) by its `speed`.
-4. The budget's balance, interest on the debt included, goes into the reserves; then debt, popularity, legitimacy, political capital (its income less the stances' upkeep and the share of it that wanes; every stance lapses once the capital cannot pay the upkeep) and each movement's activism are updated.
+4. The budget's balance, interest on the debt included, goes into the reserves; then debt, popularity and legitimacy are updated; each situation begins or ends as its key now stands, which the next turn's effects read; every event's and option's key fades a step; then political capital is updated (its income less the stances' upkeep and the share of it that wanes; every stance lapses once the capital cannot pay the upkeep).
 5. A debt that has reached `debtLimit` is a default, and the government falls.
 6. A regime with elections holds one when it is due. Below a majority, the government is out.
-7. Each group may revolt, then each movement may rise.
+7. Each group may revolt, then each situation with a revolution may overthrow the government.
+8. A government still standing may meet an event; a dilemma then waits for its choice.
 
 Each fall ends the game; the player can start again with the same bloc or another.
 

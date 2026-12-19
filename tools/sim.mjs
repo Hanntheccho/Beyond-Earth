@@ -9,7 +9,9 @@
 //   node tools/sim.mjs --bloc <key>              the bloc to play (the rules' playerBloc
 //                                                otherwise)
 //   node tools/sim.mjs --all                     every bloc in turn, one line each: how
-//                                                its game ended, and its numbers then
+//                                                its game ended, its numbers then, where
+//                                                its capital settles, how many events it
+//                                                met, and the situations it is in
 //   node tools/sim.mjs --turns <n>               how many turns to play
 //   node tools/sim.mjs --seed <n>                another seed rolls other chances
 //   node tools/sim.mjs --every <n>               print every nth turn (and the last)
@@ -29,10 +31,11 @@
 //                                                the derived keys.
 //
 // The reserves, the budget balance of the next turn and the political capital always
-// print, and so does what happened. A game ends early if the government falls. There is
-// no market here: a bloc's output (the derived key output, which its revenue and taxes
-// follow) is the trend its economy sets alone (outputTargetOf and growthOf in
-// src/engine/world.js).
+// print, and so does what happened. A game ends early if the government falls. Nobody
+// answers a dilemma here, so each takes its default option on the next turn, as an
+// undecided government's does (src/engine/world.js). There is no market here: a bloc's
+// output (the derived key output, which its revenue and taxes follow) is the trend its
+// economy sets alone (outputTargetOf and growthOf in src/engine/world.js).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -152,6 +155,10 @@ function describeNews(item, model) {
         case 'election-won': return `election won (${item.share.toFixed(2)})`;
         case 'election-lost': return `election lost (${item.share.toFixed(2)})`;
         case 'stances-lapsed': return 'stances lapsed';
+        case 'situation-started': return `SITUATION ${item.key}`;
+        case 'situation-ended': return `ended ${item.key}`;
+        case 'event': return `${model.eventById.get(item.key)?.options.length ? 'DILEMMA' : 'EVENT'} ${item.key}`;
+        case 'choice': return `${item.ignored ? 'undecided' : 'chose'} ${item.key}`;
         case 'revolt': return `REVOLT ${item.key} (${model.groupById.get(item.key)?.revolt ?? 'revolt'})`;
         case 'revolution': return `REVOLUTION ${item.key}`;
         case 'default': return 'DEFAULT';
@@ -193,7 +200,7 @@ function describeEnd(world, model) {
     const { kind, reason, turn } = world.over;
     const how = kind === 'election' ? 'lost the election'
         : kind === 'default' ? 'defaulted'
-            : kind === 'revolution' ? `revolution of the ${reason} movement`
+            : kind === 'revolution' ? `overthrown in ${reason}`
                 : `${model.groupById.get(reason)?.revolt ?? 'revolt'} by ${reason}`;
     return `fell ${formatDate(model, turn)}: ${how}`;
 }
@@ -227,8 +234,14 @@ if (options.all) {
     // Every bloc's game from the same seed, one line each.
     const lines = model.blocs.map(({ blocKey }) => {
         let world = startGame(model, blocTree, blocKey, options);
+        // The situations the bloc starts in, so the ones it falls into later stand out.
+        const startedIn = new Set(model.situations.filter(situation => world.bloc.values[situation.id] === 1).map(situation => situation.id));
         const rng = createRng(world.rngState);
-        for (let i = 1; i <= options.turns && !world.over; i++) world = turn(world, model, rng);
+        let events = 0;
+        for (let i = 1; i <= options.turns && !world.over; i++) {
+            world = turn(world, model, rng);
+            events += world.news.filter(item => item.type === 'event').length;
+        }
         const { bloc } = world;
         // Where the capital settles at the income it has then (capitalTargetOf), if it wanes.
         const settles = capitalTargetOf(bloc, model);
@@ -241,11 +254,15 @@ if (options.all) {
             budgetOf(bloc, model).balance.toFixed(1),
             bloc.capital.toFixed(1),
             settles === null ? '-' : settles.toFixed(1),
-            describeEnd(world, model)
+            String(events),
+            describeEnd(world, model),
+            // The situations the bloc is in at the end, a star on each it fell into in play.
+            model.situations.filter(situation => bloc.values[situation.id] === 1)
+                .map(situation => `${situation.id}${startedIn.has(situation.id) ? '' : '*'}`).join(' ')
         ];
     });
     console.log(`Every bloc, seed ${options.seed}, up to ${options.turns} turn(s) from ${formatDate(model, 0)}\n`);
-    printTable(['bloc', 'regime', 'legitimacy', 'popularity', 'reserves', 'balance', 'capital', 'settles', 'end'], lines);
+    printTable(['bloc', 'regime', 'legitimacy', 'popularity', 'reserves', 'balance', 'capital', 'settles', 'events', 'end', 'situations (* fell into in play)'], lines);
 } else {
     const blocKey = options.bloc ?? model.rules.playerBloc;
     let world = startGame(model, blocTree, blocKey, options);

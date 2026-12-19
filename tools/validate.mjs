@@ -555,14 +555,20 @@ function checkFactsheetMakers() {
     });
 }
 
-// Political capital goes by its icon in the middle of a text (game-news.js CAPITAL), which
-// only iconText's nodes draw: a CAPITAL put straight into a native tooltip (title) or a
-// plain text (textContent, innerText) shows its mark as it is.
+// Political capital goes by its icon in the middle of a text (game-news.js CAPITAL), and a
+// name by its own after it (keyMark and markKeys, and the fact sheets' ctx.mark and
+// ctx.marks), which only iconText's nodes draw: a mark put straight into a native tooltip
+// (title) or a plain text (textContent, innerText) shows as it is, unless plainText puts
+// it into words first.
 function checkCapitalMarks() {
     for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
         read(abs(`src/js/${file}`)).split('\n').forEach((text, index) => {
-            if (!/\.(title|textContent|innerText)\s*=[^=]/.test(text) || !/\bCAPITAL\b/.test(text)) return;
-            warn('modules', `src/js/${file}:${index + 1}: CAPITAL goes into a title or a plain text, which shows its mark rather than the capital's icon; pass the text through iconText, or name it in words there`);
+            if (!/\.(title|textContent|innerText)\s*=[^=]/.test(text) || /\bplainText\(/.test(text)) return;
+            if (/\bCAPITAL\b/.test(text)) {
+                warn('modules', `src/js/${file}:${index + 1}: CAPITAL goes into a title or a plain text, which shows its mark rather than the capital's icon; pass the text through iconText, or name it in words there`);
+            } else if (/\b(?:keyMark|markKeys)\(|\.marks?\(/.test(text)) {
+                warn('modules', `src/js/${file}:${index + 1}: a name's mark (keyMark, markKeys, ctx.mark or ctx.marks) goes into a title or a plain text, which shows the mark rather than the icon; pass the text through iconText, or through plainText there`);
+            }
         });
     }
 }
@@ -572,7 +578,10 @@ function checkCapitalMarks() {
 // (view-window.js); view-toggle.js closes it with the key in its top left corner
 // (data-view-close). The government window (government.js) shows the fact sheet sections
 // in its GOVERNMENT_SECTIONS on one page, in its [data-government-sheet] box, and the
-// scripts open it scrolled to one of them (showGovernmentSection).
+// scripts open it scrolled to one of them (showGovernmentSection); a POI popup shows the
+// same sections (factsheet.js POI_SECTIONS), so a bloc reads alike in both. The event
+// window (events.js) shows the sections in its EVENT_SECTIONS, in its [data-event-sheet]
+// box.
 function checkViewWindows(html) {
     if (!html) return;
     const markup = withoutComments(html);
@@ -583,6 +592,20 @@ function checkViewWindows(html) {
     }
     if (count(/\sdata-view-close\b/g) < windows) {
         warn('html', 'index.html: a view window has no close key (data-view-close)');
+    }
+
+    const eventsFile = abs('src/js/events.js');
+    if (exists(eventsFile)) {
+        if (!/\sdata-event-sheet\b/.test(markup)) warn('html', 'index.html: the event window has no [data-event-sheet] box, so no event or dilemma ever shows');
+        const eventList = /^export const EVENT_SECTIONS = \[([^\]]*)\]/m.exec(read(eventsFile));
+        const known = factsheetSections();
+        if (!eventList) {
+            warn('modules', 'src/js/events.js: EVENT_SECTIONS was not found, so the event window\'s sections were not checked');
+        } else if (known) {
+            [...eventList[1].matchAll(/'([^']+)'/g)].map(match => match[1]).filter(section => !known.includes(section)).forEach(section => {
+                warn('modules', `src/js/events.js: EVENT_SECTIONS names "${section}", which is no fact sheet section (factsheet.js SECTIONS), so the window shows nothing for it`);
+            });
+        }
     }
 
     const governmentFile = abs('src/js/government.js');
@@ -596,6 +619,17 @@ function checkViewWindows(html) {
         return;
     }
     const shown = [...list[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+    const poiList = /^const POI_SECTIONS = \[([^\]]*)\]/m.exec(read(abs('src/js/factsheet.js')));
+    if (!poiList) {
+        warn('modules', 'src/js/factsheet.js: POI_SECTIONS was not found, so the POI popups\' sections were not held against the government window\'s');
+    } else {
+        const poi = [...poiList[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+        const lacking = poi.filter(section => !shown.includes(section));
+        const extra = shown.filter(section => !poi.includes(section));
+        if (lacking.length || extra.length) {
+            warn('modules', `src/js/government.js: GOVERNMENT_SECTIONS and a POI popup's sections (factsheet.js POI_SECTIONS) differ${lacking.length ? `; the window lacks ${lacking.join(', ')}` : ''}${extra.length ? `; the popup lacks ${extra.join(', ')}` : ''}, so a bloc reads differently in each`);
+        }
+    }
     const sections = factsheetSections();
     if (sections) {
         shown.filter(section => !sections.includes(section)).forEach(section => {
@@ -981,32 +1015,42 @@ async function checkModel() {
     const stats = listOf('stats', 'stats');
     const policies = listOf('policies', 'policies');
     const groups = listOf('groups', 'groups');
+    const situations = listOf('situations', 'situations');
+    const events = listOf('events', 'events');
     const effects = listOf('effects', 'effects');
     const profiles = listOf('blocs', 'blocs');
     const rules = isObject(files.rules) ? files.rules : null;
     const rulesAt = `${dir}/rules.json`;
     if (!rules) error('model', `${rulesAt} must be an object`);
 
-    // Stats, policies, groups and the derived keys share one set of keys.
+    // Stats, policies, groups, situations, events with their options (choices) and the
+    // derived keys share one set of keys.
     const kinds = new Map(DERIVED_KEYS.map(key => [key, 'derived']));
-    const keyKinds = 'a stat, policy, group or derived key';
+    const keyKinds = 'a stat, policy, group, situation, event, choice or derived key';
     const label = (name, index, entry) => `${dir}/${name}.json ${name}[${index}]${typeof entry?.id === 'string' ? ` "${entry.id}"` : ''}`;
-    [['stats', stats, 'stat'], ['policies', policies, 'policy'], ['groups', groups, 'group']].forEach(([name, items, kind]) => {
-        items.forEach((entry, index) => {
-            const at = label(name, index, entry);
-            if (!isObject(entry)) {
-                error('model', `${at}: expected an object`);
-                return;
-            }
-            if (typeof entry.id !== 'string' || !/^[a-z][A-Za-z0-9]*$/.test(entry.id)) {
-                error('model', `${at}: needs an id in camelCase`);
-            } else if (kinds.has(entry.id)) {
-                error('model', `${at}: the key "${entry.id}" is already taken by a ${kinds.get(entry.id)} key`);
-            } else {
-                kinds.set(entry.id, kind);
-            }
-            if (typeof entry.name !== 'string' || !entry.name.trim()) warn('model', `${at}: has no name to show`);
-        });
+    const register = (entry, at, kind) => {
+        if (!isObject(entry)) {
+            error('model', `${at}: expected an object`);
+            return;
+        }
+        if (typeof entry.id !== 'string' || !/^[a-z][A-Za-z0-9]*$/.test(entry.id)) {
+            error('model', `${at}: needs an id in camelCase`);
+        } else if (kinds.has(entry.id)) {
+            error('model', `${at}: the key "${entry.id}" is already taken by a ${kinds.get(entry.id)} key`);
+        } else {
+            kinds.set(entry.id, kind);
+        }
+        if (typeof entry.name !== 'string' || !entry.name.trim()) warn('model', `${at}: has no name to show`);
+    };
+    [['stats', stats, 'stat'], ['policies', policies, 'policy'], ['groups', groups, 'group'], ['situations', situations, 'situation']].forEach(([name, items, kind]) => {
+        items.forEach((entry, index) => register(entry, label(name, index, entry), kind));
+    });
+    const optionsOf = event => (isObject(event) && Array.isArray(event.options) ? event.options : []);
+    const optionLabel = (eventAt, index, option) => `${eventAt} options[${index}]${typeof option?.id === 'string' ? ` "${option.id}"` : ''}`;
+    events.forEach((event, index) => {
+        const at = label('events', index, event);
+        register(event, at, 'event');
+        optionsOf(event).forEach((option, optionIndex) => register(option, optionLabel(at, optionIndex, option), 'choice'));
     });
 
     // A formula must parse and give a number for every x across the 0-1 range (sampled).
@@ -1201,6 +1245,176 @@ async function checkModel() {
         if (inertiaOk && inertia === 0) link(effect.fromKey, effect.toKey);
     });
 
+    // Situations (src/engine/model.js): each watches one key and begins once it reaches
+    // its line, going above it or below it, then ends once the key is back past its ends,
+    // which lies on the near side of the line, so it does not flicker on and off. Its own
+    // key reads 1 while it lasts, for the effects that give it its weight. One with a
+    // revolution can overthrow the government while it lasts, at that chance a turn.
+    situations.forEach((situation, index) => {
+        if (!isObject(situation)) return;
+        const at = label('situations', index, situation);
+        if (!kinds.has(situation.key)) error('model', `${at}: key "${situation.key}" is not ${keyKinds}`);
+        else if (situation.key === situation.id) error('model', `${at}: its key cannot be itself`);
+        const rises = situation.above !== undefined;
+        const line = rises ? situation.above : situation.below;
+        if (rises === (situation.below !== undefined)) {
+            error('model', `${at}: needs one of above and below, where it begins`);
+        } else if (!isUnit(line)) {
+            error('model', `${at}: ${rises ? 'above' : 'below'} must be a number from 0 to 1`);
+        } else if (situation.ends === undefined || situation.ends === line) {
+            warn('model', `${at}: ends where it begins, so near its line it can begin and end turn after turn; give it an ends on the near side`);
+        } else if (!isUnit(situation.ends) || (rises ? situation.ends > line : situation.ends < line)) {
+            error('model', `${at}: ends must be a number from 0 to 1 no further than its ${rises ? 'above' : 'below'}`);
+        }
+        if (typeof situation.desc !== 'string' || !situation.desc.trim()) warn('model', `${at}: has no desc, so its details say nothing of what it is`);
+        if (situation.good !== undefined && typeof situation.good !== 'boolean') error('model', `${at}: good must be true or false`);
+        if (kinds.get(situation.id) === 'situation' && !readKeys.has(situation.id)) {
+            warn('model', `${at}: no effect reads it, so it changes nothing while it lasts`);
+        }
+        if (situation.revolution !== undefined) {
+            checkRule(situation.revolution, `${at} revolution`);
+            if (typeof situation.revolution === 'number' && !isUnit(situation.revolution)) error('model', `${at}: revolution must be a chance from 0 to 1, or a fromKey and a formula`);
+            if (situation.good === true) warn('model', `${at}: is good news, yet can overthrow the government (revolution)`);
+        }
+    });
+
+    // Every stat, group and affinity that can go too far the wrong way has a situation for
+    // it, as Democracy 4 has one for each extreme: a stat where more is better below a
+    // line, one where more is worse above one, an affinity (neither) above one, its zealots
+    // once its support grows too far, and a group's approval below one, no lower than where
+    // the group can revolt (rules.json revolt below), so its revolt never comes unannounced.
+    const wrongSide = (key, side) => situations.find(situation => isObject(situation) && situation.key === key && situation.good !== true
+        && (side === 'above' ? situation.above !== undefined : situation.below !== undefined));
+    stats.forEach(stat => {
+        if (kinds.get(stat?.id) !== 'stat') return;
+        const side = stat.trend === 'negative' || stat.trend === 'neutral' ? 'above' : 'below';
+        if (!wrongSide(stat.id, side)) {
+            const how = stat.trend === 'neutral' ? 'its support grows too far' : side === 'above' ? 'it rises too far' : 'it falls too far';
+            warn('model', `stat "${stat.id}" has no situation for when ${how} (a situation with its key and ${side}), so the bloc slides there unannounced`);
+        }
+    });
+    const revoltLine = isNumber(rules?.revolt?.below) ? rules.revolt.below : null;
+    groups.forEach(group => {
+        if (kinds.get(group?.id) !== 'group') return;
+        const situation = wrongSide(group.id, 'below');
+        if (!situation) {
+            warn('model', `group "${group.id}" has no situation for when its approval falls too far (a situation with its key and below), so its revolt comes unannounced`);
+        } else if (revoltLine !== null && isNumber(situation.below) && situation.below < revoltLine) {
+            warn('model', `situation "${situation.id}" begins below ${situation.below}, under the approval where its group can revolt (rules.json revolt below), so a revolt can come before it`);
+        }
+    });
+
+    // Events (src/engine/model.js): each happens at its chance a turn, a number or a rule,
+    // while each of its conditions (when) holds and its regime is among its regimes, if it
+    // names any; then its key reads 1 and fades over its lasts, pushing as its effects say,
+    // and its money and capital come at once. A dilemma's options do the same once chosen,
+    // and an undecided government takes its default option, which can take no capital. An
+    // event's effects, and an option's, are pushes like effects.json's, so they count as
+    // what reads its key and what pushes a stat or group.
+    const checkOutcome = (entry, at, quiet) => {
+        if (entry.lasts !== undefined && !(Number.isInteger(entry.lasts) && entry.lasts >= 1)) {
+            error('model', `${at}: lasts must be a whole number of turns, 1 or more`);
+        }
+        ['money', 'capital'].forEach(field => {
+            if (entry[field] !== undefined && !isNumber(entry[field])) error('model', `${at}: ${field} must be a number`);
+        });
+        let pushes = 0;
+        if (entry.effects !== undefined && !isObject(entry.effects)) {
+            error('model', `${at}: effects must be an object of stats and groups, each with its push`);
+        } else {
+            Object.entries(entry.effects ?? {}).forEach(([toKey, push]) => {
+                const toKind = kinds.get(toKey);
+                if (toKind !== 'stat' && toKind !== 'group') {
+                    error('model', `${at}: effects names "${toKey}", which is not a stat or a group`);
+                } else if (!isNumber(push)) {
+                    error('model', `${at}: effects.${toKey} must be a number, its push`);
+                } else if (push === 0) {
+                    warn('model', `${at}: effects.${toKey} is 0, so it does nothing`);
+                } else {
+                    if (Math.abs(push) > 1) warn('model', `${at}: effects.${toKey} pushes by more than the whole 0 to 1 range`);
+                    pushes += 1;
+                    pushedKeys.add(toKey);
+                    if (typeof entry.id === 'string') readKeys.add(entry.id);
+                }
+            });
+        }
+        if (!quiet && !pushes && !entry.money && !entry.capital) warn('model', `${at}: has no effects, money or capital, so it changes nothing`);
+        if (typeof entry.desc !== 'string' || !entry.desc.trim()) warn('model', `${at}: has no desc, so the event window says nothing of what it is`);
+    };
+    events.forEach((event, index) => {
+        if (!isObject(event)) return;
+        const at = label('events', index, event);
+        if (event.chance === undefined) {
+            warn('model', `${at}: has no chance, so it never happens`);
+        } else {
+            checkRule(event.chance, `${at} chance`);
+            if (typeof event.chance === 'number' && !isUnit(event.chance)) error('model', `${at}: chance must be a number from 0 to 1, or a fromKey and a formula`);
+        }
+        if (event.when !== undefined && !Array.isArray(event.when)) {
+            error('model', `${at}: when must be a list of conditions`);
+        } else {
+            (event.when ?? []).forEach((condition, conditionIndex) => {
+                const where = `${at} when[${conditionIndex}]`;
+                if (!isObject(condition)) {
+                    error('model', `${where}: expected a key with an above or a below`);
+                    return;
+                }
+                if (!kinds.has(condition.key)) error('model', `${where}: key "${condition.key}" is not ${keyKinds}`);
+                const rises = condition.above !== undefined;
+                const line = rises ? condition.above : condition.below;
+                if (rises === (condition.below !== undefined)) error('model', `${where}: needs one of above and below, the line its key must reach`);
+                else if (!isNumber(line)) error('model', `${where}: ${rises ? 'above' : 'below'} must be a number`);
+            });
+        }
+        if (event.regimes !== undefined && !Array.isArray(event.regimes)) {
+            error('model', `${at}: regimes must be a list of regime ids`);
+        } else {
+            (event.regimes ?? []).forEach(id => {
+                if (!regimeIds.has(id)) error('model', `${at}: regimes names "${id}", which is not a regime in rules.json`);
+            });
+        }
+        if (event.good !== undefined && typeof event.good !== 'boolean') error('model', `${at}: good must be true or false`);
+        if (event.options !== undefined && !Array.isArray(event.options)) error('model', `${at}: options must be a list`);
+        const options = optionsOf(event);
+        // A dilemma's own effects are optional: what it does may lie in its options alone.
+        checkOutcome(event, at, options.length > 0);
+        if (options.length === 1) warn('model', `${at}: a dilemma with a single option leaves nothing to choose; give it another, or make it an event with no options`);
+        options.forEach((option, optionIndex) => {
+            if (!isObject(option)) return;
+            const where = optionLabel(at, optionIndex, option);
+            if (option.default !== undefined && typeof option.default !== 'boolean') error('model', `${where}: default must be true or false`);
+            checkOutcome(option, where, false);
+        });
+        const defaults = options.filter(option => isObject(option) && option.default === true);
+        if (defaults.length > 1) warn('model', `${at}: more than one option is the default; an undecided government takes the first of them`);
+        else if (options.length > 1 && !defaults.length) info('model', `${at}: no option is the default, so an undecided government takes the first`);
+        const fallback = defaults[0] ?? (isObject(options[0]) ? options[0] : null);
+        if (fallback && isNumber(fallback.capital) && fallback.capital < 0) {
+            error('model', `${at}: its default option "${fallback.id}" takes capital, which an undecided government may not have`);
+        }
+    });
+
+    // The texts the game shows name keys as {key} (src/js/game-news.js markKeys), each read
+    // as the key's icon, then its name in the bloc: a stat, policy, group,
+    // situation, event or option, an affinity's movement as {movement:<affinity>}, or
+    // political capital as {capital}. A mark that names nothing shows as it is.
+    const checkMarks = (text, at) => {
+        if (typeof text !== 'string') return;
+        for (const match of text.matchAll(/\{([^}]*)\}/g)) {
+            const key = match[1];
+            if (key === 'capital' || kinds.has(key) || (key.startsWith('movement:') && isAffinity(key.slice('movement:'.length)))) continue;
+            warn('model', `${at}: its desc names {${key}}, which is no key, so the mark shows as it is`);
+        }
+    };
+    [['stats', stats], ['policies', policies], ['groups', groups], ['situations', situations], ['events', events]].forEach(([name, items]) => {
+        items.forEach((entry, index) => {
+            if (!isObject(entry)) return;
+            const at = label(name, index, entry);
+            checkMarks(entry.desc, at);
+            optionsOf(entry).forEach((option, optionIndex) => checkMarks(option?.desc, optionLabel(at, optionIndex, option)));
+        });
+    });
+
     // The shared rules.
     if (rules) {
         const start = isObject(rules.start) ? rules.start : {};
@@ -1309,6 +1523,20 @@ async function checkModel() {
                 warn('model', `${rulesAt}: stances.suppress.clout is above 1, so suppressing a group grows its clout`);
             }
         }
+        // When events happen (world.js): gap turns at least between two, the same one again
+        // no sooner than its cooldown, and what one does fading over lasts turns, unless it
+        // says otherwise.
+        if (rules.events === undefined) {
+            if (events.length) warn('model', `${rulesAt}: has no "events" section, so events come with no gap between them and what they do fades within a turn`);
+        } else if (!isObject(rules.events)) {
+            error('model', `${rulesAt}: events must be an object of gap, cooldown and lasts`);
+        } else {
+            [['gap', 0], ['cooldown', 0], ['lasts', 1]].forEach(([field, least]) => {
+                const value = rules.events[field];
+                if (value === undefined) warn('model', `${rulesAt}: events.${field} is missing; the engine takes ${least}`);
+                else if (!(Number.isInteger(value) && value >= least)) error('model', `${rulesAt}: events.${field} must be a whole number of turns, ${least} or more; the engine takes ${least}`);
+            });
+        }
         const drift = section('drift');
         if (drift) {
             if (!(isNumber(drift.volatility) && drift.volatility >= 0)) error('model', `${rulesAt}: drift.volatility must be a number, 0 or more`);
@@ -1385,16 +1613,8 @@ async function checkModel() {
             });
             if (!Array.isArray(ideology.pairs)) error('model', `${rulesAt}: ideology.pairs must be a list of affinity pairs`);
         }
-        const movements = section('movements');
-        if (movements) {
-            ['demand', 'weight'].forEach(field => {
-                if (!(isNumber(movements[field]) && movements[field] >= 0)) error('model', `${rulesAt}: movements.${field} must be a number, 0 or more`);
-            });
-            if (!(isNumber(movements.speed) && movements.speed > 0 && movements.speed <= 1)) {
-                error('model', `${rulesAt}: movements.speed must be above 0 and at most 1 (the share of the gap closed each turn)`);
-            }
-            checkFormula(movements.revolution, `${rulesAt} movements.revolution`);
-        }
+        // The affinities' zealots are situations now (situations.json revolution).
+        if (rules.movements !== undefined) warn('model', `${rulesAt}: the "movements" section is left over; an affinity's zealots are a situation of its own, which can overthrow the government (situations.json revolution)`);
         if (rules.ai !== undefined) warn('model', `${rulesAt}: the "ai" section is left over; no bloc but the one played is governed any more`);
         ['leanings', 'leaningPolicies'].forEach(field => {
             const list = rules[field];
@@ -1475,7 +1695,8 @@ async function checkModel() {
                 return;
             }
             Object.entries(profile[field]).forEach(([key, value]) => {
-                // A name can go to a group or, by its affinity, to a movement.
+                // A name can go to a group or, by its affinity, to its followers, as the
+                // texts name them ({movement:<affinity>}).
                 const kind = isAffinity(key) ? 'affinity' : kinds.get(key);
                 if (!allowed.includes(kind)) error('model', `${at}: ${field} names "${key}", which is not a ${allowed.join(' or ')}`);
                 else if (!ok(value)) error('model', `${at}: ${field}.${key} ${rule}`);
@@ -1508,7 +1729,7 @@ async function checkModel() {
     });
     stats.forEach(stat => {
         if (stat?.category !== 'affinity' || exists(abs(`assets/affy/${stat.id}.svg`))) return;
-        warn('model', `affinity "${stat.id}" has no icon, assets/affy/${stat.id}.svg, so its movement's rows and charts show a broken image`);
+        warn('model', `affinity "${stat.id}" has no icon, assets/affy/${stat.id}.svg, so its ledger row and the texts that name it show a broken image`);
     });
     // The bloc's numbers with an icon (game-news.js numberIcon, as the scripts call it):
     // political capital and the reserves, in the top bar, the fact sheets and the charts,

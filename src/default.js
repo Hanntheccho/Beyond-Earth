@@ -27,6 +27,7 @@ import './js/display-options.js';
 import './js/view-window.js';
 import './js/view-toggle.js';
 import './js/government.js';
+import './js/events.js';
 import './js/top-bar.js';
 import './js/turn.js';
 import './js/tooltips.js';

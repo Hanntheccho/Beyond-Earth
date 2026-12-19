@@ -25,6 +25,7 @@
     "bolster": { "clout": 1.25, "approval": 0.06, "upkeep": 0.4 },
     "suppress": { "clout": 0.6, "approval": -0.12, "upkeep": 0.4 }
   },
+  "events": { "gap": 4, "cooldown": 48, "lasts": 12 },
   "drift": { "volatility": 0.015, "decay": 0.95 },
   "government": { "inside": 0.1, "outside": -0.05, "weight": 2, "capital": 6, "majority": 0.5 },
   "legitimacy": { "clout": 0.6, "approval": 0.4, "size": 2, "crowding": 0.08 },
@@ -44,7 +45,6 @@
     "opposite": 0.5,
     "pairs": [["purity", "synergy"], ["harmony", "mastery"], ["supremacy", "divinity"]]
   },
-  "movements": { "demand": 1, "speed": 0.1, "weight": 0.5, "revolution": "0.3*max(0,x-0.1)" },
   "leanings": [0.25, 0.15, 0.08],
   "leaningPolicies": [0.4, 0.3, 0.2],
   "derive": {

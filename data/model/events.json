@@ -1,0 +1,345 @@
+{
+  "events": [
+    {
+      "id": "campFever",
+      "name": "Camp Fever",
+      "desc": "A fever is burning through the camps of the {displaced}. The doctors say it can be held, if someone pays for it, or if someone seals the gates.",
+      "chance": { "fromKey": "displacement", "formula": "0.15*max(0,x-0.35)" },
+      "lasts": 6,
+      "effects": { "welfare": -0.04, "displaced": -0.04 },
+      "options": [
+        {
+          "id": "sealCamps",
+          "name": "Seal the Camps",
+          "desc": "Soldiers on the gates until the fever burns itself out inside them.",
+          "default": true,
+          "lasts": 12,
+          "effects": { "displaced": -0.15, "military": 0.05, "order": 0.04, "faithful": -0.04 }
+        },
+        {
+          "id": "fieldHospitals",
+          "name": "Send Field Hospitals",
+          "desc": "Doctors, beds and medicine, flown in at the bloc's expense.",
+          "money": -25,
+          "lasts": 12,
+          "effects": { "displaced": 0.12, "welfare": 0.05, "technocrats": 0.05 }
+        }
+      ]
+    },
+    {
+      "id": "dockStrike",
+      "name": "Dock Strike",
+      "desc": "{syndicates} have shut the ports over wages owed for months. Ships wait at anchor, and what they carry rots in their holds.",
+      "chance": { "fromKey": "syndicates", "formula": "0.12*max(0,0.5-x)" },
+      "lasts": 4,
+      "effects": { "economy": -0.04 },
+      "options": [
+        {
+          "id": "payDockers",
+          "name": "Pay What Is Owed",
+          "desc": "The back pay, out of the reserves, and the ports open by morning.",
+          "money": -20,
+          "lasts": 12,
+          "effects": { "syndicates": 0.15, "economy": 0.02, "corporations": -0.05 }
+        },
+        {
+          "id": "breakStrike",
+          "name": "Break the Strike",
+          "desc": "Troops on the docks, and replacements on the cranes.",
+          "default": true,
+          "lasts": 12,
+          "effects": { "syndicates": -0.15, "corporations": 0.08, "military": 0.04, "order": -0.04 }
+        }
+      ]
+    },
+    {
+      "id": "miningRights",
+      "name": "Mining Rights",
+      "desc": "{corporations} offer to pay down part of the debt, in return for the mining rights to the reclaimed zones and a free hand in running them.",
+      "chance": { "fromKey": "debt", "formula": "0.08*x" },
+      "options": [
+        {
+          "id": "sellRights",
+          "name": "Sell the Rights",
+          "desc": "The money now, and the zones theirs for a generation.",
+          "money": 45,
+          "lasts": 24,
+          "effects": { "corporatePower": 0.06, "corporations": 0.12, "biosphere": -0.04, "syndicates": -0.05, "displaced": -0.05 }
+        },
+        {
+          "id": "keepRights",
+          "name": "Keep the Zones Public",
+          "desc": "The land stays the bloc's, and so does the debt.",
+          "default": true,
+          "lasts": 12,
+          "effects": { "corporations": -0.08, "syndicates": 0.04, "displaced": 0.04 }
+        }
+      ]
+    },
+    {
+      "id": "seaWallBreach",
+      "name": "Sea Wall Breach",
+      "desc": "A storm surge has broken the sea wall of a coastal city, and the water is still coming in.",
+      "chance": { "fromKey": "biosphere", "formula": "0.1*max(0,0.45-x)" },
+      "lasts": 6,
+      "effects": { "economy": -0.02, "displacement": 0.03 },
+      "options": [
+        {
+          "id": "rebuildWall",
+          "name": "Rebuild the Wall",
+          "desc": "Higher and thicker than before, raised by the bloc's own crews.",
+          "money": -35,
+          "lasts": 24,
+          "effects": { "reconstruction": 0.08, "syndicates": 0.06, "corporations": 0.04, "displacement": -0.03 }
+        },
+        {
+          "id": "moveInland",
+          "name": "Move the City Inland",
+          "desc": "Let the sea have the old streets, and build again on higher ground.",
+          "default": true,
+          "money": -10,
+          "lasts": 24,
+          "effects": { "displacement": 0.05, "displaced": -0.08, "elites": -0.05, "harmony": 0.02 }
+        }
+      ]
+    },
+    {
+      "id": "referendum",
+      "name": "Referendum Call",
+      "desc": "The {elites} of one of the bloc's members call a vote on leaving it, and the polls say it will be close.",
+      "chance": { "fromKey": "separatism", "formula": "0.12*max(0,x-0.45)" },
+      "options": [
+        {
+          "id": "allowVote",
+          "name": "Allow the Vote",
+          "desc": "Let them count the ballots, and hope the bloc wins the argument.",
+          "lasts": 24,
+          "effects": { "elites": 0.12, "separatism": -0.05, "authority": -0.04, "military": -0.06 }
+        },
+        {
+          "id": "banVote",
+          "name": "Ban the Vote",
+          "desc": "Declare it illegal, and send the police to the polling stations.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "separatism": 0.05, "elites": -0.15, "military": 0.06, "order": -0.04, "authority": 0.03 }
+        }
+      ]
+    },
+    {
+      "id": "faithHealers",
+      "name": "Faith Healers",
+      "desc": "Preachers of the {faithful} lay hands on the sick in the camps, and crowds follow them from town to town. The doctors call it a danger; the congregations call it a sign.",
+      "chance": { "fromKey": "divinity", "formula": "0.15*max(0,x-0.1)" },
+      "options": [
+        {
+          "id": "blessMissions",
+          "name": "Bless the Missions",
+          "desc": "The government's blessing for the preachers, and its money for the camps' chapels.",
+          "money": -10,
+          "effects": { "faithful": 0.12, "divinity": 0.03, "technocrats": -0.08, "displaced": 0.04 }
+        },
+        {
+          "id": "banHealers",
+          "name": "Ban Unlicensed Healing",
+          "desc": "Only licensed doctors treat the sick, whatever the preachers say.",
+          "default": true,
+          "effects": { "technocrats": 0.06, "supremacy": 0.02, "faithful": -0.12, "order": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "generalsDemands",
+      "name": "The Generals' Demands",
+      "desc": "The {military} want new armour, fuel for the frontier patrols and a free hand in the camps, and they do not ask twice.",
+      "chance": { "fromKey": "military", "formula": "0.1*max(0,0.55-x)" },
+      "options": [
+        {
+          "id": "armPatrols",
+          "name": "Fund the Patrols",
+          "desc": "Armour and fuel from the reserves, and the free hand with them.",
+          "money": -30,
+          "effects": { "military": 0.15, "order": 0.05, "displaced": -0.05, "bureaucrats": -0.03 }
+        },
+        {
+          "id": "refuseGenerals",
+          "name": "Refuse Them",
+          "desc": "The budget is the government's to set, and so is the law in the camps.",
+          "default": true,
+          "effects": { "military": -0.12, "bureaucrats": 0.04, "displaced": 0.03 }
+        }
+      ]
+    },
+    {
+      "id": "missingRations",
+      "name": "Missing Rations",
+      "desc": "Half of the {reliefAid} that leaves the depots never reaches the camps, and the trail leads into the offices of the {bureaucrats}.",
+      "chance": { "fromKey": "authority", "formula": "0.1*max(0,0.45-x)" },
+      "options": [
+        {
+          "id": "purgeOffices",
+          "name": "Purge the Offices",
+          "desc": "Arrests, dismissals, and new clerks who know they are watched.",
+          "capital": -4,
+          "effects": { "bureaucrats": -0.15, "authority": 0.04, "welfare": 0.03, "displaced": 0.05 }
+        },
+        {
+          "id": "lookAway",
+          "name": "Look the Other Way",
+          "desc": "The bureaus keep the bloc running, and the rations are the price of it.",
+          "default": true,
+          "effects": { "bureaucrats": 0.06, "authority": -0.03, "welfare": -0.03, "displaced": -0.05 }
+        }
+      ]
+    },
+    {
+      "id": "refugeeFlotilla",
+      "name": "Refugee Flotilla",
+      "desc": "Boats from a drowning coast beyond the bloc's borders wait off its shores, carrying more people than they were ever built for.",
+      "chance": { "fromKey": "biosphere", "formula": "0.08*max(0,0.5-x)" },
+      "options": [
+        {
+          "id": "takeThemIn",
+          "name": "Take Them In",
+          "desc": "Open the harbours, and let the camps make room.",
+          "money": -15,
+          "lasts": 24,
+          "effects": { "displacement": 0.04, "displaced": 0.08, "faithful": 0.06, "harmony": 0.02 }
+        },
+        {
+          "id": "turnThemBack",
+          "name": "Turn Them Back",
+          "desc": "The navy escorts them back out to sea.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "purity": 0.02, "military": 0.05, "displaced": -0.08, "faithful": -0.06 }
+        }
+      ]
+    },
+    {
+      "id": "sealedArchive",
+      "name": "The Sealed Archive",
+      "desc": "Crews rebuilding a ruined city break into an archive sealed before the Great Mistake: its research, its blueprints, and the records of the people who brought it about.",
+      "chance": { "fromKey": "reconstruction", "formula": "0.04*x" },
+      "options": [
+        {
+          "id": "openArchive",
+          "name": "Open It to All",
+          "desc": "Publish everything, the blueprints and the guilty alike.",
+          "lasts": 24,
+          "effects": { "supremacy": 0.03, "technocrats": 0.12, "economy": 0.02, "faithful": -0.06 }
+        },
+        {
+          "id": "sealArchive",
+          "name": "Seal It Again",
+          "desc": "Some knowledge has cost the world enough already.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "purity": 0.02, "divinity": 0.02, "faithful": 0.06, "technocrats": -0.1 }
+        }
+      ]
+    },
+    {
+      "id": "checkpointShooting",
+      "name": "Shots at the Checkpoint",
+      "desc": "Guards of {corporations} have fired on a crowd at a ration checkpoint. The footage is everywhere, and so are the funerals.",
+      "chance": { "fromKey": "corporatePower", "formula": "0.1*max(0,x-0.4)" },
+      "lasts": 6,
+      "effects": { "order": -0.04, "displaced": -0.05 },
+      "options": [
+        {
+          "id": "tryGuards",
+          "name": "Put the Guards on Trial",
+          "desc": "A public trial, whatever the boardrooms say.",
+          "capital": -3,
+          "effects": { "corporations": -0.12, "syndicates": 0.06, "displaced": 0.08, "authority": 0.03 }
+        },
+        {
+          "id": "coverShooting",
+          "name": "Call It Self-Defence",
+          "desc": "The guards kept order at a dangerous checkpoint, and the matter is closed.",
+          "default": true,
+          "effects": { "corporations": 0.06, "corporatePower": 0.03, "syndicates": -0.06, "displaced": -0.08 }
+        }
+      ]
+    },
+    {
+      "id": "boughtYears",
+      "name": "Bought Years",
+      "desc": "A corporate clinic sells decades of extra life to those who can pay for them, and its queue is all executives and generals.",
+      "chance": { "fromKey": "synergy", "formula": "0.12*max(0,x-0.12)" },
+      "options": [
+        {
+          "id": "taxTreatments",
+          "name": "Tax the Treatments",
+          "desc": "Every year bought pays its share into the reserves.",
+          "money": 20,
+          "effects": { "corporations": -0.06, "syndicates": 0.04, "synergy": -0.02 }
+        },
+        {
+          "id": "publicClinics",
+          "name": "Open Public Clinics",
+          "desc": "The treatments for everyone, at the bloc's expense.",
+          "money": -25,
+          "lasts": 24,
+          "effects": { "synergy": 0.03, "welfare": 0.03, "displaced": 0.05, "faithful": -0.05 }
+        },
+        {
+          "id": "leaveClinics",
+          "name": "Leave It Be",
+          "desc": "What the rich buy with their money is their own affair.",
+          "default": true,
+          "effects": { "corporations": 0.05, "elites": 0.04, "syndicates": -0.04 }
+        }
+      ]
+    },
+    {
+      "id": "burnedBallots",
+      "name": "Burned Ballots",
+      "desc": "Sacks of burned ballots turn up in a district the coalition won by a handful of votes.",
+      "regimes": ["democracy"],
+      "chance": 0.01,
+      "options": [
+        {
+          "id": "orderRecount",
+          "name": "Order a Recount",
+          "desc": "Count every ballot left, and let the district fall where it falls.",
+          "capital": -3,
+          "effects": { "bureaucrats": 0.06, "authority": 0.02, "order": 0.02 }
+        },
+        {
+          "id": "certifyResult",
+          "name": "Certify the Result",
+          "desc": "The count stands, and the courts can argue about the rest.",
+          "default": true,
+          "effects": { "bureaucrats": -0.05, "syndicates": -0.04, "displaced": -0.04, "order": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "harvestFailure",
+      "name": "Harvest Failure",
+      "desc": "Blight and drought together: the harvest has failed across half the bloc, and the price of bread has doubled in a month.",
+      "chance": { "fromKey": "biosphere", "formula": "0.1*max(0,0.4-x)" },
+      "money": -10,
+      "effects": { "welfare": -0.06, "order": -0.04, "displacement": 0.03, "displaced": -0.06, "faithful": 0.04 }
+    },
+    {
+      "id": "goodHarvest",
+      "name": "Good Harvest",
+      "desc": "Rain when it was needed and none of the old blights: the granaries are full for the first time in years.",
+      "chance": { "fromKey": "biosphere", "formula": "0.08*max(0,x-0.4)" },
+      "good": true,
+      "effects": { "welfare": 0.05, "order": 0.03, "faithful": 0.03, "displaced": 0.04 }
+    },
+    {
+      "id": "boomTown",
+      "name": "Boom Town",
+      "desc": "A city rebuilt from the ruins draws trade, crews and settlers from across the bloc, and its name is on every recruiter's lips.",
+      "chance": { "fromKey": "reconstruction", "formula": "0.08*max(0,x-0.3)" },
+      "good": true,
+      "effects": { "economy": 0.04, "displacement": -0.02, "syndicates": 0.05, "displaced": 0.05 }
+    }
+  ]
+}
+

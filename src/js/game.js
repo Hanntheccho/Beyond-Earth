@@ -2,11 +2,12 @@
 // bloc with a profile. It loads the model (data/model) and the bloc tree
 // (data/bloc-data.json), starts a game with the bloc chosen last (the rules' playerBloc
 // on a first visit; storage.js), plays one turn of it each time the turn key plays one
-// (turn.js), and makes the player's moves: policy changes, coalition changes, and the
-// stances toward the groups (bolster or suppress).
+// (turn.js), and makes the player's moves: policy changes, coalition changes, the
+// stances toward the groups (bolster or suppress), and the answer to a dilemma.
 // newGame() starts again, with the same bloc or another. Views follow it with
 // subscribeGame(): the top bar (top-bar.js), the government window (government.js), the
-// ticker's news (ticker.js) and the POI popups' fact sheets (factsheet.js).
+// event window (events.js), the ticker's news (ticker.js) and the POI popups' fact sheets
+// (factsheet.js).
 //
 // The game and the market (simulation.js) drive each other. Each turn, the market moves
 // the bloc played's output, and the game reads how far (playGameTurn): its revenue and
@@ -16,12 +17,11 @@
 //
 // A game starts from a new random seed; nothing is saved yet. Besides the world, this
 // keeps the bloc's past for the sparklines: its last TRAIL_LENGTH turns of
-// every key, of every movement's activism under "activism:<affinity>", and of its
-// political capital and reserves under "capital" and "reserves"; and every bloc as a
+// every key, and of its political capital and reserves under "capital" and "reserves"; and every bloc as a
 // game with it would start (startingBlocs in world.js), to choose from, and for what
 // the fact sheets show of the blocs not played.
 import { createModel, MODEL_FILES } from '../engine/model.js';
-import { createWorld, growthOf, setGovernment, setPolicy, setStance, startingBlocs, turn } from '../engine/world.js';
+import { choose, createWorld, growthOf, setGovernment, setPolicy, setStance, startingBlocs, turn } from '../engine/world.js';
 import { createRng } from '../engine/rng.js';
 import { holdLoadingScreen } from './loading-screen.js';
 import { simulation } from './simulation.js';
@@ -57,7 +57,6 @@ function record(trail, world) {
         if (past.length > TRAIL_LENGTH) past.shift();
     };
     Object.entries(bloc.values).forEach(([key, value]) => add(key, value));
-    Object.entries(bloc.activism).forEach(([affinity, value]) => add(`activism:${affinity}`, value));
     add('capital', bloc.capital);
     add('reserves', bloc.reserves);
 }
@@ -161,6 +160,17 @@ export function applyGovernment(ids) {
 // Bolsters the group groupId ("bolster"), suppresses it ("suppress"), or leaves it be (null).
 export function applyStance(groupId, stance) {
     return move(world => setStance(world, game.model, groupId, stance));
+}
+
+// Answers the dilemma waiting with its option choiceId.
+export function applyChoice(choiceId) {
+    return move(world => choose(world, game.model, choiceId));
+}
+
+// Whether a dilemma waits for the player's choice, which comes before the next turn
+// (turn.js).
+export function dilemmaWaiting() {
+    return Boolean(game && !game.world.over && game.world.bloc.dilemma);
 }
 
 // listener(game) gets the game once it has loaded (at once, if it already has) and after

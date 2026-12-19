@@ -1,8 +1,10 @@
 // government.js - The government window (#government-view in index.html, a view window
 // like the market: view-toggle.js opens and closes it, view-window.js moves it). It holds
 // the bloc the player governs on one page, with the player's controls: the sections of
-// its fact sheet (factsheet.js) in GOVERNMENT_SECTIONS, in the order a POI popup's data
-// side has them, with the budget after the government. The top bar (top-bar.js) opens it
+// its fact sheet (factsheet.js) in GOVERNMENT_SECTIONS, the same as a POI popup's data
+// side, so a bloc reads alike in both: its government, situations and the events still
+// felt, its budget, groups, policies and stats, then its market sections (its output, its
+// members under their treemap, and its market links). The top bar (top-bar.js) opens it
 // on the section that explains what each of its numbers shows, scrolled to it. When the
 // government falls, the window opens on its government section, which tells how it fell
 // and offers a new game.
@@ -12,7 +14,7 @@ import { openView } from './view-toggle.js';
 
 // The fact sheet's sections the window shows; the sheet keeps them in its own order
 // (factsheet.js SECTIONS).
-export const GOVERNMENT_SECTIONS = ['government', 'budget', 'groups', 'movements', 'policies', 'stats'];
+export const GOVERNMENT_SECTIONS = ['government', 'situations', 'events', 'budget', 'groups', 'policies', 'stats', 'market'];
 
 const view = document.getElementById('government-view');
 const sheet = view?.querySelector('[data-government-sheet]');

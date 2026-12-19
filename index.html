@@ -216,7 +216,7 @@
         </div>
     </div>
 
-    <!-- Main Content: the view windows over the globe (layout.css): the market and the government window. Each opens and closes with its key (view-toggle.js): the market with the ticker, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections. Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows every section of the bloc's fact sheet on one page, and the top bar's numbers open it scrolled to theirs. The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
+    <!-- Main Content: the view windows over the globe (layout.css): the market, the government window and the event window. The first two open and close with their keys (view-toggle.js): the market with the ticker, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections; the event window opens by itself when a turn brings an event or a dilemma (events.js). Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows every section of the bloc's fact sheet on one page, and the top bar's numbers open it scrolled to theirs. The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
     <main class="div-main" id="main-content">
 
         <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the ticker opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed. The blocs feed grows (data-growth): a bloc never swings at random as a whole, but grows by the rate the game gives it, the bloc played by its economy, and moves with its market links (simulation.js setGrowth). data-icon on a feed's declaration is the icon its items' names start with in the ledgers. The treemaps and ledgers only draw while they are on screen.
@@ -256,11 +256,19 @@
             </div>
         </article>
 
-        <!-- Government, a window: the bloc the player governs on one page, its fact sheet's sections in the order a POI popup's data side has them, with the budget after the government, and the player's controls (government.js, factsheet.js). The bloc's name in the top bar opens and closes it, and each of the top bar's numbers opens it scrolled to the section that explains it -->
+        <!-- Government, a window: the bloc the player governs on one page, in the same fact sheet sections as a POI popup's data side, from its government to its budget and its market sections (its output, its members under their treemap, its market links), with the player's controls (government.js, factsheet.js). The bloc's name in the top bar opens and closes it, and each of the top bar's numbers opens it scrolled to the section that explains it -->
         <article class="view-window government-view" id="government-view" aria-label="Government" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close government"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
                 <div class="div-win" data-government-sheet></div>
+            </div>
+        </article>
+
+        <!-- Event, a window: what has just happened to the bloc played, an event or a dilemma whose options wait for the player's choice (events.js, the fact sheet's event section in factsheet.js). It has no key of its own: it opens by itself on the turn that brings one, and the turn key opens it again while a dilemma waits, as no turn is played until the government decides (turn.js); it closes once the dilemma is answered or the event noted -->
+        <article class="view-window event-view" id="event-view" aria-label="Event" hidden>
+            <button type="button" class="close-key" data-view-close aria-label="Close event"><img src="assets/btn/close.svg" alt=""></button>
+            <div class="view-window-body">
+                <div class="div-win" data-event-sheet></div>
             </div>
         </article>
     </main>

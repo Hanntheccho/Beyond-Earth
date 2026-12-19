@@ -160,7 +160,8 @@ import { describeNews, iconText } from './game-news.js';
             const [what, detail] = describeNews(game, item);
             return `${game.world.blocKey} ${what}${detail ? `: ${detail}` : ''}`;
         });
-        // Political capital goes by its icon there too (iconText).
+        // Each name goes with its icon there too, and political capital by its icon
+        // (the marks, iconText).
         headlines.replaceChildren(...iconText(lines.length ? `${lines.join(' | ')} ||| ` : ''));
     });
 })();

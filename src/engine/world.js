@@ -10,9 +10,12 @@
 // debt, stats linked by effects with inertia, groups whose clout follows the stats like
 // voter groups' membership, popularity as the vote, political capital. From Victoria 3:
 // interest groups with clout tiers, approval and an ideology, a governing coalition,
-// legitimacy from the coalition's clout, laws that take turns and pass on the stances of
-// the groups and movements, the groups' approval swinging while a law is debated, the
-// Big Six affinities' movements with support and activism, and revolts and revolutions.
+// legitimacy from the coalition's clout, laws that take turns and pass on the groups'
+// stances, the groups' approval swinging while a law is debated, ideologies along the Big
+// Six affinities, and revolts. From both: situations a bloc falls into as its stats and
+// its groups' approval cross their lines, some of which, an affinity's zealots above all,
+// can overthrow the government, as Democracy 4's extremists can; and events that happen
+// to it, among them dilemmas, whose options the government chooses from.
 //
 // PUBLIC API (the model comes from createModel() in model.js; blocTree is the parsed
 // data/bloc-data.json)
@@ -31,6 +34,8 @@
 //   setGovernment(world, model, ids)              -> { world, error } a new coalition
 //   setStance(world, model, groupId, stance)      -> { world, error } bolster a group,
 //                                                 suppress it, or neither (null)
+//   choose(world, model, choiceId)                -> { world, error } answer the dilemma
+//                                                 waiting with one of its options
 //   policyChangeCost(bloc, model, id, level)      -> { capital, law }
 //   governmentChangeCost(bloc, model, ids)        -> the capital a new coalition costs
 //   coalitionLegitimacy(bloc, model, ids)         -> the legitimacy it would have
@@ -55,7 +60,10 @@
 //   moodOf(approval, model)                       -> the name of an approval's mood
 //   ideologyOf(bloc, model, groupId, affinity)    -> a group's leaning, from -1 to 1
 //   revoltChance(bloc, model, groupId)            -> the chance it revolts this turn
-//   movementsOf(bloc, model)                      -> each affinity's movement
+//   situationsOf(bloc, model)                     -> each situation, whether the bloc is
+//                                                 in it, whether it is near its line, and
+//                                                 the chance it overthrows the government
+//                                                 this turn
 //   budgetOf(bloc, model)                         -> { income, spending, balance, lines }
 //   turnDate(model, turnNumber)                   -> { year, month } a turn falls in
 //
@@ -66,27 +74,35 @@
 //   blocKey     the key of the bloc the player governs
 //   bloc        its state (below)
 //   news        what happened during the last turn: { type, ... } with type law-passed,
-//               law-failed, election-won, election-lost, stances-lapsed, revolt,
-//               revolution or default
+//               law-failed, election-won, election-lost, stances-lapsed,
+//               situation-started, situation-ended (key: the situation), event (key: the
+//               event, a dilemma's too), choice (key: the option, event: its dilemma,
+//               ignored: true when the turn took the default for an undecided government;
+//               choose() adds one too, after the turn), revolt, revolution (key: the
+//               situation) or default
 //   over        null while the government stands, then { kind, reason, turn }: kind
-//               "revolt" (reason: the group), "revolution" (the affinity), "election",
-//               or "default" (the debt went past its limit)
+//               "revolt" (reason: the group), "revolution" (the situation that
+//               overthrew it), "election", or "default" (the debt went past its limit)
 //
 // BLOC
 //   regime      its regime's id (the regimes in rules.json)
 //   government  the ids of the groups in its governing coalition, in the model's order
-//   values      every key's value: policy levels, stats, group approval, and the derived
-//               legitimacy, popularity and debt (model.js)
+//   values      every key's value: policy levels, stats, group approval, the situations
+//               (1 while the bloc is in one, 0 otherwise), the events and the dilemmas'
+//               options (1 once one happens, or is chosen, fading back to 0 over its
+//               turns), and the derived legitimacy, popularity and debt (model.js)
 //   bases       where each stat and group approval rests with nothing pushing it,
 //               worked out when the world is made so that every bloc starts at rest
 //   drift       each stat's and group approval's random drift (rules.json drift)
-//   activism    each affinity movement's activism, from 0 to 1
 //   history     the recent values of every key an effect reads with inertia, oldest first
 //   laws        laws on their way: { policyId, level, turnsLeft }
 //   capital     political capital, spent on policy and coalition changes and on the
 //               stances' upkeep; a share of what is left unspent wanes every turn
 //   stances     the groups the government bolsters or suppresses (Victoria 3), by id:
 //               "bolster" or "suppress" (rules.json stances)
+//   dilemma     the id of the dilemma waiting for the government's choice, or null
+//   events      the turn each event last happened, by id
+//   lastEvent   the turn the last event happened; the game's start counts as one
 //   reserves    money in hand; below zero they are debt. A bloc starts with a share of its
 //               yearly output (rules.json budget reserves, or its profile's)
 //   yearlyOutput  its yearly output in the budget's units when the game started: the
@@ -123,6 +139,95 @@ function average(past, count) {
     let sum = 0;
     for (let i = past.length - count; i < past.length; i++) sum += past[i];
     return sum / count;
+}
+
+// Whether a situation's key, at level, has reached the line where it begins, or gone back
+// past the one where it ends (model.js).
+const begins = (situation, level) => (situation.rises ? level >= situation.line : level <= situation.line);
+const ends = (situation, level) => (situation.rises ? level < situation.ends : level > situation.ends);
+
+// The chance a situation overthrows the government this turn: its revolution's, while the
+// bloc is in it (model.js); none otherwise.
+function revolutionChance(bloc, situation) {
+    if (!situation.revolution || bloc.values[situation.id] !== 1) return 0;
+    return clamp01(evaluate(situation.revolution, bloc.values));
+}
+
+// Each situation as the bloc stands: { situation, active, level, near, chance }, with level
+// its key's value, near when that lies between the lines where it ends and where it
+// begins (about to begin, or to end), and chance that of a revolution this turn.
+export function situationsOf(bloc, model) {
+    return model.situations.map(situation => {
+        const level = finite(bloc.values[situation.key]);
+        return {
+            situation,
+            active: bloc.values[situation.id] === 1,
+            level,
+            near: !begins(situation, level) && !ends(situation, level),
+            chance: revolutionChance(bloc, situation)
+        };
+    });
+}
+
+// A value this close to none counts as none: a key that fades in steps (fadeEvents) ends
+// at it, whatever the rounding.
+const NONE_LEFT = 1e-9;
+
+// Whether one of an event's conditions holds: its key at or past its line (model.js).
+const holds = (condition, values) => (condition.rises ? finite(values[condition.key]) >= condition.line : finite(values[condition.key]) <= condition.line);
+
+// The chance an event happens to the bloc on turn turnNumber, from 0 to 1: none while its
+// cooldown since it last happened runs (rules.json events), under a regime it does not
+// name, or while one of its conditions does not hold; else what its chance gives.
+function eventChance(bloc, model, event, turnNumber) {
+    const last = bloc.events?.[event.id];
+    if (last !== undefined && turnNumber - last < model.rules.events.cooldown) return 0;
+    if (event.regimes.length && !event.regimes.includes(bloc.regime)) return 0;
+    if (!event.when.every(condition => holds(condition, bloc.values))) return 0;
+    return clamp01(evaluate(event.chance, bloc.values));
+}
+
+// The event that happens to the bloc this turn, or null: none while a dilemma waits or
+// within the rules' gap of the last event; else at most one, each at its chance, so their
+// chances add up, and past a certainty each keeps its share of it.
+function rollEvent(world, model, rng) {
+    const { bloc } = world;
+    const turnNumber = world.turn + 1;
+    if (bloc.dilemma || turnNumber - (bloc.lastEvent ?? 0) < model.rules.events.gap) return null;
+    const odds = model.events.map(event => [event, eventChance(bloc, model, event, turnNumber)]).filter(([, chance]) => chance > 0);
+    if (!odds.length) return null;
+    let roll = rng.next() * Math.max(1, odds.reduce((sum, [, chance]) => sum + chance, 0));
+    for (const [event, chance] of odds) {
+        if (roll < chance) return event;
+        roll -= chance;
+    }
+    return null;
+}
+
+// What an event or a chosen option does at once, in place on the bloc: its key reads 1,
+// to fade from the next turn's end, while its effects push; its money goes into the
+// reserves, and its capital, never below none, into the political capital.
+function setOff(bloc, model, entry) {
+    bloc.values[entry.id] = 1;
+    bloc.reserves += entry.money;
+    bloc.capital = Math.max(0, bloc.capital + entry.capital);
+    bloc.values.debt = debtOf(bloc, model);
+}
+
+// The government's answer to the dilemma waiting, in place on the bloc: what the option
+// does sets off, and the dilemma waits no more.
+function takeChoice(bloc, model, option) {
+    setOff(bloc, model, option);
+    bloc.dilemma = null;
+}
+
+// Every event's and option's key fades a step toward none, over its turns (model.js
+// fades), so its effects weaken turn by turn until they are gone.
+function fadeEvents(bloc, model) {
+    model.fades.forEach((lasts, key) => {
+        const left = finite(bloc.values[key]) - 1 / lasts;
+        bloc.values[key] = left > NONE_LEFT ? left : 0;
+    });
 }
 
 // What a stance does to a group (rules.json stances), or null for none.
@@ -355,34 +460,6 @@ function pushesOf(bloc, model) {
     return pushes;
 }
 
-// How far an affinity's policies fall short of what its movement wants: as high as its
-// support (times rules.json movements demand), with the opposite affinity's policies out.
-function grievanceOf(bloc, model, affinity) {
-    const against = model.opposites.get(affinity);
-    const satisfied = affinityLevel(bloc.values, model, affinity) - (against ? affinityLevel(bloc.values, model, against) : 0);
-    return clamp01(model.rules.movements.demand * bloc.values[affinity] - satisfied);
-}
-
-// The chance an affinity's movement rises in revolution this turn, from its support
-// times its activism, through rules.json movements revolution.
-function revolutionChance(bloc, model, affinity) {
-    const x = bloc.values[affinity] * (bloc.activism[affinity] || 0);
-    return clamp01(finite(model.rules.movements.revolution(x)));
-}
-
-// Every affinity's movement in a bloc: { affinity, support, activism, grievance,
-// demand, chance }, demand being the level its policies should reach.
-export function movementsOf(bloc, model) {
-    return model.affinities.map(affinity => ({
-        affinity,
-        support: bloc.values[affinity],
-        activism: bloc.activism[affinity] || 0,
-        grievance: grievanceOf(bloc, model, affinity),
-        demand: clamp01(model.rules.movements.demand * bloc.values[affinity]),
-        chance: revolutionChance(bloc, model, affinity)
-    }));
-}
-
 // The chance a group revolts this turn: nothing while its approval stays at or above
 // the rules' threshold, then growing with how far below it the approval has fallen,
 // times the group's share of all clout, through the rules' revolt formula. A marginal
@@ -478,7 +555,6 @@ function createBloc(profile, model, measure) {
         values,
         bases: {},
         drift: {},
-        activism: {},
         history: {},
         laws: [],
         stances: {},
@@ -533,8 +609,17 @@ function createBloc(profile, model, measure) {
     bloc.reserves = reservesShare * bloc.yearlyOutput;
     values.debt = debtOf(bloc, model);
     if (measure?.value > 0) bloc.moneyScale = measure.value / bloc.yearlyOutput;
-    // Each movement starts as active as its grievance makes it.
-    model.affinities.forEach(affinity => { bloc.activism[affinity] = grievanceOf(bloc, model, affinity); });
+    // The bloc starts in every situation whose key has reached its line, so its lore can
+    // put it in a crisis from the first turn; what that does is already felt (below).
+    model.situations.forEach(situation => {
+        values[situation.id] = begins(situation, finite(values[situation.key])) ? 1 : 0;
+    });
+    // No event has happened yet, and no dilemma waits; the start counts as the last event,
+    // so the first comes no sooner than the rules' gap.
+    model.fades.forEach((lasts, key) => { values[key] = 0; });
+    bloc.dilemma = null;
+    bloc.events = {};
+    bloc.lastEvent = 0;
     // The past is taken to be the present, so what is in force at the start is already
     // fully felt.
     model.memory.forEach((length, key) => { bloc.history[key] = new Array(length).fill(values[key]); });
@@ -594,8 +679,7 @@ export function startingBlocs(model, blocTree) {
 
 // A law's support: how much of the bloc's weight backs moving a policy to a level, from
 // 0 (all against) to 1 (all for). Each group weighs its clout, more if it is in
-// government; each movement whose affinity the policy serves, or opposes, weighs its
-// support, more the more active it is (rules.json movements weight).
+// government, and an affinity's policy gets its stance from its ideology too (stancesOf).
 function lawSupport(bloc, model, policyId, level) {
     const shares = cloutShares(bloc, model);
     const { weight } = model.rules.government;
@@ -606,16 +690,6 @@ function lawSupport(bloc, model, policyId, level) {
         total += groupWeight;
         support += groupWeight * stance;
     });
-    const { affinity } = model.policyById.get(policyId);
-    if (affinity) {
-        const rising = level > bloc.values[policyId];
-        [[affinity, rising], [model.opposites.get(affinity), !rising]].forEach(([id, backs]) => {
-            if (!id) return;
-            const movementWeight = model.rules.movements.weight * bloc.values[id] * (1 + (bloc.activism[id] || 0));
-            total += movementWeight;
-            if (backs) support += movementWeight;
-        });
-    }
     return total > 0 ? support / total : NEUTRAL_STANCE;
 }
 
@@ -732,12 +806,33 @@ export function setStance(world, model, groupId, stance) {
     return { world: next, error: null };
 }
 
-// The bloc's turn, in place on the world's copy. Its output moves first, as the market
-// moved it, or without one, by its growth. Then the laws whose turns are up pass or fail,
-// every stat and group approval moves toward where its pushes take it, and the money
-// (which the output brings in), the capital and the movements follow. Then come the ways
-// the government can fall, each of which ends the game: a default, an election lost, a
-// revolt and a revolution.
+// A dilemma's answer: the government chooses one of the options of the dilemma waiting
+// (bloc.dilemma), whose money and capital come at once and whose effects push from the
+// next turn on, fading over its turns. A cost in capital must be covered. Reported among
+// the last turn's news (choice), as it stands until the next one. Errors as setPolicy(),
+// plus 'none' with no dilemma waiting and 'unknown' for no option of it.
+export function choose(world, model, choiceId) {
+    if (world.over) return { world, error: 'over' };
+    const event = model.eventById.get(world.bloc.dilemma);
+    if (!event) return { world, error: 'none' };
+    const option = event.options.find(entry => entry.id === choiceId);
+    if (!option) return { world, error: 'unknown' };
+    if (option.capital < 0 && -option.capital > world.bloc.capital) return { world, error: 'capital' };
+
+    const next = structuredClone(world);
+    takeChoice(next.bloc, model, option);
+    next.news.push({ type: 'choice', key: option.id, event: event.id });
+    return { world: next, error: null };
+}
+
+// The bloc's turn, in place on the world's copy. A dilemma still waiting takes its default
+// option first, as a government that does not decide lets things take their course. Then
+// its output moves, as the market moved it, or without one, by its growth; the laws whose
+// turns are up pass or fail; every stat and group approval moves toward where its pushes
+// take it; and the money (which the output brings in), the situations, the fading of what
+// events did and the capital follow. Then come the ways the government can fall, each of
+// which ends the game: a default, an election lost, a revolt and a revolution, a
+// situation that overthrows it. A government still standing may meet an event last.
 function playTurn(world, model, rng, market) {
     const { rules } = model;
     const { bloc } = world;
@@ -746,6 +841,16 @@ function playTurn(world, model, rng, market) {
     const fall = (kind, reason) => {
         world.over = { kind, reason, turn: world.turn + 1 };
     };
+
+    // An undecided dilemma takes its default option (model.js fallback).
+    const waiting = model.eventById.get(bloc.dilemma);
+    const fallback = waiting?.options.find(option => option.id === waiting.fallback);
+    if (fallback) {
+        takeChoice(bloc, model, fallback);
+        report('choice', { key: fallback.id, event: waiting.id, ignored: true });
+    } else {
+        bloc.dilemma = null;
+    }
 
     // The trend moves on, as the market moved it (setGrowth in simulation.js); the output
     // is what the market made of it, links and all, or without one, the trend itself.
@@ -797,6 +902,20 @@ function playTurn(world, model, rng, market) {
     values.debt = debtOf(bloc, model);
     values.popularity = popularityOf(bloc, model);
     values.legitimacy = legitimacyOf(bloc, model);
+    // A situation begins once its key reaches its line, and ends once the key is back past
+    // its end; the next turn's effects read it.
+    model.situations.forEach(situation => {
+        const level = finite(values[situation.key]);
+        if (values[situation.id] !== 1 && begins(situation, level)) {
+            values[situation.id] = 1;
+            report('situation-started', { key: situation.id });
+        } else if (values[situation.id] === 1 && ends(situation, level)) {
+            values[situation.id] = 0;
+            report('situation-ended', { key: situation.id });
+        }
+    });
+    // What the events and the options chosen did has pushed this turn, and fades a step.
+    fadeEvents(bloc, model);
     // The capital takes its income, less the stances' upkeep and the share of it that wanes
     // (capitalChangeOf), so it settles where its income and the waning meet rather than at
     // a fixed limit; when it cannot pay the upkeep, the government lets every stance go.
@@ -810,9 +929,6 @@ function playTurn(world, model, rng, market) {
     } else {
         bloc.capital = Math.max(0, capital);
     }
-    model.affinities.forEach(affinity => {
-        bloc.activism[affinity] += (grievanceOf(bloc, model, affinity) - bloc.activism[affinity]) * rules.movements.speed;
-    });
 
     // A default: once the debt reaches its limit (debtLimitOf), the government has no
     // credit left, and falls.
@@ -838,11 +954,23 @@ function playTurn(world, model, rng, market) {
         return fall('revolt', group.id);
     }
 
-    // Revolutions: an active movement with support can rise.
-    for (const movement of movementsOf(bloc, model)) {
-        if (rng.next() >= movement.chance) continue;
-        report('revolution', { key: movement.affinity });
-        return fall('revolution', movement.affinity);
+    // Revolutions: a situation with a revolution can overthrow the government while it
+    // lasts (situationsOf), as an affinity's zealots can; the first whose chance hits does.
+    for (const { situation, chance } of situationsOf(bloc, model)) {
+        if (!chance || rng.next() >= chance) continue;
+        report('revolution', { key: situation.id });
+        return fall('revolution', situation.id);
+    }
+
+    // Events: at most one a turn, each at its chance (rollEvent). What it does sets off at
+    // once, and a dilemma waits for the government's choice (choose) until the next turn.
+    const event = rollEvent(world, model, rng);
+    if (event) {
+        setOff(bloc, model, event);
+        bloc.events[event.id] = world.turn + 1;
+        bloc.lastEvent = world.turn + 1;
+        if (event.options.length) bloc.dilemma = event.id;
+        report('event', { key: event.id });
     }
 }
 

@@ -14,7 +14,7 @@
     {
       "id": "corporations",
       "name": "Corporations",
-      "desc": "The corporations that run industry, trade and services, and their executives. Their clout grows with corporate power.",
+      "desc": "The corporations that run industry, trade and services, and their executives. Their clout grows with {corporatePower}.",
       "clout": { "fromKey": "corporatePower", "formula": "0.05+0.45*x" },
       "ideology": { "mastery": 0.4, "synergy": 0.4, "supremacy": 0.2 },
       "start": 0.5,
@@ -25,7 +25,7 @@
     {
       "id": "elites",
       "name": "Regional Elites",
-      "desc": "The governors, councils, warlords and old families who run the bloc's members. Their clout grows with separatism.",
+      "desc": "The governors, councils, warlords and old families who run the bloc's members. Their clout grows with {separatism}.",
       "clout": { "fromKey": "separatism", "formula": "0.05+0.3*x" },
       "ideology": { "purity": 0.4, "divinity": 0.2 },
       "start": 0.5,
@@ -36,7 +36,7 @@
     {
       "id": "syndicates",
       "name": "Syndicates",
-      "desc": "The workers' syndicates of the docks, mines, factories and farm crews, which bargain, strike and keep order for their own. Their clout grows with the economy.",
+      "desc": "The workers' syndicates of the docks, mines, factories and farm crews, which bargain, strike and keep order for their own. Their clout grows with the {economy}.",
       "clout": { "fromKey": "economy", "formula": "0.08+0.2*x" },
       "ideology": { "harmony": 0.2, "synergy": 0.1 },
       "start": 0.5,
@@ -47,7 +47,7 @@
     {
       "id": "faithful",
       "name": "Faithful",
-      "desc": "The churches, the sects and their congregations. Their clout grows with Divinity's support.",
+      "desc": "The churches, the sects and their congregations. Their clout grows with the support for {divinity}.",
       "clout": { "fromKey": "divinity", "formula": "0.03+0.4*x" },
       "ideology": { "divinity": 0.8, "purity": 0.3 },
       "start": 0.5,
@@ -58,7 +58,7 @@
     {
       "id": "technocrats",
       "name": "Technocrats",
-      "desc": "Scientists, engineers and planners who would run the bloc by expertise, from the research institutes to the grid control rooms. Their clout grows with Supremacy's support.",
+      "desc": "Scientists, engineers and planners who would run the bloc by expertise, from the research institutes to the grid control rooms. Their clout grows with the support for {supremacy}.",
       "clout": { "fromKey": "supremacy", "formula": "0.03+0.35*x" },
       "ideology": { "supremacy": 0.5, "harmony": 0.3, "synergy": 0.2 },
       "start": 0.5,
@@ -69,7 +69,7 @@
     {
       "id": "bureaucrats",
       "name": "Bureaucrats",
-      "desc": "The clerks, officials and administrators of the ministries and the members' offices, the paper that holds a bloc together. Their clout grows with welfare, which they run.",
+      "desc": "The clerks, officials and administrators of the ministries and the members' offices, the paper that holds a bloc together. Their clout grows with {welfare}, which they run.",
       "clout": { "fromKey": "welfare", "formula": "0.03+0.25*x" },
       "ideology": { "purity": 0.2, "mastery": 0.2 },
       "start": 0.5,
@@ -80,7 +80,7 @@
     {
       "id": "displaced",
       "name": "Displaced",
-      "desc": "The refugee towns, the camps and the frontier settlements: the people the Great Mistake uprooted, still rebuilding their lives from nothing. Their clout grows with displacement.",
+      "desc": "The refugee towns, the camps and the frontier settlements: the people the Great Mistake uprooted, still rebuilding their lives from nothing. Their clout grows with {displacement}.",
       "clout": { "fromKey": "displacement", "formula": "0.05+0.3*x" },
       "ideology": { "harmony": 0.3, "divinity": 0.2 },
       "start": 0.5,

@@ -134,7 +134,7 @@ body::after {
 
 /* ------------------------------------------------------------- names with icons */
 /* A name with its icon before it, a line high, in the icon's own white, which the light
-   theme inverts: an interest group's or a movement's in the fact sheets (factsheet.js),
+   theme inverts: an interest group's or a budget line's in the fact sheets (factsheet.js),
    an affinity's in a ledger (ledger.js). */
 .icon-name {
     display: flex;
@@ -147,9 +147,10 @@ body::after {
     height: 1.4em;
     object-fit: contain;
 }
-/* An icon standing for a word in a line of text (game-news.js iconText): political
-   capital's after an amount of it, in a cost, a refusal or the news. About as tall as the
-   letters, it sits on their baseline, in its own white like the names' icons. */
+/* An icon in a line of text (game-news.js iconText): political capital's after an amount
+   of it, standing for the word, in a cost, a refusal or the news; and a name's before it,
+   as in the rows (.icon-name). About as tall as the letters, it sits on their baseline,
+   in its own white like the names' icons. */
 .inline-icon {
     display: inline-block;
     width: auto;

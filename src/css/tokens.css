@@ -56,6 +56,9 @@
        scrolls (base.css), so a window wider than the screen is cut off at it. */
     --view-window-width: 800px;
     --view-window-max-height: 600px;
+    /* The event window's width (layout.css), narrower: it holds one event and its
+       options, read top to bottom. */
+    --event-window-width: 560px;
     --track-height: 4px;
     --slider-width: 200px;
     --img-filter: none; /* the light theme inverts the icons and background art */

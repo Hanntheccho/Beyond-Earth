@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- event.svg - An event's mark, and a dilemma's options' (data/model/events.json,
+     src/js/factsheet.js): the diamond outline of a situation's mark (situation.svg),
+     drawn on the diagonal grid of the other kinds' icons (stat.svg, policy.svg), with an
+     exclamation mark standing upright in it. -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <g
+     id="grid"
+     transform="rotate(45,38.691131,13.97365)">
+    <path
+       id="frame"
+       style="fill:#ffffff;fill-rule:evenodd"
+       d="M 16.451508,16.451548 H 46.451508 V 46.451548 H 16.451508 Z M 21.451508,21.451548 H 41.451508 V 41.451548 H 21.451508 Z" />
+  </g>
+  <path
+     id="mark"
+     style="fill:#ffffff"
+     d="M 18.963203,12.963203 H 23.463203 V 22.963203 H 18.963203 Z M 18.963203,24.963203 H 23.463203 V 29.463203 H 18.963203 Z" />
+</svg>
+

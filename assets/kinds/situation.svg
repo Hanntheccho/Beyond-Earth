@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- situation.svg - A situation's mark (data/model/situations.json, src/js/factsheet.js): a
+     diamond outline with a mark at its heart, drawn on the diagonal grid of the other
+     kinds' icons (stat.svg, policy.svg). -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <g
+     id="grid"
+     transform="rotate(45,38.691131,13.97365)">
+    <path
+       id="situation"
+       style="fill:#ffffff;fill-rule:evenodd"
+       d="M 16.451508,16.451548 H 46.451508 V 46.451548 H 16.451508 Z M 21.451508,21.451548 H 41.451508 V 41.451548 H 21.451508 Z M 26.451508,26.451548 H 36.451508 V 36.451548 H 26.451508 Z" />
+  </g>
+</svg>
+

@@ -1,16 +1,17 @@
 // view-toggle.js - Opens and closes the view windows over the globe (layout.css): the
-// market (#market-view) and the government window (#government-view, government.js).
-// Each has a key, pressed while the window is open: the market the ticker, the government
-// window the bloc's name in the top bar (top-bar.js). A press on it opens the window,
-// brings it in front if it is open behind the other, and closes it if it is the one in
-// front. The top bar's numbers open the government window on one of its sections
-// (openView, through government.js), and the close key at the top of a window's thick
-// left border closes it. A window that opens comes in front of every floating box
-// (front.js; view-window.js moves the windows); it rises into place as it opens and sinks
-// away as it closes (base.css, closing.js), and counts as closed from the moment it
-// starts to. Whether each window is open is remembered between visits (storage.js), like
-// where it was moved to (view-window.js); a first visit opens them as index.html has
-// them.
+// market (#market-view), the government window (#government-view, government.js) and the
+// event window (#event-view, events.js). The first two have a key, pressed while the
+// window is open: the market the ticker, the government window the bloc's name in the top
+// bar (top-bar.js). A press on it opens the window, brings it in front if it is open
+// behind another, and closes it if it is the one in front. The top bar's numbers open the
+// government window on one of its sections (openView, through government.js), events.js
+// opens and closes the event window (openView, closeView), and the close key at the top of
+// a window's thick left border closes it. A window that opens comes in front of every
+// floating box (front.js; view-window.js moves the windows); it rises into place as it
+// opens and sinks away as it closes (base.css, closing.js), and counts as closed from the
+// moment it starts to. Whether a window with a key is open is remembered between visits
+// (storage.js), like where it was moved to (view-window.js); a first visit opens them as
+// index.html has them. The event window starts closed, as no event outlasts the visit.
 import { bringToFront, stackPlace } from './front.js';
 import { cancelClose, closeBox, isClosing } from './closing.js';
 import { readFlag, writeFlag } from './storage.js';
@@ -23,6 +24,10 @@ const views = {
     government: {
         element: document.getElementById('government-view'),
         key: document.querySelector('.top-bar-name')
+    },
+    event: {
+        element: document.getElementById('event-view'),
+        key: null
     }
 };
 
@@ -37,7 +42,7 @@ function isViewOpen(id) {
 function setViewOpen(id, open) {
     const view = views[id];
     if (!view?.element) return;
-    writeFlag(storageKey(id), open);
+    if (view.key) writeFlag(storageKey(id), open);
     view.key?.setAttribute('aria-pressed', String(open));
     if (open) {
         cancelClose(view.element);
@@ -55,7 +60,7 @@ function isInFront(id) {
 }
 
 // A window's key: closes the window if it is open in front, and otherwise opens it, or
-// brings it in front of the other.
+// brings it in front of the others.
 function toggleView(id) {
     setViewOpen(id, !isInFront(id));
 }
@@ -63,6 +68,11 @@ function toggleView(id) {
 // Opens a window and brings it in front.
 export function openView(id) {
     setViewOpen(id, true);
+}
+
+// Closes a window.
+export function closeView(id) {
+    setViewOpen(id, false);
 }
 
 Object.entries(views).forEach(([id, view]) => {
@@ -83,7 +93,7 @@ Object.entries(views).forEach(([id, view]) => {
     });
 });
 
-// The state the page starts in: each window as it was left on the last visit, or else as
-// index.html opens it; the keys' state follows.
-Object.keys(views).forEach(id => setViewOpen(id, readFlag(storageKey(id), isViewOpen(id))));
+// The state the page starts in: each window with a key as it was left on the last visit,
+// or else as index.html opens it, and the keys' state follows; any other closed.
+Object.entries(views).forEach(([id, view]) => setViewOpen(id, view.key ? readFlag(storageKey(id), isViewOpen(id)) : false));
 

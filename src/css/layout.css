@@ -89,6 +89,8 @@
 }
 /* While its height eases to its content's (view-window.js). */
 .view-window.is-fitting { transition: height var(--transition-time-mid) ease; }
+/* The event window (events.js) is narrower than the others. */
+.view-window.event-view { width: var(--event-window-width); }
 
 /* The content, scrolling on its own. It scrolls on its own on a touch screen too, so
    there a drag in it scrolls it, and only the window's bare edges move the window. */

@@ -12,17 +12,19 @@
 //   legitimacy  how firmly the coalition holds power     the interest groups
 //   popularity  every group's approval, the vote         the interest groups
 //   laws        laws on their way, and the next one due  the policies
-//   danger      the likeliest revolt or revolution now   the groups or the movements
+//   danger      the likeliest revolt or revolution now   the groups or the situations
 //   date        the date and turn, at the far end        the government
 // Once the government has fallen, the bar says how, in red. While a revolt or a
 // revolution may break out, or the debt draws near its limit, a red glow round the
 // screen's edges warns of it (.vfx-alert, vfx.css), the stronger the graver; once the
-// government has fallen, it glows at full strength.
+// government has fallen, it glows at full strength. A group or a situation it names goes
+// with its icon before it (the marks, game-news.js), and its tooltips and what a screen
+// reader hears say the names alone.
 import { subscribeGame } from './game.js';
-import { describeFall, formatMoney, formatTurnDate, formatVote, groupName, movementName, numberIcon } from './game-news.js';
+import { describeFall, formatMoney, formatTurnDate, formatVote, groupName, iconText, keyMark, numberIcon, plainText } from './game-news.js';
 import { getPois } from './poi-data.js';
 import { showGovernmentSection } from './government.js';
-import { budgetOf, capitalChangeOf, cloutShares, movementsOf, revoltChance } from '../engine/world.js';
+import { budgetOf, capitalChangeOf, cloutShares, revoltChance, situationsOf } from '../engine/world.js';
 
 const bar = document.querySelector('.top-bar');
 const art = bar?.querySelector('.top-bar-art');
@@ -39,7 +41,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 // The status class for a signed amount: is-positive above zero, is-negative below.
 const signClass = value => (value > 0 ? 'is-positive' : value < 0 ? 'is-negative' : '');
 
-// Where the danger key leads: the groups for a revolt, the movements for a revolution.
+// Where the danger key leads: the groups for a revolt, the situations for a revolution.
 let dangerSection = 'groups';
 
 const ITEMS = [
@@ -48,7 +50,7 @@ const ITEMS = [
     { id: 'legitimacy', label: 'Legitimacy', about: 'How firmly the coalition holds power: its share of all clout and its own approval', opens: 'the interest groups', open: () => showGovernmentSection('groups') },
     { id: 'popularity', label: 'Popularity', about: 'Every group\'s approval, weighted by clout; the vote, where there are elections', opens: 'the interest groups', open: () => showGovernmentSection('groups') },
     { id: 'laws', label: 'Laws', about: 'Policy changes on their way through the debate', opens: 'the policies', open: () => showGovernmentSection('policies') },
-    { id: 'danger', label: 'Danger', about: 'The likeliest revolt or revolution this turn', opens: 'the groups or movements behind it', open: () => showGovernmentSection(dangerSection) },
+    { id: 'danger', label: 'Danger', about: 'The likeliest revolt or revolution this turn', opens: 'the groups or situations behind it', open: () => showGovernmentSection(dangerSection) },
     { id: 'date', label: 'Date', about: 'The date and the turn', opens: 'the government', open: () => showGovernmentSection('government') }
 ];
 
@@ -80,9 +82,10 @@ const items = new Map(ITEMS.map(item => {
     return [item.id, { item, key, label, value, sub }];
 }));
 
-// Sets a line's text and status class (is-positive, is-negative, or none).
+// Sets a line's text, with its marks as icons (iconText), and its status class
+// (is-positive, is-negative, or none).
 function setLine(line, text, status) {
-    line.textContent = text;
+    line.replaceChildren(...iconText(text));
     line.classList.toggle('is-positive', status === 'is-positive');
     line.classList.toggle('is-negative', status === 'is-negative');
 }
@@ -94,7 +97,7 @@ function fill(id, value, sub = '', valueStatus = '', subStatus = '') {
     if (!entry) return;
     setLine(entry.value, value, valueStatus);
     setLine(entry.sub, sub, subStatus);
-    entry.key.setAttribute('aria-label', `${entry.label.textContent}: ${value}${sub ? `, ${sub}` : ''}. Opens ${entry.item.opens}`);
+    entry.key.setAttribute('aria-label', plainText(`${entry.label.textContent}: ${value}${sub ? `, ${sub}` : ''}. Opens ${entry.item.opens}`));
 }
 
 // Names an item anew, for a number whose name follows its value: the reserves, which are
@@ -111,10 +114,10 @@ function gravestDanger(game, bloc, blocKey) {
     let worst = { chance: 0, who: '', section: 'groups' };
     model.groups.forEach(group => {
         const chance = revoltChance(bloc, model, group.id);
-        if (chance > worst.chance) worst = { chance, who: `${group.revolt}: ${groupName(game, blocKey, group.id)}`, section: 'groups' };
+        if (chance > worst.chance) worst = { chance, who: `${group.revolt}: ${keyMark(game, blocKey, group.id)}`, section: 'groups' };
     });
-    movementsOf(bloc, model).forEach(movement => {
-        if (movement.chance > worst.chance) worst = { chance: movement.chance, who: `Revolution: ${movementName(game, blocKey, movement.affinity)}`, section: 'movements' };
+    situationsOf(bloc, model).forEach(({ situation, chance }) => {
+        if (chance > worst.chance) worst = { chance, who: `Revolution: ${keyMark(game, blocKey, situation.id)}`, section: 'situations' };
     });
     return worst;
 }
@@ -172,11 +175,10 @@ subscribeGame(game => {
     title.textContent = name;
     const regimeName = regime?.name ?? bloc.regime;
     const coalition = bloc.government.map(id => groupName(game, blocKey, id)).join(', ');
-    subtitle.textContent = world.over
-        ? describeFall(game)
-        : `${regimeName} · ${groupName(game, blocKey, leaderOf(bloc, model))}`;
+    const fall = world.over ? describeFall(game) : '';
+    subtitle.replaceChildren(...iconText(world.over ? fall : `${regimeName} · ${keyMark(game, blocKey, leaderOf(bloc, model))}`));
     bar.classList.toggle('is-fallen', Boolean(world.over));
-    const about = world.over ? subtitle.textContent : `${regimeName} · ${coalition}`;
+    const about = world.over ? plainText(fall) : `${regimeName} · ${coalition}`;
     nameKey.setAttribute('aria-label', `${name}, ${about}. Government window`);
     nameKey.title = `${name}: ${about}`;
     showIcon(blocKey);
