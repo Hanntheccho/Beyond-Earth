@@ -55,9 +55,13 @@
 }
 .loading-quote h2 {
     margin: 0;
-    font-size: var(--fnt-size-h3);
+    font-size: var(--fnt-size-text);
+    font-weight: normal;
 }
-.loading-quote p { margin-block: .5em; }
+.loading-quote p {
+    margin-block: .5em;
+    font-size: var(--fnt-size-bttn);
+}
 
 .loading-spinner {
     /* Holds the icon below. Without it the icon only stays inside while the spin
