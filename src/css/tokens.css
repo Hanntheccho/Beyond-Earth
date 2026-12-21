@@ -16,7 +16,7 @@
     --clr-positive-base: #00ff00;
     --clr-negative-base: #ff0000;
     --clr-neutrale-base: #808080;
-    --clr-positive: color-mix(in srgb, var(--clr-positive-base) 80%, white);
+    --clr-positive: color-mix(in srgb, var(--clr-positive-base) 100%, white);
     --clr-negative: color-mix(in srgb, var(--clr-negative-base) 80%, white);
     --clr-neutrale: color-mix(in srgb, var(--clr-neutrale-base) 80%, white);
     --max-width: 800px;
@@ -61,16 +61,20 @@
     /* Size of each view window over the globe (layout.css), its border included: its
        width, and the most it grows to, as tall as its content up to that. The page never
        scrolls (base.css), so a window wider than the screen is cut off at it. */
-    --view-window-width: 800px;
+    --view-window-width: calc(var(--poi-popup-data-width) * (var(--fnt-size-bttn) / var(--fnt-size-data)));
     --view-window-max-height: 600px;
     /* The event window's width (layout.css), narrower: it holds one event and its
        options, read top to bottom. */
     --event-window-width: 560px;
+    /* The POI popup's width when it holds a fact sheet as well as its briefing
+       (.poi-popup.has-data in pois.css), wider than a plain popup. */
+    --poi-popup-data-width: 620px;
     --track-height: 4px;
     --slider-width: 200px;
     --img-filter: none; /* the light theme inverts the icons and background art */
     --img-url: url("../../be-icon.svg");
     --img-url-alt: url("../../be-icon-alt.svg");
+    --img-ring-url: url("../../assets/interface/circle.svg"); /* the turning rings round the globe (globe.css) */
     --stroke-width: 1;
     --stroke-dasharray: 4 4;
 

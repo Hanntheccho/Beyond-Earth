@@ -11,6 +11,12 @@ import { DEG_R, EARTH_RADIUS_KM } from './globe-gl.js';
 
 export function createGlobeMarkers(layer, canvas) {
   const instances = [];
+  // The markers stick to the globe as it moves, but for one glide: as they show again
+  // after a drag, from where they were before it to where it left the globe (the layer's
+  // is-gliding class, globe.css). draggedSincePlaced: a drag went by since they were last
+  // placed. glideView: the view they glide to, until the globe moves another way.
+  let draggedSincePlaced = false;
+  let glideView = null;
 
   function createButton(entry) {
     const button = document.createElement('button');
@@ -48,7 +54,21 @@ export function createGlobeMarkers(layer, canvas) {
   // view: { lon, lat, s }; vw/vh: viewport in CSS px.
   function render(view, vw, vh) {
     // Markers are hidden by CSS while the globe is grabbed; they update once it is released.
-    if (canvas.classList.contains('dragging')) return;
+    if (canvas.classList.contains('dragging')) {
+      draggedSincePlaced = true;
+      return;
+    }
+    // The first placing after a drag glides. Any later one for another view (a zoom, a
+    // swing, a resize) ends the glide, even halfway, so the markers stick to the globe.
+    const placedFor = `${view.lon} ${view.lat} ${view.s} ${vw} ${vh}`;
+    if (draggedSincePlaced) {
+      draggedSincePlaced = false;
+      glideView = placedFor;
+      layer.classList.add('is-gliding');
+    } else if (glideView !== null && placedFor !== glideView) {
+      glideView = null;
+      layer.classList.remove('is-gliding');
+    }
     const phi0 = view.lat / DEG_R;
     const cosPhi0 = Math.cos(phi0), sinPhi0 = Math.sin(phi0);
     const globeRadius = view.s * DEG_R;

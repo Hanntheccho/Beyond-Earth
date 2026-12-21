@@ -15,9 +15,10 @@
 // it in index.html. The numbers are amounts and their change in percent, unless the
 // ledger writes its own (a fact sheet's shares). The colors follow each row's tone: the
 // way its change goes, or what its line() makes of it (a stat whose rise is bad news).
-// A ledger can add its total to the title of the status bar (.div-win-top) beside it,
-// tweened with the rows (TOTALS). The market window's add the values up, when the rows
-// share one unit: goods each have their own, so their ledger shows no total.
+// A ledger can show its total at the end of the title bar above it (.title-bar-info,
+// layout.css), tweened with the rows (TOTALS). The market window's add the values up,
+// when the rows share one unit: goods each have their own, so their ledger shows no
+// total.
 // A row's browser tooltip can tell more: goodsTooltip lists the goods that push an item
 // or an entry above it (data/relations.json), each with its effect, how far the good's
 // move from its start shifts where the item rests, in percent. Tooltips are filled when
@@ -72,14 +73,20 @@ const AMOUNTS = { value: value => valueFormat.format(value), change: percentText
 // The tones a row can take, each a color (ledger.css).
 const TONES = ['positive', 'negative', 'neutrale'];
 
-// What a ledger can add to its title, from the rows' figures on screen: the values added
-// up, with their unit, when the rows share one (sum); or the changes compounded, as
-// shifts in log terms add up (compound): a fact sheet's market links, together.
+// What a ledger can show at the end of its title bar, from the rows' figures on screen:
+// { figure, unit, tone }, its number, the unit after it, and the way it goes, the tone a
+// row would take (TONES); or null for none. The values added up, with their unit, when
+// the rows share one (sum); or the changes compounded, as shifts in log terms add up,
+// colored by the way they go, none counting as up, as a row's change is (compound): a
+// fact sheet's market links, together.
 const TOTALS = {
-    sum: figures => figures.every(figure => figure.unit === figures[0].unit)
-        ? `${valueFormat.format(figures.reduce((sum, figure) => sum + figure.value, 0))} ${figures[0].unit}`.trim()
-        : '',
-    compound: figures => percentText((figures.reduce((product, figure) => product * (1 + figure.change / 100), 1) - 1) * 100)
+    sum: figures => (figures.every(figure => figure.unit === figures[0].unit)
+        ? { figure: valueFormat.format(figures.reduce((sum, figure) => sum + figure.value, 0)), unit: figures[0].unit, tone: '' }
+        : null),
+    compound: figures => {
+        const change = (figures.reduce((product, figure) => product * (1 + figure.change / 100), 1) - 1) * 100;
+        return { figure: percentText(change), unit: '', tone: change < 0 ? 'negative' : 'positive' };
+    }
 };
 
 // Each node of a feed's tree with the node above it (null at the top), by the tree's
@@ -138,21 +145,36 @@ export function goodsTooltip(feed, item) {
 //   format         { value(number), change(number) }, the texts of its numbers
 //                  (AMOUNTS by default)
 //   tooltip(item)  a row's browser tooltip, if any
-//   total          one of TOTALS, which the title of the status bar beside the ledger
-//                  adds after it; none by default
+//   total          one of TOTALS, which the title bar above the ledger shows at its
+//                  end; none by default
 // Returns { refresh, destroy }: refresh() redraws it with the items as they are now (a
 // ledger without a feed draws only then), and destroy() stops it.
 export function mountLedger(host, { feed = null, items, line: lineOf = feedLine, sort = 'value', format = AMOUNTS, tooltip = null, total = null }) {
     host.classList.add('ledger');
-    const label = host.dataset.ledger || host.parentElement?.querySelector(':scope > .div-win-top > span')?.textContent || 'ledger';
+    const bar = host.parentElement?.querySelector(':scope > .title-bar') || null;
+    const label = host.dataset.ledger || bar?.querySelector(':scope > .title-bar-name')?.textContent || 'ledger';
     if (!SORTS[sort]) console.warn(`Ledger "${label}": unknown sort "${sort}", so it sorts by value`);
-    if (total && !TOTALS[total]) console.warn(`Ledger "${label}": unknown total "${total}", so its title adds none`);
+    if (total && !TOTALS[total]) console.warn(`Ledger "${label}": unknown total "${total}", so its title bar shows none`);
+    if (total && !bar) console.warn(`Ledger "${label}": no title bar (.title-bar) above it, so its total shows nowhere`);
     const compare = SORTS[sort] || SORTS.value;
-    const totalOf = TOTALS[total] || null;
-    const titleEl = totalOf ? host.parentElement?.querySelector(':scope > .div-win-top > span') || null : null;
-    const title = titleEl?.textContent || '';
+    const totalOf = bar ? TOTALS[total] || null : null;
+    // The total's place: the info at the end of the title bar (layout.css), made there if
+    // the bar has none, with its figure and its unit, which paintTotal() keeps up to date.
+    let figureEl = null;
+    let unitEl = null;
+    if (totalOf) {
+        let info = bar.querySelector(':scope > .title-bar-info');
+        if (!info) {
+            info = document.createElement('span');
+            info.className = 'title-bar-info';
+            bar.append(info);
+        }
+        figureEl = document.createElement('span');
+        unitEl = document.createElement('span');
+        info.replaceChildren(figureEl, unitEl);
+    }
     const rows = new Map();
-    let lastTitleText = null;
+    let lastTotal = null;
     let raf = 0;
     let inViewport = false;
     let renderQueued = false;
@@ -254,13 +276,15 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
     }
 
     function paintTotal() {
-        if (!titleEl || !rows.size) return;
+        if (!totalOf || !rows.size) return;
         const figures = [...rows.values()].map(entry => ({ ...entry.cur, unit: entry.line.unit }));
-        const totalText = totalOf(figures);
-        const titleText = totalText ? `${title} · ${totalText}` : title;
-        if (titleText === lastTitleText) return;
-        lastTitleText = titleText;
-        titleEl.textContent = titleText;
+        const total = totalOf(figures) ?? { figure: '', unit: '', tone: '' };
+        const text = `${total.tone}|${total.figure}|${total.unit}`;
+        if (text === lastTotal) return;
+        lastTotal = text;
+        figureEl.className = `title-bar-figure${total.tone ? ` is-${total.tone}` : ''}`;
+        figureEl.textContent = total.figure;
+        unitEl.textContent = total.unit ? ` ${total.unit}` : '';
     }
 
     function step(now) {
@@ -405,7 +429,8 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
 
 // The market window's ledgers: each shows its feed's top items, or once its treemap is
 // drilled into, the items the treemap shows (treemap.js reports them with a
-// treemap:items event), in the order data-sort names, with the total in its title.
+// treemap:items event), in the order data-sort names, with the total at the end of its
+// title bar.
 document.querySelectorAll('[data-ledger]').forEach(host => {
     const feedId = host.dataset.ledger;
     if (!feedId) return;

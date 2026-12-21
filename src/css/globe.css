@@ -41,13 +41,18 @@
 }
 .globe-canvas.dragging { cursor: grabbing; }
 
-/* The rings of faint artwork (base.css) round the globe, one element each, from the
-   inner one out: the canvas over them is clear past the globe's edge. Each is bigger than
-   the one before it, with a wider line, and turns the other way, more slowly. All are
-   sized from the globe's radius on screen, which globe.js keeps in --globe-radius, so
-   they grow and shrink with the zoom, and fade in with the globe, once the land mask is
-   drawn. */
+/* The rings round the globe, faint, one element each, from the inner one out: the canvas
+   over them is clear past the globe's edge. Each draws circle.svg (--img-ring-url,
+   tokens.css) as its mask, in the body color of either theme, its lines growing with it.
+   It is centered in its box, the whole screen, which cuts it off where it outgrows it.
+   Each is bigger than the one before it, fainter, as it keeps only a share
+   of that one's opacity, the same for each (--ring-fade), and turns the other way, more
+   slowly; with reduced motion they stand still (reduced-motion.css). All are sized from
+   the globe's radius on screen, which globe.js keeps in --globe-radius, so they grow and
+   shrink with the zoom, and fade in with the globe, once the land mask is drawn. Each
+   ring's own fade is on its drawing, so it adds to that fade-in on its box. */
 .globe-ring {
+    --ring-fade: .5;
     position: absolute;
     inset: 0;
     z-index: 0;
@@ -56,19 +61,34 @@
     transition: opacity var(--transition-time-emphasis) ease;
 }
 .globe-canvas.is-loaded ~ .globe-ring { opacity: var(--opacity-faint); }
-/* The inner ring is wider than the globe by the share the top bar's and a POI popup's
-   ring are wider than their art. */
-.globe-ring::before { --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.43); }
+/* Each ring's width (--ring-size) is a multiple of the globe's on screen; it is as tall. */
+.globe-ring::before {
+    --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.6);
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--ring-size);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background-color: var(--clr-body);
+    -webkit-mask: var(--img-ring-url) center / contain no-repeat;
+    mask: var(--img-ring-url) center / contain no-repeat;
+    animation: globe-ring-turn 40s linear infinite;
+}
 .globe-ring.is-middle::before {
-    --ring-size: calc(var(--globe-radius, 0px) * 2 * 2);
-    --ring-line: 4px;
+    --ring-size: calc(var(--globe-radius, 0px) * 2 * 2.2);
+    opacity: var(--ring-fade);
     animation-duration: 60s;
     animation-direction: reverse;
 }
 .globe-ring.is-outer::before {
     --ring-size: calc(var(--globe-radius, 0px) * 2 * 2.8);
-    --ring-line: 6px;
+    opacity: calc(var(--ring-fade) * var(--ring-fade));
     animation-duration: 80s;
+}
+@keyframes globe-ring-turn {
+    to { rotate: 1turn; }
 }
 
 /* The markers show once the globe has placed them, at its first frame. */
@@ -79,7 +99,8 @@
 }
 .globe-canvas.is-loaded + .globe-marker-layer { opacity: 1; }
 /* While the globe is dragged the markers fade out; globe-markers.js repositions them on
-   release. A click or a double-click on the globe is no drag (globe.js). */
+   release, and they glide there as they fade back in (is-gliding, below). A click or a
+   double-click on the globe is no drag (globe.js). */
 .globe-canvas.dragging + .globe-marker-layer {
     opacity: 0;
     transition-duration: var(--transition-time-quick);
@@ -99,10 +120,16 @@
     /* globe-markers.js replaces this with an inline transform that also moves the marker
        to its position, and sets the opacity, on every frame. */
     transform: translate(-50%, -50%);
-    /* The markers glide after the globe instead of sticking to it: each frame's move
-       restarts this transition, so they trail slightly behind. That is the intended look,
-       so it is set here rather than left to the button rule (reduced motion turns it off). */
-    transition: transform var(--transition-time) ease;
+    /* The markers move with the globe, sticking to it as it zooms or swings: none of the
+       button rule's transitions. */
+    transition: none;
+}
+/* As the markers show again after a drag, they glide to where it left the globe instead
+   of jumping there: globe-markers.js sets is-gliding for that one move, and takes it off
+   as soon as the globe moves another way. Reduced motion turns it off, as it does every
+   button's transitions (reduced-motion.css). */
+.globe-marker-layer.is-gliding .globe-marker {
+    transition: transform var(--transition-time-mid) ease;
 }
 .globe-canvas.is-loaded + .globe-marker-layer .globe-marker { pointer-events: auto; }
 

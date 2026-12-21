@@ -1,6 +1,6 @@
 /* factsheet.css - Fact sheets (src/js/factsheet.js), on the data side of a POI popup, in
-   the government window and in the event window: sections, each a status bar
-   (.div-win-top, layout.css) over rows of cells, but the event's (.factsheet-event). The
+   the government window and in the event window: sections, each a title bar
+   (.title-bar, layout.css) over rows of cells, but the event's (.factsheet-event). The
    kind of section (is-pairs, is-trends, is-situations, is-events, is-groups,
    is-policies, is-controls, is-budget) sets the columns: the name first, then the
    numbers, right-aligned. is-trends is a list of pairs with a column for a sparkline
@@ -31,10 +31,10 @@
    left), wide enough for their column names, and line up from row to row. */
 .factsheet-rows.is-pairs { --factsheet-columns: minmax(0, 1fr) auto; }
 .factsheet-rows.is-trends { --factsheet-columns: minmax(0, 1fr) auto 5ch; }
-.factsheet-rows.is-groups { --factsheet-columns: minmax(0, 1fr) 12ch 6ch 8ch 7ch 5ch 9ch 9ch; }
+.factsheet-rows.is-groups { --factsheet-columns: minmax(0, 1fr) 6ch 6ch 8ch 7ch 5ch 9ch 9ch; }
 /* With the player's controls, the coalition and stance keys carry their cost in political
    capital, so their columns widen to fit it. */
-.factsheet-rows.is-groups:has(.factsheet-key) { --factsheet-columns: minmax(0, 1fr) 12ch 6ch 8ch 7ch 5ch 17ch 20ch; }
+.factsheet-rows.is-groups:has(.factsheet-key) { --factsheet-columns: minmax(0, 1fr) 6ch 6ch 8ch 7ch 5ch 17ch 20ch; }
 /* The policies (factsheet.js policiesSection), as ledger rows with no column names: the
    name, the level's bar (a slider, with controls), the level, the money a turn, and with
    controls the enact key that enacts a move. */
@@ -50,11 +50,15 @@
     gap: 0 var(--space-m);
 }
 /* The situations (factsheet.js situationsSection): the name, the key that sets one off
-   with its icon and where it stands, and how the situation stands. */
-.factsheet-rows.is-situations { --factsheet-columns: minmax(0, 1fr) 34ch 9ch; }
+   with its icon and where it stands, and how the situation stands, after a warning
+   while a bad one is in force (has-warning, below). The middle column is as wide as
+   its text, so it stays on one line beside the name, which gives way to it; the last
+   one has a fixed width, so the middle ones end in line from row to row. */
+.factsheet-rows.is-situations { --factsheet-columns: minmax(0, 1fr) auto 10ch; }
 /* The events still felt (factsheet.js eventsSection): the name, what it is (the dilemma
-   an option was chosen in, with its icon), and how much of it is left, with its turns. */
-.factsheet-rows.is-events { --factsheet-columns: minmax(0, 1fr) 30ch 20ch; }
+   an option was chosen in, with its icon), as wide as its text, as a situation's key is,
+   and how much of it is left, with its turns. */
+.factsheet-rows.is-events { --factsheet-columns: minmax(0, 1fr) auto 20ch; }
 
 .factsheet-cell:not(:first-child) { text-align: right; }
 /* The labels of a list of pairs, and the column names over a table. */
@@ -87,6 +91,36 @@
 :is(.factsheet-cell, .factsheet-part).is-positive { color: var(--clr-positive); }
 :is(.factsheet-cell, .factsheet-part).is-negative { color: var(--clr-negative); }
 :is(.factsheet-cell, .factsheet-part).is-neutrale { color: var(--clr-neutrale); }
+
+/* A warning before a cell's text: a bad situation's status while it is in force
+   (factsheet.js situationsSection), the warning sign (warning.svg) as a mask over the
+   red of bad news, so it is red in either theme, as tall as an icon before a name. */
+.factsheet-cell.has-warning {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .6ch;
+}
+.factsheet-cell.has-warning::before {
+    content: "";
+    flex: none;
+    width: 1.4em;
+    height: 1.4em;
+    background-color: var(--clr-negative);
+    -webkit-mask: url("../../assets/interface/warning.svg") center / contain no-repeat;
+    mask: url("../../assets/interface/warning.svg") center / contain no-repeat;
+}
+
+/* An icon alone in a cell, standing for a name, which its tooltip says: a group's
+   leaning (factsheet.js leaningCell). As big as the icons before the names (.icon-name,
+   base.css), against the end of its cell, as the cells' text is. */
+.factsheet-icon {
+    display: block;
+    width: 1.4em;
+    height: 1.4em;
+    margin-left: auto;
+    object-fit: contain;
+}
 
 /* The name after an icon (factsheet.js iconName, .icon-name in base.css), cut short. */
 .factsheet-named-text {
@@ -140,8 +174,7 @@
 
 /* A policy's level bar, the stats' meters' kin (ledger.css): a track as thin as the
    sliders', filled from the left to the level (--level, from 0 to 1, set by
-   factsheet.js) in the body color, and cut in quarters, as the turning rings are ticked
-   (base.css). With controls it is the slider, its thumb a slim mark standing on the
+   factsheet.js) in the body color, and cut in quarters. With controls it is the slider, its thumb a slim mark standing on the
    level; the quarter cuts are drawn in the panel's color there, so the mark is never cut
    with them. */
 .factsheet {

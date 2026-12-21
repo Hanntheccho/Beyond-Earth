@@ -2,7 +2,7 @@
 // player governs at a glance, across the top of the screen as in a strategy game. First
 // the bloc's name, regime and the coalition's leading group (the whole coalition in its
 // title), the government window's key, which opens and closes it (view-toggle.js), over
-// the bloc's art: its icon (its POI's, data/pois.json), faint, in a turning ring. Then
+// the bloc's art: its icon (its POI's, data/pois.json), faint. Then
 // each number, a key that opens the government window scrolled to the section explaining
 // it (government.js showGovernmentSection), the first two beside their icons
 // (assets/numbers):

@@ -26,10 +26,11 @@
 //               each a row that opens what it is and what it moves
 //   budget      the reserves, or the debt, the output that brings the money in, and the
 //               share of it collected, then each line of income and spending
-//   groups      the interest groups: their leaning, clout (and its tier), approval (and
-//               its mood) and revolt chance, in the coalition or out, bolstered,
-//               suppressed or neither; with controls, a key to bring each one in or out,
-//               and one to change the stance toward it
+//   groups      the interest groups: their leaning, by the icon alone of the affinity
+//               it is toward, clout (and its tier), approval (and its mood) and revolt
+//               chance, in the coalition or out, bolstered, suppressed or neither; with
+//               controls, a key to bring each one in or out, and one to change the
+//               stance toward it
 //   policies    each policy as a ledger row: a bar of its level, the level, and the money
 //               it earns or spends a turn; a press on the row, or a move of its slider,
 //               opens what it is, what a change costs and brings (any law on its way
@@ -176,20 +177,42 @@ function holder(child, className = '') {
     return span;
 }
 
-// A section: a status bar with its title (layout.css), then what it holds.
-function titled(title, ...content) {
-    const node = element('section', 'factsheet-section');
-    const bar = element('div', 'div-win-top');
-    const heading = element('span', '', title);
+// A title bar (layout.css), the one every panel has: its name in the middle, a heading,
+// and at its end what more it has to say at a glance (info), if anything: a text, in
+// which political capital and the names' marks go by their icons, or nodes, such as
+// figures in their own colors (figure). start: a key at its start, such as a treemap's
+// back key. title: the name's native tooltip.
+function titleBar(name, { info = null, start = null, title = '' } = {}) {
+    const bar = element('div', 'title-bar');
+    const heading = element('span', 'title-bar-name', name);
     heading.setAttribute('role', 'heading');
     heading.setAttribute('aria-level', '3');
+    if (title) heading.title = plainText(title);
+    if (start) bar.append(start);
     bar.append(heading);
-    node.append(bar, ...content);
+    if (info !== null) {
+        const end = element('span', 'title-bar-info');
+        end.append(...(typeof info === 'string' ? iconText(info) : [info].flat()));
+        bar.append(end);
+    }
+    return bar;
+}
+
+// A figure in a title bar's info, in the brighter text color, or in the color of the way
+// it goes (is-positive, is-negative or is-neutrale).
+const figure = (text, className = '') => element('span', `title-bar-figure ${className}`.trim(), text);
+
+// A section: its title bar, then what it holds. title: its name, or { text, info, title }
+// for a bar that says more (titleBar).
+function titled(title, ...content) {
+    const { text, ...bar } = typeof title === 'string' ? { text: title } : title;
+    const node = element('section', 'factsheet-section');
+    node.append(titleBar(text, bar), ...content);
     return node;
 }
 
-// A section of rows, laid out by kind (factsheet.css). headers names the columns, when
-// the rows are a table.
+// A section of rows, laid out by kind (factsheet.css), under its title (titled). headers
+// names the columns, when the rows are a table.
 function section(title, kind, headers, rows) {
     const list = element('div', `factsheet-rows is-${kind}`);
     if (headers) list.append(row(headers, 'is-header'));
@@ -372,8 +395,9 @@ function outputRow(ctx) {
 
 // The budget, as Democracy 4 shows it: the reserves, or the debt, and the output that
 // brings the money in, then each line of income and each of spending this turn, biggest
-// first, with what it brings or takes and its share of the total, two lines to a row in
-// reading order, as a ledger's (factsheet.css is-budget).
+// first, with what it brings or takes and its share of the total, which the end of its
+// title bar shows, two lines to a row in reading order, as a ledger's (factsheet.css
+// is-budget).
 function budgetSection(ctx) {
     const { model, bloc } = ctx;
     const { values } = bloc;
@@ -403,9 +427,9 @@ function budgetSection(ctx) {
     const nothing = [row([{ text: 'Nothing', className: 'is-dimmed' }, '', ''])];
     return [
         section('Budget', 'trends', null, rows),
-        section(`Income, ${ctx.money(budget.income)} a turn`, 'budget', null,
+        section({ text: 'Income', info: [figure(ctx.money(budget.income), 'is-positive'), ' a turn'] }, 'budget', null,
             income.length ? income.map(line => lineRow(line, budget.income, 'income')) : nothing),
-        section(`Spending, ${ctx.money(budget.spending)} a turn`, 'budget', null,
+        section({ text: 'Spending', info: [figure(ctx.money(budget.spending), 'is-negative'), ' a turn'] }, 'budget', null,
             spending.length ? spending.map(line => lineRow(line, budget.spending, 'spending')) : nothing)
     ];
 }
@@ -439,6 +463,18 @@ function stanceCell(ctx, groupId, inside) {
         : 'Press to leave it be');
     button.disabled = order.length < 2;
     return holder(button);
+}
+
+// A group's leaning cell: the icon of the affinity it leans toward, alone, its name in
+// the cell's tooltip and in the icon's alternative text.
+function leaningCell(ctx, affinity) {
+    const name = plainText(ctx.mark(affinity));
+    const image = element('img', 'factsheet-icon');
+    image.src = affinityIcon(affinity);
+    image.alt = name;
+    const cell = holder(image);
+    cell.title = `Leans toward ${name}`;
+    return cell;
 }
 
 function groupsSection(ctx) {
@@ -476,7 +512,7 @@ function groupsSection(ctx) {
         }
         return row([
             iconName(groupIcon(group.id), ctx.name(group.id), ctx.marks(group.desc)),
-            leaning && leaning[1] >= LEANING ? ctx.mark(leaning[0]) : '-',
+            leaning && leaning[1] >= LEANING ? leaningCell(ctx, leaning[0]) : '-',
             { text: percent(share), className: tier === 'marginal' ? 'is-dimmed' : '', title: tier[0].toUpperCase() + tier.slice(1) },
             { text: percent(values[group.id]), className: moodClass, title: mood },
             { text: risk > 0 ? `${amountFormat.format(risk * 100)}%` : '-', className: risk > 0 ? 'is-negative' : '' },
@@ -761,7 +797,8 @@ function dangerLine(ctx, entry) {
 // The situations the bloc is in, and those near their lines (world.js situationsOf), in
 // rows like the policies': each one's icon and name, the key that sets it off and where
 // that stands, and how it stands: active, easing (back inside its lines, close to
-// ending), or looming, or in reach for a good one (close to beginning). A press on a row
+// ending), or looming, or in reach for a good one (close to beginning); a bad one in
+// force, active or easing, has a red warning before it (has-warning). A press on a row
 // opens what it is, where it begins and ends, how likely it is to bring the government
 // down (dangerLine), and what it moves. The bad ones the bloc is in come first, then the
 // good ones, then the ones near.
@@ -786,7 +823,8 @@ function situationsSection(ctx, openDetails) {
             ...(danger ? [danger] : []),
             effectLines([statChips, groupChips(ctx, groupPush)])
         );
-        const node = row([nameCell, `${what} ${percent(level)}`, { text: status, className: tone }], 'factsheet-opens');
+        const warning = active && !situation.good ? ' has-warning' : '';
+        const node = row([nameCell, `${what} ${percent(level)}`, { text: status, className: `${tone}${warning}` }], 'factsheet-opens');
         wire(node);
         return [node, details];
     });
@@ -851,8 +889,9 @@ function choiceBlock(ctx, option, waiting, chosen) {
 // waiting for the government's choice, or else what the last turn brought. Its name with
 // its icon, what happened and what that does; then a dilemma's options (choiceBlock), or
 // for an event with none, a key that takes note of it, which closes its window
-// (events.js, data-event-done). The status bar says which it is, and the date it came.
-// Only the bloc played has one.
+// (events.js, data-event-done). Its title bar says which it is, and at its end the date
+// it came, and whether a dilemma still waits for the government's choice. Only the bloc
+// played has one.
 function eventSection(ctx) {
     const { model, world, bloc } = ctx;
     if (!ctx.isPlayer) return [];
@@ -876,8 +915,9 @@ function eventSection(ctx) {
         body.append(noted);
     }
     if (ctx.controls && waiting) body.append(noteLine(ctx));
-    const kind = !event.options.length ? 'Event' : waiting ? 'Dilemma, to decide before the next turn' : 'Dilemma, decided';
-    return [titled(`${kind} · ${formatTurnDate(model, bloc.events?.[event.id] ?? world.turn)}`, body)];
+    const date = formatTurnDate(model, bloc.events?.[event.id] ?? world.turn);
+    const state = !event.options.length ? '' : waiting ? 'to decide before the next turn · ' : 'decided · ';
+    return [titled({ text: event.options.length ? 'Dilemma' : 'Event', info: `${state}${date}` }, body)];
 }
 
 // The events the bloc still feels (world.js), until what they do has faded: each event, and
@@ -1016,8 +1056,8 @@ function marketPart(blocKey) {
     const nodes = [];
     const parts = [];
     const tooltip = item => goodsTooltip(feed, item);
-    // A section of a ledger of the feed under its title, the className its variation
-    // (ledger.css).
+    // A section of a ledger of the feed under its title (titled), the className its
+    // variation (ledger.css).
     const ledgerSection = (title, options, className = '') => {
         const host = element('div', `ledger ${className}`.trim());
         const sectionNode = titled(title, host);
@@ -1032,19 +1072,16 @@ function marketPart(blocKey) {
 
     // Its members, or divisions, by value, under their treemap, as in the market window:
     // a tile with more in it opens it, in the treemap and the ledger alike, and the back
-    // key of the treemap's nav bar (buttons.css) goes up again. The ledger's title adds
-    // up the values on show.
+    // key at the start of the treemap's title bar goes up again. The ledger's title bar
+    // adds up the values on show, at its end.
     if (node.children.length) {
         const title = blocNode ? 'Members' : 'Divisions';
         const back = element('button', 'btn-nav', '[‹‹‹]');
         back.type = 'button';
         back.hidden = true;
-        const level = element('div', 'nav-bar-name');
-        level.setAttribute('role', 'heading');
-        level.setAttribute('aria-level', '3');
+        const nav = titleBar('', { start: back });
+        const level = nav.querySelector('.title-bar-name');
         level.setAttribute('aria-live', 'polite');
-        const nav = element('div', 'nav-bar');
-        nav.append(back, level);
         const board = element('div', 'treemap');
         board.setAttribute('role', 'group');
         board.setAttribute('aria-label', `${title} treemap`);
@@ -1064,15 +1101,15 @@ function marketPart(blocKey) {
         }));
     }
 
-    // Its market links, the biggest weighted change either way first. The title adds them
-    // up. They are read afresh on every refresh: the feeds come in one by one
+    // Its market links, the biggest weighted change either way first. The end of the
+    // title bar adds them up. They are read afresh on every refresh: the feeds come in one by one
     // (feed-loader.js), and a link only resolves once the feed it comes from is in, so the
     // government window's part, made as soon as the blocs feed is, would otherwise keep
     // none. The section hides while nothing pushes the bloc or corp, and shows once a feed
     // that does comes in (feeds:loaded) or the sheet renders anew (update).
     const linksOf = () => simulation.getRelationsTo(node);
-    const { sectionNode: linksNode, ledger: linksLedger } = ledgerSection('Market links', { items: linksOf, line: linkLine, sort: 'magnitude', total: 'compound' });
-    linksNode.querySelector('.div-win-top > span').title = `What pushes the ${label.toLowerCase()}, each with its value, and its change weighted by the link: how far that change moves where the ${label.toLowerCase()} settles. In the title, all of them together`;
+    const linksTitle = `What pushes the ${label.toLowerCase()}, each with its value, and its change weighted by the link: how far that change moves where the ${label.toLowerCase()} settles. At the end of this bar, all of them together`;
+    const { sectionNode: linksNode, ledger: linksLedger } = ledgerSection({ text: 'Market links', title: linksTitle }, { items: linksOf, line: linkLine, sort: 'magnitude', total: 'compound' });
     const showLinks = () => {
         linksNode.hidden = !linksOf().length;
         if (!linksNode.hidden) linksLedger.refresh();

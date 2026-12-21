@@ -27,6 +27,11 @@ const tasks = [];
 let shown = false;
 let shownProgress = 0;
 
+// Settles once the loading screen starts to fade out, so what should be seen as the page
+// opens (globe.js turning to the bloc played) waits for it.
+let resolvePageShown;
+export const pageShown = new Promise(resolve => { resolvePageShown = resolve; });
+
 function renderProgress() {
     if (!bar || shown) return;
     const total = tasks.reduce((sum, task) => sum + task.weight, 0);
@@ -68,6 +73,7 @@ const seconds = ms => `${(ms / 1000).toFixed(2)} s`;
 function show(timedOut) {
     if (shown) return;
     shown = true;
+    resolvePageShown();
 
     const pending = tasks.filter(task => task.ms === null).map(task => task.label);
     if (timedOut && pending.length) {

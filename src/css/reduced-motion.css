@@ -25,8 +25,6 @@
     ),
     body::before,
     body::after,
-    .top-bar-art::before,
-    .poi-ring::before,
     .globe-ring::before {
         animation: none !important;
         transition: none !important;
@@ -54,8 +52,6 @@ body.reduced-motion :is(
 ),
 body.reduced-motion::before,
 body.reduced-motion::after,
-body.reduced-motion .top-bar-art::before,
-body.reduced-motion .poi-ring::before,
 body.reduced-motion .globe-ring::before {
     animation: none !important;
     transition: none !important;

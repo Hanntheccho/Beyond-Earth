@@ -108,7 +108,7 @@
 
     <!-- Header: top bar, toggle column, turn key and background title (header.css) -->
     <header class="app-header">
-        <!-- Top bar: the bloc the player governs at a glance, across the top of the screen (top-bar.js, placed by top-bar.css). Its name is the government window's key, which opens and closes it like a header key (view-toggle.js); behind it, faint, the bloc's icon in a turning ring (.top-bar-art); top-bar.js fills in the date and the bloc's numbers, each opening the section that explains it. The screen's glitches leave it alone (data-no-glitch) -->
+        <!-- Top bar: the bloc the player governs at a glance, across the top of the screen (top-bar.js, placed by top-bar.css). Its name is the government window's key, which opens and closes it like a header key (view-toggle.js); behind it, faint, the bloc's icon (.top-bar-art); top-bar.js fills in the date and the bloc's numbers, each opening the section that explains it. The screen's glitches leave it alone (data-no-glitch) -->
         <div class="top-bar" role="region" aria-label="Your bloc" data-no-glitch>
             <div class="top-bar-panel">
                 <span class="top-bar-art" aria-hidden="true"><img alt="" hidden></span>
@@ -135,7 +135,7 @@
     <!-- Options Menu: theme, audio, screen effects and motion (options-menu.js); dragging it from anywhere but its controls moves it until it closes, and its close key at the top of its thick left border (.close-key) closes it -->
     <div id="options-menu" class="options-menu" role="dialog" aria-label="Options" hidden>
         <button type="button" class="close-key" data-options-close aria-label="Close options"><img src="assets/btn/close.svg" alt=""></button>
-        <span class="div-win-top">:options</span>
+        <div class="title-bar"><span class="title-bar-name" role="heading" aria-level="2">options</span></div>
 
         <div class="options-row">
             <label class="options-check">
@@ -227,33 +227,33 @@
         <article class="view-window market-view" id="market-view" aria-label="Market" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close market"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
-                <!-- Each treemap's nav bar names the level on screen, and its [‹‹‹] key goes up a level (treemap.js) -->
+                <!-- Each panel's title bar (layout.css): a treemap's names the level on screen, and its [‹‹‹] key goes up a level (treemap.js); a ledger's names the list, and shows its total at its end (ledger.js) -->
                 <div class="div-win" data-treemap-panel>
-                    <div class="nav-bar">
+                    <div class="title-bar">
                         <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
-                        <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
+                        <div class="title-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
                     </div>
                     <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" data-growth="true" data-icon="assets/kinds/bloc.svg" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
                 </div>
                 <div class="div-win">
-                    <div class="div-win-top"><span>MONDAYMARKET · blocs</span></div>
+                    <div class="title-bar"><span class="title-bar-name" role="heading" aria-level="2">MONDAYMARKET · blocs</span><span class="title-bar-info"></span></div>
                     <div class="ledger" data-ledger="blocs" data-sort="value"></div>
                 </div>
 
                 <div class="div-win" data-treemap-panel>
-                    <div class="nav-bar">
+                    <div class="title-bar">
                         <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
-                        <div class="nav-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
+                        <div class="title-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
                     </div>
                     <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" data-icon="assets/kinds/corp.svg" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
                 </div>
                 <div class="div-win">
-                    <div class="div-win-top"><span>MONDAYMARKET · corps</span></div>
+                    <div class="title-bar"><span class="title-bar-name" role="heading" aria-level="2">MONDAYMARKET · corps</span><span class="title-bar-info"></span></div>
                     <div class="ledger" data-ledger="corps" data-sort="value"></div>
                 </div>
 
                 <div class="div-win">
-                    <div class="div-win-top"><span>MONDAYMARKET · goods</span></div>
+                    <div class="title-bar"><span class="title-bar-name" role="heading" aria-level="2">MONDAYMARKET · goods</span></div>
                     <div class="ledger" data-ledger="goods" data-sort="change"></div>
                 </div>
             </div>

@@ -47,7 +47,7 @@ export const mountTreemap = (function () {
     const splitWords = name => String(name).trim().split(/\s+/);
     // Tiles show and color by the trend change (trendPercent in simulation.js).
     const trendOf = item => Number(item.trendPercent ?? item.changePercent) || 0;
-    // A node's name, for the nav bar, the back key and the treemap's accessible name.
+    // A node's name, for the title bar, the back key and the treemap's accessible name.
     const getName = node => node.name || node.label || '';
 
     // Wrap at spaces only; fitLabel accounts for long unbroken words by reducing the font size.
@@ -148,7 +148,7 @@ export const mountTreemap = (function () {
     }
 
     // options: root, the node whose children the board starts with; backButton and
-    // nameElement, its nav bar's back key and level name; onItems(items), told the items
+    // nameElement, its title bar's back key and level name; onItems(items), told the items
     // on the board after each draw; useTags, accessible. Returns { update, destroy }.
     function mount(host, options) {
         let path = [];
@@ -315,7 +315,7 @@ export const mountTreemap = (function () {
         };
         document.addEventListener('visibilitychange', resume);
 
-        // The nav bar only depends on the path, so it is updated when the path changes:
+        // The title bar only depends on the path, so it is updated when the path changes:
         // the name of the level on screen, and the back key, shown below the root level
         // and named after the level it goes up to.
         function updateNavBar(current) {
@@ -402,7 +402,7 @@ export const mountTreemap = (function () {
     // Draws the treemap of root, a node of the feedId feed's tree (its root, in the market
     // window), in host the first time it is on screen, then follows the feed. The board's
     // first render replaces whatever the host holds, such as a loading message. options:
-    // backButton and nameElement, the back key and level name of the nav bar (buttons.css)
+    // backButton and nameElement, the back key and level name of the title bar (layout.css)
     // above the host, outside what each render replaces, which names the root at once;
     // onItems(items), told the items on the board after each draw. Returns { destroy },
     // which stops it.
@@ -436,7 +436,7 @@ export const mountTreemap = (function () {
         };
     }
 
-    // The market window's treemaps, each in its panel with its nav bar. Each reports the
+    // The market window's treemaps, each in its panel with its title bar. Each reports the
     // items on its board to the ledger of its feed (ledger.js) with a treemap:items event.
     window.addEventListener('feeds:loaded', event => {
         const { id, root } = event.detail || {};

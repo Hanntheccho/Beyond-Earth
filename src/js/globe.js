@@ -4,8 +4,9 @@ import { GLOBE_VS, GLOBE_FS } from './globe-shaders.js';
 import { createGlobeMarkers } from './globe-markers.js';
 import { getPois } from './poi-data.js';
 import { getLocalization } from './loc.js';
-import { holdLoadingScreen } from './loading-screen.js';
+import { holdLoadingScreen, pageShown } from './loading-screen.js';
 import { DRAG_THRESHOLD_PX } from './drag.js';
+import { subscribeGame } from './game.js';
 /*
  * Interactive Earth globe renderer.
  * Adapted from MIT-licensed source.
@@ -16,6 +17,10 @@ import { DRAG_THRESHOLD_PX } from './drag.js';
  *
  * Split across: globe-shaders.js (GLSL), globe-gl.js (GL and image helpers),
  * globe-markers.js (hotspot buttons). This file owns the view, render loop and input.
+ *
+ * The globe stands still until it is dragged, except that it swings smoothly to the
+ * marker of the bloc played (game.js) when a game starts or the page loads, and after
+ * every turn played.
  *
  * The land mask starts downloading as soon as this module runs, and the loading
  * screen waits until it is ready to draw.
@@ -113,11 +118,15 @@ function main() {
   const redrawOnClass = new MutationObserver(() => { dirty = true; });
   redrawOnClass.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   let lastFrame = performance.now();
-  const SPIN_DEG_PER_SEC = 3.6; // constant angular velocity
-  // The globe redraws at most once per FRAME_MS, and on every display frame while it is
-  // dragged, so it keeps up with the pointer. The spin uses real elapsed time, so its
-  // speed is the same either way.
-  const FRAME_MS = 33; // ms per frame
+  // The globe redraws only when something on it changed (a drag, a zoom, a swing, a glitch,
+  // a resize or the theme): then at most once per FRAME_MS, and on every display frame
+  // while it is dragged, so it keeps up with the pointer.
+  const FRAME_MS = 1000 / 60; // ms per frame
+  // Display frames never come exactly on time, so a frame may come up to FRAME_SLACK_MS
+  // early: a screen as fast as FRAME_MS then never has one skipped.
+  const FRAME_SLACK_MS = 2; // ms
+  // How long the globe takes to swing to the marker of the bloc played.
+  const FOCUS_MS = 1200; // ms
 
   const sMin = 240 / DEG_R; // the globe fit
   const sMax = 7;
@@ -189,13 +198,12 @@ function main() {
   function frame(now) {
     if (hidden) return; // pause when tab hidden
     requestAnimationFrame(frame);
-    if (now - lastFrame < (dragging ? 0 : FRAME_MS)) return;
-    // The spin pauses while the globe is held down, so it never pulls against a drag.
-    if (landMaskLoaded && !reducedMotion.matches && pointers.size === 0) {
-      const dt = (now - lastFrame) / 1000;
-      view.lon = wrapLon(view.lon + SPIN_DEG_PER_SEC * dt);
-      dirty = true;
-    }
+    const elapsed = now - lastFrame;
+    if (!dragging && elapsed < FRAME_MS - FRAME_SLACK_MS) return;
+    // Each frame counts as due one FRAME_MS after the last, never later than now, so a
+    // screen whose rate is no multiple of it still averages one frame per FRAME_MS. After
+    // a pause, the count starts again from now.
+    lastFrame = elapsed > 2 * FRAME_MS ? now : Math.min(lastFrame + FRAME_MS, now);
     if (now < glitchUntil) {
       glitchSeed = Math.random() * 1000;
       dirty = true;
@@ -203,7 +211,6 @@ function main() {
       glitchStrength = 0; // one clean frame once the glitch is over
       dirty = true;
     }
-    lastFrame = now;
     if (zoomAnim) {
       const a = Math.min(1, (now - zoomAnim.t0) / zoomAnim.dur);
       const e = 1 - (1 - a) * (1 - a);
@@ -325,6 +332,55 @@ function main() {
     }
   });
 
+  // ------------------------------------------------- focus on the bloc played
+
+  // Each bloc's marker position, by the bloc's key (the POIs' dataKey), once the POIs load.
+  const blocMarkers = new Map();
+  let poisLoaded = false;
+  // The focus waits for the loading screen to go, so the first one is seen.
+  let pageOpen = false;
+  // The bloc to focus on, waiting for its marker, the land mask and the page; and the
+  // bloc and game turn last focused on, so the moves within a turn leave the view be.
+  let focusPending = null;
+  let focusedBloc = null;
+  let focusedTurn = null;
+
+  // Swings the globe to the bloc waiting, the short way round, once it can be seen. A
+  // press on the globe stops the swing (pointerdown above). With reduced motion, it jumps.
+  function focusBloc() {
+    if (!focusPending || !landMaskLoaded || !poisLoaded || !pageOpen) return;
+    const target = blocMarkers.get(focusPending);
+    if (!target) {
+      console.warn(`The globe cannot focus on bloc "${focusPending}": no POI with that dataKey has a globe marker.`);
+      focusPending = null;
+      return;
+    }
+    focusPending = null;
+    if (reducedMotion.matches) {
+      zoomAnim = null;
+      view.lon = target.lon;
+      view.lat = target.lat;
+      clampView();
+      dirty = true;
+      return;
+    }
+    animateZoomTo(view.s, view.lon + wrapLon(target.lon - view.lon), target.lat, FOCUS_MS);
+  }
+
+  pageShown.then(() => {
+    pageOpen = true;
+    focusBloc();
+  });
+
+  subscribeGame((game) => {
+    const { blocKey, turn } = game.world;
+    if (blocKey === focusedBloc && turn === focusedTurn) return;
+    focusedBloc = blocKey;
+    focusedTurn = turn;
+    focusPending = blocKey;
+    focusBloc();
+  });
+
   // ------------------------------------------------------ markers, land mask
   (async () => {
     try {
@@ -343,10 +399,17 @@ function main() {
         icon: poi.icon,
         ...poi.globe,
       })));
+      pois.forEach((poi) => {
+        if (poi.globe && poi.dataKey && !blocMarkers.has(poi.dataKey)) {
+          blocMarkers.set(poi.dataKey, { lon: poi.globe.lon, lat: poi.globe.lat });
+        }
+      });
       dirty = true;
     } catch (err) {
       console.error('Failed to load the POI data for the globe markers.', err);
     }
+    poisLoaded = true;
+    focusBloc();
   })();
 
   // Uploading marks the view dirty, so the next frame draws the globe. The wait ends
@@ -360,6 +423,7 @@ function main() {
       }
     }
     landMaskShown();
+    focusBloc();
   });
 
   canvas.addEventListener('webglcontextlost', (ev) => {

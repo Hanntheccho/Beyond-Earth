@@ -30,14 +30,12 @@
     box-shadow: var(--box-shadow);
     overflow: hidden;
 }
-/* The bloc's art, as the panel's background: the bloc's icon (top-bar.js) in a dashed
-   ring with a tick at each quarter, which turns slowly round it, both faint, against the
-   panel's left end and centered on its height. They are bigger than the panel is tall,
-   so it cuts them off at its edges. The ring is the one faint artwork shares (base.css).
-   Danger and the fall show over the whole screen (.vfx-alert, vfx.css), not here. */
+/* The bloc's art, as the panel's background: the bloc's icon (top-bar.js), faint, against
+   the panel's left end and centered on its height. It is bigger than the panel is tall,
+   so the panel cuts it off at its edges. Danger and the fall show over the whole screen
+   (.vfx-alert, vfx.css), not here. */
 .top-bar-art {
-    --art-size: calc(var(--btn-size) * 4);
-    --ring-size: calc(var(--art-size) * .86);
+    --art-size: calc(var(--btn-size) * 5);
     position: absolute;
     top: 50%;
     left: 0;

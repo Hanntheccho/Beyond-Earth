@@ -11,8 +11,7 @@
 // between the briefing (menu.svg) and the data (data.svg), and the side last chosen is
 // the one the next popup opens on, between visits too. Under them, for a bloc that can be
 // played, a play key (play.svg) starts a new game as it, the bloc played included, which
-// starts over. A POI with a background has the ring that turns round faint artwork round
-// its icon (pois.css).
+// starts over.
 // The popup can be dragged (drag.js) while it is open; the next one opens in the middle
 // again. It closes with its close key, at the top of its thick left border, on Escape,
 // and when its own marker is clicked again; another marker replaces it. Unlike the
@@ -161,10 +160,6 @@ function buildPopup(id, poi, description) {
         popup.classList.add('has-icon');
         popup.style.setProperty('--poi-icon', `url("${poi.icon}")`);
         popup.style.setProperty('--poi-icon-size', `${poi.background.size}%`);
-        const ring = document.createElement('span');
-        ring.className = 'poi-ring';
-        ring.setAttribute('aria-hidden', 'true');
-        popup.append(ring);
     }
     makeDraggable(popup, popup, {
         skip: event => pressesControl(event, popup),

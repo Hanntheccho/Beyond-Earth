@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- warning.svg - The warning by a bad situation while it is in force (src/js/factsheet.js;
+     src/css/factsheet.css draws it as a mask, in the red of bad news): a triangle with an
+     exclamation mark cut out of it, flat and sharp-cornered like the kinds' icons
+     (assets/kinds). -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="40"
+   height="36"
+   viewBox="0 0 40 36"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="warning"
+     style="fill:#ffffff;fill-rule:evenodd"
+     d="M 20,1 39,35 H 1 Z M 18,11 H 22 V 24 H 18 Z M 18,27 H 22 V 31 H 18 Z" />
+</svg>
+

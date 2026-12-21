@@ -24,33 +24,20 @@
    (side keys, buttons.css). It is wider and taller than a plain popup, and the same size
    on both sides, so switching does not resize it. */
 .poi-popup.has-data {
-    width: 620px;
+    width: var(--poi-popup-data-width);
     max-width: none;
     height: 500px;
     max-height: none;
 }
 /* POI with a background in data/pois.json: its icon, faded, behind the text, which is not
    positioned (the shared artwork rule in base.css), as wide as a share of the popup
-   (--poi-art-width, from the POI's background size, a percentage set by pois.js). Round
-   it turns the ring of faint artwork (base.css), sized from the icon as the top bar's is
-   from the bloc's, and cut off by the popup where it outgrows it. pois.js adds the
-   ring's box, which lies over the popup like the icon, so the same share of it is the
-   same width. */
+   (--poi-art-width, from the POI's background size, a percentage set by pois.js). */
 .poi-popup.has-icon { --poi-art-width: calc(var(--poi-icon-size) * .8); }
 .poi-popup.has-icon::before {
     inset: 0;
     z-index: -1;
     background-image: var(--poi-icon);
     background-size: var(--poi-art-width);
-}
-.poi-ring {
-    --ring-size: calc(var(--poi-art-width) * 1.43);
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    opacity: var(--opacity-faint);
-    pointer-events: none;
 }
 
 /* ------------------------------------------------------ inline POI links */

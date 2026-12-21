@@ -1,6 +1,6 @@
 /* layout.css - Page frame: .div-main, the background title and the tiled art
-   behind it, the view windows over the globe and the windows inside them (.div-win); POI
-   text boxes are in pois.css. */
+   behind it, the view windows over the globe, the windows inside them (.div-win) and the
+   title bar over each panel (.title-bar); POI text boxes are in pois.css. */
 
 /* The content over the globe: the view windows (below) and the POI popup
    (pois.css). It covers the page, which is exactly the screen and never scrolls
@@ -106,12 +106,23 @@
     padding: var(--space-s);
 }
 
-/* Status bar above a panel's content: the ledgers (ledger.js adds the total), the
-   options menu and the fact sheets' sections. Kept last in this file, after the panel
+/* Title bar over a panel's content, the one every panel has: the treemaps', the
+   ledgers', the fact sheets' sections' and the options menu's. Its name
+   (.title-bar-name) sits in the middle, in square brackets, bold in the brighter text
+   color. At its start, the back key of what it steps through (.btn-nav, buttons.css: a
+   treemap's levels); at its end, what more it has to say at a glance (.title-bar-info):
+   a total (ledger.js), an amount a turn or a date (factsheet.js), or a next key
+   (.btn-nav.is-next). The outer columns share what the name leaves equally, so the name
+   stays centered whatever the ends hold, and an end keeps its place while the other one
+   is empty; an end longer than its share takes what it needs from the other one, so it
+   stays on one line, and the name wraps first. Kept last in this file, after the panel
    rules. */
-.div-win-top {
+.title-bar {
     display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-areas: "start name end";
     align-items: center;
+    gap: var(--space-s);
     min-height: var(--row-height);
     margin-block: 0;
     border-top: var(--border);
@@ -119,6 +130,43 @@
     color: var(--clr-data);
     font-size: var(--fnt-size-bttn);
     letter-spacing: var(--letter-spacing);
-    text-align: right;
 }
+.title-bar > .btn-nav {
+    grid-area: start;
+    justify-self: start;
+}
+.title-bar > .btn-nav.is-next {
+    grid-area: end;
+    justify-self: end;
+}
+/* The text-indent balances the letter-spacing after the last letter, as on the keys, so
+   the name is centered on its letters. The brackets round it are drawn but not read out
+   (their alternative text is empty), and a name not filled in yet shows nothing, not
+   empty brackets. */
+.title-bar-name {
+    grid-area: name;
+    margin: 0;
+    color: var(--clr-body);
+    font-weight: bold;
+    text-align: center;
+    text-indent: var(--letter-spacing);
+    text-transform: uppercase;
+    text-wrap: balance;
+}
+.title-bar-name::before { content: "[" / ""; }
+.title-bar-name::after { content: "]" / ""; }
+.title-bar-name:empty { display: none; }
+/* What more it says: its words in the bar's quieter color, against the end, and its
+   figures (.title-bar-figure) in the brighter one, or in the color of the way they go
+   (is-positive, is-negative, is-neutrale). */
+.title-bar-info {
+    grid-area: end;
+    justify-self: end;
+    text-align: right;
+    white-space: nowrap;
+}
+.title-bar-figure { color: var(--clr-body); }
+.title-bar-figure.is-positive { color: var(--clr-positive); }
+.title-bar-figure.is-negative { color: var(--clr-negative); }
+.title-bar-figure.is-neutrale { color: var(--clr-neutrale); }
 

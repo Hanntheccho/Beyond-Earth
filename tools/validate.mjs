@@ -688,7 +688,7 @@ function checkGlobeRing(html) {
     if (early) warn('html', `index.html: ${early} of the globe's rings (.globe-ring) come before its canvas (.globe-canvas), so they never show: globe.css shows them after a loaded canvas`);
 }
 
-// treemap.js fills the nav bar of each treemap panel: the level name (data-treemap-name)
+// treemap.js fills the title bar of each treemap panel: the level name (data-treemap-name)
 // and the back key (data-treemap-back).
 function checkTreemapPanels(html) {
     if (!html) return;
@@ -696,10 +696,33 @@ function checkTreemapPanels(html) {
     const count = name => markup.split(name).length - 1;
     const panels = count('data-treemap-panel');
     if (count('data-treemap-name') < panels) {
-        warn('html', 'index.html: a data-treemap-panel has no data-treemap-name, so its nav bar names no level');
+        warn('html', 'index.html: a data-treemap-panel has no data-treemap-name, so its title bar names no level');
     }
     if (count('data-treemap-back') < panels) {
         warn('html', 'index.html: a data-treemap-panel has no data-treemap-back, so there is no key back up from a level');
+    }
+}
+
+// Every panel's title is the one title bar (.title-bar, layout.css), with its name
+// (.title-bar-name) in the middle and what more it says at its end (.title-bar-info),
+// where ledger.js shows a ledger's total. The status bar (.div-win-top) and the treemaps'
+// nav bar (.nav-bar) it replaced are styled no more, so a panel still using them shows a
+// bare line of text, and a ledger under one shows no total.
+function checkTitleBars(html) {
+    if (!html) return;
+    const markup = withoutComments(html);
+    const scripts = ['src/default.js', ...listJs('src/js')]
+        .filter(rel => exists(abs(rel)))
+        .map(rel => [rel, read(abs(rel)).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')]);
+    [['index.html', markup], ...scripts].forEach(([rel, text]) => {
+        const old = [...new Set([...text.matchAll(/\b(div-win-top|nav-bar(?:-name)?)\b/g)].map(match => `.${match[1]}`))];
+        if (old.length) {
+            warn(rel === 'index.html' ? 'html' : 'modules', `${rel}: ${old.join(', ')} is left over and styled no more; a panel's title is a .title-bar (layout.css), its name a .title-bar-name`);
+        }
+    });
+    const count = pattern => (markup.match(pattern) || []).length;
+    if (count(/\sclass="[^"]*\btitle-bar-name\b[^"]*"/g) < count(/\sclass="[^"]*\btitle-bar\b(?!-)[^"]*"/g)) {
+        warn('html', 'index.html: a title bar (.title-bar) has no name (.title-bar-name), so it shows no title');
     }
 }
 
@@ -2119,6 +2142,7 @@ checkViewWindows(html);
 checkTopBar(html);
 checkGlobeRing(html);
 checkTreemapPanels(html);
+checkTitleBars(html);
 checkTreemapRatio();
 checkFactsheetMakers();
 checkCapitalMarks();

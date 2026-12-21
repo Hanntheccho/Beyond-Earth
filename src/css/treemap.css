@@ -1,6 +1,6 @@
 /* treemap.css - Treemap tiles, labels and color animation (see src/js/treemap.js): the
-   market window's, and the members' in a fact sheet (factsheet.js). The nav bar above
-   each treemap is the shared one in buttons.css. */
+   market window's, and the members' in a fact sheet (factsheet.js). The title bar above
+   each treemap, with its back key, is the one every panel has (layout.css). */
 
 /* --treemap-ratio: each board's height over its width (treemap.js); the smaller, the
    shorter the board. Set it on one treemap's host to change that one alone: a market
@@ -12,6 +12,8 @@
     width: 100%;
     aspect-ratio: 1 / var(--treemap-ratio);
 }
+/* Set off from the title bar above it, which names the level on screen. */
+.title-bar + .treemap { margin-top: var(--space-m); }
 /* Loading message in index.html, replaced by the board on its first render; treemap.js
    writes the load error here instead when a feed fails. */
 .treemap-message {
