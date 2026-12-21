@@ -1,0 +1,43 @@
+/* panels.css - The look every floating box shares (front.js: the view windows, the POI
+   popup, the options menu and the tooltips): a texture down its thick left border, and two
+   of its corners cut off. Loaded after options.css and tooltip.css, whose backgrounds
+   would take the texture off again. */
+
+/* ------------------------------------------------------------- border texture */
+/* The texture (panel-border.svg) is as wide as the thick left border (--border-left),
+   whatever its own size, and repeats down it, under the border's see-through color and
+   the keys that sit in it (buttons.css). */
+.view-window,
+.tooltip-popup,
+.options-menu {
+    background-image: url("../../assets/interface/panel-border.svg");
+    background-origin: border-box;
+    background-size: var(--border-left) auto;
+    background-repeat: repeat-y;
+}
+
+/* ------------------------------------------------------------- cut corners */
+/* The top right corner is cut by --panel-cut, and the bottom left one right across the
+   thick left border, so that cut never reaches the content. The top left one stays
+   square, as the close key fills it (buttons.css). The border and the shadow follow the
+   cuts. A browser without corner-shape shows square corners. */
+@supports (corner-shape: bevel) {
+    .view-window,
+    .tooltip-popup,
+    .options-menu {
+        --panel-cut: 20px;
+        border-radius: 0 var(--panel-cut) 0 var(--border-left);
+        corner-shape: bevel;
+    }
+    /* Where the content scrolls in a box of its own, that box takes the top right cut too,
+       so neither its rows nor the ring it shows when it has the focus (tooltip.css) stick
+       out past the corner, and its scrollbar starts below it. */
+    :is(.view-window-body, .tooltip-text) {
+        border-top-right-radius: inherit;
+        corner-shape: inherit;
+    }
+    :is(.view-window-body, .tooltip-text)::-webkit-scrollbar-track {
+        margin-top: var(--panel-cut);
+    }
+}
+

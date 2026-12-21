@@ -1,7 +1,8 @@
 /* pois.css - The POI popup and the inline links to nested POIs (see src/js/pois.js,
    poi-data.js, loc.js). The popup is a tooltip at heart (tooltip.css); the faint icon
-   behind its text uses the shared artwork rule in base.css. Loaded after tooltip.css,
-   whose rules these override. */
+   behind its text uses the shared artwork rule in base.css, and its cut corners and the
+   texture of its left border, which every floating box shares, are in panels.css. Loaded
+   after tooltip.css, whose rules these override. */
 
 /* ------------------------------------------------------------- popup */
 /* Fixed in the middle of the screen, as the auto margins center it within the inset box,

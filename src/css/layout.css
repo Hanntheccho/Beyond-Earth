@@ -63,7 +63,8 @@
    screen, which cuts it off. Dragging a window from anywhere on it but its keys, links
    and scrollbar moves it (view-window.js, inline insets), and the one touched last comes
    in front, over the other floating boxes too (front.js). view-toggle.js opens and
-   closes the windows (the hidden attribute). */
+   closes the windows (the hidden attribute). Their cut corners and the texture of their
+   left border, which every floating box shares, are in panels.css. */
 .view-window {
     position: absolute;
     inset: 0;

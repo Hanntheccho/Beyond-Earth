@@ -150,30 +150,32 @@
 
 /* Side key: like the close key, its icon alone, no key look, and as big, set in a
    .side-keys column under it (below). Dimmed but for the one pressed (the side on
-   screen), brighter when pointed at; it stays put on hover. */
+   screen), brighter when pointed at; it stays put on hover. It is dimmed by the
+   brightness of its icon (--side-brightness), not by its opacity, so the texture of the
+   border it sits in (panels.css) does not show through it. */
 .side-key {
     --btn-lift: 0;
+    --side-brightness: .45;
     width: var(--border-left);
     height: var(--border-left);
     padding: 0;
     border: 0;
     background: none;
     box-shadow: none;
-    opacity: .45;
-    transition: opacity var(--transition-time) ease;
 }
 .side-key > img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
+    filter: brightness(var(--side-brightness));
+    transition: filter var(--transition-time) ease;
 }
+/* The light theme inverts the icon after it is dimmed, so there it comes out lighter. */
+.light-theme .side-key > img { filter: brightness(var(--side-brightness)) var(--img-filter); }
 .side-key:hover,
-.side-key:focus-visible { opacity: .8; }
-.side-key[aria-pressed="true"] {
-    background: none;
-    opacity: 1;
-}
+.side-key:focus-visible { --side-brightness: .8; }
+.side-key[aria-pressed="true"] { --side-brightness: 1; }
 
 /* ------------------------------------------------------------- containers */
 /* Group: buttons in a row that wraps onto as many rows as it needs, spaced by the gap

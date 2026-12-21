@@ -22,7 +22,8 @@
     --max-width: 800px;
     /* The thick left border of the windows, the popups, the tooltips and the options
        menu, and so the size of the keys that sit in it: every close key (buttons.css)
-       and the POI popup's side keys under it (pois.css). */
+       and the POI popup's side keys under it (pois.css). Its texture and the cut across
+       its foot follow it too (panels.css). */
     --border-left: 26px;
     --transition-time-quick: 120ms;
     --transition-time: 160ms;

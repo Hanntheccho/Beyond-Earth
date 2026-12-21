@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- panel-border.svg - The texture of the thick left border of every floating box
+     (src/css/panels.css): slanted lines, which run on from one copy to the next as it
+     repeats down the border. An image cannot take the theme's colors, so it is drawn in a
+     faint mid grey, which shows in both themes. -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="26"
+   height="8"
+   viewBox="0 0 26 8"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="hatch"
+     style="fill:none;stroke:#808080;stroke-width:1;stroke-opacity:0.4"
+     d="M -5,9 5,-1 M 3,9 13,-1 M 11,9 21,-1 M 19,9 29,-1" />
+</svg>
+

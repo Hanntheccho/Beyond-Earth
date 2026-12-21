@@ -1,5 +1,6 @@
 /* tooltip.css - Tooltip triggers and popups; they open and close like every floating box
-   (base.css). */
+   (base.css), with the cut corners and the texture of the left border that all of them
+   share (panels.css). */
 
 .has-tooltip {
     position: relative;

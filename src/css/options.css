@@ -7,7 +7,9 @@
    with it, over the end of the top bar; styled like the globe readouts. Placed with
    --header-step, a slot of the column; dragging it from anywhere but its controls moves
    it from there until it closes (options-menu.js). Its labels, checkboxes and sliders
-   keep their own cursors. */
+   keep their own cursors. Its cut corners and the texture of its left border, which every
+   floating box shares, are in panels.css; it has more room at its top than at its foot,
+   so the title bar's line stays clear of the cut corner. */
 .options-menu {
     /* The side of a checkbox, which the glitch sliders are indented by as well. */
     --check-size: 16px;
@@ -18,7 +20,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--gap-s);
-    padding: var(--gap-s) var(--space-s);
+    padding: var(--gap-m) var(--space-s) var(--gap-s);
     border: var(--border-thin);
     border-left-width: var(--border-left);
     background: var(--clr-background);

@@ -21,6 +21,7 @@
         .vfx-turn,
         .options-menu,
         .turn-key > img,
+        .side-key > img,
         button
     ),
     body::before,
@@ -48,6 +49,7 @@ body.reduced-motion :is(
     .vfx-turn,
     .options-menu,
     .turn-key > img,
+    .side-key > img,
     button
 ),
 body.reduced-motion::before,
