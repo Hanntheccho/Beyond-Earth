@@ -1,0 +1,117 @@
+/* turn-panel.css - The turn panel (src/js/turn.js): what comes next, in the bottom right
+   corner of the screen, docked to its edges at the end of the ticker (ticker.css): the
+   date, what lies ahead, and the turn key at its foot, which stays put as the list over it
+   grows and shrinks. Its cut corners, and the texture of its thick right border, are in
+   panels.css. The floating boxes lie over it when moved there (--z-floating). */
+.turn-panel {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-header);
+    box-sizing: border-box;
+    width: var(--turn-panel-width);
+    padding: var(--gap-m);
+    border: var(--border);
+    border-right-width: var(--border-left);
+    border-bottom: 0;
+    background-color: var(--clr-background);
+    box-shadow: var(--box-shadow);
+    font-size: var(--fnt-size-bttn);
+}
+
+/* ------------------------------------------------------------- date */
+/* Set in from the left, clear of the panel's cut corner. */
+.turn-date {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 0 var(--gap-s) var(--gap-s);
+    color: var(--clr-data);
+    letter-spacing: var(--letter-spacing);
+    text-transform: uppercase;
+}
+.turn-date-value {
+    color: var(--clr-body);
+    font-size: var(--fnt-size-h2);
+    font-weight: bold;
+    line-height: 1.1;
+}
+
+/* ------------------------------------------------------------- what lies ahead */
+/* A row for each thing, over the panel's full width: what it is, cut short with an
+   ellipsis if it must be (its tooltip tells it whole), how it stands, and when. In red,
+   what would bring the government down, and a dilemma, which holds the turn up. */
+.turn-ahead {
+    margin: 0 calc(var(--gap-m) * -1);
+    padding: 6px 0 var(--gap-s);
+    border-top: var(--border-thin);
+}
+.turn-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 4ch;
+    gap: 6px;
+    width: 100%;
+    padding: 2px var(--gap-m);
+    color: var(--clr-body);
+}
+.turn-row-what {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.turn-row-stands { color: var(--clr-data); }
+.turn-row-when { text-align: right; }
+.turn-row.is-bad,
+.turn-row.is-bad > .turn-row-stands { color: var(--clr-negative); }
+.turn-row:hover,
+.turn-row:focus-visible { background-color: var(--clr-pressed-background); }
+.turn-row:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: -1px;
+}
+/* In the list's place: how the government fell, or that nothing lies ahead. */
+.turn-note {
+    padding: 2px var(--gap-m);
+    color: var(--clr-data);
+}
+.turn-note.is-negative { color: var(--clr-negative); }
+
+/* ------------------------------------------------------------- turn key */
+/* The one key drawn in reverse, like the strongest highlight in the texts (.ph1,
+   typography.css), as the game moves on by it. While a dilemma waits for the player's
+   choice (turn.js), it turns red. It stays put on hover, and glows in its own color. */
+.turn-key {
+    --btn-lift: 0;
+    --turn-key-color: var(--clr-body);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: calc(var(--fnt-size-h3) * 3);
+    padding: 0 var(--gap-m);
+    border: 0;
+    background-color: var(--turn-key-color);
+    color: var(--clr);
+    font-size: var(--fnt-size-h3);
+}
+.turn-key.is-waiting { --turn-key-color: var(--clr-negative); }
+.turn-key:hover,
+.turn-key:focus-visible { box-shadow: 0 0 16px color-mix(in srgb, var(--turn-key-color) 50%, transparent); }
+.turn-key:focus-visible {
+    outline: 2px solid var(--clr);
+    outline-offset: -6px;
+}
+/* The icons are white, which only shows on the light theme's dark key as it is. */
+.turn-key > img {
+    width: calc(var(--fnt-size-h3) * 2);
+    height: calc(var(--fnt-size-h3) * 2);
+    object-fit: contain;
+    filter: invert(1);
+}
+.light-theme .turn-key > img { filter: none; }
+/* While a turn is played (turn.js), the key's icon turns once. */
+.turn-key.is-turning > img { animation: turn-key-turn 600ms ease-in-out; }
+@keyframes turn-key-turn {
+    to { rotate: 1turn; }
+}
+

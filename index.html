@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="src/css/panels.css">
     <link rel="stylesheet" href="src/css/factsheet.css">
     <link rel="stylesheet" href="src/css/top-bar.css">
+    <link rel="stylesheet" href="src/css/turn-panel.css">
     <link rel="stylesheet" href="src/css/globe.css">
     <link rel="stylesheet" href="src/css/treemap.css">
     <link rel="stylesheet" href="src/css/ledger.css">
@@ -62,8 +63,8 @@
         <div class="vfx-halftone"></div>
         <!-- Danger alert: a red glow round the screen's edges while a revolt or a
              revolution may break out, or a default draws near, the stronger the graver
-             (top-bar.js shows it). The top bar's danger key and debt say the same in
-             words. -->
+             (turn.js shows it), behind everything but the globe. The turn panel says the
+             same in words. -->
         <div class="vfx-alert" hidden></div>
         <!-- Turn sweep: a dark band that sweeps down the screen as a turn is played, over a
              veil that dims it for a moment (turn.js shows it) -->
@@ -107,18 +108,16 @@
         <div class="vfx-scanline"></div>
     </div>
 
-    <!-- Header: top bar, toggle column, turn key and background title (header.css) -->
+    <!-- Header: top bar, toggle column, turn panel and background title (header.css) -->
     <header class="app-header">
-        <!-- Top bar: the bloc the player governs at a glance, across the top of the screen (top-bar.js, placed by top-bar.css). Its name is the government window's key, which opens and closes it like a header key (view-toggle.js); behind it, faint, the bloc's icon (.top-bar-art); top-bar.js fills in the date and the bloc's numbers, each opening the section that explains it. The screen's glitches leave it alone (data-no-glitch) -->
+        <!-- Top bar: what the bloc the player governs has, docked to the top left corner of the screen (top-bar.js, placed by top-bar.css). Its name, beside its icon, is the government window's key, which opens and closes it like a header key (view-toggle.js); top-bar.js fills in the icon and the bloc's numbers, each opening the section that explains it. The screen's glitches leave it alone (data-no-glitch) -->
         <div class="top-bar" role="region" aria-label="Your bloc" data-no-glitch>
-            <div class="top-bar-panel">
-                <span class="top-bar-art" aria-hidden="true"><img alt="" hidden></span>
-                <button type="button" class="top-bar-name btn-plain" aria-controls="government-view" aria-pressed="false">
-                    <span class="top-bar-title">Loading</span>
-                    <span class="top-bar-sub"></span>
-                </button>
-                <div class="top-bar-items"></div>
-            </div>
+            <button type="button" class="top-bar-name btn-plain" aria-controls="government-view" aria-pressed="false">
+                <img alt="" hidden>
+                <span class="top-bar-title">Loading</span>
+                <span class="top-bar-sub"></span>
+            </button>
+            <div class="top-bar-items"></div>
         </div>
         <!-- Toggle column: the options key -->
         <div class="header-controls btn-group is-column">
@@ -126,10 +125,15 @@
                 <img src="assets/btn/btn05.svg" alt="">
             </button>
         </div>
-        <!-- Turn key: in line with the toggle column, just above the ticker; each press plays one turn, with its own sound, a sweep of the screen and a burst of glitches (turn.js) -->
-        <button id="turn-key" class="turn-key btn-icon" type="button" aria-label="Next turn">
-            <img src="assets/btn/next.svg" alt="">
-        </button>
+        <!-- Turn panel: what comes next, docked to the bottom right corner of the screen, at the ticker's end (turn.js, placed by turn-panel.css): the date, what lies ahead, and the turn key, whose words say what a press does. It plays one turn, with its own sound, a sweep of the screen and a burst of glitches; or opens the dilemma that waits, or starts a new game once the government has fallen. The screen's glitches leave the panel alone (data-no-glitch) -->
+        <section class="turn-panel" aria-label="Turn" data-no-glitch>
+            <div class="turn-date"><span class="turn-date-value"></span><span class="turn-date-count"></span></div>
+            <div class="turn-ahead"></div>
+            <button id="turn-key" class="turn-key" type="button">
+                <span class="turn-key-label">Next turn</span>
+                <img src="assets/btn/next.svg" alt="">
+            </button>
+        </section>
         <img class="byond-logo" src="assets/BYOND.svg" alt="" aria-hidden="true">
     </header>
 
@@ -220,10 +224,10 @@
         </div>
     </div>
 
-    <!-- Main Content: the view windows over the globe (layout.css): the market, the government window and the event window. The first two open and close with their keys (view-toggle.js): the market with the ticker, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections; the event window opens by itself when a turn brings an event or a dilemma (events.js). Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows every section of the bloc's fact sheet on one page, and the top bar's numbers open it scrolled to theirs. The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
+    <!-- Main Content: the view windows over the globe (layout.css): the market, the government window and the event window. The first two open and close with their keys (view-toggle.js): the market with the ticker's market line, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections, as the turn panel's rows and the ticker's headlines do; the event window opens by itself when a turn brings an event or a dilemma (events.js). Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows every section of the bloc's fact sheet on one page, and whatever opens it on one scrolls to it. The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
     <main class="div-main" id="main-content">
 
-        <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the ticker opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed. The blocs feed grows (data-growth): a bloc never swings at random as a whole, but grows by the rate the game gives it, the bloc played by its economy, and moves with its market links (simulation.js setGrowth). data-icon on a feed's declaration is the icon its items' names start with in the ledgers. The treemaps and ledgers only draw while they are on screen.
+        <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the ticker's market line opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed. The blocs feed grows (data-growth): a bloc never swings at random as a whole, but grows by the rate the game gives it, the bloc played by its economy, and moves with its market links (simulation.js setGrowth). data-icon on a feed's declaration is the icon its items' names start with in the ledgers. The treemaps and ledgers only draw while they are on screen.
              data-sort orders a ledger (ledger.js SORTS): the biggest first by "value", "change", or "magnitude", the change's size either way; or "given", as the feed lists them -->
         <article class="view-window market-view" id="market-view" aria-label="Market" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close market"><img src="assets/btn/close.svg" alt=""></button>
@@ -260,7 +264,7 @@
             </div>
         </article>
 
-        <!-- Government, a window: the bloc the player governs on one page, in the same fact sheet sections as a POI popup's data side, from its government to its budget and its market sections (its output, its members under their treemap, its market links), with the player's controls (government.js, factsheet.js). The bloc's name in the top bar opens and closes it, and each of the top bar's numbers opens it scrolled to the section that explains it -->
+        <!-- Government, a window: the bloc the player governs on one page, in the same fact sheet sections as a POI popup's data side, from its government to its budget and its market sections (its output, its members under their treemap, its market links), with the player's controls (government.js, factsheet.js). The bloc's name in the top bar opens and closes it, and each of the top bar's numbers, of the turn panel's rows and of the ticker's headlines opens it scrolled to the section that explains it -->
         <article class="view-window government-view" id="government-view" aria-label="Government" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close government"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
@@ -277,8 +281,14 @@
         </article>
     </main>
 
-    <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide. It declares the goods feed, which the goods ledger and the ledger row tooltips read too. It is the market's key: a click, or Enter or Space while it has the focus, opens and closes the market (view-toggle.js) -->
-    <div class="ticker" role="button" tabindex="0" aria-label="Market" aria-controls="market-view" aria-pressed="false" data-feed="goods" data-url="data/good-data.json" data-icon="assets/kinds/good.svg"><div class="ticker-line"><span class="ticker-txt"></span></div></div>
+    <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide. It declares the goods feed, which the goods ledger and the ledger row tooltips read too. Its market line, scrolling by, is the market's key, which opens and closes it (view-toggle.js); after it, against the turn panel, ticker.js puts the game's headlines, each a key to what it is about -->
+    <div class="ticker" data-feed="goods" data-url="data/good-data.json" data-icon="assets/kinds/good.svg">
+        <button type="button" class="ticker-market btn-plain" aria-label="Market" aria-controls="market-view" aria-pressed="false">
+            <span class="ticker-market-name"><img src="assets/kinds/good.svg" alt="">Market</span>
+            <span class="ticker-window"><span class="ticker-line"><span class="ticker-txt"></span></span></span>
+        </button>
+        <div class="ticker-news" role="group" aria-label="Headlines"></div>
+    </div>
 
     <!-- Globe: the map behind everything, its hotspot markers and the turning rings round it, each bigger than the one before it (globe.js, globe.css), always live, under the vignette, which darkens them and nothing else (vfx.css). The rings lie under the canvas, but after it in the markup, as globe.css shows them once the canvas has loaded. Drawn behind the content by its z-index, but last in the markup, so the Tab key reaches the header and the view windows first. The canvas takes the keys while it has the focus -->
     <section id="background-stage" aria-label="Global Visualization">

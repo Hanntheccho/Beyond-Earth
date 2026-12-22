@@ -1,7 +1,7 @@
-/* header.css - The app header: the fixed column of toggles on the right (the options
-   key), and the turn key below it, just above the ticker. The buttons' look is in
-   buttons.css; this file only places them. The options menu is in options.css, the top
-   bar in top-bar.css. */
+/* header.css - The app header's toggles: a fixed column in the top right corner of the
+   screen (the options key). The buttons' look is in buttons.css; this file only places
+   them. The options menu is in options.css, the top bar in top-bar.css, and the turn panel
+   in turn-panel.css. */
 
 /* ------------------------------------------------------------- toggle column */
 /* A .btn-group.is-column of .btn-icon keys. They float over the page, so they get the
@@ -10,32 +10,11 @@
    options toggle. */
 .header-controls {
     --btn-gap: var(--space-s);
+    --btn-icon-padding: 5px;
     --btn-shadow: var(--box-shadow);
     position: fixed;
     top: var(--space-s);
     right: var(--space-s);
     z-index: var(--z-header);
-}
-
-/* ------------------------------------------------------------- turn key */
-/* An icon key in line with the toggle column, at the foot of the screen: the ticker's
-   height (--row-height, which resolves alike here, at the same font size) plus the gap
-   the column keeps from the top. It floats over the page like the column, with the
-   same shadow. */
-.turn-key {
-    --btn-shadow: var(--box-shadow);
-    position: fixed;
-    right: var(--space-s);
-    bottom: calc(var(--row-height) + var(--space-s));
-    z-index: var(--z-header);
-}
-
-/* While a dilemma waits for the player's choice (turn.js), the key opens it rather than
-   playing a turn, and its border says so in the warning color. */
-.turn-key.is-waiting { --btn-border-color: var(--clr-negative); }
-/* While a turn is played (turn.js), the key's arrow turns once. */
-.turn-key.is-turning > img { animation: turn-key-turn 600ms ease-in-out; }
-@keyframes turn-key-turn {
-    to { rotate: 1turn; }
 }
 

@@ -32,10 +32,11 @@
     opacity: .5;
     filter: var(--img-filter);
 }
-/* The danger alert: a red glow round the screen's edges, over everything but the
-   scanlines (--z-alert), the windows and the loading screen included. top-bar.js shows it while a revolt or a revolution may break out, or the
-   debt draws near its limit, and sets --alert, from 0 to 1: the stronger the likelier the
-   gravest revolt or revolution, or the nearer the default, whichever is graver. It
+/* The danger alert: a red glow round the screen's edges, over the globe and under
+   everything else (--z-alert), so the panels docked in its corners, the turn key among
+   them, stay clear of it. turn.js shows it while a revolt or a revolution may break out, or
+   the debt draws near its limit, and sets --alert, from 0 to 1: the stronger the likelier
+   the gravest revolt or revolution, or the nearer the default, whichever is graver. It
    breathes slowly, and holds still with reduced motion (reduced-motion.css). Once the
    government has fallen (is-fallen), it glows at full strength and holds still. */
 .vfx-alert {
@@ -60,8 +61,8 @@
 /* A turn's sweep (turn.js): a dark band that sweeps down the screen as a turn is played,
    its leading edge a hairline of the text color, over a veil that dims the whole screen
    for a moment, like a signal dropping and coming back. Over everything but the
-   scanlines (--z-turn), the alert included. It plays once each time a turn is played
-   (is-sweeping), and is hidden between; with reduced motion, it never shows. */
+   scanlines (--z-turn). It plays once each time a turn is played (is-sweeping), and is
+   hidden between; with reduced motion, it never shows. */
 .vfx-turn {
     position: fixed;
     inset: 0;

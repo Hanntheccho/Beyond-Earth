@@ -4,12 +4,12 @@
 
 /* ------------------------------------------------------------- panel */
 /* Opens to the left of the options toggle, the first key of the header column, in line
-   with it, over the end of the top bar; styled like the globe readouts. Placed with
-   --header-step, a slot of the column; dragging it from anywhere but its controls moves
-   it from there until it closes (options-menu.js). Its labels, checkboxes and sliders
-   keep their own cursors. Its cut corners and the texture of its left border, which every
-   floating box shares, are in panels.css; it has more room at its top than at its foot,
-   so the title bar's line stays clear of the cut corner. */
+   with it; styled like the globe readouts. Placed with --header-step, a slot of the
+   column; dragging it from anywhere but its controls moves it from there until it closes
+   (options-menu.js). Its labels, checkboxes and sliders keep their own cursors. Its cut
+   corners and the texture of its left border, which every floating box shares, are in
+   panels.css; it has more room at its top than at its foot, so the title bar's line stays
+   clear of the cut corner. */
 .options-menu {
     /* The side of a checkbox, which the glitch sliders are indented by as well. */
     --check-size: 16px;

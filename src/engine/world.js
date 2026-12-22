@@ -52,6 +52,9 @@
 //                                                 taxes it collects (its authority)
 //   debtLimitOf(bloc, model)                      -> the debt it defaults at, which grows
 //                                                 with its output
+//   turnsToDefault(bloc, model)                   -> the turns before it gets there, at
+//                                                 this balance; null while its budget
+//                                                 loses nothing
 //   lawPassChance(bloc, model, id, level)         -> the chance such a law passes now
 //   stancesOf(bloc, model, id, level)             -> each group's stance on such a law
 //   cloutOf(bloc, model, groupId)                 -> a group's clout in a bloc
@@ -345,6 +348,14 @@ export function collectionOf(bloc, model) {
 // bigger debt.
 export function debtLimitOf(bloc, model) {
     return model.rules.budget.debtLimit * (bloc.yearlyOutput ?? 0) * (bloc.values.output ?? 1);
+}
+
+// The turns left before the debt reaches its limit, and the government defaults, if the
+// budget's balance stays as it is; null while it loses nothing.
+export function turnsToDefault(bloc, model) {
+    const { balance } = budgetOf(bloc, model);
+    if (balance >= 0) return null;
+    return Math.max(0, Math.ceil((debtLimitOf(bloc, model) + bloc.reserves) / -balance));
 }
 
 // The legitimacy a bloc's government would have with the groups ids as its coalition.

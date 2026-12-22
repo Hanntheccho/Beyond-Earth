@@ -5,9 +5,9 @@
 // (turn.js), and makes the player's moves: policy changes, coalition changes, the
 // stances toward the groups (bolster or suppress), and the answer to a dilemma.
 // newGame() starts again, with the same bloc or another. Views follow it with
-// subscribeGame(): the top bar (top-bar.js), the government window (government.js), the
-// event window (events.js), the ticker's news (ticker.js) and the POI popups' fact sheets
-// (factsheet.js).
+// subscribeGame(): the top bar (top-bar.js), the turn panel (turn.js), the government
+// window (government.js), the event window (events.js), the ticker's headlines
+// (ticker.js) and the POI popups' fact sheets (factsheet.js).
 //
 // The game and the market (simulation.js) drive each other. Each turn, the market moves
 // the bloc played's output, and the game reads how far (playGameTurn): its revenue and
@@ -16,10 +16,11 @@
 // blocs not played grow by none, as nobody governs them.
 //
 // A game starts from a new random seed; nothing is saved yet. Besides the world, this
-// keeps the bloc's past for the sparklines: its last TRAIL_LENGTH turns of
-// every key, and of its political capital and reserves under "capital" and "reserves"; and every bloc as a
-// game with it would start (startingBlocs in world.js), to choose from, and for what
-// the fact sheets show of the blocs not played.
+// keeps the bloc's past for the sparklines: its last TRAIL_LENGTH turns of every key, and
+// of its political capital and reserves under "capital" and "reserves"; its last
+// LOG_LENGTH news items, for the headlines; and every bloc as a game with it would start
+// (startingBlocs in world.js), to choose from, and for what the fact sheets show of the
+// blocs not played.
 import { createModel, MODEL_FILES } from '../engine/model.js';
 import { choose, createWorld, growthOf, setGovernment, setPolicy, setStance, startingBlocs, turn } from '../engine/world.js';
 import { createRng } from '../engine/rng.js';
@@ -28,14 +29,16 @@ import { simulation } from './simulation.js';
 import { readStored, writeStored } from './storage.js';
 
 const TRAIL_LENGTH = 600;
+const LOG_LENGTH = 20;
 // Where the bloc chosen last is kept between visits.
 const BLOC_STORAGE_KEY = 'be-bloc';
 // The market feed whose top-level items are the blocs: it grows by the rates the game
 // gives it (data-growth in index.html), and its numbers are the blocs' output.
 const OUTPUT_FEED = 'blocs';
 
-// { model, world, rng, trail, starts, blocNames, currencies } once loaded: trail maps
-// each key to its recent values, oldest first; starts each bloc's key to its state at the
+// { model, world, rng, trail, log, starts, blocNames, currencies } once loaded: trail maps
+// each key to its recent values, oldest first; log holds the news of the game so far,
+// newest first, each { turn, item } (keepNews); starts each bloc's key to its state at the
 // start of a game; blocNames each bloc's key to its name, and currencies to the currency
 // its market value is given in (its own unit in data/bloc-data.json, or the tree's).
 let game = null;
@@ -61,6 +64,14 @@ function record(trail, world) {
     add('reserves', bloc.reserves);
 }
 
+// Keeps the last turn's news in the log, in place of what it held of that turn, as a choice
+// made since then adds to them (choose in world.js).
+function keepNews() {
+    const { news, turn: now } = game.world;
+    const latest = news.map(item => ({ turn: now, item })).reverse();
+    game.log = [...latest, ...game.log.filter(entry => entry.turn !== now)].slice(0, LOG_LENGTH);
+}
+
 // The market's growth for the turns to come: the bloc played's, from its economy, and
 // none once its government has fallen; every other bloc's none.
 function driveMarket() {
@@ -70,6 +81,7 @@ function driveMarket() {
 }
 
 function publish() {
+    keepNews();
     driveMarket();
     listeners.forEach(listener => listener(game));
 }
@@ -90,7 +102,7 @@ function startGame(model, starts, blocKey) {
     record(trail, world);
     const blocNames = new Map((blocTree.children || []).map(node => [node.tag, node.name]));
     const currencies = new Map((blocTree.children || []).map(node => [node.tag, node.unit ?? blocTree.unit ?? '']));
-    game = { model, world, rng: createRng(world.rngState), trail, starts, blocNames, currencies };
+    game = { model, world, rng: createRng(world.rngState), trail, log: [], starts, blocNames, currencies };
     writeStored(BLOC_STORAGE_KEY, blocKey);
 }
 

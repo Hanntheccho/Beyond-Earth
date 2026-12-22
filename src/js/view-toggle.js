@@ -1,9 +1,10 @@
 // view-toggle.js - Opens and closes the view windows over the globe (layout.css): the
 // market (#market-view), the government window (#government-view, government.js) and the
 // event window (#event-view, events.js). The first two have a key, pressed while the
-// window is open: the market the ticker, the government window the bloc's name in the top
-// bar (top-bar.js). A press on it opens the window, brings it in front if it is open
-// behind another, and closes it if it is the one in front. The top bar's numbers open the
+// window is open: the market the ticker's market line (ticker.js), the government window
+// the bloc's name in the top bar (top-bar.js). A press on it opens the window, brings it in
+// front if it is open behind another, and closes it if it is the one in front. The top
+// bar's numbers, the turn panel's rows (turn.js) and the ticker's headlines open the
 // government window on one of its sections (openView, through government.js), events.js
 // opens and closes the event window (openView, closeView), and the close key at the top of
 // a window's thick left border closes it. A window that opens comes in front of every
@@ -19,7 +20,7 @@ import { readFlag, writeFlag } from './storage.js';
 const views = {
     market: {
         element: document.getElementById('market-view'),
-        key: document.querySelector('.ticker')
+        key: document.querySelector('.ticker-market')
     },
     government: {
         element: document.getElementById('government-view'),
@@ -77,14 +78,6 @@ export function closeView(id) {
 
 Object.entries(views).forEach(([id, view]) => {
     view.key?.addEventListener('click', () => toggleView(id));
-    // A key that is no button (the ticker, role="button") answers Enter and Space as one.
-    if (view.key && view.key.tagName !== 'BUTTON') {
-        view.key.addEventListener('keydown', event => {
-            if (event.key !== 'Enter' && event.key !== ' ') return;
-            event.preventDefault();
-            toggleView(id);
-        });
-    }
     // The close key closes its window, and the focus, which was on it, goes on to the
     // window's key.
     view.element?.querySelector('[data-view-close]')?.addEventListener('click', () => {

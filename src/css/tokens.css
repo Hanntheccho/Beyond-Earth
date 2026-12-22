@@ -23,8 +23,11 @@
     /* The thick left border of the windows, the popups, the tooltips and the options
        menu, and so the size of the keys that sit in it: every close key (buttons.css)
        and the POI popup's side keys under it (pois.css). Its texture and the cut across
-       its foot follow it too (panels.css). */
+       its foot follow it too (panels.css), and so do the thick outer borders of the
+       panels docked to the screen (the top bar and the turn panel). */
     --border-left: 26px;
+    /* How far a panel's cut corners reach in (panels.css). */
+    --panel-cut: 20px;
     --transition-time-quick: 120ms;
     --transition-time: 160ms;
     --transition-time-mid: 400ms;
@@ -51,14 +54,17 @@
     --row-height: 2lh;
     /* Width and height of an icon key (.btn-icon in buttons.css), unless its
        --btn-icon-size says otherwise. */
-    --btn-size: 74px;
+    --btn-size: 44px;
     /* One slot in the fixed column of header buttons (header.css): a button and the gap
-       above it. The options menu (options.css) lines up with it too. */
+       above it. The options menu (options.css) lines up with it too, and the top bar
+       (top-bar.css) ends short of it. */
     --header-step: calc(var(--space-s) + var(--btn-size));
-    /* The room the top bar (top-bar.css) takes at the top of the screen, as tall as a
-       header button, with a gap above and below it. The content (layout.css) starts
-       under it. */
-    --top-bar-room: calc(var(--header-step) + var(--space-s));
+    /* The top bar's height (top-bar.css), and the room it takes at the top of the screen,
+       with a gap below it. The content (layout.css) starts under it. */
+    --top-bar-height: 84px;
+    --top-bar-room: calc(var(--top-bar-height) + var(--space-s));
+    /* The turn panel's width (turn-panel.css), which the ticker (ticker.css) runs up to. */
+    --turn-panel-width: 300px;
     /* Size of each view window over the globe (layout.css), its border included: its
        width, and the most it grows to, as tall as its content up to that. The page never
        scrolls (base.css), so a window wider than the screen is cut off at it. */
@@ -84,16 +90,17 @@
        lies under all of these, with its vignette inside it (globe.css, vfx.css). The
        floating boxes (the view windows, the POI popup, the options menu and the
        tooltips) lie over the ticker and the header (the top bar, the toggle column and
-       the turn key), each one step over --z-floating for every box under it: the one
+       the turn panel), each one step over --z-floating for every box under it: the one
        opened, pressed or given the focus last lies on top (front.js sets its --stack).
-       The danger alert (vfx.css) glows over everything but the scanlines, and so does a
-       turn's sweep, over the alert too. */
+       The danger alert (vfx.css) glows over the globe but under all of these, as it is
+       strongest in the corners of the screen, where the top bar and the turn panel sit;
+       a turn's sweep passes over everything but the scanlines. */
+    --z-alert: 900;
     --z-ticker: 1000;
     --z-header: 1100;
     --z-floating: 1200;
     --z-loading-screen: 2000;
     --z-glitch-bar: 3000;
-    --z-alert: 3050;
     --z-turn: 3075;
     --z-scanline: 3100;
 }

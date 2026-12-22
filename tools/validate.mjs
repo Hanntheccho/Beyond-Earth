@@ -515,6 +515,9 @@ function checkFeeds(html) {
 // index.html without its comments, so the markup checks below only see real elements.
 const withoutComments = html => html.replace(/<!--[\s\S]*?-->/g, '');
 
+// What the first button with a class holds, or null for no such button.
+const buttonWith = (markup, name) => new RegExp(`<button\\b[^>]*\\sclass="[^"]*\\b${name}\\b(?!-)[^"]*"[^>]*>([\\s\\S]*?)</button>`).exec(markup)?.[1] ?? null;
+
 // The orders a ledger knows (ledger.js SORTS), or null if not found.
 function ledgerSorts() {
     const file = abs('src/js/ledger.js');
@@ -645,10 +648,10 @@ function checkViewWindows(html) {
     });
 }
 
-// top-bar.js fills the top bar (.top-bar): the bloc's icon goes in the image of its art
-// (.top-bar-art), its name and regime in the .top-bar-title and .top-bar-sub of
-// .top-bar-name, which view-toggle.js makes the government window's key, and its numbers
-// in .top-bar-items. Without the name's two lines it shows nothing.
+// top-bar.js fills the top bar (.top-bar): the bloc's icon, its name and its regime go in
+// the image, the .top-bar-title and the .top-bar-sub of .top-bar-name, a button, which
+// view-toggle.js makes the government window's key, and its numbers in .top-bar-items.
+// Without the name's two lines it shows nothing.
 function checkTopBar(html) {
     if (!html) return;
     const markup = withoutComments(html);
@@ -657,22 +660,66 @@ function checkTopBar(html) {
         warn('html', 'index.html: there is no top bar (.top-bar), so the player\'s bloc and its numbers are never on screen');
         return;
     }
-    if (!has('top-bar-name')) {
-        warn('html', 'index.html: the top bar has no name key (.top-bar-name), so top-bar.js leaves the whole bar empty, and no key opens and closes the government window');
+    const name = buttonWith(markup, 'top-bar-name');
+    if (name === null) {
+        warn('html', 'index.html: the top bar has no name key (a button with .top-bar-name), so top-bar.js leaves the whole bar empty, and no key opens and closes the government window');
+    } else if (!/<img\b/.test(name)) {
+        warn('html', 'index.html: the top bar\'s name key (.top-bar-name) holds no <img>, so the bloc\'s icon is never shown');
     }
     ['top-bar-title', 'top-bar-sub'].filter(name => !has(name)).forEach(name => {
         warn('html', `index.html: the top bar has no .${name}, so top-bar.js leaves the whole bar empty`);
     });
     if (!has('top-bar-items')) warn('html', 'index.html: the top bar has no .top-bar-items, so it shows none of the bloc\'s numbers');
-    if (!has('top-bar-art')) {
-        warn('html', 'index.html: the top bar has no art (.top-bar-art), so the bloc\'s icon is never shown');
-    } else if (!/\sclass="[^"]*\btop-bar-art\b[^"]*"[^>]*>\s*<img\b/.test(markup)) {
-        warn('html', 'index.html: the top bar\'s art (.top-bar-art) does not start with an <img>, so the bloc\'s icon is never shown');
+}
+
+// The ticker (.ticker): the market's line scrolls by in .ticker-txt, inside .ticker-market,
+// a button, which view-toggle.js makes the market window's key; ticker.js puts the game's
+// headlines in .ticker-news.
+function checkTicker(html) {
+    if (!html) return;
+    const markup = withoutComments(html);
+    const market = buttonWith(markup, 'ticker-market');
+    if (market === null) {
+        warn('html', 'index.html: the ticker has no market key (a button with .ticker-market), so no key opens and closes the market');
+    } else if (!/\sclass="[^"]*\bticker-txt\b[^"]*"/.test(market)) {
+        warn('html', 'index.html: the ticker\'s market key (.ticker-market) holds no .ticker-txt, so the market\'s line does not scroll by in it');
     }
-    // top-bar.js shows the danger alert (.vfx-alert, vfx.css) over the whole screen.
-    if (!has('vfx-alert')) {
-        warn('html', 'index.html: there is no danger alert (.vfx-alert), so nothing but the top bar warns that a revolt, a revolution or a default draws near');
+    if (!/\sclass="[^"]*\bticker-news\b[^"]*"/.test(markup)) {
+        warn('html', 'index.html: the ticker has no .ticker-news, so the game\'s headlines are never on screen');
     }
+}
+
+// Each kind of news the engine reports (world.js) needs its words (game-news.js
+// describeNews), or its headline shows the bare name of the kind, and the section of the
+// government window that explains it (NEWS_SECTIONS), or the headline opens the wrong one.
+function checkNews() {
+    const rels = { engine: 'src/engine/world.js', words: 'src/js/game-news.js', window: 'src/js/government.js' };
+    if (Object.values(rels).some(rel => !exists(abs(rel)))) return;
+    const engine = read(abs(rels.engine));
+    const words = read(abs(rels.words));
+    const quoted = text => [...text.matchAll(/'([\w-]+)'/g)].map(match => match[1]);
+    // report('kind', ...), its kind picked by a condition or not, and a choice's own push.
+    const kinds = new Set([
+        ...[...engine.matchAll(/\breport\(([^,)]*)/g)].flatMap(match => quoted(match[1])),
+        ...[...engine.matchAll(/\bnews\.push\(\{\s*type:\s*('[^']+')/g)].flatMap(match => quoted(match[1]))
+    ]);
+    const describe = /^export function describeNews\([\s\S]*?^\}/m.exec(words)?.[0];
+    const map = /^export const NEWS_SECTIONS = \{([\s\S]*?)^\};/m.exec(words)?.[1];
+    if (!kinds.size || !describe || !map) {
+        warn('modules', `${rels.words}: describeNews or NEWS_SECTIONS, or the news ${rels.engine} reports, was not found, so the headlines were not checked`);
+        return;
+    }
+    const worded = new Set([...describe.matchAll(/case '([\w-]+)':/g)].map(match => match[1]));
+    const sections = new Map([...map.matchAll(/^\s*'?([\w-]+)'?:\s*'([^']+)'/gm)].map(match => [match[1], match[2]]));
+    kinds.forEach(kind => {
+        if (!worded.has(kind)) warn('modules', `${rels.words}: describeNews has no words for "${kind}" news, which ${rels.engine} reports, so its headline shows the bare name`);
+        if (!sections.has(kind)) warn('modules', `${rels.words}: NEWS_SECTIONS has no section for "${kind}" news, which ${rels.engine} reports, so its headline opens the government section`);
+    });
+    const shown = /^export const GOVERNMENT_SECTIONS = \[([^\]]*)\]/m.exec(read(abs(rels.window)))?.[1];
+    if (!shown) return; // checkViewWindows reports it.
+    sections.forEach((section, kind) => {
+        if (!quoted(shown).includes(section)) warn('modules', `${rels.words}: NEWS_SECTIONS opens the government window on "${section}" for "${kind}" news, which is not in its GOVERNMENT_SECTIONS, so it opens unscrolled`);
+    });
 }
 
 // The turning rings round the globe (.globe-ring, globe.css) show once the globe's canvas
@@ -739,13 +786,28 @@ function checkTreemapRatio() {
     });
 }
 
-// Nothing but the turn key steps the simulation (turn.js), so without it the numbers
-// never move; and a turn played sweeps the screen (.vfx-turn).
-function checkTurnKey(html) {
+// turn.js fills the turn panel (.turn-panel): the date, what lies ahead, and the turn key,
+// whose words and icon say what a press does. Nothing but the key steps the simulation, so
+// without it the numbers never move; and a turn played sweeps the screen (.vfx-turn). It
+// shows the danger alert (.vfx-alert) too.
+function checkTurnPanel(html) {
     if (!html) return;
     const markup = withoutComments(html);
+    const has = name => new RegExp(`\\sclass="[^"]*\\b${name}\\b(?!-)`).test(markup);
     if (!/\sid="turn-key"/.test(markup)) {
         warn('html', 'index.html: there is no turn key (id="turn-key"), so no turn is ever played and the numbers never move');
+    } else if (!has('turn-key-label') || !/<img\b/.test(buttonWith(markup, 'turn-key') ?? '')) {
+        warn('html', 'index.html: the turn key (id="turn-key") has no .turn-key-label or no <img>, so it does not say when a press opens a dilemma or starts a new game');
+    }
+    if (!has('turn-panel')) {
+        warn('html', 'index.html: there is no turn panel (.turn-panel), so the date and what lies ahead are never on screen');
+    } else {
+        ['turn-date-value', 'turn-date-count', 'turn-ahead'].filter(name => !has(name)).forEach(name => {
+            warn('html', `index.html: the turn panel has no .${name}, so turn.js leaves that part of it out`);
+        });
+    }
+    if (!has('vfx-alert')) {
+        warn('html', 'index.html: there is no danger alert (.vfx-alert), so nothing but the turn panel warns that a revolt, a revolution or a default draws near');
     }
     // A turn sweeps the screen (turn.js, .vfx-turn in vfx.css).
     if (!/\sclass="[^"]*\bvfx-turn\b[^"]*"/.test(markup)) {
@@ -850,8 +912,9 @@ function checkHtmlAndAssets(loc) {
 
     // A button only fits an image to itself when its class says how (src/css/buttons.css):
     // btn-icon for an icon key, btn-plain for a button with no key look, close-key for a
-    // box's close key, side-key for a key in the column under it.
-    const FITTING = ['btn-icon', 'btn-plain', 'close-key', 'side-key'];
+    // box's close key, side-key for a key in the column under it; and turn-key for the turn
+    // key (src/css/turn-panel.css).
+    const FITTING = ['btn-icon', 'btn-plain', 'close-key', 'side-key', 'turn-key'];
     for (const match of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
         if (!/<img\b/.test(match[2])) continue;
         const classes = (/\bclass="([^"]*)"/.exec(match[1])?.[1] || '').split(/\s+/);
@@ -1760,8 +1823,8 @@ async function checkModel() {
         warn('model', `affinity "${stat.id}" has no icon, assets/affy/${stat.id}.svg, so its ledger row and the texts that name it show a broken image`);
     });
     // The bloc's numbers with an icon (game-news.js numberIcon, as the scripts call it):
-    // political capital and the reserves, in the top bar, the fact sheets and the charts,
-    // and political capital's in the middle of a text too (iconText).
+    // political capital, the reserves, legitimacy and popularity, in the top bar and the
+    // fact sheets, and political capital's in the middle of a text too (iconText).
     const numberKeys = new Set();
     for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
         for (const match of read(abs(`src/js/${file}`)).matchAll(/\bnumberIcon\('([^']+)'\)/g)) numberKeys.add(match[1]);
@@ -2140,13 +2203,15 @@ checkFeedFiles(html);
 checkFeeds(html);
 checkViewWindows(html);
 checkTopBar(html);
+checkTicker(html);
+checkNews();
 checkGlobeRing(html);
 checkTreemapPanels(html);
 checkTitleBars(html);
 checkTreemapRatio();
 checkFactsheetMakers();
 checkCapitalMarks();
-checkTurnKey(html);
+checkTurnPanel(html);
 checkGlitchSliders(html);
 checkDataFileDuplicates('data/good-data.json');
 checkDataFileDuplicates('data/corp-data.json');

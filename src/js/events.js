@@ -2,9 +2,9 @@
 // bloc played, as Democracy 4 shows it, in the fact sheet's event section (factsheet.js):
 // an event, or a dilemma, whose options wait for the player's choice (game.js
 // applyChoice). It opens by itself on the turn that brings one, comes up again from the
-// turn key while a dilemma waits (turn.js), as no turn is played until the government
-// decides, and closes once the player has chosen, has taken note of an event (its key
-// with data-event-done), or plays on, and when a new game starts.
+// turn panel (turn.js) or the dilemma's headline (ticker.js) while it waits, as no turn is
+// played until the government decides, and closes once the player has chosen, has taken
+// note of an event (its key with data-event-done), or plays on, and when a new game starts.
 import { renderFactsheet } from './factsheet.js';
 import { subscribeGame } from './game.js';
 import { closeView, openView } from './view-toggle.js';

@@ -1,10 +1,12 @@
 // game-news.js - What the game says in words: a turn's news (world.news,
 // src/engine/world.js) for the ticker (ticker.js) and the fact sheets (factsheet.js), how
-// the government fell, for those and the top bar (top-bar.js), and its money. Groups, and
-// the followers of an affinity, go by the names their bloc's profile gives them
-// (data/model/blocs.json names), or else by their shared names, and by their icons. In the middle of a text, a
-// name goes with its icon before it, as it does everywhere else, and political capital
-// by its icon alone, after its amount (the marks, below).
+// the government fell, for the fact sheets, the top bar (top-bar.js) and the turn panel
+// (turn.js), and its money. Groups, and the followers of an affinity, go by the names
+// their bloc's profile gives them (data/model/blocs.json names), or else by their shared
+// names, and by their icons. In the middle of a text, a name goes with its icon before it,
+// as it does everywhere else, and political capital by its icon alone, after its amount
+// (the marks, below). It also knows which section of the government window each news item
+// is about (NEWS_SECTIONS).
 import { turnDate } from '../engine/world.js';
 
 // A group's name in a bloc.
@@ -15,11 +17,12 @@ export function groupName(game, blocKey, groupId) {
 
 // The icon of an interest group (assets/groups) and of an affinity, which its followers
 // go by too (assets/affy), each named after its id; of a number of the bloc's that has
-// one (assets/numbers): political capital and the reserves, named after their keys; and
-// of a kind of thing (assets/kinds), which every stat but the affinities, every policy,
-// every situation and every event go by, a dilemma's options with their event: "stat",
-// "policy", "situation" and "event". The market's blocs, corps and goods go by theirs
-// there too (bloc, corp and good), each named on its feed in index.html (data-icon).
+// one (assets/numbers): political capital, the reserves, legitimacy and popularity, named
+// after their keys; and of a kind of thing (assets/kinds), which every stat but the
+// affinities, every policy, every situation and every event go by, a dilemma's options
+// with their event: "stat", "policy", "situation" and "event". The market's blocs, corps
+// and goods go by theirs there too (bloc, corp and good), each named on its feed in
+// index.html (data-icon).
 export const groupIcon = id => `assets/groups/${id}.svg`;
 export const affinityIcon = id => `assets/affy/${id}.svg`;
 export const numberIcon = key => `assets/numbers/${key}.svg`;
@@ -125,6 +128,13 @@ export function formatVote(share) {
 // sums drop their decimals.
 const moneyFormats = new Map();
 export function formatMoney(game, blocKey, amount, signed = false) {
+    const { figure, unit } = moneyParts(game, blocKey, amount, signed);
+    return unit ? `${figure} ${unit}` : figure;
+}
+
+// Its figure and its currency apart, for what sets the one smaller than the other
+// (top-bar.js).
+export function moneyParts(game, blocKey, amount, signed = false) {
     const bloc = blocKey === game.world.blocKey ? game.world.bloc : game.starts.get(blocKey);
     const value = amount * (bloc?.moneyScale ?? 1);
     const digits = Math.abs(value) < 100 ? 1 : 0;
@@ -136,8 +146,7 @@ export function formatMoney(game, blocKey, amount, signed = false) {
             signDisplay: signed ? 'exceptZero' : 'auto'
         }));
     }
-    const unit = game.currencies?.get(blocKey) ?? '';
-    return `${moneyFormats.get(formatKey).format(value)}${unit ? ` ${unit}` : ''}`;
+    return { figure: moneyFormats.get(formatKey).format(value), unit: game.currencies?.get(blocKey) ?? '' };
 }
 
 // A turn's date, as the game shows it: year and month.
@@ -167,6 +176,23 @@ export function describeNews(game, item) {
         default: return [item.type, ''];
     }
 }
+
+// The government window's section (government.js GOVERNMENT_SECTIONS) that explains a news
+// item, by its type, for the headline that opens it (ticker.js).
+export const NEWS_SECTIONS = {
+    'law-passed': 'policies',
+    'law-failed': 'policies',
+    'election-won': 'government',
+    'election-lost': 'government',
+    'stances-lapsed': 'groups',
+    'situation-started': 'situations',
+    'situation-ended': 'situations',
+    event: 'events',
+    choice: 'events',
+    revolt: 'government',
+    revolution: 'government',
+    default: 'government'
+};
 
 // How the government fell (world.over), in a few words with the date, the group or the
 // situation that brought it down with its icon (the marks, iconText); a revolt says which

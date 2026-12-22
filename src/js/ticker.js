@@ -1,23 +1,29 @@
-// ticker.js - Scrolling live data ticker. Items are persistent (keyed by tag/name):
-// percent values are tweened between ticks. The marquee is driven in JS at a constant
-// px/s, so changes in text width never make it jump. It pauses while the ticker is
-// off screen or hidden (for example while the globe is explored on its own).
-// Each item ends with a sparkline of its recent history (sparkline.js), redrawn once
-// per feed tick; the frame loop only moves the line.
-// The line opens with the game's headlines of the last turn (game.js, game-news.js):
-// what happened in the bloc the player governs.
+// ticker.js - The ticker along the foot of the screen (.ticker, ticker.css), in two parts:
+// the market's line, scrolling by, and the game's headlines, which hold still beside the
+// turn panel.
 import { motionPreference } from './motion.js';
 import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
-import { subscribeGame } from './game.js';
-import { describeNews, iconText } from './game-news.js';
+import { dilemmaWaiting, subscribeGame } from './game.js';
+import { describeNews, formatTurnDate, iconText, NEWS_SECTIONS, plainText } from './game-news.js';
+import { showEvent } from './events.js';
+import { showGovernmentSection } from './government.js';
 
+// ----------------------------------------------------------------- the market
+
+// The market's line, in the market's key (.ticker-market, view-toggle.js). Items are
+// persistent (keyed by tag/name): percent values are tweened between ticks. The marquee is
+// driven in JS at a constant px/s, so changes in text width never make it jump. It pauses
+// while the ticker is off screen or hidden (for example while the globe is explored on its
+// own). Each item ends with a sparkline of its recent history (sparkline.js), redrawn once
+// per feed tick; the frame loop only moves the line.
 (function () {
     const ticker = document.querySelector('.ticker-txt');
     if (!ticker) return;
     const line = ticker.closest('.ticker-line') || ticker;
-    const bar = ticker.closest('.ticker') || line.parentElement;
+    // What the line scrolls by in.
+    const frameBox = ticker.closest('.ticker-window') || line.parentElement;
     const feed = simulation.getFeed('goods');
 
     const SPEED = 50;      // marquee speed in px per second
@@ -31,17 +37,20 @@ import { describeNews, iconText } from './game-news.js';
     const trendOf = item => Number(item.trendPercent ?? item.changePercent) || 0;
 
     const items = new Map();
-    // The headlines, kept at the head of the line across rebuilds.
-    const headlines = document.createElement('span');
-    headlines.className = 'ticker-news';
     let signature = '';
     let lineWidth = 0;
-    let x = bar.clientWidth;
+    let room = frameBox.clientWidth;
+    let x = room;
     let raf = 0;
     let last = 0;
     let onScreen = false;
 
     new ResizeObserver(() => { lineWidth = line.offsetWidth; }).observe(line);
+    // As the headlines take more of the ticker, a line still coming in comes in from there.
+    new ResizeObserver(() => {
+        room = frameBox.clientWidth;
+        x = Math.min(x, room);
+    }).observe(frameBox);
 
     function applyTransform() {
         line.style.transform = motionPreference.matches ? '' : `translate3d(${x}px, 0, 0)`;
@@ -66,7 +75,7 @@ import { describeNews, iconText } from './game-news.js';
     function build(current) {
         ticker.replaceChildren();
         items.clear();
-        ticker.append(headlines, 'MondayMarket ||| ');
+        ticker.append('MondayMarket ||| ');
         current.forEach((item, index) => {
             if (index) ticker.append(' | ');
             const wrapper = document.createElement('span');
@@ -107,7 +116,7 @@ import { describeNews, iconText } from './game-news.js';
             x = 0;
         } else {
             x -= SPEED * dt;
-            if (x < -lineWidth) x = bar.clientWidth;
+            if (x < -lineWidth) x = room;
         }
         applyTransform();
 
@@ -144,7 +153,7 @@ import { describeNews, iconText } from './game-news.js';
         startLoop();
     }
 
-    observeVisibility(bar, isVisible => {
+    observeVisibility(frameBox, isVisible => {
         onScreen = isVisible;
         startLoop();
     });
@@ -154,15 +163,79 @@ import { describeNews, iconText } from './game-news.js';
     });
 
     feed.subscribe(render, { immediate: true });
-
-    subscribeGame(game => {
-        const lines = game.world.news.map(item => {
-            const [what, detail] = describeNews(game, item);
-            return `${game.world.blocKey} ${what}${detail ? `: ${detail}` : ''}`;
-        });
-        // Each name goes with its icon there too, and political capital by its icon
-        // (the marks, iconText).
-        headlines.replaceChildren(...iconText(lines.length ? `${lines.join(' | ')} ||| ` : ''));
-    });
 })();
+
+// ----------------------------------------------------------------- the headlines
+
+// What has just happened in the bloc the player governs (game.js log, game-news.js), the
+// newest nearest the turn panel, whose key brings it: the last turn's lit up, then the
+// ones before, each with its date, as many as fit whole. A dilemma's own gives way to the
+// one that says how it was decided. Each is a key that opens what it is about: the event
+// window for a dilemma that still waits (events.js), and for any other the government
+// window, on the section that explains it (NEWS_SECTIONS).
+
+// The most headlines made, which is more than fit on a screen.
+const HEADLINES = 8;
+
+const news = document.querySelector('.ticker-news');
+let game = null;
+let shown = null;
+
+// Whether a news item is a dilemma the player has decided since (choose in world.js adds
+// the choice to the news of the same turn).
+const isDecided = ({ turn, item }, log) => item.type === 'event'
+    && log.some(other => other.turn === turn && other.item.type === 'choice' && other.item.event === item.key);
+
+function headline({ turn, item }) {
+    const key = document.createElement('button');
+    key.type = 'button';
+    key.className = 'ticker-headline btn-plain';
+    key.classList.toggle('is-new', turn === game.world.turn);
+    const date = document.createElement('span');
+    date.className = 'ticker-headline-date';
+    date.textContent = formatTurnDate(game.model, turn);
+    // Each name goes with its icon, and political capital by its icon (the marks, iconText).
+    // The tooltip tells it whole, for one cut short.
+    const [what, detail] = describeNews(game, item);
+    const text = `${what}${detail ? `: ${detail}` : ''}`;
+    key.title = plainText(text);
+    key.append(date, ' ', ...iconText(text));
+    key.addEventListener('click', () => {
+        if (item.type === 'event' && dilemmaWaiting() && item.key === game.world.bloc.dilemma) showEvent();
+        else showGovernmentSection(NEWS_SECTIONS[item.type] ?? 'government');
+    });
+    return key;
+}
+
+// Shows as many headlines as fit whole in the room the ticker gives them (its max-width,
+// ticker.css), the newest first, and hides the rest. The newest always shows, cut short if
+// it must be. All of them show while they are measured, so the news takes all of its room.
+function fitHeadlines() {
+    const headlines = [...news.children];
+    headlines.forEach(key => { key.hidden = false; });
+    // A px to spare, as clientWidth is rounded and the widths are not.
+    const room = news.clientWidth + 1;
+    const widths = headlines.map(key => key.getBoundingClientRect().width);
+    let used = 0;
+    headlines.forEach((key, index) => {
+        used += widths[index];
+        key.hidden = index > 0 && used > room;
+    });
+}
+
+if (news) {
+    subscribeGame(current => {
+        game = current;
+        const { blocKey, turn: now } = game.world;
+        const entries = game.log.filter((entry, index, log) => !isDecided(entry, log)).slice(0, HEADLINES);
+        // Made anew only when they change: a move that brings no news leaves them be.
+        const next = [`${blocKey} ${now}`, ...entries.map(({ turn, item }) => `${turn} ${item.type} ${item.key ?? ''}`)].join('\u0001');
+        if (next === shown) return;
+        shown = next;
+        news.replaceChildren(...entries.map(headline));
+        fitHeadlines();
+    });
+    // Their room follows the ticker's width, and so the screen's.
+    new ResizeObserver(() => fitHeadlines()).observe(news.parentElement);
+}
 

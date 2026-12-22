@@ -4,10 +4,10 @@
 // its fact sheet (factsheet.js) in GOVERNMENT_SECTIONS, the same as a POI popup's data
 // side, so a bloc reads alike in both: its government, situations and the events still
 // felt, its budget, groups, policies and stats, then its market sections (its output, its
-// members under their treemap, and its market links). The top bar (top-bar.js) opens it
-// on the section that explains what each of its numbers shows, scrolled to it. When the
-// government falls, the window opens on its government section, which tells how it fell
-// and offers a new game.
+// members under their treemap, and its market links). The top bar's numbers (top-bar.js),
+// the turn panel's rows (turn.js) and the ticker's headlines (ticker.js) each open it on
+// the section that explains what they show, scrolled to it. When the government falls, the
+// window opens on its government section, which tells how it fell and offers a new game.
 import { renderFactsheet } from './factsheet.js';
 import { subscribeGame } from './game.js';
 import { openView } from './view-toggle.js';

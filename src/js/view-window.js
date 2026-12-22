@@ -2,11 +2,11 @@
 // market and the government window. Each opens at its own spot, centered between the top
 // bar and the ticker; the page never scrolls (base.css). Dragging a window from anywhere
 // on it but its keys, links and scrollbar (drag.js) moves it anywhere within the screen's
-// edges, over the top bar, the header's toggle keys and the ticker too (layout.css); in a
-// direction where it is bigger than the screen, it stays at the edge. A double-click on
-// its bare edges around its content, the thick left border above all, puts it back at
-// its own spot. The window touched last comes in front, over the other floating boxes
-// too (front.js). Where each window was moved to is remembered between visits
+// edges, over the top bar, the header's toggle keys, the turn panel and the ticker too
+// (layout.css); in a direction where it is bigger than the screen, it stays at the edge. A
+// double-click on its bare edges around its content, the thick left border above all, puts
+// it back at its own spot. The window touched last comes in front, over the other floating
+// boxes too (front.js). Where each window was moved to is remembered between visits
 // (storage.js), and kept within the screen whenever the screen or the window changes
 // size. view-toggle.js opens and closes the windows.
 import { readStored, writeStored } from './storage.js';

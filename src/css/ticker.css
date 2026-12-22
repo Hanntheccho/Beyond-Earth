@@ -1,37 +1,70 @@
-/* ticker.css - Data ticker (see src/js/ticker.js). */
-
-/* Its height includes its top border, so it is one --row-height tall in all, which the
-   turn key (header.css) counts on to sit a gap above it. */
+/* ticker.css - The ticker (see src/js/ticker.js), along the foot of the screen up to the
+   turn panel (turn-panel.css): the market's key, its name and its line scrolling by, then
+   the game's headlines. Its height includes its top border, so it is one --row-height tall
+   in all. */
 .ticker {
     position: fixed;
+    right: var(--turn-panel-width);
     bottom: 0;
     left: 0;
     z-index: var(--z-ticker);
     display: flex;
     box-sizing: border-box;
-    width: 100%;
     height: var(--row-height);
-    align-items: center;
-    overflow: hidden;
-    white-space: nowrap;
-    text-transform: uppercase;
-    font-size: var(--fnt-size-bttn);
-    letter-spacing: var(--letter-spacing);
-    color: var(--clr-data);
+    border-top: var(--border);
     background-color: var(--clr-background);
     box-shadow: var(--box-shadow);
-    border-top: var(--border);
-    cursor: pointer; /* the market's key: a click opens and closes it (view-toggle.js) */
+    color: var(--clr-data);
+    font-size: var(--fnt-size-bttn);
+    letter-spacing: var(--letter-spacing);
+    line-height: 1.5;
+    text-transform: uppercase;
+    white-space: nowrap;
 }
-/* It takes the focus as a key does; its ring is drawn inside it, as it runs along the
-   screen's foot. */
-.ticker:focus-visible {
+/* The focus rings are drawn inside the keys, as they run along the screen's foot. */
+.ticker-market:focus-visible,
+.ticker-headline:focus-visible {
     outline: 1px solid var(--clr-body);
     outline-offset: -3px;
 }
+
+/* ------------------------------------------------------------- market */
+/* The market's key: its name, then its line, in what room the headlines leave. The name
+   lights up while the market is open. */
+.ticker-market {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+.ticker-market-name {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--gap-s);
+    padding: 0 var(--gap-m);
+    border-right: var(--border-thin);
+    color: var(--clr-body);
+    font-weight: bold;
+}
+.ticker-market-name > img {
+    width: 1.4em;
+    height: 1.4em;
+    object-fit: contain;
+}
+.ticker-market:hover > .ticker-market-name,
+.ticker-market[aria-pressed="true"] > .ticker-market-name { background-color: var(--clr-pressed-background); }
+/* The line fades in and out at the ends of its room. */
+.ticker-window {
+    --ticker-fade: linear-gradient(to right, transparent, #000 4ch calc(100% - 4ch), transparent);
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-mask: var(--ticker-fade);
+    mask: var(--ticker-fade);
+}
 .ticker-line { flex: none; }
-/* The game's headlines at the head of the line (ticker.js), brighter than the market. */
-.ticker-news { color: var(--clr-body); }
 .ticker-val { transition: color var(--transition-time-clr) ease; }
 .ticker-val.is-positive { color: var(--clr-positive); }
 .ticker-val.is-negative { color: var(--clr-negative); }
@@ -46,5 +79,37 @@
     height: 1lh;
     margin-left: 1ch;
     vertical-align: middle;
+}
+
+/* ------------------------------------------------------------- headlines */
+/* From the turn panel leftward, the newest first, in no more than their share of the
+   ticker, where ticker.js shows as many as fit whole. */
+.ticker-news {
+    display: flex;
+    flex: none;
+    flex-direction: row-reverse;
+    max-width: 64%;
+    border-left: var(--border);
+    overflow: hidden;
+}
+.ticker-news:empty { display: none; }
+.ticker-headline {
+    flex: none;
+    max-width: 100%;
+    padding: 0 var(--gap-m);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ticker-headline + .ticker-headline { border-right: var(--border-thin); }
+.ticker-headline-date { opacity: .6; }
+.ticker-headline:hover,
+.ticker-headline.is-new {
+    background-color: var(--clr-pressed-background);
+    color: var(--clr-body);
+}
+/* The last turn's come out from behind the turn panel. */
+.ticker-headline.is-new { animation: ticker-headline-in var(--transition-time-mid) ease-out; }
+@keyframes ticker-headline-in {
+    from { opacity: 0; translate: 4ch 0; }
 }
 

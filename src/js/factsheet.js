@@ -62,7 +62,7 @@ import { mountTreemap } from './treemap.js';
 import {
     budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, cloutShares, cloutTier, coalitionLegitimacy, collectionOf,
     costFactorOf, debtLimitOf, governmentChangeCost, growthOf, ideologyOf, lawPassChance, moodOf,
-    outputTargetOf, policyChangeCost, revoltChance, situationsOf
+    outputTargetOf, policyChangeCost, revoltChance, situationsOf, turnsToDefault
 } from '../engine/world.js';
 
 export const SECTIONS = ['event', 'government', 'situations', 'events', 'budget', 'groups', 'policies', 'stats', 'market'];
@@ -300,8 +300,8 @@ function governmentSection(ctx) {
     rows.push(
         row(['Regime', regime?.name ?? bloc.regime]),
         row(['Coalition', bloc.government.map(ctx.mark).join(', ')]),
-        row(['Legitimacy', moving('legitimacy', 'How firmly the coalition holds power: its share of all clout and its own approval'), ctx.trend('legitimacy')]),
-        row(['Popularity', moving('popularity', 'Every group\'s approval, weighted by clout; the vote, where there are elections'), ctx.trend('popularity')])
+        row([iconName(numberIcon('legitimacy'), 'Legitimacy'), moving('legitimacy', 'How firmly the coalition holds power: its share of all clout and its own approval'), ctx.trend('legitimacy')]),
+        row([iconName(numberIcon('popularity'), 'Popularity'), moving('popularity', 'Every group\'s approval, weighted by clout; the vote, where there are elections'), ctx.trend('popularity')])
     );
     if (regime?.elections && !(ctx.isPlayer && world.over)) {
         const left = regime.elections - (turn % regime.elections);
@@ -413,8 +413,8 @@ function budgetSection(ctx) {
     ];
     if (bloc.reserves >= 0) rows.push(row(['Debt limit', { text: `${ctx.money(debtLimit)}, ${percent(model.rules.budget.debtLimit)} of a year's output`, title: 'The government defaults, and falls, once the debt reaches it; it grows and shrinks with the output' }]));
     // At this balance, the turns left before the debt reaches its limit, the default.
-    if (budget.balance < 0) {
-        const turns = Math.max(0, Math.ceil((debtLimit + bloc.reserves) / -budget.balance));
+    const turns = turnsToDefault(bloc, model);
+    if (turns !== null) {
         rows.push(row(['Default', { text: `in ${turns} turn${turns === 1 ? '' : 's'} at this balance`, className: 'is-negative', title: 'The government falls once the debt reaches its limit' }]));
     }
     const lineRow = (line, total, of) => row([

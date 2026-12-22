@@ -9,9 +9,9 @@ const MUSIC_VOLUME_STORAGE_KEY = 'be-music-volume';
 const SFX_STORAGE_KEY = 'be-sfx';
 const SFX_VOLUME_STORAGE_KEY = 'be-sfx-volume';
 
-// Clicks on these play the click sound (globe markers are buttons too; the ticker opens
-// and closes the market), but on the turn key, which plays its own (turn.js).
-const CLICK_SOUND_TARGETS = 'button, input[type="checkbox"], .treemap-tile.has-children, .ticker';
+// Clicks on these play the click sound (globe markers are buttons too), but on the turn
+// key, which plays its own (turn.js).
+const CLICK_SOUND_TARGETS = 'button, input[type="checkbox"], .treemap-tile.has-children';
 const OWN_SOUND = '#turn-key';
 
 const backgroundMusic = document.getElementById('music');

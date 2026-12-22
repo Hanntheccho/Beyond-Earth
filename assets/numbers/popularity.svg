@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- popularity.svg - The popularity, which is the vote where there are elections
+     (src/js/top-bar.js, src/js/turn.js): a check mark, drawn on the diagonal grid of the
+     other numbers' icons (capital.svg, reserves.svg). -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <g
+     id="grid"
+     transform="rotate(45,38.691131,13.97365)">
+    <path
+       id="check"
+       style="fill:#ffffff"
+       d="M 30.201508,13.951548 H 37.701508 V 43.951548 H 20.201508 V 36.451548 H 30.201508 Z" />
+  </g>
+</svg>
+

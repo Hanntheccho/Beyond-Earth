@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- legitimacy.svg - How firmly the coalition holds power (src/js/top-bar.js): two linked
+     diamonds, the ground they share filled, drawn on the diagonal grid of the other
+     numbers' icons (capital.svg, reserves.svg). -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <g
+     id="grid"
+     transform="rotate(45,38.691131,13.97365)">
+    <path
+       id="left"
+       style="fill:#ffffff;fill-rule:evenodd"
+       d="M 16.451508,26.451548 H 36.451508 V 46.451548 H 16.451508 Z M 21.451508,31.451548 H 31.451508 V 41.451548 H 21.451508 Z" />
+    <path
+       id="right"
+       style="fill:#ffffff;fill-rule:evenodd"
+       d="M 26.451508,16.451548 H 46.451508 V 36.451548 H 26.451508 Z M 31.451508,21.451548 H 41.451508 V 31.451548 H 31.451508 Z" />
+  </g>
+</svg>
+
