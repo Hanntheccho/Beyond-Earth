@@ -15,7 +15,8 @@
 // A ledger can show its total at the end of the title bar above it (.title-bar-info,
 // layout.css), tweened with the rows (TOTALS). The market window's add the values up,
 // when the rows share one unit: goods each have their own, so their ledger shows no
-// total.
+// total. In a fact sheet, what the members come to is a ledger of its own there, of one
+// row (is-total, ledger.css), so it shows how that moves too.
 // A row's browser tooltip can tell more: goodsTooltip lists the goods that push an item
 // or an entry above it (data/relations.json), each with its effect, how far the good's
 // move from its start shifts where the item rests, in percent. Tooltips are filled when

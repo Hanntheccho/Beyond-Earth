@@ -149,7 +149,8 @@ export const mountTreemap = (function () {
 
     // options: root, the node whose children the board starts with, and title, what it is
     // called; backButton and nameElement, its title bar's back key and level name;
-    // onItems(items), told the items on the board after each draw; useTags, accessible.
+    // onItems(items, node), told after each draw the items on the board, and the node they
+    // are the children of; useTags, accessible.
     // Returns { update, destroy }.
     function mount(host, options) {
         let path = [];
@@ -335,7 +336,7 @@ export const mountTreemap = (function () {
             const current = path.length ? path[path.length - 1] : { node: options.root, depth: -1 };
             const children = getChildren(current.node);
             const items = children.length ? children : [current.node];
-            options.onItems?.(items);
+            options.onItems?.(items, current.node);
 
             // Drilling in or out changes which tiles exist, so rebuild from scratch.
             // Normal feed ticks keep the same path and only update tile targets.
@@ -409,8 +410,9 @@ export const mountTreemap = (function () {
     // first render replaces whatever the host holds, such as a loading message. options:
     // backButton and nameElement, the back key and level name of the title bar (layout.css)
     // above the host, outside what each render replaces: the root goes by what the name
-    // already says, or by its own name if it says nothing yet; onItems(items), told the
-    // items on the board after each draw. Returns { destroy }, which stops it.
+    // already says, or by its own name if it says nothing yet; onItems(items, node), told
+    // after each draw the items on the board, and the node they are the children of.
+    // Returns { destroy }, which stops it.
     function mountTree(host, root, { feedId, backButton = null, nameElement = null, onItems = null }) {
         const title = nameElement?.textContent.trim() || getName(root);
         if (nameElement) nameElement.textContent = title;

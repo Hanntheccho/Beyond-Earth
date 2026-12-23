@@ -39,13 +39,13 @@
 //               brings the money in and the share of it collected, in gauges; and for the
 //               bloc played, each line of income and spending, which a press on either's
 //               gauge narrows down to its own
-//   market      a bloc's output and members, or a corp's value and divisions (the feeds,
-//               simulation.js), and what pushes it on the market (data/relations.json),
-//               in ledgers like the market window's: the bloc or corp itself; its
-//               members, or divisions, with their treemap (treemap.js); and its market
-//               links, each what pushes it, with its value and its change weighted by
-//               the link: how far that change moves where the bloc or corp settles
-//               (marketPart)
+//   market      a bloc's members, or a corp's divisions (the feeds, simulation.js), with
+//               their treemap (treemap.js), and in their title bar what they come to, the
+//               bloc's output, or the corp's value, which a corp with no divisions has
+//               alone; and what pushes it on the market (data/relations.json), its market
+//               links, each with its value and its change weighted by the link: how far
+//               that change moves where the bloc or corp settles; all in ledgers like the
+//               market window's (marketPart)
 //
 // PREVIEW
 //   A bloc's preview (POI_SECTIONS, isPreview) is for choosing one to play: how it stands,
@@ -1427,17 +1427,14 @@ function marketPart(blocKey, view) {
         return ledger;
     };
 
-    // The bloc or corp itself, one row. Its sections go by its feed's icon (ledger.js).
+    // Its sections go by its feed's icon (ledger.js).
     const icon = simulation.iconOf(node);
-    if (!isPreview) {
-        const host = element('div', 'ledger is-single');
-        ledgerIn(add('output', { text: label, icon }, host), host, { items: () => [node], tooltip });
-    }
 
     // Its members, or divisions, by value, in a treemap and a ledger under one title, as in
     // the market window, side by side where there is room (factsheet.css). A tile with more
     // in it opens it, in both alike: the title says which, with a back key that goes up
-    // again, and adds up the values on show, at its end. A ledger longer than the treemap
+    // again, and has at its end what they come to: the bloc or corp itself, or the member
+    // opened, in a row of its own (is-total, ledger.css). A ledger longer than the treemap
     // scrolls.
     if (node.children.length) {
         const title = blocNode ? 'Members' : 'Divisions';
@@ -1453,12 +1450,13 @@ function marketPart(blocKey, view) {
         const split = element('div', 'factsheet-split');
         split.append(board);
         const sectionNode = add('members', { text: level, icon, start: back }, split);
+        const total = element('div', 'title-bar-info');
+        sectionNode.querySelector(':scope > .title-bar').append(total);
         let shown = node.children;
+        let whole = node;
         let refresh = null;
         if (isPreview) {
             split.classList.add('is-alone');
-            const total = element('span', 'title-bar-info');
-            sectionNode.querySelector(':scope > .title-bar').append(total);
             refresh = () => {
                 const { figure, unit } = sumOf(shown) ?? { figure: '', unit: '' };
                 total.replaceChildren(element('span', 'title-bar-figure', figure), ` ${unit}`);
@@ -1466,17 +1464,27 @@ function marketPart(blocKey, view) {
         } else {
             const host = element('div', 'ledger is-single');
             split.append(host);
-            ({ refresh } = ledgerIn(sectionNode, host, { items: () => shown, tooltip, total: 'sum' }));
+            total.classList.add('ledger', 'is-total');
+            const ledgers = [
+                ledgerIn(sectionNode, host, { items: () => shown, tooltip }),
+                ledgerIn(sectionNode, total, { items: () => [whole], tooltip })
+            ];
+            refresh = () => ledgers.forEach(ledger => ledger.refresh());
         }
         parts.push(mountTreemap(board, node, {
             feedId: feed.key,
             backButton: back,
             nameElement: level,
-            onItems: items => {
+            onItems: (items, opened) => {
                 shown = items;
+                whole = opened;
                 refresh();
             }
         }));
+    } else if (!isPreview) {
+        // With none, itself alone, one row.
+        const host = element('div', 'ledger is-single');
+        ledgerIn(add('output', { text: label, icon }, host), host, { items: () => [node], tooltip });
     }
     const destroy = () => parts.forEach(part => part.destroy());
     if (isPreview) return { key: blocKey, nodes, destroy };

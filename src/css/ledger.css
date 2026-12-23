@@ -8,7 +8,10 @@
    base.css). The change, the sparkline and the row's flash take the color of the way the
    change goes: is-positive or is-negative. Variations:
      .is-single  one list, as wide as the ledger: a ledger of one row, or one with little
-                 room, such as the members' with their treemap (factsheet.css) */
+                 room, such as the members' with their treemap (factsheet.css)
+     .is-total   what the items under a title bar come to, at the bar's end
+                 (.title-bar-info, layout.css): one row in the bar's own type, with no name,
+                 as the title says it, and no line under it */
 
 .ledger {
     --ledger-columns: 2;
@@ -41,6 +44,15 @@
 .ledger-change { transition: color var(--transition-time-clr) ease; }
 .ledger-change.is-positive { color: var(--clr-positive); }
 .ledger-change.is-negative { color: var(--clr-negative); }
+
+.ledger.is-total { display: block; }
+.ledger.is-total > .ledger-row {
+    display: flex;
+    min-height: 0;
+    border: 0;
+    color: inherit;
+}
+.ledger.is-total .ledger-name { display: none; }
 
 /* A row flashes when its direction flips (ledger.js adds .is-flashing). */
 @keyframes ledger-flash-positive {
