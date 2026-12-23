@@ -88,13 +88,15 @@
                 </feComponentTransfer>
                 <feDisplacementMap in="SourceGraphic" in2="rows" scale="0" xChannelSelector="R" yChannelSelector="G"/>
             </filter>
-            <!-- Chromatic aberration over the whole page (vfx.css): the red and blue
-                 channels each shifted by their own feOffset, red first, then blue, and
-                 the green left in place, then all three screened back together. Each
-                 feOffset's dx and dy set where its fringe sits from the green, sideways
-                 and up or down; a negative dx puts it on the left, a negative dy above.
-                 An aberration jolt (glitch.js) throws both fringes elsewhere for a few
-                 frames, then puts them back as written here. -->
+            <!-- Chromatic aberration over the whole page (vfx.css), in one of two splits, a
+                 filter each, which the options menu picks between (display-options.js).
+                 Either takes the page apart into its color channels, shifts some of them,
+                 each by its own feOffset, leaves the rest in place, then screens them all
+                 back together. A feOffset's dx and dy set where its fringe sits from what
+                 is left in place, sideways and up or down; a negative dx puts it on the
+                 left, a negative dy above. An aberration jolt (glitch.js) throws the
+                 fringes elsewhere for a few frames, then puts them back as written here.
+                 RGB, the default: the red and the blue shifted, the green in place. -->
             <filter id="vfx-aberration-rgb" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
                 <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
                 <feOffset dx="1" dy="1" result="red"/>
@@ -103,6 +105,15 @@
                 <feOffset dx="-1" dy="-1" result="blue"/>
                 <feBlend in="red" in2="green" mode="screen" result="red-green"/>
                 <feBlend in="red-green" in2="blue" mode="screen"/>
+            </filter>
+            <!-- Red and cyan, the lighter split: the red alone shifted, the green and the blue
+                 in place together, as cyan, so the fringes lie closer to each other, and the
+                 page goes through fewer steps. -->
+            <filter id="vfx-aberration-red-cyan" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+                <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+                <feOffset dx="1" dy="1" result="red"/>
+                <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cyan"/>
+                <feBlend in="red" in2="cyan" mode="screen"/>
             </filter>
         </svg>
         <div class="vfx-scanline"></div>
@@ -183,11 +194,24 @@
                 <span class="options-label">VIGNETTE</span>
             </label>
         </div>
+        <!-- Aberration: its toggle, then the split it draws, one of two (display-options.js).
+             A split's value ends the id of its filter above (#vfx-aberration-<value>), and
+             the checked one is the default. -->
         <div class="options-row">
             <label class="options-check">
                 <input type="checkbox" data-vfx-toggle="aberration" checked>
                 <span class="options-label">ABERRATION</span>
             </label>
+            <div class="options-picks" role="radiogroup" aria-label="Aberration colors">
+                <label class="options-check">
+                    <input type="radio" name="aberration-split" value="rgb" checked>
+                    <span>RGB</span>
+                </label>
+                <label class="options-check">
+                    <input type="radio" name="aberration-split" value="red-cyan">
+                    <span>RED/CYAN</span>
+                </label>
+            </div>
         </div>
         <div class="options-row">
             <label class="options-check">

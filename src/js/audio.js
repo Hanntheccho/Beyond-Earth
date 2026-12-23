@@ -113,7 +113,7 @@ const PRESS_SOUNDS = [
     ['.poi-foot .btn-main', 'warn'],
     ['#turn-key, .globe-marker, #sfx-toggle', null],
     // What stays as it is put.
-    ['input[type="checkbox"]', key => (key.checked ? 'on' : 'off')],
+    ['input[type="checkbox"], input[type="radio"]', key => (key.checked ? 'on' : 'off')],
     ['input', null],
     ['.gauge[aria-pressed], .side-key', key => (isOn(key) ? 'on' : 'off')],
     // What opens and closes inside a box: a treemap's levels, a fact sheet's sections, and

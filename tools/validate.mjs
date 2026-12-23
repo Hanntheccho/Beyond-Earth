@@ -909,6 +909,39 @@ function checkGlitchSliders(html) {
     }
 }
 
+// ----------------------------------------------------------- aberration splits
+
+// The options menu picks how the page's chromatic aberration splits its colors
+// (display-options.js): each aberration-split radio button's value names a filter in
+// index.html, #vfx-aberration-<value>, which vfx.css puts on the page and whose feOffsets
+// glitch.js throws. A split with a part of this missing shows no error in the browser.
+function checkAberrationSplits(html) {
+    if (!html) return;
+    const markup = withoutComments(html);
+    const splits = [...markup.matchAll(/<input\b[^>]*\sname="aberration-split"[^>]*>/g)].map(match => match[0]);
+    if (!splits.length) {
+        warn('html', 'index.html: there are no aberration-split radio buttons, so the aberration stays at its default split');
+        return;
+    }
+    if (splits.filter(split => /\schecked\b/.test(split)).length !== 1) {
+        warn('html', 'index.html: not exactly one aberration-split radio button is checked, so the default split is unclear');
+    }
+    const styles = exists(abs('src/css/vfx.css')) ? read(abs('src/css/vfx.css')) : '';
+    splits.forEach(split => {
+        const value = /\svalue="([^"]*)"/.exec(split)?.[1];
+        const id = `vfx-aberration-${value}`;
+        const filter = new RegExp(`<filter\\b[^>]*\\sid="${id}"[^>]*>([\\s\\S]*?)</filter>`).exec(markup)?.[1];
+        if (filter === undefined) {
+            warn('html', `index.html: the aberration split "${value}" has no filter (#${id}), so there is nothing to draw it`);
+        } else if (!/<feOffset\b/.test(filter)) {
+            warn('html', `index.html: #${id} has no feOffset, so that split shows no fringes and never jolts`);
+        }
+        if (!styles.includes(`url(#${id})`)) {
+            warn('css', `src/css/vfx.css never puts #${id} on the page, so picking the aberration split "${value}" changes nothing`);
+        }
+    });
+}
+
 // -------------------------------------------------------------- scenario data
 
 // data/scenario-data.json is the setting's backstory: the outlook up to the game's start,
@@ -2295,6 +2328,7 @@ checkSavedParts();
 checkCapitalMarks();
 checkTurnPanel(html);
 checkGlitchSliders(html);
+checkAberrationSplits(html);
 checkDataFileDuplicates('data/good-data.json');
 checkDataFileDuplicates('data/corp-data.json');
 checkDataFileDuplicates('data/bloc-data.json');

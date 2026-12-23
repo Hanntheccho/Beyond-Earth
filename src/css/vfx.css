@@ -154,12 +154,17 @@
     display: none;
 }
 
-/* Chromatic aberration: the #vfx-aberration-rgb filter (index.html) over the whole
-   rendered page. On the root element, a filter does not become the box that
+/* Chromatic aberration: a filter (index.html) over the whole rendered page, the RGB split,
+   or the lighter one, red and cyan, when the options menu has it picked
+   (display-options.js). On the root element, a filter does not become the box that
    position: fixed elements are placed in, so the header, ticker and overlays stay put.
-   The off switch is on the body like the others, so the root finds it with :has(). */
+   The split and the off switch are on the body like the others, so the root finds them
+   with :has(); the off switch comes last, as it wins over either split. */
 html {
     filter: url(#vfx-aberration-rgb);
+}
+html:has(> body.vfx-aberration-red-cyan) {
+    filter: url(#vfx-aberration-red-cyan);
 }
 html:has(> body.vfx-off-aberration) {
     filter: none;

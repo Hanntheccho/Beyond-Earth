@@ -73,7 +73,8 @@
 .options-label { min-width: 6ch; }
 
 /* ------------------------------------------------------------- checkboxes */
-/* Checkbox toggles: square box, filled with an inner square when checked. */
+/* Checkbox toggles: square box, filled with an inner square when checked. The radio
+   buttons, which pick one of several (.options-picks), look the same but for their shape. */
 .options-check {
     display: flex;
     align-items: center;
@@ -81,7 +82,7 @@
     cursor: pointer;
     user-select: none;
 }
-.options-check input[type="checkbox"] {
+.options-check input {
     -webkit-appearance: none;
     appearance: none;
     flex: none;
@@ -95,7 +96,7 @@
     place-content: center;
     cursor: pointer;
 }
-.options-check input[type="checkbox"]::before {
+.options-check input::before {
     content: "";
     width: 8px;
     height: 8px;
@@ -103,18 +104,31 @@
     transform: scale(0);
     transition: transform var(--transition-time) ease;
 }
-.options-check input[type="checkbox"]:checked::before { transform: scale(1); }
-.options-check input[type="checkbox"]:focus-visible {
+.options-check input:checked::before { transform: scale(1); }
+.options-check input:focus-visible {
     outline: 1px solid var(--clr-body);
     outline-offset: 2px;
 }
-.options-check:hover input[type="checkbox"] { border-color: var(--clr-data); }
+.options-check:hover input { border-color: var(--clr-data); }
 /* Locked by a system setting (e.g. the OS already asks for reduced motion). */
 .options-check:has(input:disabled) {
     cursor: not-allowed;
     opacity: .6;
 }
-.options-check input[type="checkbox"]:disabled { cursor: not-allowed; }
+.options-check input:disabled { cursor: not-allowed; }
+/* A radio button is a diamond, so a choice between several can be told from a switch. A
+   browser without corner-shape shows a circle. */
+.options-check input[type="radio"],
+.options-check input[type="radio"]::before {
+    border-radius: 50%;
+    corner-shape: bevel;
+}
+/* Picks: the radio buttons of a row's choice, at the end of the row, like its sliders. */
+.options-picks {
+    display: flex;
+    gap: var(--gap-m);
+    margin-left: auto;
+}
 
 /* ------------------------------------------------------------- sliders */
 /* A row with a slider is laid out from the right: its percent readout at a fixed width,

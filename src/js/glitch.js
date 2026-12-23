@@ -10,10 +10,11 @@
 //   filter (index.html), which throws its rows sideways.
 // - Screen glitches: the glitch bars (.vfx-glitch-bar) flash across the screen for a few
 //   frames, each frame at new rows, with new inks and dash patterns.
-// - Aberration jolts: for a few frames, the red and blue of the page's chromatic
-//   aberration (#vfx-aberration-rgb in index.html) are thrown to new places on each
-//   frame, sideways and up or down, each its own way; then they go back to rest. None
-//   run while the aberration is turned off (body.vfx-off-aberration).
+// - Aberration jolts: for a few frames, the colors the page's chromatic aberration shifts
+//   (#vfx-aberration-* in index.html: the red and the blue, or the red alone in the
+//   lighter split) are thrown to new places on each frame, sideways and up or down, each
+//   its own way; then they go back to rest. None run while the aberration is turned off
+//   (body.vfx-off-aberration).
 // - Text: a stretch of text on screen breaks into random glyphs and settles back into
 //   place one character at a time, left to right, like a terminal decoding a signal.
 // - The globe: the 'globeglitch' window event (detail { strength, duration (ms) }) tells
@@ -90,9 +91,9 @@ const TEAR_ROW_SHARE = 0.25;
 const TEAR_ROW_PX = [6, 300];
 
 // Sizes at full strength. Screen glitches: the height range of a bar, in px. Aberration
-// jolts: the farthest the red and the blue are thrown, along each axis, in px. Text: the
-// longest stretch of one text that breaks, in characters, from the first at no strength
-// to the second at full strength.
+// jolts: the farthest a color is thrown, along each axis, in px. Text: the longest stretch
+// of one text that breaks, in characters, from the first at no strength to the second at
+// full strength.
 const BAR_HEIGHT_PX = [1, 16];
 const ABERRATION_PX = 100;
 const TEXT_STRETCH_CHARS = [6, 40];
@@ -137,14 +138,15 @@ const MARKERS = '.globe-marker';
 
 const template = document.getElementById('vfx-glitch');
 const bars = [...document.querySelectorAll('.vfx-glitch-bar')];
-// The aberration filter's shifts of its red and blue.
-const [redShift, blueShift] = document.querySelectorAll('#vfx-aberration-rgb > feOffset');
+// The shifts of the aberration's colors, in the filters of both its splits. A jolt throws
+// them all, as only the split picked shows, so it goes on if the other is picked meanwhile.
+const aberrationShifts = [...document.querySelectorAll('[id^="vfx-aberration-"] > feOffset')];
 
 if (!template) {
     console.warn('The glitch filter (#vfx-glitch) is missing: nothing can be torn.');
 }
-if (!blueShift) {
-    console.warn('The aberration filter (#vfx-aberration-rgb) or one of its two feOffsets (red, then blue) is missing: the aberration cannot jolt.');
+if (!aberrationShifts.length) {
+    console.warn('The aberration filters (#vfx-aberration-*) or their feOffsets are missing: the aberration cannot jolt.');
 }
 
 // --------------------------------------------------------------------- rules
@@ -441,15 +443,15 @@ function glitchScreen() {
 
 let aberrationJolting = false;
 
-// Throws the aberration's red and blue to new places on each of a few frames, sideways
+// Throws the colors the aberration shifts to new places on each of a few frames, sideways
 // and up or down, each its own way, then puts them back to rest where index.html has
 // them. Skipped while the aberration is turned off, as nothing would show.
 function joltAberration() {
-    if (!blueShift || aberrationJolting
+    if (!aberrationShifts.length || aberrationJolting
         || document.body.classList.contains('vfx-off-aberration')) return;
     aberrationJolting = true;
     const strength = glitchStrength(ABERRATION_STRENGTH);
-    const offsets = [redShift.dx, redShift.dy, blueShift.dx, blueShift.dy];
+    const offsets = aberrationShifts.flatMap(shift => [shift.dx, shift.dy]);
     const rest = offsets.map(offset => offset.baseVal);
     playFrames(ABERRATION_FRAMES, ABERRATION_FRAME_MS, () => {
         offsets.forEach((offset) => { offset.baseVal = strength * ABERRATION_PX * swing(); });

@@ -1,4 +1,4 @@
-// display-options.js - Screen effect toggles (scanlines, halftone, vignette, aberration, glitches) and the reduce motion toggle.
+// display-options.js - Screen effect toggles (scanlines, halftone, vignette, aberration, glitches), the aberration's split and the reduce motion toggle.
 import {
     motionPreference,
     saveReducedMotionPreference,
@@ -6,7 +6,7 @@ import {
     systemPrefersReducedMotion,
     watchSystemReducedMotion
 } from './motion.js';
-import { readFlag, writeFlag } from './storage.js';
+import { readFlag, readStored, writeFlag, writeStored } from './storage.js';
 
 // Screen effects: each one is on by default and hidden with body.vfx-off-<name>.
 document.querySelectorAll('[data-vfx-toggle]').forEach(toggle => {
@@ -25,6 +25,26 @@ document.querySelectorAll('[data-vfx-toggle]').forEach(toggle => {
         writeFlag(key, toggle.checked);
     });
 });
+
+// The aberration's split: RGB, or the lighter one, red and cyan, set on the page with
+// body.vfx-aberration-<value> (vfx.css), by the value of the one picked. The one checked in
+// index.html is the default.
+const SPLIT_STORAGE_KEY = 'be-aberration-split';
+const splits = document.querySelectorAll('input[name="aberration-split"]');
+
+function applySplit() {
+    splits.forEach(split => document.body.classList.toggle(`vfx-aberration-${split.value}`, split.checked));
+}
+
+const savedSplit = readStored(SPLIT_STORAGE_KEY);
+splits.forEach(split => {
+    if (split.value === savedSplit) split.checked = true;
+    split.addEventListener('change', () => {
+        applySplit();
+        writeStored(SPLIT_STORAGE_KEY, split.value);
+    });
+});
+applySplit();
 
 // Reduce motion: when the OS already asks for it, the box is ticked and locked.
 const motionToggle = document.getElementById('reduced-motion-toggle');
