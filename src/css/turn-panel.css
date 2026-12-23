@@ -77,39 +77,8 @@
 .turn-note.is-negative { color: var(--clr-negative); }
 
 /* ------------------------------------------------------------- turn key */
-/* The one key drawn in reverse, like the strongest highlight in the texts (.ph1,
-   typography.css), as the game moves on by it. While a dilemma waits for the player's
-   choice (turn.js), it turns red. It stays put on hover, and glows in its own color. */
-.turn-key {
-    --btn-lift: 0;
-    --turn-key-color: var(--clr-body);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    height: calc(var(--fnt-size-h3) * 3);
-    padding: 0 var(--gap-m);
-    border: 0;
-    background-color: var(--turn-key-color);
-    color: var(--clr);
-    font-size: var(--fnt-size-h3);
-}
-.turn-key.is-waiting { --turn-key-color: var(--clr-negative); }
-.turn-key:hover,
-.turn-key:focus-visible { box-shadow: 0 0 16px color-mix(in srgb, var(--turn-key-color) 50%, transparent); }
-.turn-key:focus-visible {
-    outline: 2px solid var(--clr);
-    outline-offset: -6px;
-}
-/* The icons are white, which only shows on the light theme's dark key as it is. */
-.turn-key > img {
-    width: calc(var(--fnt-size-h3) * 2);
-    height: calc(var(--fnt-size-h3) * 2);
-    object-fit: contain;
-    filter: invert(1);
-}
-.light-theme .turn-key > img { filter: none; }
-/* While a turn is played (turn.js), the key's icon turns once. */
+/* A main key (.btn-main, buttons.css), red while a dilemma waits for the player's choice.
+   While a turn is played (turn.js), its icon turns once. */
 .turn-key.is-turning > img { animation: turn-key-turn 600ms ease-in-out; }
 @keyframes turn-key-turn {
     to { rotate: 1turn; }

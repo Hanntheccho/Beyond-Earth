@@ -9,7 +9,7 @@
 // Whatever else is to change from one turn to the next goes in playTurn() too. A turn
 // played while the views are still tweening the last one makes them go on from where they
 // are. A month passing is heavier than a click: each turn played has its own sound
-// (audio.js playTurnSound), breaks the signal everywhere at once (glitch.js glitchTurn),
+// (sounds.js), breaks the signal everywhere at once (glitch.js glitchTurn),
 // and sweeps a dark band down the screen (.vfx-turn, vfx.css) while the key's icon turns
 // once (is-turning, turn-panel.css); with reduced motion, the sound alone.
 //
@@ -30,7 +30,8 @@ import { dilemmaWaiting, newGame, playedOutput, playGameTurn, subscribeGame } fr
 import { describeFall, formatTurnDate, formatVote, iconMark, iconText, keyMark, kindIcon, numberIcon, plainText } from './game-news.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
-import { playClickSound, playTurnSound } from './audio.js';
+import { amountFormat, percent } from './numbers.js';
+import { playSound } from './audio.js';
 import { glitchTurn } from './glitch.js';
 import { motionPreference } from './motion.js';
 import { lawPassChance, revoltChance, situationsOf, turnsToDefault } from '../engine/world.js';
@@ -66,7 +67,7 @@ turnKey?.addEventListener('animationend', () => turnKey.classList.remove('is-tur
 
 // How a turn feels as it is played: its sound, its glitches, its sweep and the key's turn.
 function feelTurn() {
-    playTurnSound();
+    playSound('turn');
     glitchTurn();
     playOnce(sweep, 'is-sweeping');
     playOnce(turnKey, 'is-turning');
@@ -104,7 +105,7 @@ function showKey() {
     if (keyLabel) keyLabel.textContent = label;
     if (keyIcon) keyIcon.src = icon;
     turnKey.title = title;
-    turnKey.classList.toggle('is-waiting', state === 'waiting');
+    turnKey.classList.toggle('is-warning', state === 'waiting');
 }
 
 turnKey?.addEventListener('click', () => {
@@ -113,9 +114,13 @@ turnKey?.addEventListener('click', () => {
         return;
     }
     if (keyState === 'fallen' && performance.now() - fellAt < FALL_PAUSE_MS) return;
-    playClickSound();
-    if (keyState === 'waiting') showEvent();
-    else newGame();
+    if (keyState === 'waiting') {
+        playSound('open');
+        showEvent();
+    } else {
+        playSound('start');
+        newGame();
+    }
 });
 
 // ----------------------------------------------------------------- what lies ahead
@@ -123,8 +128,6 @@ turnKey?.addEventListener('click', () => {
 // A default further off than this, in turns, is not in sight yet.
 const DEFAULT_SIGHT_TURNS = 48;
 
-const amountFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const percent = value => `${Math.round(value * 100)}%`;
 const inTurns = count => `in ${count} turn${count === 1 ? '' : 's'}`;
 // A name after the icon of one of the bloc's numbers, as keyMark has a key's (game-news.js).
 const numberMark = (key, name) => `${iconMark(numberIcon(key))}\u00a0${name}`;

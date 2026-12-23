@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
   <!-- Bureaucrats: the ministry, its pediment on three columns. (data/model/groups.json "bureaucrats") -->
-  <path fill="#ffffff" fill-rule="evenodd" d="M8,34 L50,10 L92,34 Z M10,38 H90 V45 H10 Z M17,49 H29 V79 H17 Z M44,49 H56 V79 H44 Z M71,49 H83 V79 H71 Z M8,83 H92 V91 H8 Z"/>
+  <path fill="#ffffff" fill-rule="evenodd" d="M5,36 L50,8 L95,36 V47 H87 V77 H95 V91 H5 V77 H13 V47 H5 Z M29,47 V77 H42 V47 Z M58,47 V77 H71 V47 Z"/>
 </svg>
 

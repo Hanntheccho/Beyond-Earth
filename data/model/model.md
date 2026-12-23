@@ -47,7 +47,7 @@ Every bloc's budget is measured against its output (`budget` `output`): a unit o
 - `ideology`: `weight`, how much a group's ideology toward an affinity pushes its approval for every level of that affinity's policies; `pairs`, the opposed affinities; `opposite`, the share of a group's leaning toward an affinity that counts against its opposite; and `blend`, how far an affinity's support in a bloc, above or below the bloc's average, colors every group's leaning toward it.
 - `leanings` and `leaningPolicies`: what a bloc's leading affinities get, first one first: more support, and the level of the policies of that affinity.
 - `derive`: stats a bloc starts at from its data in `data/bloc-data.json`, each a `measure` and a `formula` of it. The measures are `size`, the bloc's output on a log scale from the smallest bloc (0) to the largest (1), and `fragmentation`, from 0 when one member holds all of its output toward 1 when many members share it evenly.
-- `regimes`: who holds power. Each has an `id` and a `name`; `clout`, what it multiplies the clout of some groups by; `policies`, the levels it decrees, when a bloc starts under it or a revolt brings it in; and `elections`, the turns between elections (none when left out).
+- `regimes`: who holds power. Each has an `id` and a `name`, and goes by an icon named after its `id`, `assets/regimes/<id>.svg`, a banner with the symbol of who holds it; `clout`, what it multiplies the clout of some groups by; `policies`, the levels it decrees, when a bloc starts under it or a revolt brings it in; and `elections`, the turns between elections (none when left out).
 
 A rule is a `fromKey` and a `formula`: the formula applied to the current value of `fromKey`. Where a fixed value will do, a plain number works too.
 

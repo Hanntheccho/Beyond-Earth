@@ -7,6 +7,7 @@
 // as it does everywhere else, and political capital by its icon alone, after its amount
 // (the marks, below). It also knows which section of the government window each news item
 // is about (NEWS_SECTIONS).
+import { percent } from './numbers.js';
 import { turnDate } from '../engine/world.js';
 
 // A group's name in a bloc.
@@ -15,8 +16,9 @@ export function groupName(game, blocKey, groupId) {
     return profile?.names?.[groupId] ?? game.model.groupById.get(groupId)?.name ?? groupId;
 }
 
-// The icon of an interest group (assets/groups) and of an affinity, which its followers
-// go by too (assets/affy), each named after its id; of a number of the bloc's that has
+// The icon of an interest group (assets/groups), of a regime (assets/regimes), a banner with
+// the symbol of who holds power, and of an affinity, which its followers go by too
+// (assets/affy), each named after its id; of a number of the bloc's that has
 // one (assets/numbers): political capital, the reserves, legitimacy and popularity, named
 // after their keys; and of a kind of thing (assets/kinds), which every stat but the
 // affinities, every policy, every situation and every event go by, a dilemma's options
@@ -24,9 +26,13 @@ export function groupName(game, blocKey, groupId) {
 // and goods go by theirs there too (bloc, corp and good), each named on its feed in
 // index.html (data-icon).
 export const groupIcon = id => `assets/groups/${id}.svg`;
+export const regimeIcon = id => `assets/regimes/${id}.svg`;
 export const affinityIcon = id => `assets/affy/${id}.svg`;
 export const numberIcon = key => `assets/numbers/${key}.svg`;
 export const kindIcon = kind => `assets/kinds/${kind}.svg`;
+// The derived keys (model.js DERIVED_KEYS) that are one of those numbers, by its icon: the
+// debt is the reserves below zero. The output has none.
+const DERIVED_ICONS = { legitimacy: 'legitimacy', popularity: 'popularity', debt: 'reserves' };
 
 // What a bloc calls the followers of an affinity, its movement, as the texts name them
 // ({movement:<affinity>}, below): the profile's name for it, or else the affinity's.
@@ -81,7 +87,7 @@ export function plainText(text) {
 
 // What a key is called in a bloc, and its icon (null for none): { name, icon }, or null for
 // a key the model does not have. Every model key has a kind (model.js kinds); a derived
-// key goes by its own name, with no icon.
+// key goes by its own name, with the icon of the number it is, if any (DERIVED_ICONS).
 export function keyName(game, blocKey, key) {
     const { model } = game;
     if (key.startsWith('movement:')) {
@@ -95,7 +101,7 @@ export function keyName(game, blocKey, key) {
         case 'situation': return { name: model.situationById.get(key).name, icon: kindIcon('situation') };
         case 'event': return { name: model.eventById.get(key).name, icon: kindIcon('event') };
         case 'choice': return { name: model.choiceById.get(key).name, icon: kindIcon('event') };
-        case 'derived': return { name: key[0].toUpperCase() + key.slice(1), icon: null };
+        case 'derived': return { name: key[0].toUpperCase() + key.slice(1), icon: DERIVED_ICONS[key] ? numberIcon(DERIVED_ICONS[key]) : null };
         default: return null;
     }
 }
@@ -108,13 +114,18 @@ export function keyMark(game, blocKey, key) {
     return named.icon ? `${iconMark(named.icon)}\u00a0${named.name}` : named.name;
 }
 
+// A regime's icon, then its name, as a key's (keyMark); an id the model does not have stays
+// as it is.
+export function regimeMark(model, id) {
+    const regime = model.regimeById.get(id);
+    return regime ? `${iconMark(regimeIcon(id))}\u00a0${regime.name}` : id;
+}
+
 // A text from the data files with each {key} in it as the key's name and icon (keyMark);
 // political capital's mark, and any key the model does not have, stay as they are.
 export function markKeys(game, blocKey, text) {
     return String(text ?? '').replace(KEY_MARKS, (whole, key) => (key !== 'capital' && keyName(game, blocKey, key) ? keyMark(game, blocKey, key) : whole));
 }
-
-const percent = value => `${Math.round(value * 100)}%`;
 
 // A vote, or the popularity that will be one: to a tenth of a percent, rounded down, so
 // a share short of a majority never reads as one.
@@ -205,7 +216,7 @@ export function describeFall(game) {
     if (kind === 'default') return `Defaulted on the debt, ${date}`;
     if (kind === 'revolution') return `Overthrown in the ${keyMark(game, world.blocKey, reason)}, ${date}`;
     const group = model.groupById.get(reason);
-    const regime = group?.seizes !== world.bloc.regime ? model.regimeById.get(group?.seizes)?.name : null;
-    return `${group?.revolt ?? 'Revolt'} by the ${keyMark(game, world.blocKey, reason)}${regime ? `, who bring in a ${regime}` : ''}, ${date}`;
+    const regime = group?.seizes && group.seizes !== world.bloc.regime ? `, who bring in a ${regimeMark(model, group.seizes)}` : '';
+    return `${group?.revolt ?? 'Revolt'} by the ${keyMark(game, world.blocKey, reason)}${regime}, ${date}`;
 }
 

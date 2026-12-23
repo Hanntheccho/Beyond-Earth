@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Democracy: a banner with the check of a vote. (data/model/rules.json regimes "democracy") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M12,6 H88 V94 L50,76 L12,94 Z M22.8,44.2 L43,64.5 L77.2,30.2 L68.8,21.8 L43,47.5 L31.2,35.8 Z"/>
+</svg>
+

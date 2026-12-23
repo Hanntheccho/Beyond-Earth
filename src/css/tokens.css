@@ -24,7 +24,7 @@
        menu, and so the size of the keys that sit in it: every close key (buttons.css)
        and the POI popup's side keys under it (pois.css). Its texture and the cut across
        its foot follow it too (panels.css), and so do the thick outer borders of the
-       panels docked to the screen (the top bar and the turn panel). */
+       panels docked to the screen (the top bar, the options key and the turn panel). */
     --border-left: 26px;
     /* How far a panel's cut corners reach in (panels.css). */
     --panel-cut: 20px;
@@ -52,13 +52,9 @@
        ticker), in line heights. Unregistered, so lh resolves where it is used and
        follows each element's own font size. */
     --row-height: 2lh;
-    /* Width and height of an icon key (.btn-icon in buttons.css), unless its
-       --btn-icon-size says otherwise. */
-    --btn-size: 44px;
-    /* One slot in the fixed column of header buttons (header.css): a button and the gap
-       above it. The options menu (options.css) lines up with it too, and the top bar
-       (top-bar.css) ends short of it. */
-    --header-step: calc(var(--space-s) + var(--btn-size));
+    /* The options key's width (options.css), its thick border included, which its menu opens
+       beside and the top bar (top-bar.css) ends short of. */
+    --options-key-width: 88px;
     /* The top bar's height (top-bar.css), and the room it takes at the top of the screen,
        with a gap below it. The content (layout.css) starts under it. */
     --top-bar-height: 84px;
@@ -69,7 +65,10 @@
        width, and the most it grows to, as tall as its content up to that. The page never
        scrolls (base.css), so a window wider than the screen is cut off at it. */
     --view-window-width: calc(var(--poi-popup-data-width) * (var(--fnt-size-bttn) / var(--fnt-size-data)));
-    --view-window-max-height: 600px;
+    --view-window-max-height: 720px;
+    /* The government window's width (layout.css): what the screen has between two turn panels,
+       as the window sits in its middle, within bounds. */
+    --government-window-width: clamp(640px, 100vw - 2 * (var(--turn-panel-width) + var(--space-s)), 960px);
     /* The event window's width (layout.css), narrower: it holds one event and its
        options, read top to bottom. */
     --event-window-width: 560px;
@@ -89,8 +88,8 @@
        makes its own stacking context (isolation, a transform...) stay local. The globe
        lies under all of these, with its vignette inside it (globe.css, vfx.css). The
        floating boxes (the view windows, the POI popup, the options menu and the
-       tooltips) lie over the ticker and the header (the top bar, the toggle column and
-       the turn panel), each one step over --z-floating for every box under it: the one
+       tooltips) lie over the ticker and the header (the top bar, the options key and the
+       turn panel), each one step over --z-floating for every box under it: the one
        opened, pressed or given the focus last lies on top (front.js sets its --stack).
        The danger alert (vfx.css) glows over the globe but under all of these, as it is
        strongest in the corners of the screen, where the top bar and the turn panel sit;

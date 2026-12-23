@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Corporate State: a banner with the towers of the Corporations. (data/model/rules.json regimes "corporate") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M12,6 H88 V94 L50,76 L12,94 Z M24,48 H37 V66 H24 Z M43.5,34 H56.5 V66 H43.5 Z M63,19 H76 V66 H63 Z"/>
+</svg>
+

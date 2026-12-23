@@ -12,8 +12,10 @@
     width: 100%;
     aspect-ratio: 1 / var(--treemap-ratio);
 }
-/* Set off from the title bar above it, which names the level on screen. */
-.title-bar + .treemap { margin-top: var(--space-m); }
+/* Set off from the title bar above it, which names the level on screen, and from the ledger
+   of the same items under it, in the market window. */
+.title-bar + .treemap { margin-top: var(--gap-s); }
+.treemap + .ledger { margin-top: var(--gap-s); }
 /* Loading message in index.html, replaced by the board on its first render; treemap.js
    writes the load error here instead when a feed fails. */
 .treemap-message {

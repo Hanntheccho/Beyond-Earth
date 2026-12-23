@@ -1,127 +1,112 @@
-// ticker.js - The ticker along the foot of the screen (.ticker, ticker.css), in two parts:
-// the market's line, scrolling by, and the game's headlines, which hold still beside the
-// turn panel.
+// ticker.js - The ticker along the foot of the screen (.ticker, ticker.css), after the
+// market's key (view-toggle.js): the bloc's stats, scrolling by, and the game's headlines,
+// which hold still beside the turn panel.
 import { motionPreference } from './motion.js';
-import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
-import { dilemmaWaiting, subscribeGame } from './game.js';
-import { describeNews, formatTurnDate, iconText, NEWS_SECTIONS, plainText } from './game-news.js';
+import { dilemmaWaiting, lastMove, subscribeGame } from './game.js';
+import { describeNews, formatTurnDate, iconText, keyMark, NEWS_SECTIONS, plainText } from './game-news.js';
+import { percent, points, toneOf } from './numbers.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
 
-// ----------------------------------------------------------------- the market
+// ----------------------------------------------------------------- the stats
 
-// The market's line, in the market's key (.ticker-market, view-toggle.js). Items are
-// persistent (keyed by tag/name): percent values are tweened between ticks. The marquee is
-// driven in JS at a constant px/s, so changes in text width never make it jump. It pauses
-// while the ticker is off screen or hidden (for example while the globe is explored on its
-// own). Each item ends with a sparkline of its recent history (sparkline.js), redrawn once
-// per feed tick; the frame loop only moves the line.
+// The stats of the bloc the player governs, but its affinities (data/model/stats.json), in
+// a key that opens the government window on them: each one's name after its icon, its
+// value, how far it moved last turn, in the color of what that means, and a sparkline of
+// its past (sparkline.js). Each turn puts the ones that moved the most first and starts the line
+// over, at rest for a moment, so what has just changed is read at once; then it scrolls
+// by, round and round, unless it fits whole. The items are persistent, and their numbers
+// tween from one turn to the next. The marquee is driven in JS at a constant px/s, so
+// changes in text width never make it jump. It pauses while the ticker is off screen or
+// hidden, and with reduced motion the line stands still.
 (function () {
-    const ticker = document.querySelector('.ticker-txt');
-    if (!ticker) return;
-    const line = ticker.closest('.ticker-line') || ticker;
-    // What the line scrolls by in.
-    const frameBox = ticker.closest('.ticker-window') || line.parentElement;
-    const feed = simulation.getFeed('goods');
+    const line = document.querySelector('.ticker-line');
+    const key = line?.closest('.ticker-stats');
+    if (!key) return;
 
-    const SPEED = 50;      // marquee speed in px per second
-    const DURATION = 700;  // number tween; a turn mid-tween goes on from what is on screen
-    const DIRECTIONS = ['is-positive', 'is-negative', 'is-neutrale'];
+    const SPEED = 50;       // marquee speed in px per second
+    const REST_MS = 4000;   // how long the line stands still as a turn starts it over
+    const DURATION = 700;   // number tween; a turn mid-tween goes on from what is on screen
+    const TONES = ['positive', 'negative', 'neutrale'];
     const ease = t => 1 - Math.pow(1 - t, 3);
     const lerp = (a, b, t) => a + (b - a) * t;
-    const keyOf = item => item.tag || item.name;
-    const format = pct => `${pct > 0 ? '+' : ''}${pct.toFixed(1)}`;
-    // The ticker shows and colors by the trend change (trendPercent in simulation.js).
-    const trendOf = item => Number(item.trendPercent ?? item.changePercent) || 0;
 
-    const items = new Map();
-    let signature = '';
+    const items = new Map(); // by stat id
+    let shown = '';
     let lineWidth = 0;
-    let room = frameBox.clientWidth;
-    let x = room;
+    let room = key.clientWidth;
+    let x = 0;
+    let restsUntil = 0;
     let raf = 0;
     let last = 0;
     let onScreen = false;
 
+    key.addEventListener('click', () => showGovernmentSection('stats'));
+
     new ResizeObserver(() => { lineWidth = line.offsetWidth; }).observe(line);
     // As the headlines take more of the ticker, a line still coming in comes in from there.
     new ResizeObserver(() => {
-        room = frameBox.clientWidth;
+        room = key.clientWidth;
         x = Math.min(x, room);
-    }).observe(frameBox);
+        startLoop();
+    }).observe(key);
 
     function applyTransform() {
-        line.style.transform = motionPreference.matches ? '' : `translate3d(${x}px, 0, 0)`;
+        line.style.transform = x ? `translate3d(${x}px, 0, 0)` : '';
     }
 
-    function paint(entry) {
-        const text = format(entry.cur);
-        if (text === entry.text) return;
-        entry.text = text;
-        entry.val.textContent = text;
+    // A stat's item, under its name with its icon (keyMark, game-news.js).
+    function createItem(name) {
+        const span = (className, text = '') => {
+            const node = document.createElement('span');
+            node.className = className;
+            node.textContent = text;
+            return node;
+        };
+        const node = span('ticker-item');
+        const value = span('ticker-value');
+        const change = span('ticker-change');
+        node.append(...iconText(name), ' ', value, ' ', change);
+        return { node, value, change, spark: createSparkline(node, 'ticker-spark'), cur: null, from: null, to: null, t0: 0, done: true };
     }
 
-    function setDirection(entry, item) {
-        const change = trendOf(item);
-        const direction = change > 0 ? 'is-positive' : (change < 0 ? 'is-negative' : 'is-neutrale');
-        if (entry.dir === direction) return;
-        entry.dir = direction;
-        entry.val.classList.remove(...DIRECTIONS);
-        entry.val.classList.add(direction);
-    }
-
-    function build(current) {
-        ticker.replaceChildren();
-        items.clear();
-        ticker.append('MondayMarket ||| ');
-        current.forEach((item, index) => {
-            if (index) ticker.append(' | ');
-            const wrapper = document.createElement('span');
-            wrapper.className = 'ticker-item';
-            const val = document.createElement('span');
-            val.className = 'ticker-val';
-            // Same order as the ledger rows: name, change, sparkline.
-            wrapper.append(`${item.name} `, val);
-            const spark = createSparkline(wrapper, 'ticker-spark');
-            ticker.append(wrapper);
-
-            const pct = trendOf(item);
-            const entry = { val, spark, cur: pct, from: pct, to: pct, t0: 0, done: true, dir: null, text: '' };
-            paint(entry);
-            setDirection(entry, item);
-            updateSparkline(spark, item.history, pct >= 0);
-            items.set(keyOf(item), entry);
+    // Writes only what changed, so a glitch in a text (glitch.js) runs its course.
+    function paint(item) {
+        const texts = { value: percent(item.cur.value), change: points(item.cur.change) };
+        ['value', 'change'].forEach(part => {
+            if (item[part].dataset.text === texts[part]) return;
+            item[part].dataset.text = texts[part];
+            item[part].textContent = texts[part];
         });
-        lineWidth = line.offsetWidth;
-        applyTransform();
     }
+
+    // Whether the line has to move to be read whole.
+    const scrolls = () => !motionPreference.matches && lineWidth > room;
 
     function frame(now) {
-        const reduced = motionPreference.matches;
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
 
         let tweening = false;
-        items.forEach(entry => {
-            if (entry.done) return;
-            const progress = reduced ? 1 : Math.min(1, (now - entry.t0) / DURATION);
-            entry.cur = lerp(entry.from, entry.to, ease(progress));
-            paint(entry);
-            if (progress < 1) tweening = true; else entry.done = true;
+        items.forEach(item => {
+            if (item.done) return;
+            const progress = motionPreference.matches ? 1 : Math.min(1, (now - item.t0) / DURATION);
+            item.cur = { value: lerp(item.from.value, item.to.value, ease(progress)), change: lerp(item.from.change, item.to.change, ease(progress)) };
+            paint(item);
+            if (progress < 1) tweening = true; else item.done = true;
         });
 
-        if (reduced) {
+        if (!scrolls()) {
             x = 0;
-        } else {
+        } else if (now >= restsUntil) {
             x -= SPEED * dt;
             if (x < -lineWidth) x = room;
         }
         applyTransform();
 
-        const keepGoing = !document.hidden && onScreen && (!reduced || tweening);
-        raf = keepGoing ? requestAnimationFrame(frame) : 0;
+        raf = !document.hidden && onScreen && (tweening || scrolls()) ? requestAnimationFrame(frame) : 0;
     }
 
     function startLoop() {
@@ -130,39 +115,47 @@ import { showGovernmentSection } from './government.js';
         raf = requestAnimationFrame(frame);
     }
 
-    function render(current) {
-        if (!current || !current.length) return;
-        const nextSignature = current.map(keyOf).join('\u0001');
-        if (nextSignature !== signature) {
-            signature = nextSignature;
-            build(current);
-            startLoop();
-            return;
-        }
+    subscribeGame(game => {
+        const { model, world, trail } = game;
         const now = performance.now();
-        current.forEach(item => {
-            const entry = items.get(keyOf(item));
-            if (!entry) return;
-            entry.from = entry.cur;
-            entry.to = trendOf(item);
-            entry.t0 = now;
-            entry.done = false;
-            setDirection(entry, item);
-            updateSparkline(entry.spark, item.history, entry.to >= 0);
+        const stats = model.stats.filter(stat => !model.affinities.includes(stat.id));
+        const moves = new Map(stats.map(stat => [stat.id, lastMove(stat.id)]));
+        stats.forEach(stat => {
+            if (!items.has(stat.id)) items.set(stat.id, createItem(keyMark(game, world.blocKey, stat.id)));
+            const item = items.get(stat.id);
+            item.to = { value: world.bloc.values[stat.id], change: moves.get(stat.id) };
+            item.from = item.cur ?? item.to;
+            item.cur = item.from;
+            item.t0 = now;
+            item.done = false;
+            paint(item);
+            const tone = toneOf(item.to.change, stat.trend);
+            TONES.forEach(name => item.change.classList.toggle(`is-${name}`, name === tone));
+            const past = trail.get(stat.id) ?? [];
+            const trend = toneOf(past.at(-1) - past[0] || 0, stat.trend);
+            updateSparkline(item.spark, past, trend === 'neutrale' ? null : trend === 'positive');
         });
+        // A turn, or a new game, starts the line over; a move within the turn does not.
+        const next = `${world.blocKey} ${world.turn}`;
+        if (next !== shown) {
+            shown = next;
+            const biggestFirst = stats.sort((a, b) => Math.abs(moves.get(b.id)) - Math.abs(moves.get(a.id)));
+            line.replaceChildren(...biggestFirst.map(stat => items.get(stat.id).node));
+            lineWidth = line.offsetWidth;
+            x = 0;
+            restsUntil = now + REST_MS;
+            applyTransform();
+        }
         startLoop();
-    }
+    });
 
-    observeVisibility(frameBox, isVisible => {
+    observeVisibility(key, isVisible => {
         onScreen = isVisible;
         startLoop();
     });
-
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) startLoop();
     });
-
-    feed.subscribe(render, { immediate: true });
 })();
 
 // ----------------------------------------------------------------- the headlines

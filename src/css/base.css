@@ -1,6 +1,6 @@
 /* base.css - Page base: the hidden attribute, the page's height, body, its background art,
-   the faint artwork drawn behind panels, the sparklines, names with their icons, and how
-   the floating boxes open and close. */
+   the faint artwork drawn behind panels, the sparklines, the meters, names with their
+   icons, what folds away, and how the floating boxes open and close. */
 
 /* The scripts hide panels, menus, markers and readouts with the hidden attribute.
    Without !important, a component's own display (flex, grid...) would win over it. */
@@ -51,11 +51,12 @@ body::after {
     filter: var(--img-filter);
 }
 
-/* Faint artwork centered behind a panel or the POI popup. Each component sets its own
-   background-image and background-size. */
+/* Faint artwork centered behind a panel, or behind a floating box with a POI's icon
+   (.has-icon, panels.css). Each component sets its own background-image and
+   background-size. */
 .treemap::before,
 .loading-spinner::before,
-.poi-popup.has-icon::before {
+.has-icon::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -97,6 +98,30 @@ body::after {
     vector-effect: non-scaling-stroke;
 }
 
+/* ------------------------------------------------------------- meters */
+/* A meter: a track as thin as the sliders' and the loading bar's, filled from the left to
+   a share from 0 to 1 (--level), in the text color, or in a tone (is-positive, is-negative,
+   is-neutrale). Gaps cut it in quarters. The gauges (gauges.css) and the fact sheets'
+   bars (factsheet.css) only set where it goes. */
+.meter {
+    --meter-color: var(--clr-body);
+    --meter-quarters: linear-gradient(to right,
+        #000 0 calc(25% - 1px), transparent calc(25% - 1px) calc(25% + 1px),
+        #000 calc(25% + 1px) calc(50% - 1px), transparent calc(50% - 1px) calc(50% + 1px),
+        #000 calc(50% + 1px) calc(75% - 1px), transparent calc(75% - 1px) calc(75% + 1px),
+        #000 calc(75% + 1px));
+    display: block;
+    height: var(--track-height);
+    background:
+        linear-gradient(var(--meter-color), var(--meter-color)) left / calc(var(--level, 0) * 100%) 100% no-repeat,
+        var(--clr-border);
+    -webkit-mask: var(--meter-quarters);
+    mask: var(--meter-quarters);
+}
+.meter.is-positive { --meter-color: var(--clr-positive); }
+.meter.is-negative { --meter-color: var(--clr-negative); }
+.meter.is-neutrale { --meter-color: var(--clr-neutrale); }
+
 /* ------------------------------------------------------------- names with icons */
 /* A name with its icon before it, a line high, in the icon's own white, which the light
    theme inverts: an interest group's or a budget line's in the fact sheets (factsheet.js),
@@ -121,6 +146,14 @@ body::after {
     width: auto;
     height: 1.2em;
     vertical-align: -.2em;
+}
+
+/* ------------------------------------------------------------- what folds away */
+/* A box as it opens or closes (unfold.js): what does not fit in it yet is cut off, and the
+   heights it goes through are the whole box's, with any padding of its own. */
+.is-unfolding {
+    box-sizing: border-box;
+    overflow: hidden;
 }
 
 /* ------------------------------------------------------------- floating boxes */

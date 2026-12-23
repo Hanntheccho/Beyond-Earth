@@ -392,7 +392,7 @@ function checkFeedFiles(html) {
     const MAX_VOLATILITY = 0.05;
 
     // The files and tag settings come from the elements in index.html that declare a feed:
-    // the treemaps (data-treemap) and other consumers such as the ticker (data-feed).
+    // the treemaps (data-treemap) and other consumers such as the goods' ledger (data-feed).
     const feedFiles = [...html.matchAll(/<[a-z][\w-]*\b[^>]*\bdata-(?:treemap|feed)="[^"]*"[^>]*>/g)]
         .map(match => ({
             file: (/data-url="([^"]+)"/.exec(match[0]) || [])[1],
@@ -558,9 +558,58 @@ function checkFactsheetMakers() {
     });
 }
 
+// The interface's sounds (sounds.js SOUNDS) go by name: in what each press sounds like
+// (audio.js PRESS_SOUNDS), and where a press plays its own (playSound). A name with no sound
+// stays silent, with no more than a warning in the browser as it is played; a sound nothing
+// plays is never heard.
+function checkSounds() {
+    const [maker, player] = ['src/js/sounds.js', 'src/js/audio.js'];
+    if (!exists(abs(maker)) || !exists(abs(player))) return;
+    const made = /^const SOUNDS = \{([\s\S]*?)^\};/m.exec(read(abs(maker)));
+    const table = /^const PRESS_SOUNDS = \[([\s\S]*?)^\];/m.exec(read(abs(player)));
+    if (!made || !table) {
+        warn('modules', `${made ? player : maker}: ${made ? 'PRESS_SOUNDS' : 'SOUNDS'} was not found, so the sounds were not checked`);
+        return;
+    }
+    const sounds = new Set([...made[1].matchAll(/^ {4}(\w+): \[/gm)].map(match => match[1]));
+    const played = new Map();
+    // A line of the table is its selector, then the sound's name, or a choice of them.
+    for (const [, sound] of table[1].matchAll(/^\s*\['[^']*',(.*)\],?\s*$/gm)) {
+        for (const [, name] of sound.replace(/'\[[^']*'/g, '').matchAll(/'(\w+)'/g)) played.set(name, player);
+    }
+    listJs('src/js').forEach(rel => {
+        for (const match of read(abs(rel)).matchAll(/\bplaySound\('(\w+)'\)/g)) played.set(match[1], rel);
+    });
+    played.forEach((rel, name) => {
+        if (!sounds.has(name)) warn('modules', `${rel} plays the sound "${name}", which ${maker} does not have (SOUNDS), so it is silent`);
+    });
+    sounds.forEach(name => {
+        if (!played.has(name)) warn('modules', `${maker} has the sound "${name}", which nothing plays`);
+    });
+}
+
+// The enact key shows its icon in parts (factsheet.js ENACT_PARTS), an image of the whole
+// icon for each, which factsheet.css cuts down to that part (.factsheet-enact > .is-<part>),
+// so the stamp can move on its own. A part with no cut shows the whole icon over the others.
+function checkEnactParts() {
+    const [script, sheet] = ['src/js/factsheet.js', 'src/css/factsheet.css'];
+    if (!exists(abs(script)) || !exists(abs(sheet))) return;
+    const list = /^const ENACT_PARTS = \[([^\]]*)\]/m.exec(read(abs(script)));
+    if (!list) {
+        warn('modules', `${script}: ENACT_PARTS was not found, so the enact key's parts were not checked`);
+        return;
+    }
+    const css = read(abs(sheet)).replace(/\/\*[\s\S]*?\*\//g, '');
+    [...list[1].matchAll(/'([^']+)'/g)].map(match => match[1]).forEach(part => {
+        if (!new RegExp(`\\.factsheet-enact > \\.is-${part}\\s*\\{[^}]*\\bclip-path\\s*:`).test(css)) {
+            warn('css', `${sheet}: .factsheet-enact > .is-${part} has no clip-path, so that part of the enact key shows its whole icon`);
+        }
+    });
+}
+
 // Political capital goes by its icon in the middle of a text (game-news.js CAPITAL), and a
-// name by its own after it (keyMark and markKeys, and the fact sheets' ctx.mark and
-// ctx.marks), which only iconText's nodes draw: a mark put straight into a native tooltip
+// name by its own after it (keyMark, markKeys and regimeMark, and the fact sheets' ctx.mark
+// and ctx.marks), which only iconText's nodes draw: a mark put straight into a native tooltip
 // (title) or a plain text (textContent, innerText) shows as it is, unless plainText puts
 // it into words first.
 function checkCapitalMarks() {
@@ -569,11 +618,31 @@ function checkCapitalMarks() {
             if (!/\.(title|textContent|innerText)\s*=[^=]/.test(text) || /\bplainText\(/.test(text)) return;
             if (/\bCAPITAL\b/.test(text)) {
                 warn('modules', `src/js/${file}:${index + 1}: CAPITAL goes into a title or a plain text, which shows its mark rather than the capital's icon; pass the text through iconText, or name it in words there`);
-            } else if (/\b(?:keyMark|markKeys)\(|\.marks?\(/.test(text)) {
-                warn('modules', `src/js/${file}:${index + 1}: a name's mark (keyMark, markKeys, ctx.mark or ctx.marks) goes into a title or a plain text, which shows the mark rather than the icon; pass the text through iconText, or through plainText there`);
+            } else if (/\b(?:keyMark|markKeys|regimeMark)\(|\.marks?\(/.test(text)) {
+                warn('modules', `src/js/${file}:${index + 1}: a name's mark (keyMark, markKeys, regimeMark, ctx.mark or ctx.marks) goes into a title or a plain text, which shows the mark rather than the icon; pass the text through iconText, or through plainText there`);
             }
         });
     }
+}
+
+// The saved game (save.js) is made of parts, each packed by keepSaved() and taken up again
+// by savedPart(), by name, in the module it belongs to. A part with only one of the two is
+// saved for nothing, or never there to take up, so a reload loses that much of the game
+// without an error in the browser.
+function checkSavedParts() {
+    const packed = new Map();
+    const taken = new Map();
+    listJs('src/js').filter(rel => !rel.endsWith('/save.js')).forEach(rel => {
+        const code = read(abs(rel));
+        for (const match of code.matchAll(/\bkeepSaved\('([^']+)'/g)) packed.set(match[1], rel);
+        for (const match of code.matchAll(/\bsavedPart\('([^']+)'/g)) taken.set(match[1], rel);
+    });
+    packed.forEach((rel, name) => {
+        if (!taken.has(name)) warn('modules', `${rel} saves the part "${name}" of the game (save.js keepSaved), but nothing takes it up again (savedPart), so a reload loses it`);
+    });
+    taken.forEach((rel, name) => {
+        if (!packed.has(name)) warn('modules', `${rel} takes up the part "${name}" of a saved game (save.js savedPart), but nothing saves it (keepSaved), so there never is one`);
+    });
 }
 
 // Each view window's content scrolls in its body (view-window-body), which fills it inside
@@ -581,8 +650,8 @@ function checkCapitalMarks() {
 // (view-window.js); view-toggle.js closes it with the key in its top left corner
 // (data-view-close). The government window (government.js) shows the fact sheet sections
 // in its GOVERNMENT_SECTIONS on one page, in its [data-government-sheet] box, and the
-// scripts open it scrolled to one of them (showGovernmentSection); a POI popup shows the
-// same sections (factsheet.js POI_SECTIONS), so a bloc reads alike in both. The event
+// scripts open it scrolled to one of them (showGovernmentSection); a POI popup's preview of
+// a bloc shows some of the same sections, in brief (factsheet.js POI_SECTIONS). The event
 // window (events.js) shows the sections in its EVENT_SECTIONS, in its [data-event-sheet]
 // box.
 function checkViewWindows(html) {
@@ -622,16 +691,16 @@ function checkViewWindows(html) {
         return;
     }
     const shown = [...list[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
-    const poiList = /^const POI_SECTIONS = \[([^\]]*)\]/m.exec(read(abs('src/js/factsheet.js')));
+    const poiList = /^export const POI_SECTIONS = \[([^\]]*)\]/m.exec(read(abs('src/js/factsheet.js')));
     if (!poiList) {
         warn('modules', 'src/js/factsheet.js: POI_SECTIONS was not found, so the POI popups\' sections were not held against the government window\'s');
     } else {
         const poi = [...poiList[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
         const lacking = poi.filter(section => !shown.includes(section));
-        const extra = shown.filter(section => !poi.includes(section));
-        if (lacking.length || extra.length) {
-            warn('modules', `src/js/government.js: GOVERNMENT_SECTIONS and a POI popup's sections (factsheet.js POI_SECTIONS) differ${lacking.length ? `; the window lacks ${lacking.join(', ')}` : ''}${extra.length ? `; the popup lacks ${extra.join(', ')}` : ''}, so a bloc reads differently in each`);
+        if (lacking.length) {
+            warn('modules', `src/js/factsheet.js: POI_SECTIONS has ${lacking.join(', ')}, which the government window (GOVERNMENT_SECTIONS) lacks, so a preview shows of a bloc what its own window does not`);
         }
+        if (!poi.includes('market')) warn('modules', 'src/js/factsheet.js: POI_SECTIONS lacks "market", the one section a corp has, so a corp\'s popup shows no data');
     }
     const sections = factsheetSections();
     if (sections) {
@@ -648,10 +717,10 @@ function checkViewWindows(html) {
     });
 }
 
-// top-bar.js fills the top bar (.top-bar): the bloc's icon, its name and its regime go in
-// the image, the .top-bar-title and the .top-bar-sub of .top-bar-name, a button, which
-// view-toggle.js makes the government window's key, and its numbers in .top-bar-items.
-// Without the name's two lines it shows nothing.
+// top-bar.js fills the top bar (.top-bar): the bloc's emblem, its name and its regime go in
+// the image drawn behind them, the .top-bar-title and the .top-bar-sub of .top-bar-name, a
+// button, which view-toggle.js makes the government window's key, and its numbers, in
+// gauges (gauges.js), in .top-bar-items. Without the name's two lines it shows nothing.
 function checkTopBar(html) {
     if (!html) return;
     const markup = withoutComments(html);
@@ -664,7 +733,7 @@ function checkTopBar(html) {
     if (name === null) {
         warn('html', 'index.html: the top bar has no name key (a button with .top-bar-name), so top-bar.js leaves the whole bar empty, and no key opens and closes the government window');
     } else if (!/<img\b/.test(name)) {
-        warn('html', 'index.html: the top bar\'s name key (.top-bar-name) holds no <img>, so the bloc\'s icon is never shown');
+        warn('html', 'index.html: the top bar\'s name key (.top-bar-name) holds no <img>, so the bloc\'s emblem is never drawn behind its name');
     }
     ['top-bar-title', 'top-bar-sub'].filter(name => !has(name)).forEach(name => {
         warn('html', `index.html: the top bar has no .${name}, so top-bar.js leaves the whole bar empty`);
@@ -672,17 +741,21 @@ function checkTopBar(html) {
     if (!has('top-bar-items')) warn('html', 'index.html: the top bar has no .top-bar-items, so it shows none of the bloc\'s numbers');
 }
 
-// The ticker (.ticker): the market's line scrolls by in .ticker-txt, inside .ticker-market,
-// a button, which view-toggle.js makes the market window's key; ticker.js puts the game's
-// headlines in .ticker-news.
+// The ticker (.ticker): .ticker-market, a button, which view-toggle.js makes the market
+// window's key; then the bloc's stats, which ticker.js scrolls by in the .ticker-line of
+// .ticker-stats, a button that opens them; and the game's headlines, which it puts in
+// .ticker-news.
 function checkTicker(html) {
     if (!html) return;
     const markup = withoutComments(html);
-    const market = buttonWith(markup, 'ticker-market');
-    if (market === null) {
+    if (buttonWith(markup, 'ticker-market') === null) {
         warn('html', 'index.html: the ticker has no market key (a button with .ticker-market), so no key opens and closes the market');
-    } else if (!/\sclass="[^"]*\bticker-txt\b[^"]*"/.test(market)) {
-        warn('html', 'index.html: the ticker\'s market key (.ticker-market) holds no .ticker-txt, so the market\'s line does not scroll by in it');
+    }
+    const stats = buttonWith(markup, 'ticker-stats');
+    if (stats === null) {
+        warn('html', 'index.html: the ticker has no stats key (a button with .ticker-stats), so the bloc\'s stats never scroll by');
+    } else if (!/\sclass="[^"]*\bticker-line\b[^"]*"/.test(stats)) {
+        warn('html', 'index.html: the ticker\'s stats key (.ticker-stats) holds no .ticker-line, so the bloc\'s stats never scroll by in it');
     }
     if (!/\sclass="[^"]*\bticker-news\b[^"]*"/.test(markup)) {
         warn('html', 'index.html: the ticker has no .ticker-news, so the game\'s headlines are never on screen');
@@ -751,7 +824,7 @@ function checkTreemapPanels(html) {
 }
 
 // Every panel's title is the one title bar (.title-bar, layout.css), with its name
-// (.title-bar-name) in the middle and what more it says at its end (.title-bar-info),
+// (.title-bar-name) at its start and what more it says at its end (.title-bar-info),
 // where ledger.js shows a ledger's total. The status bar (.div-win-top) and the treemaps'
 // nav bar (.nav-bar) it replaced are styled no more, so a panel still using them shows a
 // bare line of text, and a ledger under one shows no total.
@@ -773,16 +846,19 @@ function checkTitleBars(html) {
     }
 }
 
-// treemap.js draws each treemap as tall as --treemap-ratio (treemap.css) times its width,
-// and square when that is not a positive number.
+// treemap.js draws each treemap as tall as --treemap-ratio (treemap.css, and the
+// stylesheets that give theirs another) times its width, and square when that is not a
+// positive number.
 function checkTreemapRatio() {
-    const rel = 'src/css/treemap.css';
-    if (!exists(abs(rel))) return;
-    const css = read(abs(rel)).replace(/\/\*[\s\S]*?\*\//g, '');
-    const values = [...css.matchAll(/--treemap-ratio\s*:\s*([^;}]*)/g)].map(match => match[1].trim());
-    if (!values.length) warn('css', `${rel} sets no --treemap-ratio, so every treemap is drawn square`);
-    values.filter(value => !(Number(value) > 0)).forEach(value => {
-        warn('css', `${rel}: --treemap-ratio "${value}" is not a positive number, so a treemap given it is drawn square`);
+    const base = 'src/css/treemap.css';
+    if (!exists(abs(base))) return;
+    listCss('src/css').forEach(rel => {
+        const css = read(abs(rel)).replace(/\/\*[\s\S]*?\*\//g, '');
+        const values = [...css.matchAll(/--treemap-ratio\s*:\s*([^;}]*)/g)].map(match => match[1].trim());
+        if (rel === base && !values.length) warn('css', `${rel} sets no --treemap-ratio, so every treemap is drawn square`);
+        values.filter(value => value !== 'inherit' && !(Number(value) > 0)).forEach(value => {
+            warn('css', `${rel}: --treemap-ratio "${value}" is not a positive number, so a treemap given it is drawn square`);
+        });
     });
 }
 
@@ -911,10 +987,10 @@ function checkHtmlAndAssets(loc) {
     });
 
     // A button only fits an image to itself when its class says how (src/css/buttons.css):
-    // btn-icon for an icon key, btn-plain for a button with no key look, close-key for a
-    // box's close key, side-key for a key in the column under it; and turn-key for the turn
-    // key (src/css/turn-panel.css).
-    const FITTING = ['btn-icon', 'btn-plain', 'close-key', 'side-key', 'turn-key'];
+    // btn-plain for a button with no key look, whose own styles size its image, close-key
+    // for a box's close key, side-key for a key in the column under it, btn-nav for a title
+    // bar's back key, and btn-main for a main key, such as the turn key.
+    const FITTING = ['btn-plain', 'close-key', 'side-key', 'btn-nav', 'btn-main'];
     for (const match of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) {
         if (!/<img\b/.test(match[2])) continue;
         const classes = (/\bclass="([^"]*)"/.exec(match[1])?.[1] || '').split(/\s+/);
@@ -1812,11 +1888,14 @@ async function checkModel() {
             else if (!poi.icon) warn('model', `bloc "${tag}": its POI "${poi.id}" has no icon, so the top bar shows none when it is played`);
         });
     }
-    // Every interest group and every affinity goes by an icon named after its id
-    // (game-news.js groupIcon and affinityIcon).
+    // Every interest group, every regime and every affinity goes by an icon named after its
+    // id (game-news.js groupIcon, regimeIcon and affinityIcon).
     groups.forEach(group => {
         if (kinds.get(group?.id) !== 'group' || exists(abs(`assets/groups/${group.id}.svg`))) return;
         warn('model', `group "${group.id}" has no icon, assets/groups/${group.id}.svg, so its rows and chart show a broken image`);
+    });
+    regimeIds.forEach(id => {
+        if (!exists(abs(`assets/regimes/${id}.svg`))) warn('model', `regime "${id}" has no icon, assets/regimes/${id}.svg, so the top bar and the titles of the blocs under it show a broken image`);
     });
     stats.forEach(stat => {
         if (stat?.category !== 'affinity' || exists(abs(`assets/affy/${stat.id}.svg`))) return;
@@ -2210,6 +2289,9 @@ checkTreemapPanels(html);
 checkTitleBars(html);
 checkTreemapRatio();
 checkFactsheetMakers();
+checkEnactParts();
+checkSounds();
+checkSavedParts();
 checkCapitalMarks();
 checkTurnPanel(html);
 checkGlitchSliders(html);

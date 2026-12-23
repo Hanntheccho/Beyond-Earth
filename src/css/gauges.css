@@ -1,0 +1,75 @@
+/* gauges.css - Gauges (src/js/gauges.js): one of a bloc's numbers at a glance, in the top
+   bar (top-bar.css) and the fact sheets (factsheet.css), which only set where they go and
+   how big they are: --gauge-value-size, the size of the value, and --gauge-pad, the room
+   on its sides, each on the gauges or on what holds them. A gauge has its icon, if any,
+   beside its value, with its unit and how far it moves, then its sparkline, if it has one;
+   its name under them; and its meter along its foot. Each line is cut short with an
+   ellipsis where there is no room for it. Loaded before both. */
+.gauge {
+    --size: var(--gauge-value-size, var(--fnt-size-h2));
+    --pad: var(--gauge-pad, var(--space-s));
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: center;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 0 var(--pad) var(--track-height);
+    text-align: left;
+}
+.gauge > img {
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: calc(var(--size) * 1.4);
+    height: calc(var(--size) * 1.4);
+    margin-right: calc(var(--size) * .4);
+    object-fit: contain;
+}
+.gauge-figures { grid-column: 2; }
+.gauge-label { grid-column: 2 / -1; }
+.gauge-figures,
+.gauge-label {
+    overflow: hidden;
+    color: var(--clr-data);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gauge-figures { line-height: 1.15; }
+.gauge-value {
+    color: var(--clr-body);
+    font-size: var(--size);
+    font-weight: bold;
+}
+.gauge-change { margin-left: .4ch; }
+.gauge-label {
+    letter-spacing: var(--letter-spacing);
+    line-height: 1.3;
+    text-transform: uppercase;
+}
+.gauge :is(.gauge-value, .gauge-change).is-positive { color: var(--clr-positive); }
+.gauge :is(.gauge-value, .gauge-change).is-negative { color: var(--clr-negative); }
+/* The shared sparkline (base.css), as tall as the value beside it. */
+.gauge-spark {
+    grid-row: 1;
+    grid-column: 3;
+    align-self: center;
+    width: calc(var(--size) * 2);
+    height: var(--size);
+    margin-left: var(--space-s);
+}
+/* The shared meter (.meter, base.css). */
+.gauge-meter {
+    position: absolute;
+    right: var(--pad);
+    bottom: var(--track-height);
+    left: var(--pad);
+}
+/* A gauge that is a key. Its focus ring is drawn inside it, as its box may cut off what lies
+   past its edge. */
+button.gauge:hover,
+button.gauge:focus-visible { background-color: var(--clr-pressed-background); }
+button.gauge:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: -4px;
+}
+

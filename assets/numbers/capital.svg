@@ -1,164 +1,23 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<!-- capital.svg - Political capital (src/js/top-bar.js), which also stands for the word after
+     an amount of it (src/js/game-news.js CAPITAL): a token, a solid diamond with a chevron
+     cut out of it, drawn on the diagonal grid of the other numbers' icons. -->
 
 <svg
    version="1.1"
    id="svg1"
-   width="42.425999"
-   height="42.425999"
-   viewBox="0 0 42.425999 42.425998"
-   sodipodi:docname="capital.svg"
-   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
    xmlns="http://www.w3.org/2000/svg"
    xmlns:svg="http://www.w3.org/2000/svg">
-  <defs
-     id="defs1">
-    <inkscape:path-effect
-       effect="mirror_symmetry"
-       start_point="16.451474,16.451513"
-       end_point="46.451509,46.451549"
-       center_point="31.451491,31.451531"
-       id="path-effect1"
-       is_visible="true"
-       lpeversion="1.2"
-       lpesatellites=""
-       mode="vertical"
-       discard_orig_path="false"
-       fuse_paths="false"
-       oposite_fuse="false"
-       split_items="false"
-       split_open="false"
-       link_styles="false" />
-    <inkscape:path-effect
-       effect="mirror_symmetry"
-       start_point="25.6,0"
-       end_point="25.6,51.200001"
-       center_point="25.6,25.6"
-       id="path-effect6"
-       is_visible="true"
-       lpeversion="1.2"
-       lpesatellites="#path6"
-       mode="vertical"
-       discard_orig_path="false"
-       fuse_paths="true"
-       oposite_fuse="false"
-       split_items="true"
-       split_open="false"
-       link_styles="false" />
-    <inkscape:path-effect
-       effect="mirror_symmetry"
-       start_point="25.494141,12.30449"
-       end_point="25.494141,40.242385"
-       center_point="25.494141,26.273438"
-       id="path-effect5"
-       is_visible="true"
-       lpeversion="1.2"
-       lpesatellites=""
-       mode="vertical"
-       discard_orig_path="false"
-       fuse_paths="true"
-       oposite_fuse="false"
-       split_items="false"
-       split_open="false"
-       link_styles="false" />
-    <inkscape:path-effect
-       effect="mirror_symmetry"
-       start_point="11.525193,26.273438"
-       end_point="39.463088,26.273438"
-       center_point="25.494141,26.273438"
-       id="path-effect4"
-       is_visible="true"
-       lpeversion="1.2"
-       lpesatellites=""
-       mode="horizontal"
-       discard_orig_path="false"
-       fuse_paths="true"
-       oposite_fuse="false"
-       split_items="false"
-       split_open="false"
-       link_styles="false" />
-    <inkscape:path-effect
-       effect="mirror_symmetry"
-       start_point="0,25.6"
-       end_point="51.200001,25.6"
-       center_point="25.6,25.6"
-       id="path-effect3"
-       is_visible="true"
-       lpeversion="1.2"
-       lpesatellites="#path3"
-       mode="horizontal"
-       discard_orig_path="false"
-       fuse_paths="true"
-       oposite_fuse="true"
-       split_items="true"
-       split_open="false"
-       link_styles="false" />
-  </defs>
-  <sodipodi:namedview
-     id="namedview1"
-     pagecolor="#505050"
-     bordercolor="#eeeeee"
-     borderopacity="1"
-     inkscape:showpageshadow="0"
-     inkscape:pageopacity="0"
-     inkscape:pagecheckerboard="0"
-     inkscape:deskcolor="#505050"
-     showgrid="false"
-     inkscape:zoom="11.313708"
-     inkscape:cx="9.5459416"
-     inkscape:cy="35.311145"
-     inkscape:window-width="1920"
-     inkscape:window-height="991"
-     inkscape:window-x="-9"
-     inkscape:window-y="-9"
-     inkscape:window-maximized="1"
-     inkscape:current-layer="g1" />
   <g
-     inkscape:groupmode="layer"
-     inkscape:label="Image"
-     id="g1"
-     transform="rotate(45,38.691072,13.973673)">
+     id="grid"
+     transform="rotate(45,38.691131,13.97365)">
     <path
-       id="rect2"
-       style="display:inline;fill:#ffffff;stroke-width:5.50971;stroke-linejoin:round;stroke-opacity:0.920611"
-       d="M 16.451252 16.451735 L 16.451252 46.451292 L 20.950772 46.451292 L 20.950772 28.450453 L 20.950772 20.951254 L 28.449971 20.951254 L 28.451352 20.949873 L 46.45081 20.951254 L 46.45081 16.451735 L 16.451252 16.451735 z M 28.449971 28.450453 L 28.449971 46.451292 L 46.45081 46.451292 L 46.45081 28.450453 L 28.449971 28.450453 z " />
-    <g
-       id="g6"
-       style="display:inline">
-      <rect
-         style="display:none;fill:#ffffff;stroke-width:2.29571;stroke-linejoin:round;stroke-opacity:0.920611"
-         id="rect3"
-         width="12.5"
-         height="12.5"
-         x="16.451508"
-         y="16.451548" />
-      <rect
-         style="display:none;fill:#ffffff;stroke-width:2.29571;stroke-linejoin:round;stroke-opacity:0.920611"
-         id="rect4"
-         width="12.5"
-         height="12.5"
-         x="33.951508"
-         y="16.451548" />
-      <rect
-         style="display:none;fill:#ffffff;stroke-width:2.29571;stroke-linejoin:round;stroke-opacity:0.920611"
-         id="rect5"
-         width="12.5"
-         height="12.5"
-         x="16.451508"
-         y="33.95155" />
-      <rect
-         style="display:none;fill:#ffffff;stroke-width:2.29571;stroke-linejoin:round;stroke-opacity:0.920611"
-         id="rect6"
-         width="12.5"
-         height="12.5"
-         x="33.951508"
-         y="33.95155" />
-    </g>
-    <path
-       id="rect8"
-       style="display:inline;fill:#ffffff;stroke-width:2.3764;stroke-linejoin:round;stroke-opacity:0.920611"
-       d="M 23.950452,46.451293 H 16.451253 V 23.950934 16.451735 h 7.499199 l 0.0014,-0.0014 22.498977,0.0014 v 7.499199 H 23.950452 Z" />
+       id="token"
+       style="fill:#ffffff;fill-rule:evenodd"
+       d="M 16.451508,16.451548 H 46.451508 V 46.451548 H 16.451508 Z M 25.451508,25.451548 V 41.951548 H 30.951508 V 30.951548 H 41.951508 V 25.451548 Z" />
   </g>
 </svg>
+

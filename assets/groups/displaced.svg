@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
-  <!-- Displaced: a camp tent, its door open, on bare ground. (data/model/groups.json "displaced") -->
-  <path fill="#ffffff" fill-rule="evenodd" d="M50,10 L91,82 L9,82 Z M50,44 L62,82 L38,82 Z M4,86 H96 V92 H4 Z"/>
+  <!-- Displaced: a camp tent, its door open. (data/model/groups.json "displaced") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M50,8 L97,90 H67 L50,54 L33,90 H3 Z"/>
 </svg>
 

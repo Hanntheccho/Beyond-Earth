@@ -1,7 +1,7 @@
 /* ticker.css - The ticker (see src/js/ticker.js), along the foot of the screen up to the
-   turn panel (turn-panel.css): the market's key, its name and its line scrolling by, then
-   the game's headlines. Its height includes its top border, so it is one --row-height tall
-   in all. */
+   turn panel (turn-panel.css): the market's key, the bloc's stats scrolling by in a key of
+   their own, then the game's headlines. Its height includes its top border, so it is one
+   --row-height tall in all. */
 .ticker {
     position: fixed;
     right: var(--turn-panel-width);
@@ -22,21 +22,16 @@
     white-space: nowrap;
 }
 /* The focus rings are drawn inside the keys, as they run along the screen's foot. */
-.ticker-market:focus-visible,
+.ticker > .ticker-market:focus-visible,
+.ticker > .ticker-stats:focus-visible,
 .ticker-headline:focus-visible {
     outline: 1px solid var(--clr-body);
     outline-offset: -3px;
 }
 
 /* ------------------------------------------------------------- market */
-/* The market's key: its name, then its line, in what room the headlines leave. The name
-   lights up while the market is open. */
+/* The market's key, which lights up while the market is open. */
 .ticker-market {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-}
-.ticker-market-name {
     display: flex;
     flex: none;
     align-items: center;
@@ -46,29 +41,41 @@
     color: var(--clr-body);
     font-weight: bold;
 }
-.ticker-market-name > img {
+.ticker-market > img {
     width: 1.4em;
     height: 1.4em;
     object-fit: contain;
 }
-.ticker-market:hover > .ticker-market-name,
-.ticker-market[aria-pressed="true"] > .ticker-market-name { background-color: var(--clr-pressed-background); }
-/* The line fades in and out at the ends of its room. */
-.ticker-window {
-    --ticker-fade: linear-gradient(to right, transparent, #000 4ch calc(100% - 4ch), transparent);
+.ticker-market:hover,
+.ticker-market[aria-pressed="true"] { background-color: var(--clr-pressed-background); }
+
+/* ------------------------------------------------------------- stats */
+/* Their line scrolls by in what room the headlines leave, and fades in and out at the ends
+   of it; at rest, it starts clear of the fade. */
+.ticker-stats {
+    --ticker-fade: 3ch;
     display: flex;
     flex: 1;
     align-items: center;
     min-width: 0;
     overflow: hidden;
-    -webkit-mask: var(--ticker-fade);
-    mask: var(--ticker-fade);
+    -webkit-mask: linear-gradient(to right, transparent, #000 var(--ticker-fade) calc(100% - var(--ticker-fade)), transparent);
+    mask: linear-gradient(to right, transparent, #000 var(--ticker-fade) calc(100% - var(--ticker-fade)), transparent);
 }
-.ticker-line { flex: none; }
-.ticker-val { transition: color var(--transition-time-clr) ease; }
-.ticker-val.is-positive { color: var(--clr-positive); }
-.ticker-val.is-negative { color: var(--clr-negative); }
-.ticker-val.is-neutrale { color: var(--clr-neutrale); }
+.ticker-line {
+    flex: none;
+    padding: 0 var(--ticker-fade);
+}
+.ticker-item + .ticker-item::before {
+    content: "|" / "";
+    margin: 0 1ch;
+}
+.ticker-stats:hover .ticker-item,
+.ticker-value { color: var(--clr-body); }
+.ticker-change { transition: color var(--transition-time-clr) ease; }
+.ticker-change.is-positive { color: var(--clr-positive); }
+.ticker-change.is-negative { color: var(--clr-negative); }
+.ticker-change.is-neutrale { color: var(--clr-neutrale); }
 
 /* Each item's sparkline: the shared one (.sparkline, base.css), colored by the trend like
    the ledger's, set in the line of text, a line tall. Fixed size, so a redraw never

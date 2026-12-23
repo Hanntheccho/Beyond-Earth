@@ -1,26 +1,25 @@
 /* buttons.css - The button system. Every <button> starts as a raised key (the base look
    below); a variant class gives it another look, a container class lays a set of
-   buttons out, and its ARIA attributes set its state. Where a button sits on the page
-   (the header column, for example) is up to its component's stylesheet, which loads
-   after this one.
+   buttons out, and its ARIA attributes set its state. Where a button sits on the page is
+   up to its component's stylesheet, which loads after this one.
 
-   Classes
-     .btn-icon     on a button: a square key holding only an icon (an <img>). A button
-                   with neither variant is a text key.
+   Classes (a button with none is a text key)
      .btn-plain    on a button: no key look at all, for buttons that read as part of
-                   what surrounds them (inline POI links, globe markers).
-     .btn-nav      on a button: a bare glyph that steps back, such as [‹‹‹], at the
-                   start of a title bar (.title-bar, layout.css). With .is-next it
-                   steps forward instead, such as [›››], at the bar's end.
+                   what surrounds them (inline POI links, globe markers), or that a
+                   component draws itself (the docked panels' keys).
+     .btn-main     on a button: the one thing to press, drawn in reverse, its words, then
+                   its icon: the turn key, and the play key of a bloc's POI popup. Red with
+                   .is-warning, and with .is-quiet only an outline, while it is not what
+                   the player is most likely after.
+     .btn-nav      on a button: the icon alone that goes back up a level (back.svg), at the
+                   start of a title bar (.title-bar, layout.css).
      .close-key    on a button: a box's close key, its icon alone (close.svg), set in
                    the top of the box's thick left border (the view windows, the
                    options menu, the tooltips and the POI popup).
      .side-key     on a button: an icon alone, as big as the close key, in a .side-keys
                    column under it; dimmed but while pressed.
-     .btn-group    on a container: its buttons in a row that wraps, or stacked in a
-                   column with .is-column.
      .side-keys    on a container: side keys stacked in a box's thick left border right
-                   under its close key (the POI popup's sides and play key, pois.js).
+                   under its close key (the POI popup's sides, pois.js).
 
    States: aria-pressed="true" (toggles), aria-expanded="true" (buttons that open
    something) and aria-current (the current item of a trail) share one "on" look, so no
@@ -34,11 +33,7 @@
      --btn-pressed-color, --btn-pressed-background,
      --btn-pressed-border-color                          colors when on
      --btn-lift          how far the key rises on hover; buttons that stay put cancel it
-     --btn-nudge         how far a .btn-nav moves the way it points on hover
-     --btn-shadow        its box-shadow; keys floating over the page use --box-shadow
-     --btn-icon-size     width and height of a .btn-icon (--btn-size by default)
-     --btn-icon-padding  space between a .btn-icon's border and its icon
-     --btn-gap           space between the buttons of a .btn-group */
+     --btn-shadow        its box-shadow; keys floating over the page use --box-shadow */
 
 /* ------------------------------------------------------------- base */
 /* Wrapped in :where(), so the base has no specificity and any class or attribute
@@ -86,18 +81,6 @@
 }
 
 /* ------------------------------------------------------------- variants */
-/* Icon key: square, with the icon filling it inside the padding. */
-.btn-icon {
-    width: var(--btn-icon-size, var(--btn-size));
-    height: var(--btn-icon-size, var(--btn-size));
-    padding: var(--btn-icon-padding, var(--space-s));
-}
-.btn-icon > img {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
 /* Plain: no key look. Add the class, then style only what the component needs. */
 .btn-plain {
     --btn-lift: 0;
@@ -113,17 +96,82 @@
     text-transform: inherit;
 }
 
-/* Nav glyph: no key look (border, background, shadow), just the glyph, in the color
-   of the title bar's name (layout.css). Instead of rising on hover it moves the way it
-   points: left, or right with .is-next. */
+/* Main key: in reverse, like the strongest highlight in the texts (.ph1, typography.css),
+   its words at one end and its icon at the other. It stays put on hover, and glows in its
+   own color (--btn-main-color). Its cut corners are in panels.css. */
+.btn-main {
+    --btn-lift: 0;
+    --btn-main-color: var(--clr-body);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-m);
+    width: 100%;
+    height: calc(var(--fnt-size-h3) * 3);
+    padding: 0 var(--gap-m);
+    border: 0;
+    background-color: var(--btn-main-color);
+    color: var(--clr);
+    font-size: var(--fnt-size-h3);
+}
+.btn-main.is-warning { --btn-main-color: var(--clr-negative); }
+.btn-main:hover,
+.btn-main:focus-visible { box-shadow: 0 0 16px color-mix(in srgb, var(--btn-main-color) 50%, transparent); }
+.btn-main:focus-visible {
+    outline: 2px solid var(--clr);
+    outline-offset: -6px;
+}
+/* The icons are white, which only shows on the light theme's dark key as it is. */
+.btn-main > img {
+    flex: none;
+    width: calc(var(--fnt-size-h3) * 2);
+    height: calc(var(--fnt-size-h3) * 2);
+    object-fit: contain;
+    filter: invert(1);
+}
+.light-theme .btn-main > img { filter: none; }
+.btn-main.is-quiet {
+    border: var(--border);
+    background-color: transparent;
+    color: var(--clr-body);
+}
+.btn-main.is-quiet:hover { background-color: var(--clr-pressed-background); }
+.btn-main.is-quiet:focus-visible { outline-color: var(--clr-body); }
+.btn-main.is-quiet > img { filter: none; }
+.light-theme .btn-main.is-quiet > img { filter: var(--img-filter); }
+
+/* Nav key: no key look, only its icon, framed like the side keys' and as big as the icon of
+   the title bar's name, whose place it takes (layout.css). It can be pressed a little past
+   its edges, and on hover its icon moves the way it points instead of rising. */
 .btn-nav {
-    --btn-color: var(--clr-body);
+    --btn-lift: 0;
+    position: relative;
+    display: block;
+    width: 1.4em;
+    height: 1.4em;
+    padding: 0;
     border: 0;
     background: none;
     box-shadow: none;
+    font-size: var(--fnt-size-text);
 }
-.btn-nav:hover { translate: calc(var(--btn-nudge, 4px) * -1) 0; }
-.btn-nav.is-next:hover { translate: var(--btn-nudge, 4px) 0; }
+.btn-nav::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--gap-s));
+}
+.btn-nav > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: translate var(--transition-time) ease;
+}
+.btn-nav:hover > img { translate: -3px 0; }
+.btn-nav:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: 2px;
+}
 
 /* Close key: no key look, only its icon, a square as wide as the thick left border
    (--border-left) at the top of it, placed against its box (which must be positioned,
@@ -178,18 +226,6 @@
 .side-key[aria-pressed="true"] { --side-brightness: 1; }
 
 /* ------------------------------------------------------------- containers */
-/* Group: buttons in a row that wraps onto as many rows as it needs, spaced by the gap
-   alone. .is-column stacks them instead. */
-.btn-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--btn-gap, var(--space-s));
-}
-.btn-group.is-column {
-    flex-direction: column;
-    flex-wrap: nowrap;
-}
-
 /* Side keys: a column of side keys in a box's thick left border, right under its close
    key, a small gap (--side-gap) after it and between them. Like the close key, it is
    placed against its box, which must be positioned. */

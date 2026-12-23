@@ -138,3 +138,12 @@ export function getPois() {
     return poisPromise;
 }
 
+// Shows a POI's icon, faint, behind a floating box (.has-icon, panels.css), as big as its
+// background says; none for a POI without one.
+export function showPoiArt(box, poi) {
+    box.classList.toggle('has-icon', Boolean(poi?.background));
+    if (!poi?.background) return;
+    box.style.setProperty('--poi-icon', `url("${poi.icon}")`);
+    box.style.setProperty('--poi-icon-size', `${poi.background.size}%`);
+}
+

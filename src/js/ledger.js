@@ -2,19 +2,16 @@
 // the item's name on the left, after its icon if it has one, and on the right its
 // figures, its value with its unit right after it and then its change, and after a gap
 // a sparkline of its history. What a row shows is its line's to say: a market link's,
-// in a fact sheet, shows the pushing item's change weighted by the link, and a stat's
-// adds a meter between its name and its figures, filled to its value in the color of
-// having more of it.
+// in a fact sheet, shows the pushing item's change weighted by the link.
 // The market window has one ledger per <div data-ledger="feed id"> in index.html (the
 // blocs, corps and goods), mounted here; a bloc's or a corp's fact sheet mounts its own
-// with mountLedger (factsheet.js): its stats and affinities, and its market sections.
+// with mountLedger (factsheet.js), in its market section.
 // Rows are persistent (keyed by tag/name): the numbers are tweened between redraws, and
 // rows slide to their new place when the order changes (FLIP technique via the Web
 // Animations API). A ledger redraws on its feed's ticks, if it follows a feed, and
 // whenever its owner asks (refresh). The sort picks the order (SORTS); data-sort sets
-// it in index.html. The numbers are amounts and their change in percent, unless the
-// ledger writes its own (a fact sheet's shares). The colors follow each row's tone: the
-// way its change goes, or what its line() makes of it (a stat whose rise is bad news).
+// it in index.html. The numbers are amounts and their change in percent, and the colors
+// follow the way each row's change goes, none counting as up.
 // A ledger can show its total at the end of the title bar above it (.title-bar-info,
 // layout.css), tweened with the rows (TOTALS). The market window's add the values up,
 // when the rows share one unit: goods each have their own, so their ledger shows no
@@ -58,27 +55,19 @@ export function feedLine(item) {
     };
 }
 
-// Row orders: the biggest first, by value, by change, or by the change's size either way;
-// or as items() gives them (given).
+// Row orders: the biggest first, by value, by change, or by the change's size either way.
 const SORTS = {
     value: (a, b) => b.value - a.value,
     change: (a, b) => b.change - a.change,
-    magnitude: (a, b) => Math.abs(b.change) - Math.abs(a.change),
-    given: () => 0
+    magnitude: (a, b) => Math.abs(b.change) - Math.abs(a.change)
 };
 
-// How a ledger writes its numbers by default: amounts, and their change in percent.
-const AMOUNTS = { value: value => valueFormat.format(value), change: percentText };
-
-// The tones a row can take, each a color (ledger.css).
-const TONES = ['positive', 'negative', 'neutrale'];
-
 // What a ledger can show at the end of its title bar, from the rows' figures on screen:
-// { figure, unit, tone }, its number, the unit after it, and the way it goes, the tone a
-// row would take (TONES); or null for none. The values added up, with their unit, when
-// the rows share one (sum); or the changes compounded, as shifts in log terms add up,
-// colored by the way they go, none counting as up, as a row's change is (compound): a
-// fact sheet's market links, together.
+// { figure, unit, tone }, its number, the unit after it, and the way it goes, "positive" or
+// "negative", in the color a row's change takes, if it goes any way; or null for none. The
+// values added up, with their unit, when the rows share one (sum); or the changes
+// compounded, as shifts in log terms add up, colored by the way they go, none counting as
+// up, as a row's change is (compound): a fact sheet's market links, together.
 const TOTALS = {
     sum: figures => (figures.every(figure => figure.unit === figures[0].unit)
         ? { figure: valueFormat.format(figures.reduce((sum, figure) => sum + figure.value, 0)), unit: figures[0].unit, tone: '' }
@@ -88,6 +77,10 @@ const TOTALS = {
         return { figure: percentText(change), unit: '', tone: change < 0 ? 'negative' : 'positive' };
     }
 };
+
+// What the values of some items of a feed's tree come to, for a title bar with no ledger
+// under it: { figure, unit }, or null when they do not share a unit.
+export const sumOf = items => TOTALS.sum(items.map(feedLine));
 
 // Each node of a feed's tree with the node above it (null at the top), by the tree's
 // root: built once the tree is in, as trees never change shape.
@@ -130,28 +123,20 @@ export function goodsTooltip(feed, item) {
     ].join('\n');
 }
 
-// Mounts a ledger in host, which takes the base class, and keeps it up to date while it
-// is on screen. options:
+// Mounts a ledger in host, which takes the base class, and keeps it up to date while it,
+// or what shares its panel if its title bar shows its total, is on screen. options:
 //   feed           the feed whose ticks redraw it (simulation.js), if any
 //   items()        the items to show, read on every redraw
 //   line(item)     what an item's row shows (feedLine by default): { key, name, value,
-//                  unit, change, history }, and if it likes, its icon (an image's url),
-//                  its tone ("positive", "negative" or "neutrale"; by default the way the
-//                  change goes, none counting as up), and its meter: a bar filled to its
-//                  value, a share from 0 to 1, in the color of the tone it names (the
-//                  tone of having more of it). A line without a value shows its change
-//                  alone.
+//                  unit, change, history }, and if it likes, its icon (an image's url)
 //   sort           one of SORTS, value by default
-//   format         { value(number), change(number) }, the texts of its numbers
-//                  (AMOUNTS by default)
 //   tooltip(item)  a row's browser tooltip, if any
-//   total          one of TOTALS, which the title bar above the ledger shows at its
-//                  end; none by default
+//   total          one of TOTALS, which its title bar shows at its end; none by default
+//   bar            its title bar: by default, the one above it in its panel
 // Returns { refresh, destroy }: refresh() redraws it with the items as they are now (a
 // ledger without a feed draws only then), and destroy() stops it.
-export function mountLedger(host, { feed = null, items, line: lineOf = feedLine, sort = 'value', format = AMOUNTS, tooltip = null, total = null }) {
+export function mountLedger(host, { feed = null, items, line: lineOf = feedLine, sort = 'value', tooltip = null, total = null, bar = host.parentElement?.querySelector(':scope > .title-bar') }) {
     host.classList.add('ledger');
-    const bar = host.parentElement?.querySelector(':scope > .title-bar') || null;
     const label = host.dataset.ledger || bar?.querySelector(':scope > .title-bar-name')?.textContent || 'ledger';
     if (!SORTS[sort]) console.warn(`Ledger "${label}": unknown sort "${sort}", so it sorts by value`);
     if (total && !TOTALS[total]) console.warn(`Ledger "${label}": unknown total "${total}", so its title bar shows none`);
@@ -191,18 +176,15 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
             return node;
         };
         // The figures make one run of text on the right, whose numbers paint() keeps up to
-        // date: the value with its unit right after it, for a line with a value, then the
-        // change. Each is a part the run only breaks between (ledger.css).
+        // date: the value with its unit right after it, then the change. Each is a part the
+        // run only breaks between (ledger.css).
         const figures = span('ledger-figures');
-        const valueEl = Number.isFinite(line.value) ? span('ledger-value') : null;
-        if (valueEl) {
-            const amount = span('ledger-amount');
-            amount.append(valueEl);
-            if (line.unit) amount.append(' ', span('ledger-unit', line.unit));
-            figures.append(amount, ' ');
-        }
+        const amount = span('ledger-amount');
+        const valueEl = span('ledger-value');
+        amount.append(valueEl);
+        if (line.unit) amount.append(' ', span('ledger-unit', line.unit));
         const changeEl = span('ledger-change');
-        figures.append(changeEl);
+        figures.append(amount, ' ', changeEl);
         // The name, after its icon if it has one (.icon-name, base.css).
         const name = span('ledger-name', line.name);
         if (line.icon) {
@@ -212,22 +194,14 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
             name.classList.add('icon-name');
             name.prepend(icon);
         }
-        // The meter, between the name and the figures, which paint() keeps filled to the
-        // value (ledger.css).
-        if (TONES.includes(line.meter)) {
-            const meter = span('ledger-meter');
-            meter.setAttribute('aria-hidden', 'true');
-            row.classList.add('has-meter', `is-meter-${line.meter}`);
-            row.append(name, meter, figures);
-        } else {
-            row.append(name, figures);
-        }
+        row.append(name, figures);
         // The sparkline is the last column (sparkline.js).
         const spark = createSparkline(row);
         const entry = {
             row,
             item: null,
             line,
+            up: null,
             spark,
             valueEl,
             changeEl,
@@ -236,8 +210,7 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
             to: null,
             t0: 0,
             lastValueText: null,
-            lastChangeText: null,
-            lastLevel: null
+            lastChangeText: null
         };
         // The tooltip is a snapshot taken on entering the row (entry.item is the latest
         // item, set on every render).
@@ -249,26 +222,16 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
         return entry;
     }
 
-    // The numbers a row tweens between: its value (none without one) and its change.
-    const figuresOf = line => ({ value: Number.isFinite(line.value) ? line.value : 0, change: line.change });
+    // The numbers a row tweens between: its value and its change.
+    const figuresOf = line => ({ value: line.value, change: line.change });
 
     function paint(entry) {
-        if (entry.valueEl) {
-            const valueText = format.value(entry.cur.value);
-            if (valueText !== entry.lastValueText) {
-                entry.lastValueText = valueText;
-                entry.valueEl.textContent = valueText;
-            }
+        const valueText = valueFormat.format(entry.cur.value);
+        if (valueText !== entry.lastValueText) {
+            entry.lastValueText = valueText;
+            entry.valueEl.textContent = valueText;
         }
-        if (entry.line.meter) {
-            // Kept to a thousandth, so a tween rewrites it only as far as it shows.
-            const level = Math.round(Math.min(1, Math.max(0, entry.cur.value)) * 1000) / 1000;
-            if (level !== entry.lastLevel) {
-                entry.lastLevel = level;
-                entry.row.style.setProperty('--ledger-level', String(level));
-            }
-        }
-        const changeText = format.change(entry.cur.change);
+        const changeText = percentText(entry.cur.change);
         if (changeText !== entry.lastChangeText) {
             entry.lastChangeText = changeText;
             entry.changeEl.textContent = changeText;
@@ -335,7 +298,7 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
             host.appendChild(entry.row);
         });
 
-        // Apply the new order, then set tween targets and each row's tone.
+        // Apply the new order, then set tween targets and the way each row goes.
         const flashes = [];
         shown.forEach(({ item, line }, index) => {
             const entry = rows.get(line.key);
@@ -348,20 +311,19 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
             entry.t0 = now;
             entry.item = item;
             entry.line = line;
-            // The tone colors the change, the sparkline and the row's flash, which marks
-            // a turn from good to bad news or back.
-            const tone = TONES.includes(line.tone) ? line.tone : (line.change >= 0 ? 'positive' : 'negative');
-            updateSparkline(entry.spark, line.history, tone === 'neutrale' ? null : tone === 'positive');
-            TONES.forEach(name => {
-                entry.changeEl.classList.toggle(`is-${name}`, name === tone);
-                entry.row.classList.toggle(`is-${name}`, name === tone);
+            // The way it goes colors the change, the sparkline and the row's flash, which
+            // marks a turn from up to down or back.
+            const up = line.change >= 0;
+            updateSparkline(entry.spark, line.history, up);
+            [entry.row, entry.changeEl].forEach(node => {
+                node.classList.toggle('is-positive', up);
+                node.classList.toggle('is-negative', !up);
             });
-            const prevTone = entry.row.dataset.tone;
-            entry.row.dataset.tone = tone;
-            if (prevTone && prevTone !== tone && tone !== 'neutrale' && prevTone !== 'neutrale') {
+            if (entry.up !== null && entry.up !== up) {
                 entry.row.classList.remove('is-flashing');
                 flashes.push(entry.row);
             }
+            entry.up = up;
         });
         if (flashes.length) {
             void flashes[0].offsetWidth; // restart the flash animation
@@ -401,7 +363,7 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
     }
 
     const stops = [
-        observeVisibility(host, isVisible => {
+        observeVisibility(totalOf ? bar.parentElement : host, isVisible => {
             const changed = inViewport !== isVisible;
             inViewport = isVisible;
             if (!inViewport) {

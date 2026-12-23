@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Theocracy: a banner with the eye of the Faithful. (data/model/rules.json regimes "theocracy") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M12,6 H88 V94 L50,76 L12,94 Z M19,42 Q50,8 81,42 Q50,76 19,42 Z M50,32 A10,10 0 1 0 50,52 A10,10 0 1 0 50,32 Z"/>
+</svg>
+

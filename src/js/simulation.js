@@ -16,6 +16,8 @@
 // themselves, so its members still shift while its total moves by its growth and its
 // links alone. The game reads that total back: the money a bloc's output brings in.
 //
+// The numbers are saved with the game (save.js), so they go on where they were left.
+//
 // DATA SHAPE (after feed-files.js normalizes it)
 //   node = { name, tag?, value, volatility?, children: [...] }
 // Leaves carry a value and may carry their own volatility; parents are always the
@@ -50,10 +52,13 @@
 //                           [{ from, weight }] with the live "from" nodes
 //   distanceFromStart(node) -> log distance of a node (or a snapshot copy) from its
 //                           starting value, as the relations measure it
-//   start()                           warm up the history and publish the starting
-//                                     numbers (feed-loader.js, once the trees are in)
+//   start()                           warm up the history, or take up the saved numbers,
+//                                     and publish them (feed-loader.js, once the trees
+//                                     are in)
 //   tick()                            one step, published to the subscribers; each
 //                                     turn plays one (turn.js)
+import { keepSaved, savedPart, shortened } from './save.js';
+
 export const simulation = (function () {
     // All registered trees used by the simulation and derived views.
     const trees = [];
@@ -155,6 +160,11 @@ export const simulation = (function () {
     function recordHistory(node) {
         node.history.push(node.value);
         if (node.history.length > HISTORY_LENGTH) node.history.shift();
+        readTrend(node);
+    }
+
+    // A node's trend change, from its history.
+    function readTrend(node) {
         const start = node.history[Math.max(0, node.history.length - 1 - TREND_TICKS)];
         node.trendPercent = start ? (node.value - start) / start * 100 : 0;
     }
@@ -415,12 +425,63 @@ export const simulation = (function () {
         feeds.forEach(feed => feed.publish());
     }
 
+    // Depth-first visit of a node and all its descendants, each with the path of keys that
+    // leads to it, which names it in the save.
+    function walkPaths(node, callback, path = '') {
+        callback(node, path);
+        node.children.forEach(child => walkPaths(child, callback, `${path}/${child.tag || child.name}`));
+    }
+
+    // The numbers as they are saved (save.js), by feed, or null before start(): each leaf's
+    // history, as shares of its starting value, so a leaf whose value is changed in the
+    // data files keeps its ups and downs, and what growth has added to each item (trend).
+    // Every parent is their sum, and the rest fades within a few ticks, so it starts afresh.
+    keepSaved('market', () => {
+        if (!warmedUp) return null;
+        return Object.fromEntries(trees.map(({ key, root }) => {
+            const leaves = {};
+            const trends = {};
+            walkPaths(root, (node, path) => {
+                if (node.trend) trends[path] = node.trend;
+                if (!node.children.length) leaves[path] = node.history.map(value => shortened(value / node.baseValue));
+            });
+            return [key, { leaves, trends }];
+        }));
+    });
+
+    // Takes up the saved numbers of a tree. A leaf the save does not know, as the data files
+    // have gained it since, stays as the warm-up left it.
+    function takeUp(root, { leaves = {}, trends = {} }) {
+        walkPaths(root, (node, path) => {
+            node.trend = Number(trends[path]) || 0;
+            const shares = leaves[path];
+            if (node.children.length || !Array.isArray(shares) || !shares.length || !shares.every(share => share > 0)) return;
+            node.history = shares.map(share => share * node.baseValue);
+            node.value = clampValue(node, node.history.at(-1));
+        });
+        const settle = node => {
+            node.children.forEach(settle);
+            if (node.children.length) {
+                const length = Math.min(...node.children.map(child => child.history.length));
+                node.history = Array.from({ length }, (_, i) => node.children.reduce((sum, child) => sum + child.history.at(i - length), 0));
+                node.value = node.history.at(-1);
+            }
+            readTrend(node);
+        };
+        settle(root);
+    }
+
     // Called by feed-loader.js once the trees are registered: the silent warm-up that
-    // fills the history, then the starting numbers go out to the subscribers.
+    // fills the history, then the saved numbers over it, if a game was left, and the
+    // numbers go out to the subscribers.
     function start() {
         if (!warmedUp) {
             warmedUp = true;
             for (let i = 0; i < HISTORY_LENGTH; i++) computeValues();
+            const saved = savedPart('market');
+            trees.forEach(({ key, root }) => {
+                if (saved?.[key]) takeUp(root, saved[key]);
+            });
         }
         publishFeeds();
     }

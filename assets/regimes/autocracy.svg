@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Autocracy: a banner with a single diamond, one alone in power. (data/model/rules.json regimes "autocracy") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M12,6 H88 V94 L50,76 L12,94 Z M50,17 L75,42 L50,67 L25,42 Z"/>
+</svg>
+

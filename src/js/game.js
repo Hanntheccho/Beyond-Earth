@@ -1,8 +1,8 @@
 // game.js - The game on the page, as in Democracy 4: the player governs one bloc, any
 // bloc with a profile. It loads the model (data/model) and the bloc tree
-// (data/bloc-data.json), starts a game with the bloc chosen last (the rules' playerBloc
-// on a first visit; storage.js), plays one turn of it each time the turn key plays one
-// (turn.js), and makes the player's moves: policy changes, coalition changes, the
+// (data/bloc-data.json), takes up the saved game (save.js), or starts one with the bloc
+// chosen last (the rules' playerBloc on a first visit; storage.js), plays one turn of it
+// each time the turn key plays one (turn.js), and makes the player's moves: policy changes, coalition changes, the
 // stances toward the groups (bolster or suppress), and the answer to a dilemma.
 // newGame() starts again, with the same bloc or another. Views follow it with
 // subscribeGame(): the top bar (top-bar.js), the turn panel (turn.js), the government
@@ -15,20 +15,23 @@
 // growth from its economy (growthOf in world.js), which the next turn grows it by; the
 // blocs not played grow by none, as nobody governs them.
 //
-// A game starts from a new random seed; nothing is saved yet. Besides the world, this
-// keeps the bloc's past for the sparklines: its last TRAIL_LENGTH turns of every key, and
-// of its political capital and reserves under "capital" and "reserves"; its last
-// LOG_LENGTH news items, for the headlines; and every bloc as a game with it would start
-// (startingBlocs in world.js), to choose from, and for what the fact sheets show of the
-// blocs not played.
+// A game starts from a new random seed. Besides the world, this keeps the bloc's past for
+// the sparklines: its last TRAIL_LENGTH turns of every key, and of its political capital
+// and reserves under "capital" and "reserves"; its last LOG_LENGTH news items, for the
+// headlines; and every bloc as a game with it would start (startingBlocs in world.js), to
+// choose from, and for what the fact sheets show of the blocs not played. The world, its
+// past and its news are saved after every change, and a game taken up again plays on as it
+// would have, as the world keeps its place in the random numbers (rng.js).
 import { createModel, MODEL_FILES } from '../engine/model.js';
 import { choose, createWorld, growthOf, setGovernment, setPolicy, setStance, startingBlocs, turn } from '../engine/world.js';
 import { createRng } from '../engine/rng.js';
 import { holdLoadingScreen } from './loading-screen.js';
+import { keepSaved, saveSoon, savedPart, shortened } from './save.js';
 import { simulation } from './simulation.js';
 import { readStored, writeStored } from './storage.js';
 
-const TRAIL_LENGTH = 600;
+// The turns the sparklines look back over.
+const TRAIL_LENGTH = 60;
 const LOG_LENGTH = 20;
 // Where the bloc chosen last is kept between visits.
 const BLOC_STORAGE_KEY = 'be-bloc';
@@ -36,11 +39,12 @@ const BLOC_STORAGE_KEY = 'be-bloc';
 // gives it (data-growth in index.html), and its numbers are the blocs' output.
 const OUTPUT_FEED = 'blocs';
 
-// { model, world, rng, trail, log, starts, blocNames, currencies } once loaded: trail maps
-// each key to its recent values, oldest first; log holds the news of the game so far,
-// newest first, each { turn, item } (keepNews); starts each bloc's key to its state at the
-// start of a game; blocNames each bloc's key to its name, and currencies to the currency
-// its market value is given in (its own unit in data/bloc-data.json, or the tree's).
+// { model, world, rng, trail, log, starts, blocNames, currencies, resumed } once loaded:
+// trail maps each key to its recent values, oldest first; log holds the news of the game so
+// far, newest first, each { turn, item } (keepNews); starts each bloc's key to its state at
+// the start of a game; blocNames each bloc's key to its name, and currencies to the
+// currency its market value is given in (its own unit in data/bloc-data.json, or the
+// tree's); and resumed is whether the game was taken up again from a save.
 let game = null;
 let blocTree = null;
 const listeners = new Set();
@@ -72,6 +76,16 @@ function keepNews() {
     game.log = [...latest, ...game.log.filter(entry => entry.turn !== now)].slice(0, LOG_LENGTH);
 }
 
+// How far one of the bloc played's values, or its capital or reserves, has moved since the
+// turn before: the last of its trail is where it stood as this turn began (record).
+export function lastMove(key) {
+    if (!game) return 0;
+    const { bloc } = game.world;
+    const past = game.trail.get(key) ?? [];
+    const now = key in bloc.values ? bloc.values[key] : bloc[key];
+    return now - (past.at(-2) ?? past.at(-1) ?? now);
+}
+
 // The market's growth for the turns to come: the bloc played's, from its economy, and
 // none once its government has fallen; every other bloc's none.
 function driveMarket() {
@@ -84,6 +98,7 @@ function publish() {
     keepNews();
     driveMarket();
     listeners.forEach(listener => listener(game));
+    saveSoon();
 }
 
 // The bloc played's output on the market now (simulation.js), or null before the game
@@ -94,16 +109,53 @@ export function playedOutput() {
     return node?.value > 0 ? node.value : null;
 }
 
+// Puts a game on the page: its world, its past and its news so far.
+function openGame(model, starts, world, trail, log, resumed) {
+    const blocNames = new Map((blocTree.children || []).map(node => [node.tag, node.name]));
+    const currencies = new Map((blocTree.children || []).map(node => [node.tag, node.unit ?? blocTree.unit ?? '']));
+    game = { model, world, rng: createRng(world.rngState), trail, log, starts, blocNames, currencies, resumed };
+    writeStored(BLOC_STORAGE_KEY, world.blocKey);
+}
+
 // A new game with the bloc blocKey, from a new random seed.
 function startGame(model, starts, blocKey) {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const world = createWorld(model, blocTree, seed, blocKey);
     const trail = new Map();
     record(trail, world);
-    const blocNames = new Map((blocTree.children || []).map(node => [node.tag, node.name]));
-    const currencies = new Map((blocTree.children || []).map(node => [node.tag, node.unit ?? blocTree.unit ?? '']));
-    game = { model, world, rng: createRng(world.rngState), trail, log: [], starts, blocNames, currencies };
-    writeStored(BLOC_STORAGE_KEY, blocKey);
+    openGame(model, starts, world, trail, [], false);
+}
+
+// The game as it is saved (save.js), or null before it has loaded.
+keepSaved('game', () => {
+    if (!game) return null;
+    const { world, trail, log } = game;
+    return { world, log, trail: Object.fromEntries([...trail].map(([key, past]) => [key, past.map(shortened)])) };
+});
+
+// Whether a saved game still fits the model: its bloc can be played, and has the same keys
+// as a game with it would start with, as the data files may have changed since.
+function fits(saved, model, starts) {
+    const bloc = saved?.world?.bloc;
+    const start = starts.get(saved?.world?.blocKey);
+    if (!bloc?.values || !start || !saved.trail || !Array.isArray(saved.log)) return false;
+    const keys = Object.keys(start.values);
+    return Object.keys(start).every(key => key in bloc)
+        && model.regimeById.has(bloc.regime)
+        && keys.length === Object.keys(bloc.values).length
+        && keys.every(key => Number.isFinite(bloc.values[key]) && saved.trail[key]?.length > 0);
+}
+
+// Takes up the saved game. Returns whether there was one to take up.
+function resumeGame(model, starts) {
+    const saved = savedPart('game');
+    if (!saved) return false;
+    if (!fits(saved, model, starts)) {
+        console.warn('[Game] The saved game no longer fits the data files, so a new one starts.');
+        return false;
+    }
+    openGame(model, starts, saved.world, new Map(Object.entries(saved.trail)), saved.log, true);
+    return true;
 }
 
 async function loadGame() {
@@ -115,8 +167,10 @@ async function loadGame() {
         blocTree = tree;
         const model = createModel(Object.fromEntries(MODEL_FILES.map((name, index) => [name, parts[index]])));
         const starts = startingBlocs(model, blocTree);
-        const stored = readStored(BLOC_STORAGE_KEY);
-        startGame(model, starts, starts.has(stored) ? stored : model.rules.playerBloc);
+        if (!resumeGame(model, starts)) {
+            const stored = readStored(BLOC_STORAGE_KEY);
+            startGame(model, starts, starts.has(stored) ? stored : model.rules.playerBloc);
+        }
         publish();
     } catch (error) {
         console.error('[Game] The game could not be loaded.', error);

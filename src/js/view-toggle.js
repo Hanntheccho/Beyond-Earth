@@ -1,13 +1,13 @@
 // view-toggle.js - Opens and closes the view windows over the globe (layout.css): the
 // market (#market-view), the government window (#government-view, government.js) and the
 // event window (#event-view, events.js). The first two have a key, pressed while the
-// window is open: the market the ticker's market line (ticker.js), the government window
-// the bloc's name in the top bar (top-bar.js). A press on it opens the window, brings it in
+// window is open: the market the MondayMarket key in the ticker, the government window the
+// bloc's name in the top bar (top-bar.js). A press on it opens the window, brings it in
 // front if it is open behind another, and closes it if it is the one in front. The top
-// bar's numbers, the turn panel's rows (turn.js) and the ticker's headlines open the
-// government window on one of its sections (openView, through government.js), events.js
-// opens and closes the event window (openView, closeView), and the close key at the top of
-// a window's thick left border closes it. A window that opens comes in front of every
+// bar's numbers, the turn panel's rows (turn.js) and the ticker's stats and headlines
+// (ticker.js) open the government window on one of its sections (openView, through
+// government.js), events.js opens and closes the event window (openView, closeView), and
+// the close key at the top of a window's thick left border closes it. A window that opens comes in front of every
 // floating box (front.js; view-window.js moves the windows); it rises into place as it
 // opens and sinks away as it closes (base.css, closing.js), and counts as closed from the
 // moment it starts to. Whether a window with a key is open is remembered between visits

@@ -21,24 +21,24 @@
 }
 /* POI with a dataKey in data/pois.json (pois.js): it switches between its briefing and
    its fact sheet (factsheet.css) with a key for each, stacked in its thick left border
-   right under its close key, and under them the play key of a bloc that can be played
-   (side keys, buttons.css). It is wider and taller than a plain popup, and the same size
-   on both sides, so switching does not resize it. */
+   right under its close key (side keys, buttons.css), over the play key at its foot, for a
+   bloc that can be played. It is wider and taller than a plain popup, and the same size on
+   both sides, so switching does not resize it; and it keeps the room of its scrollbar, so
+   nothing moves aside as sections of the sheet fold away and all of it fits. */
 .poi-popup.has-data {
     width: var(--poi-popup-data-width);
     max-width: none;
-    height: 500px;
+    height: min(570px, 100vh - 2 * var(--space-s));
     max-height: none;
 }
-/* POI with a background in data/pois.json: its icon, faded, behind the text, which is not
-   positioned (the shared artwork rule in base.css), as wide as a share of the popup
-   (--poi-art-width, from the POI's background size, a percentage set by pois.js). */
-.poi-popup.has-icon { --poi-art-width: calc(var(--poi-icon-size) * .8); }
-.poi-popup.has-icon::before {
-    inset: 0;
-    z-index: -1;
-    background-image: var(--poi-icon);
-    background-size: var(--poi-art-width);
+.poi-popup.has-data > .tooltip-text {
+    flex: 1;
+    scrollbar-gutter: stable;
+}
+.poi-foot {
+    flex: none;
+    padding: var(--space-s);
+    border-top: var(--border);
 }
 
 /* ------------------------------------------------------ inline POI links */

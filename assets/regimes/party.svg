@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Party State: a banner with the star of the one party. (data/model/rules.json regimes "party") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M12,6 H88 V94 L50,76 L12,94 Z M50,15 L57.41,34.81 L78.53,35.73 L61.98,48.89 L67.63,69.27 L50,57.6 L32.37,69.27 L38.02,48.89 L21.47,35.73 L42.59,34.81 Z"/>
+</svg>
+

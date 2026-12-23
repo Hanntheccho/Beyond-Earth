@@ -1,11 +1,42 @@
-/* options.css - The options menu: the panel that opens beside the options toggle in the
-   header column (header.css), its rows, checkboxes, and sliders with their readouts.
-   The range input's own look is in controls.css. */
+/* options.css - The options key, docked to the top right corner of the screen, and the menu
+   it opens beside it: its rows, checkboxes, and sliders with their readouts. The range
+   input's own look is in controls.css. */
+
+/* ------------------------------------------------------------- key */
+/* As tall as the top bar's numbers, on the other side of the screen, with its thick border
+   against the screen's edge, as the turn panel's is under it; it lights up while the menu
+   is open. Its cut corner, and the texture of that border, are in panels.css. */
+.options-toggle {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: var(--z-header);
+    display: grid;
+    place-items: center;
+    width: var(--options-key-width);
+    height: calc(var(--top-bar-height) - var(--panel-cut));
+    border: var(--border);
+    border-top: 0;
+    border-right-width: var(--border-left);
+    background-color: var(--clr-background);
+    box-shadow: var(--box-shadow);
+}
+.options-toggle > img {
+    width: calc(var(--fnt-size-h2) * 1.6);
+    height: calc(var(--fnt-size-h2) * 1.6);
+    object-fit: contain;
+}
+.options-toggle:hover,
+.options-toggle:focus-visible { background-color: var(--clr-pressed-background); }
+.options-toggle:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: -4px;
+}
+.options-toggle[aria-expanded="true"] { border-right-color: var(--clr-pressed-border); }
 
 /* ------------------------------------------------------------- panel */
-/* Opens to the left of the options toggle, the first key of the header column, in line
-   with it; styled like the globe readouts. Placed with --header-step, a slot of the
-   column; dragging it from anywhere but its controls moves it from there until it closes
+/* Opens to the left of the options key (--options-key-width); styled like the globe
+   readouts. Dragging it from anywhere but its controls moves it from there until it closes
    (options-menu.js). Its labels, checkboxes and sliders keep their own cursors. Its cut
    corners and the texture of its left border, which every floating box shares, are in
    panels.css; it has more room at its top than at its foot, so the title bar's line stays
@@ -15,7 +46,7 @@
     --check-size: 16px;
     position: fixed;
     top: var(--space-s);
-    right: calc(var(--space-s) + var(--header-step));
+    right: calc(var(--options-key-width) + var(--space-s));
     z-index: calc(var(--z-floating) + var(--stack, 0));
     display: flex;
     flex-direction: column;

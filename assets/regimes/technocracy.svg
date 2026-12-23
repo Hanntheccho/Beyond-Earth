@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Technocracy: a banner with the flask of the Technocrats. (data/model/rules.json regimes "technocracy") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M12,6 H88 V94 L50,76 L12,94 Z M37,15 H63 V23 H57 V38 L75,67 H25 L43,38 V23 H37 Z"/>
+</svg>
+

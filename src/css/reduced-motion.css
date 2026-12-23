@@ -22,16 +22,19 @@
         .options-menu,
         .turn-key > img,
         .side-key > img,
+        .factsheet-enact > img,
         button
     ),
     body::before,
     body::after,
-    .globe-ring::before {
+    .globe-ring::before,
+    .factsheet-enact::after {
         animation: none !important;
         transition: none !important;
         animation-delay: 0ms !important;
     }
     button:hover { translate: none; }
+    .factsheet-pulse { display: none; }
 }
 
 body.reduced-motion :is(
@@ -50,14 +53,17 @@ body.reduced-motion :is(
     .options-menu,
     .turn-key > img,
     .side-key > img,
+    .factsheet-enact > img,
     button
 ),
 body.reduced-motion::before,
 body.reduced-motion::after,
-body.reduced-motion .globe-ring::before {
+body.reduced-motion .globe-ring::before,
+body.reduced-motion .factsheet-enact::after {
     animation: none !important;
     transition: none !important;
     animation-delay: 0ms !important;
 }
 body.reduced-motion button:hover { translate: none; }
+body.reduced-motion .factsheet-pulse { display: none; }
 

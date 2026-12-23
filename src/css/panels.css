@@ -1,27 +1,45 @@
 /* panels.css - The look the panels share, both the floating boxes (front.js: the view
    windows, the POI popup, the options menu and the tooltips) and the panels docked to the
-   screen's edges, the top bar (top-bar.css) and the turn panel (turn-panel.css): a texture
-   down their thick border, and corners cut off. Loaded after options.css and tooltip.css,
-   whose backgrounds would take the texture off again; the docked panels, loaded later,
-   set their background's color alone. */
+   screen's corners, the top bar (top-bar.css), the options key (options.css) and the turn
+   panel (turn-panel.css): a texture down their thick border, and corners cut off; and the
+   icon some floating boxes have behind their content. Loaded after options.css and
+   tooltip.css, whose backgrounds would take the texture off again; the docked panels,
+   loaded later, set their background's color alone. */
 
 /* ------------------------------------------------------------- border texture */
 /* The texture (panel-border.svg) is as wide as the thick left border (--border-left),
    whatever its own size, and repeats down it, under the border's see-through color and
    the keys that sit in it (buttons.css). On the docked panels, that border is the one
    against the screen's edge: the left one of the bloc's name, in the top bar, and the
-   right one of the turn panel. */
+   right ones of the options key and the turn panel. */
 .view-window,
 .tooltip-popup,
 .options-menu,
 .top-bar-name,
+.options-toggle,
 .turn-panel {
     background-image: url("../../assets/interface/panel-border.svg");
     background-origin: border-box;
     background-size: var(--border-left) auto;
     background-repeat: repeat-y;
 }
+.options-toggle,
 .turn-panel { background-position: right; }
+
+/* ------------------------------------------------------------- icon */
+/* A floating box with a POI's icon, faint, behind its content (poi-data.js showPoiArt): the
+   POI popup, with its own, and the government window, with the bloc's. The shared artwork
+   rule (base.css) draws it; it is as wide as a share of the popup (--poi-icon-size, from
+   data/pois.json), and as big as a window shows whole. */
+.has-icon::before {
+    z-index: -1;
+    background-image: var(--poi-icon);
+    background-size: calc(var(--poi-icon-size) * .8);
+}
+.view-window.has-icon::before {
+    inset: calc(var(--space-m) * 2.5);
+    background-size: contain;
+}
 
 /* ------------------------------------------------------------- cut corners */
 /* A floating box's top right corner is cut by --panel-cut (tokens.css), and its bottom left
@@ -42,12 +60,16 @@
         border-bottom-right-radius: var(--panel-cut);
         corner-shape: bevel;
     }
+    .options-toggle {
+        border-bottom-left-radius: var(--panel-cut);
+        corner-shape: bevel;
+    }
     .turn-panel {
         border-top-left-radius: var(--panel-cut);
         corner-shape: bevel;
     }
-    /* The turn key has both of the docked panels' cuts, smaller. */
-    .turn-key {
+    /* A main key (buttons.css) has the docked panels' cuts on both corners, smaller. */
+    .btn-main {
         border-radius: calc(var(--panel-cut) * .6) 0;
         corner-shape: bevel;
     }

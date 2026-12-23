@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- back.svg - The key that goes up a level in a treemap (src/js/treemap.js): a triangle that
+     points back, drawn on the frame of the other keys' icons (data.svg, menu.svg,
+     play.svg). -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="100.0001mm"
+   height="100.0001mm"
+   viewBox="0 0 100.0001 100.0001"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="frame"
+     style="fill:#ffffff;fill-rule:evenodd"
+     d="M 0,0 V 100.0001 H 100.0001 V 0 Z M 9.9999064,9.9999064 H 90.000191 V 90.000191 H 9.9999064 Z" />
+  <path
+     id="back"
+     style="fill:#ffffff"
+     d="M 32,50 62,20 V 80 Z" />
+</svg>
+

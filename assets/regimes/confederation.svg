@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Confederation: a banner with four diamonds, its members side by side. (data/model/rules.json regimes "confederation") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M12,6 H88 V94 L50,76 L12,94 Z M50,14 L61,25 L50,36 L39,25 Z M67,31 L78,42 L67,53 L56,42 Z M50,48 L61,59 L50,70 L39,59 Z M33,31 L44,42 L33,53 L22,42 Z"/>
+</svg>
+

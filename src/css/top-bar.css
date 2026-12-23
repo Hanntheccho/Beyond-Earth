@@ -1,11 +1,11 @@
 /* top-bar.css - The top bar (src/js/top-bar.js): what the bloc the player governs has, in
    the top left corner of the screen, docked to its edges and only as wide as what it
-   shows, so the globe has the rest. First the bloc's name beside its icon, the government
-   window's key and the tallest part; then its numbers, each a key. The cut corners, and
-   the texture of the name's thick left border, are in panels.css. The view windows open
-   below the bar (--top-bar-room, layout.css), and lie over it when moved there
-   (--z-floating). On a narrow screen the name gives up its room first, cut short with an
-   ellipsis, down to its icon (its title tells it whole); then the numbers their icons, and
+   shows, so the globe has the rest. First the bloc's name, the government window's key and
+   the tallest part; then its numbers, each a gauge (gauges.css). The cut corners, and the
+   texture of the name's thick left border, are in panels.css. The view windows open below
+   the bar (--top-bar-room, layout.css), and lie over it when moved there (--z-floating).
+   On a narrow screen the name gives up its room first, cut short with an ellipsis, down to
+   a square of its background (its title tells it whole); then the numbers their icons, and
    only then their figures. */
 .top-bar {
     position: fixed;
@@ -14,30 +14,23 @@
     z-index: var(--z-header);
     display: flex;
     align-items: flex-start;
-    max-width: calc(100% - var(--header-step) - var(--space-s)); /* the options key's room */
+    max-width: calc(100% - var(--options-key-width) - var(--space-s)); /* clear of the options key */
     font-size: var(--fnt-size-bttn);
-}
-.top-bar-name:hover,
-.top-bar-item:hover { background-color: var(--clr-pressed-background); }
-/* The focus rings are drawn inside the keys, as they run along the screen's edges. */
-.top-bar-name:focus-visible,
-.top-bar-item:focus-visible {
-    background-color: var(--clr-pressed-background);
-    outline: 1px solid var(--clr-body);
-    outline-offset: -4px;
 }
 
 /* ------------------------------------------------------------- name */
 /* Its thick left border is the windows' (--border-left), and lights up while the
-   government window is open. It lies over the numbers, which its shadow falls on. */
+   government window is open. It lies over the numbers, which its shadow falls on. Its
+   focus ring is drawn inside it, as it runs along the screen's edges. */
 .top-bar-name {
     position: relative;
     z-index: 1;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    flex: 0 99999 auto; /* so the numbers lose nothing until it is down to its icon */
-    align-content: center;
-    gap: 4px var(--gap-m);
+    display: flex;
+    flex: 0 99999 auto; /* so the numbers lose nothing until it is down to a square */
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: calc(var(--top-bar-height) + var(--border-left));
     height: var(--top-bar-height);
     padding: 0 calc(var(--panel-cut) + var(--space-s)) 0 var(--gap-m);
     border: var(--border);
@@ -45,18 +38,32 @@
     border-left-width: var(--border-left);
     background-color: var(--clr-background);
     box-shadow: var(--box-shadow);
+    overflow: hidden;
 }
 .top-bar-name[aria-pressed="true"] { border-left-color: var(--clr-pressed-border); }
+.top-bar-name:hover,
+.top-bar-name:focus-visible { background-color: var(--clr-pressed-background); }
+.top-bar-name:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: -4px;
+}
+/* The bloc's icon, faint, behind its name: in the middle of the key, and bigger than it is
+   tall, so the key cuts it off above and below. */
 .top-bar-name > img {
-    grid-row: 1 / span 2;
-    grid-column: 1;
-    width: calc(var(--fnt-size-h1) * 2);
-    height: calc(var(--fnt-size-h1) * 2);
+    --art-size: calc(var(--top-bar-height) * 2.2);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: -1;
+    width: var(--art-size);
+    height: var(--art-size);
     object-fit: contain;
+    translate: -50% -50%;
+    opacity: var(--opacity-faint);
+    pointer-events: none;
 }
 .top-bar-title,
 .top-bar-sub {
-    grid-column: 2;
     overflow: hidden;
     letter-spacing: var(--letter-spacing);
     text-overflow: ellipsis;
@@ -64,20 +71,17 @@
     white-space: nowrap;
 }
 .top-bar-title {
-    align-self: end;
     color: var(--clr-body);
     font-size: var(--fnt-size-h2);
     font-weight: bold;
     line-height: 1.2;
 }
-.top-bar-sub {
-    align-self: start;
-    color: var(--clr-data);
-}
+.top-bar-sub { color: var(--clr-data); }
 .top-bar.is-fallen .top-bar-sub { color: var(--clr-negative); }
 
 /* ------------------------------------------------------------- numbers */
-/* Their strip runs from the name down to where the name's corner is cut. */
+/* Their strip runs from the name down to where the name's corner is cut. The gauges' side
+   padding narrows with the screen. */
 .top-bar-items {
     display: flex;
     flex: 0 1 auto;
@@ -92,60 +96,12 @@
     box-shadow: var(--box-shadow);
     overflow: hidden;
 }
-/* A number: its icon beside its value, with its unit and how it changes, over its name,
-   and a meter along its foot. Its side padding narrows with the screen. */
-.top-bar-item {
-    --item-pad: clamp(var(--gap-s), 1.2vw, 18px);
-    position: relative;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+.top-bar-items > .gauge {
+    --gauge-pad: clamp(var(--gap-s), 1.2vw, 18px);
     flex: 0 1 auto;
-    align-content: center;
-    min-width: 0;
-    padding: 0 var(--item-pad) var(--track-height);
 }
-.top-bar-item + .top-bar-item { border-left: var(--border-thin); }
-.top-bar-item > img {
-    grid-row: 1 / span 2;
-    align-self: center;
-    width: calc(var(--fnt-size-text) * 2);
-    height: calc(var(--fnt-size-text) * 2);
-    margin-right: var(--space-s);
-    object-fit: contain;
-}
+.top-bar-items > .gauge + .gauge { border-left: var(--border-thin); }
 @media (max-width: 900px) {
-    .top-bar-item > img { display: none; }
+    .top-bar-items > .gauge > img { display: none; }
 }
-.top-bar-figures,
-.top-bar-label {
-    grid-column: 2;
-    overflow: hidden;
-    color: var(--clr-data);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.top-bar-figures { line-height: 1.15; }
-.top-bar-value {
-    color: var(--clr-body);
-    font-size: var(--fnt-size-h2);
-    font-weight: bold;
-}
-.top-bar-unit:not(:empty) { margin-left: .7ch; }
-.top-bar-change { margin-left: 1.4ch; }
-.top-bar-label {
-    letter-spacing: var(--letter-spacing);
-    line-height: 1.3;
-    text-transform: uppercase;
-}
-/* The ledgers' meter (.ledger-meter, ledger.css), in the text color, or red. */
-.top-bar-meter {
-    --ledger-meter-color: var(--clr-body);
-    position: absolute;
-    right: var(--item-pad);
-    bottom: var(--track-height);
-    left: var(--item-pad);
-}
-.top-bar-meter.is-negative { --ledger-meter-color: var(--clr-negative); }
-.top-bar .is-positive { color: var(--clr-positive); }
-.top-bar .is-negative { color: var(--clr-negative); }
 

@@ -1,7 +1,10 @@
-// audio.js - Background music and interface sounds, each with an on/off toggle and a
-// volume slider in the options menu. Every choice is remembered between visits. The
-// interface sounds are the click, and the turn's own, heavier sound (playTurnSound), which
-// the turn key plays in place of the click (turn.js).
+// audio.js - Background music and the interface's sounds, each with an on/off toggle and a
+// volume slider in the options menu. Every choice is remembered between visits. sounds.js
+// makes the sounds; which press makes which is here (PRESS_SOUNDS), but for the few that
+// what the press did plays itself, as it alone knows how it came out (playSound): a turn or
+// a new game (turn.js, pois.js), a globe marker's popup (pois.js), a move refused
+// (factsheet.js).
+import { makeSound } from './sounds.js';
 import { readFlag, readPercent, writeFlag, writeStored } from './storage.js';
 
 const MUSIC_STORAGE_KEY = 'be-music';
@@ -9,20 +12,15 @@ const MUSIC_VOLUME_STORAGE_KEY = 'be-music-volume';
 const SFX_STORAGE_KEY = 'be-sfx';
 const SFX_VOLUME_STORAGE_KEY = 'be-sfx-volume';
 
-// Clicks on these play the click sound (globe markers are buttons too), but on the turn
-// key, which plays its own (turn.js).
-const CLICK_SOUND_TARGETS = 'button, input[type="checkbox"], .treemap-tile.has-children';
-const OWN_SOUND = '#turn-key';
-
 const backgroundMusic = document.getElementById('music');
-const clickSound = document.getElementById('audio');
 const musicToggle = document.getElementById('music-toggle');
 const sfxToggle = document.getElementById('sfx-toggle');
+const sfxSlider = document.getElementById('sfx-volume');
 
-// Volume slider, 0 to 100, applied to one audio element.
-function bindVolume(audio, input, readout, storageKey) {
+// Volume slider, 0 to 100, which sets a volume from 0 to 1.
+function bindVolume(input, readout, storageKey, setVolume) {
     function apply(percent, save) {
-        if (audio) audio.volume = percent / 100;
+        setVolume(percent / 100);
         if (input) input.value = String(percent);
         if (readout) readout.textContent = `${percent}%`;
         if (save) writeStored(storageKey, String(percent));
@@ -44,8 +42,8 @@ function setMusicWanted(isOn) {
 }
 
 if (musicToggle) musicToggle.checked = musicWanted;
-bindVolume(backgroundMusic, document.getElementById('music-volume'),
-    document.getElementById('music-volume-readout'), MUSIC_VOLUME_STORAGE_KEY);
+bindVolume(document.getElementById('music-volume'), document.getElementById('music-volume-readout'),
+    MUSIC_VOLUME_STORAGE_KEY, volume => { if (backgroundMusic) backgroundMusic.volume = volume; });
 
 // Browsers only allow audio after a user gesture. If music was left on last visit,
 // it starts with the first click or key press.
@@ -72,126 +70,71 @@ musicToggle?.addEventListener('change', () => {
 
 // On by default, with their own volume.
 let sfxWanted = readFlag(SFX_STORAGE_KEY, true);
+let sfxVolume = 1;
 if (sfxToggle) sfxToggle.checked = sfxWanted;
-bindVolume(clickSound, document.getElementById('sfx-volume'),
-    document.getElementById('sfx-volume-readout'), SFX_VOLUME_STORAGE_KEY);
+bindVolume(sfxSlider, document.getElementById('sfx-volume-readout'),
+    SFX_VOLUME_STORAGE_KEY, volume => { sfxVolume = volume; });
 
+// Whether the press going on has made its sound, as each makes one alone.
+let hasSounded = false;
+
+// Plays a sound (sounds.js SOUNDS), while the interface sounds are on. Within a press, it
+// is that press's own, in place of the one PRESS_SOUNDS has for it.
+export function playSound(name) {
+    hasSounded = true;
+    if (sfxWanted) makeSound(name, sfxVolume);
+}
+
+// Turned on, they answer; and their slider, let go, says how loud they are now.
 sfxToggle?.addEventListener('change', () => {
     sfxWanted = sfxToggle.checked;
     writeFlag(SFX_STORAGE_KEY, sfxWanted);
+    playSound('on');
 });
+sfxSlider?.addEventListener('change', () => playSound('click'));
 
-// Plays the click sound from its start, while the interface sounds are on.
-export function playClickSound() {
-    if (!clickSound || !sfxWanted) return;
-    try {
-        clickSound.currentTime = 0;
-        clickSound.play().catch(() => {});
-    } catch (error) {
-        console.error('Click sound failed:', error);
+const isOn = key => key.matches('[aria-pressed="true"], [aria-expanded="true"]');
+
+// What a press sounds like, by what is pressed: the first line that matches it, or what it
+// lies in. Each has a sound's name, or what gives one from the key as the press left it, or
+// null for what plays its own, or makes no sound.
+const PRESS_SOUNDS = [
+    // What shuts a box.
+    ['.close-key, [data-event-done]', 'close'],
+    // The keys of the windows and of the options menu, which open theirs or close it, and
+    // the ones that open a window on what they show.
+    ['.top-bar-name, .ticker-market, .options-toggle', key => (isOn(key) ? 'open' : 'close')],
+    ['.top-bar-items .gauge, .ticker-stats, .ticker-headline, .turn-row', 'open'],
+    // The player's moves.
+    ['.factsheet-enact', 'enact'],
+    ['.factsheet-choice-key', 'decide'],
+    ['.factsheet-key', 'commit'],
+    // The play key, while it only asks to be pressed again.
+    ['.poi-foot .btn-main', 'warn'],
+    ['#turn-key, .globe-marker, #sfx-toggle', null],
+    // What stays as it is put.
+    ['input[type="checkbox"]', key => (key.checked ? 'on' : 'off')],
+    ['input', null],
+    ['.gauge[aria-pressed], .side-key', key => (isOn(key) ? 'on' : 'off')],
+    // What opens and closes inside a box: a treemap's levels, a fact sheet's sections, and
+    // the details of its stats, its groups and its entries.
+    ['.treemap-tile.has-children', 'unfold'],
+    ['.btn-nav', 'fold'],
+    ['.title-bar.is-foldable', key => (key.classList.contains('is-folded') ? 'fold' : 'unfold')],
+    ['button.gauge, .factsheet-clout-group, .factsheet-entry', key => (key.classList.contains('is-open') ? 'unfold' : 'fold')],
+    ['button', 'click']
+];
+
+// Heard from the window, before anything a press does and after all of it.
+window.addEventListener('click', () => { hasSounded = false; }, { capture: true });
+window.addEventListener('click', event => {
+    if (hasSounded || event.target.closest?.(':disabled')) return;
+    for (const [selector, sound] of PRESS_SOUNDS) {
+        const key = event.target.closest?.(selector);
+        if (!key) continue;
+        const name = typeof sound === 'function' ? sound(key) : sound;
+        if (name) playSound(name);
+        return;
     }
-}
-
-document.body.addEventListener('click', event => {
-    const target = event.target.closest?.(CLICK_SOUND_TARGETS);
-    if (target && !target.matches(OWN_SOUND)) playClickSound();
 });
-
-// ---------------------------------------------------------------- turn sound
-
-// The turn's own sound, heavier than a click, made on the spot (Web Audio), so it needs no
-// file: a low boom that sinks as it fades, under a dark rumble of noise whose filter
-// closes as it swells and dies, and a faint, out-of-tune ring above both. It lasts
-// TURN_SECONDS. Its parts' loudness is set against each other here, and the whole follows
-// the interface sounds' volume (the click's), at TURN_GAIN of it, which keeps a sound this
-// low as loud to the ear as the click.
-const TURN_SECONDS = 1.8;
-const TURN_GAIN = 0.8;
-// The boom: a sine from its first pitch down to its last, in Hz, at its loudness, which it
-// reaches within its attack, in seconds.
-const BOOM_HZ = [92, 34];
-const BOOM_GAIN = 0.9;
-const BOOM_ATTACK_SECONDS = 0.01;
-// The rumble: noise through a low-pass filter from its first cutoff down to its last, in
-// Hz, swelling to its loudness after RUMBLE_SWELL_SECONDS, then dying away.
-const RUMBLE_HZ = [900, 90];
-const RUMBLE_GAIN = 0.35;
-const RUMBLE_SWELL_SECONDS = 0.12;
-// The ring: two triangle waves a little apart, in Hz, faint, which beat against each other,
-// reaching their loudness within their attack, in seconds.
-const RING_HZ = [311, 329];
-const RING_GAIN = 0.05;
-const RING_ATTACK_SECONDS = 0.05;
-// A level this close to silence counts as silence, as an exponential ramp cannot reach 0.
-const SILENCE = 0.0001;
-
-// Made on the first turn, a user's gesture, which browsers ask before any audio plays.
-let audioContext = null;
-let noise = null;
-
-// A stretch of white noise, made once and looped for every rumble.
-function noiseBuffer(context) {
-    if (noise) return noise;
-    noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
-    const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    return noise;
-}
-
-// A gain that rises from silence to level within attack seconds of start, then dies away to
-// silence by end.
-function envelope(context, level, start, attack, end) {
-    const gain = context.createGain();
-    gain.gain.setValueAtTime(SILENCE, start);
-    gain.gain.exponentialRampToValueAtTime(level, start + attack);
-    gain.gain.exponentialRampToValueAtTime(SILENCE, end);
-    return gain;
-}
-
-// Plays the turn's sound, while the interface sounds are on and the browser can make it.
-export function playTurnSound() {
-    if (!sfxWanted) return;
-    const Context = window.AudioContext || window.webkitAudioContext;
-    if (!Context) return;
-    try {
-        audioContext ??= new Context();
-        if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
-        const context = audioContext;
-        const start = context.currentTime;
-        const end = start + TURN_SECONDS;
-        const out = context.createGain();
-        out.gain.value = (clickSound?.volume ?? 1) * TURN_GAIN;
-        out.connect(context.destination);
-
-        const boom = context.createOscillator();
-        boom.type = 'sine';
-        boom.frequency.setValueAtTime(BOOM_HZ[0], start);
-        boom.frequency.exponentialRampToValueAtTime(BOOM_HZ[1], end);
-        boom.connect(envelope(context, BOOM_GAIN, start, BOOM_ATTACK_SECONDS, end)).connect(out);
-        boom.start(start);
-        boom.stop(end);
-
-        const rumble = context.createBufferSource();
-        rumble.buffer = noiseBuffer(context);
-        rumble.loop = true;
-        const filter = context.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(RUMBLE_HZ[0], start);
-        filter.frequency.exponentialRampToValueAtTime(RUMBLE_HZ[1], end);
-        rumble.connect(filter).connect(envelope(context, RUMBLE_GAIN, start, RUMBLE_SWELL_SECONDS, end)).connect(out);
-        rumble.start(start);
-        rumble.stop(end);
-
-        RING_HZ.forEach(hz => {
-            const ring = context.createOscillator();
-            ring.type = 'triangle';
-            ring.frequency.value = hz;
-            ring.connect(envelope(context, RING_GAIN, start, RING_ATTACK_SECONDS, end)).connect(out);
-            ring.start(start);
-            ring.stop(end);
-        });
-    } catch (error) {
-        console.error('Turn sound failed:', error);
-    }
-}
 

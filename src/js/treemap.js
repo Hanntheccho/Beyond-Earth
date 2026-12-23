@@ -147,15 +147,17 @@ export const mountTreemap = (function () {
         return 1;
     }
 
-    // options: root, the node whose children the board starts with; backButton and
-    // nameElement, its title bar's back key and level name; onItems(items), told the items
-    // on the board after each draw; useTags, accessible. Returns { update, destroy }.
+    // options: root, the node whose children the board starts with, and title, what it is
+    // called; backButton and nameElement, its title bar's back key and level name;
+    // onItems(items), told the items on the board after each draw; useTags, accessible.
+    // Returns { update, destroy }.
     function mount(host, options) {
         let path = [];
         const getChildren = node => Array.isArray(node.children) ? node.children : [];
         const getValue = node => Number(node.value) || 0;
         const getLabel = node => node.label || getName(node);
         const keyOf = node => node.tag || node.name;
+        const levelName = node => (node === options.root ? options.title : getName(node));
         const backButton = options.backButton || null;
         const nameElement = options.nameElement || null;
         const labelSize = options.useTags ? TAG_LABEL_SIZE : LABEL_SIZE;
@@ -228,10 +230,12 @@ export const mountTreemap = (function () {
             group.addEventListener('pointerenter', () => { tile.titleEl.textContent = tooltipText(tile.item); });
             if (canDrill) {
                 // Reads tile.item at click time so it never goes stale across ticks.
-                const drill = () => { path.push({ node: tile.item, depth: path.length }); render(); };
-                group.addEventListener('click', drill);
+                group.addEventListener('click', () => { path.push({ node: tile.item, depth: path.length }); render(); });
+                // A tile is no button, so a key press on it is made a click here.
                 group.addEventListener('keydown', event => {
-                    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); drill(); }
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    group.dispatchEvent(new MouseEvent('click', { bubbles: true }));
                 });
             }
             return tile;
@@ -316,14 +320,15 @@ export const mountTreemap = (function () {
         document.addEventListener('visibilitychange', resume);
 
         // The title bar only depends on the path, so it is updated when the path changes:
-        // the name of the level on screen, and the back key, shown below the root level
-        // and named after the level it goes up to.
+        // the name of the level on screen, and the back key, shown below the root level,
+        // which says the level it goes up to.
         function updateNavBar(current) {
-            if (nameElement) nameElement.textContent = getName(current.node);
+            if (nameElement) nameElement.textContent = levelName(current.node);
             if (!backButton) return;
             backButton.hidden = path.length === 0;
             const parent = path.length > 1 ? path[path.length - 2].node : options.root;
-            backButton.setAttribute('aria-label', `Back to ${getName(parent)}`);
+            backButton.title = `Back to ${levelName(parent)}`;
+            backButton.setAttribute('aria-label', backButton.title);
         }
 
         function render() {
@@ -344,7 +349,7 @@ export const mountTreemap = (function () {
                 svg = add(host, 'svg', {
                     role: options.accessible ? 'img' : 'presentation',
                     'aria-hidden': options.accessible ? 'false' : 'true',
-                    'aria-label': options.accessible ? `${getName(current.node)} treemap` : null
+                    'aria-label': options.accessible ? `${levelName(current.node)} treemap` : null
                 });
                 setBoardSize();
                 updateNavBar(current);
@@ -403,11 +408,12 @@ export const mountTreemap = (function () {
     // window), in host the first time it is on screen, then follows the feed. The board's
     // first render replaces whatever the host holds, such as a loading message. options:
     // backButton and nameElement, the back key and level name of the title bar (layout.css)
-    // above the host, outside what each render replaces, which names the root at once;
-    // onItems(items), told the items on the board after each draw. Returns { destroy },
-    // which stops it.
+    // above the host, outside what each render replaces: the root goes by what the name
+    // already says, or by its own name if it says nothing yet; onItems(items), told the
+    // items on the board after each draw. Returns { destroy }, which stops it.
     function mountTree(host, root, { feedId, backButton = null, nameElement = null, onItems = null }) {
-        if (nameElement) nameElement.textContent = getName(root);
+        const title = nameElement?.textContent.trim() || getName(root);
+        if (nameElement) nameElement.textContent = title;
         let chart = null;
         let inViewport = false;
 
@@ -417,7 +423,7 @@ export const mountTreemap = (function () {
                 chart.update();
                 return;
             }
-            chart = mount(host, { root, backButton, nameElement, onItems, useTags: usesTags(feedId), accessible: true });
+            chart = mount(host, { root, title, backButton, nameElement, onItems, useTags: usesTags(feedId), accessible: true });
         }
 
         const stops = [
@@ -436,8 +442,9 @@ export const mountTreemap = (function () {
         };
     }
 
-    // The market window's treemaps, each in its panel with its title bar. Each reports the
-    // items on its board to the ledger of its feed (ledger.js) with a treemap:items event.
+    // The market window's treemaps, each in its panel over the ledger of its feed, under the
+    // title bar they share. Each reports the items on its board to that ledger (ledger.js)
+    // with a treemap:items event.
     window.addEventListener('feeds:loaded', event => {
         const { id, root } = event.detail || {};
         const host = findHost(id);

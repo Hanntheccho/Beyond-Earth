@@ -5,6 +5,7 @@
 // turn panel (turn.js) or the dilemma's headline (ticker.js) while it waits, as no turn is
 // played until the government decides, and closes once the player has chosen, has taken
 // note of an event (its key with data-event-done), or plays on, and when a new game starts.
+// A game taken up again (save.js) opens it for a dilemma that still waits alone.
 import { renderFactsheet } from './factsheet.js';
 import { subscribeGame } from './game.js';
 import { closeView, openView } from './view-toggle.js';
@@ -32,6 +33,10 @@ let waited = false;
 subscribeGame(game => {
     const { world } = game;
     const waiting = Boolean(world.bloc.dilemma) && !world.over;
+    if (game.resumed && shownGame === null && !waiting) {
+        shownGame = game;
+        shownTurn = world.turn;
+    }
     const fresh = world.news.some(item => item.type === 'event') && (shownGame !== game || shownTurn !== world.turn);
     if (fresh) {
         shownGame = game;

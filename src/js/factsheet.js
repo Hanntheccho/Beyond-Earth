@@ -1,98 +1,126 @@
 // factsheet.js - Fact sheets: every number the page has on a bloc or a corp, in
-// sections. The data side of a POI popup (pois.js) shows the sheet of the bloc or corp
-// the POI is about, read only. The government window (government.js) shows the bloc the
-// player governs on one page, in the same sections, so a bloc reads alike in both, with
-// the controls the player governs with: the policy
-// levels, the coalition and the stances (game.js makes the moves); the event window
-// (events.js) shows the event the bloc faces, with the keys that answer a dilemma. Each
-// section's first node carries its name (data-section), so a window can open scrolled to
-// it. The bloc played shows live; any other bloc shows as a game with it would start, with
-// a key to play it: a bloc's POI popup is where the player chooses it. In the sheets'
-// words, every name goes with its icon before it (keyMark and markKeys, game-news.js), as
-// in the rows, and as the data files' texts name the keys ({key}); a native tooltip says
-// the names alone (plainText).
+// sections. The government window (government.js) shows the bloc the player governs on one
+// page, every section of it, with the controls the player governs with: the policy levels,
+// the coalition and the stances (game.js makes the moves); the event window (events.js)
+// shows the event the bloc faces, with the keys that answer a dilemma; and the data side of
+// a POI popup (pois.js) shows a corp's sheet, or a preview of a bloc (below), read only.
+// Each section's first node carries its name (data-section), so a window can open scrolled
+// to it. The bloc played shows live; any other bloc shows as a game with it would start, so
+// without how its numbers move. In the sheets' words, every name goes with its icon
+// before it (keyMark and markKeys, game-news.js), as in the lists, and as the data files'
+// texts name the keys ({key}); a native tooltip says the names alone (plainText).
 //
 // SECTIONS
 //   event       the event of the last turn, or the dilemma waiting for a choice: what
 //               happened, what it does, and a dilemma's options, each with what it does
 //               and, with controls, a key that chooses it
-//   government  regime, coalition, legitimacy, popularity, capital and money, and what
-//               happened during the last turn
-//   situations  the situations the bloc is in, and the ones near their lines, each a row
-//               that opens what it is, where it begins and ends, what it moves, and how
-//               likely it is to overthrow the government, or its group to revolt
+//   government  under the bloc's name and regime, its capital, reserves, legitimacy and
+//               popularity, in gauges, then its coalition and its next election; and how
+//               it fell, once it has
+//   stats       the stats, then the affinities, in gauges; a press on one opens what it
+//               is, and what moves it and what it moves, as a flow (below)
+//   situations  the situations the bloc is in, and the ones near their lines: each with
+//               the key that sets it off, how far that is from its line, and whether it
+//               is in force; it opens on what it is, where it begins and ends, how likely
+//               it is to bring the government down, and what it moves, as a flow
 //   events      the events still felt and the options chosen in dilemmas, until what
-//               they do has faded: how much of it is left, and the turns it has to go,
-//               each a row that opens what it is and what it moves
-//   budget      the reserves, or the debt, the output that brings the money in, and the
-//               share of it collected, then each line of income and spending
-//   groups      the interest groups: their leaning, by the icon alone of the affinity
-//               it is toward, clout (and its tier), approval (and its mood) and revolt
-//               chance, in the coalition or out, bolstered, suppressed or neither; with
-//               controls, a key to bring each one in or out, and one to change the
-//               stance toward it
-//   policies    each policy as a ledger row: a bar of its level, the level, and the money
-//               it earns or spends a turn; a press on the row, or a move of its slider,
-//               opens what it is, what a change costs and brings (any law on its way
-//               too), and what more of it moves: stats and groups, each with its icon.
-//               With controls, the bar is a slider and an enact key enacts it
-//   stats       the stats and the affinities, in ledgers like the market window's
-//               (ledger.js), each with its change and sparkline (statsPart)
+//               they do has faded: how much of it is left, and the turns it has to go;
+//               each opens on what it is and what it moves, as a flow
+//   groups      the interest groups, the coalition's in the brighter text color: their
+//               leaning, by the icon alone of the affinity it is toward, their clout and
+//               approval, and the chance of their revolt; with controls, a key to bring
+//               each one in or out, and one to change the stance toward it; each opens on
+//               who they are and what moves their approval, as a flow
+//   policies    each policy's level and the money it earns or spends a turn; with
+//               controls, the level is a slider and an enact key enacts it; each opens on
+//               what it is, what a change costs and brings (any law on its way too), and
+//               what more of it moves, as a flow that follows the slider
+//   budget      the reserves, or the debt, the income and the spending, the output that
+//               brings the money in and the share of it collected, in gauges; and for the
+//               bloc played, each line of income and spending, which a press on either's
+//               gauge narrows down to its own
 //   market      a bloc's output and members, or a corp's value and divisions (the feeds,
 //               simulation.js), and what pushes it on the market (data/relations.json),
 //               in ledgers like the market window's: the bloc or corp itself; its
-//               members, or divisions, under their treemap (treemap.js); and its market
+//               members, or divisions, with their treemap (treemap.js); and its market
 //               links, each what pushes it, with its value and its change weighted by
 //               the link: how far that change moves where the bloc or corp settles
 //               (marketPart)
-// The sections of ledgers are live (LIVE_PARTS): made once and kept across the sheet's
-// renders, so their numbers move from turn to turn as the market window's do; the rest
-// are made anew on every render. Values from 0 to 1 show as percentages, and a row's
-// change is how far it has moved along its sparkline: the turns played so far, up to
-// the trail game.js keeps.
-import { applyChoice, applyGovernment, applyPolicy, applyStance, newGame, subscribeGame } from './game.js';
+//
+// PREVIEW
+//   A bloc's preview (POI_SECTIONS, isPreview) is for choosing one to play: how it stands,
+//   at a glance, and not how it moves. It has the government's numbers and its coalition,
+//   with what the bloc's people lean toward in place of all the affinities; the stats; the
+//   situations it starts in or near, without their bars; the interest groups in one strip,
+//   as wide as their clout (groupsStrip); and its members' treemap, with what they come to.
+//   A press on a stat, a situation or a group still opens the rest. Its policies, its budget
+//   and what pushes its output are left to the government window.
+//
+// Each section's title bar goes by its icon, and says at its end what the section comes to
+// (titleBar); a press on it folds the section away under it, or unfolds it (foldable), which
+// is remembered between visits. What opens and closes eases (unfold.js). The numbers at a glance are gauges (gauges.js), the top bar's own; the
+// situations, the events, the groups and the policies all have one shape (entry). What moves
+// what is drawn rather than told: a flow has the thing's icon in the middle, with links that
+// run into it from what moves it, and out of it to what it moves (flow). The market section
+// is live (LIVE_PARTS): made once and kept across the sheet's renders, so its numbers move
+// from turn to turn as the market window's do; the rest are made anew on every render. A
+// number's change is how far it moved last turn, as in the top bar, or what the next one
+// adds; its sparkline runs over the turns played so far, as far back as the game keeps them
+// (game.js TRAIL_LENGTH).
+import { playSound } from './audio.js';
+import { applyChoice, applyGovernment, applyPolicy, applyStance, lastMove, subscribeGame } from './game.js';
 import {
-    affinityIcon, CAPITAL, describeFall, describeNews, formatMoney, formatTurnDate, formatVote, groupIcon, groupName,
-    iconText, keyMark, kindIcon, markKeys, numberIcon, plainText
+    affinityIcon, CAPITAL, describeFall, formatMoney, formatTurnDate, formatVote, groupIcon, groupName,
+    iconText, keyMark, keyName, kindIcon, markKeys, moneyParts, numberIcon, plainText, regimeMark
 } from './game-news.js';
-import { feedLine, goodsTooltip, mountLedger, shiftPercent } from './ledger.js';
+import { createGauge } from './gauges.js';
+import { feedLine, goodsTooltip, mountLedger, shiftPercent, sumOf } from './ledger.js';
+import { amountFormat, natureOf, percent, points, signedFormat, STILL, toneOf } from './numbers.js';
 import { simulation } from './simulation.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
+import { readStored, writeStored } from './storage.js';
+import { appendSvg } from './svg.js';
 import { mountTreemap } from './treemap.js';
+import { easeHeight, settle, unfold } from './unfold.js';
 import {
     budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, cloutShares, cloutTier, coalitionLegitimacy, collectionOf,
     costFactorOf, debtLimitOf, governmentChangeCost, growthOf, ideologyOf, lawPassChance, moodOf,
     outputTargetOf, policyChangeCost, revoltChance, situationsOf, turnsToDefault
 } from '../engine/world.js';
 
-export const SECTIONS = ['event', 'government', 'situations', 'events', 'budget', 'groups', 'policies', 'stats', 'market'];
-// What a POI popup shows: the same sections as the government window (government.js
-// GOVERNMENT_SECTIONS), every one but the event window's, so a bloc reads alike in both.
-const POI_SECTIONS = ['government', 'situations', 'events', 'budget', 'groups', 'policies', 'stats', 'market'];
+export const SECTIONS = ['event', 'government', 'stats', 'situations', 'events', 'groups', 'policies', 'budget', 'market'];
+// What a POI popup shows of a bloc, as a preview (isPreview): some of the government window's
+// sections (government.js GOVERNMENT_SECTIONS), in the same order, each brought down to how
+// the bloc stands. Of a corp, there is the market section alone, whole.
+export const POI_SECTIONS = ['government', 'stats', 'situations', 'groups', 'market'];
 
-// A change smaller than this, in a value from 0 to 1, counts as none.
-const STILL = 0.0005;
 // A group leans toward an affinity once its ideology toward it reaches this.
 const LEANING = 0.15;
+// An affinity counts among a bloc's leading ones with at least this share of the support the
+// first of them has.
+const LEADING_SHARE = 0.5;
 // A policy slider moves in steps of this many percent.
 const SLIDER_STEP = 5;
-// In a policy's details: a push on a group smaller than this is left out, and one at
-// least as big as STRONG_PUSH gets a double arrow.
+// In the details: a push smaller than NOTICEABLE_PUSH is left out where many come
+// together, and one at least as big as STRONG_PUSH gets a double arrow.
 const NOTICEABLE_PUSH = 0.03;
 const STRONG_PUSH = 0.15;
-// The enact key's icon: the key that enacts a policy move.
+// A flow's links (flowArm) are drawn in units of their own, which factsheet.css stretches to
+// the room they have: how wide they are, how tall a row is, and at the hub, how far apart
+// they end, in rows, and the most rows all of them take there.
+const LINK_WIDTH = 100;
+const LINK_ROW = 20;
+const LINK_GAP = 0.3;
+const HUB_ROWS = 1.4;
+// The icon of the key that enacts a policy move, and the parts of it that move on their own
+// (factsheet.css); and the icon of the key that goes back up a level in the members' treemap.
 const ENACT_ICON = 'assets/btn/enact.svg';
-// The turns a sparkline, and a row's change, look back over.
-const SPARK_TURNS = 60;
+const ENACT_PARTS = ['frame', 'line', 'stamp'];
+const BACK_ICON = 'assets/btn/back.svg';
 
-const amountFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 // A growth a turn, in percent, which is small.
 const growthFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
-const signedFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
-const percent = value => `${Math.round(value * 100)}%`;
-// A change in a value from 0 to 1, in percentage points. Rounded first, so a change too
-// small to show reads as none rather than as a signed zero.
-const points = change => signedFormat.format(Math.round(change * 1000) / 10 || 0);
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 // An amount of political capital: its number, then its icon (CAPITAL) on the same line.
 const capitalAmount = amount => `${amountFormat.format(amount)}\u00a0${CAPITAL}`;
 // A key's label with an amount of political capital after it, unless it comes to nothing.
@@ -113,15 +141,10 @@ const ERRORS = {
 };
 const errorText = error => ERRORS[error] ?? `Refused (${error}).`;
 
-// What a change is: "positive" for good news, "negative" for bad, "neutrale" for a
-// neutral stat or no change at all. trend: "positive" when higher is better, "negative"
-// when higher is worse.
-function toneOf(change, trend = 'positive') {
-    if (trend === 'neutral' || Math.abs(change) < STILL) return 'neutrale';
-    return (change > 0) === (trend !== 'negative') ? 'positive' : 'negative';
-}
-// Its class: is-positive, is-negative or is-neutrale.
+// A change's class: is-positive, is-negative or is-neutrale (toneOf, numbers.js).
 const changeClass = (change, trend) => `is-${toneOf(change, trend)}`;
+// The way a past goes, from its first value to its last (toneOf), or none without one.
+const trendOf = (past, trend) => (past.length > 1 ? toneOf(past.at(-1) - past[0], trend) : 'neutrale');
 
 // An element, with its class and its text, in which political capital goes by its icon
 // (CAPITAL, iconText in game-news.js).
@@ -140,70 +163,52 @@ function key(label, focusKey, onClick) {
     return button;
 }
 
-// A row of cells. A cell is a string, { text, className, title }, or an element such as
-// a key or a sparkline's holder.
-function row(cells, className = '') {
-    const node = element('div', `factsheet-row ${className}`.trim());
-    cells.forEach(cell => {
-        if (cell instanceof Element) {
-            node.append(cell);
-            return;
-        }
-        const { text = '', className: cellClass = '', title = '' } = typeof cell === 'object' && cell !== null ? cell : { text: cell };
-        const span = element('span', `factsheet-cell ${cellClass}`.trim(), text);
-        if (title) span.title = plainText(title);
-        node.append(span);
-    });
+// An icon's image, which says nothing of itself: the name it goes with does.
+function iconImage(icon, className = '') {
+    const image = element('img', className);
+    image.src = icon;
+    image.alt = '';
+    return image;
+}
+
+// What comes after an icon, on its line (.icon-name, base.css).
+function iconed(icon, content, className = '') {
+    const node = element('span', `icon-name ${className}`.trim());
+    node.append(iconImage(icon), content);
     return node;
 }
 
-// A name cell with its icon before it (.icon-name, base.css: an interest group's, a budget
-// line's); the name is cut short with an ellipsis, and title tells more, its marks in
-// words.
-function iconName(icon, text, title = '') {
-    const cell = element('span', 'factsheet-cell icon-name');
-    const image = element('img');
-    image.src = icon;
-    image.alt = '';
-    cell.append(image, element('span', 'factsheet-named-text', text));
-    if (title) cell.title = plainText(title);
-    return cell;
-}
-
-// A cell holding an element.
-function holder(child, className = '') {
-    const span = element('span', `factsheet-cell ${className}`.trim());
-    span.append(child);
-    return span;
-}
-
-// A title bar (layout.css), the one every panel has: its name in the middle, a heading,
-// and at its end what more it has to say at a glance (info), if anything: a text, in
-// which political capital and the names' marks go by their icons, or nodes, such as
-// figures in their own colors (figure). start: a key at its start, such as a treemap's
-// back key. title: the name's native tooltip.
-function titleBar(name, { info = null, start = null, title = '' } = {}) {
-    const bar = element('div', 'title-bar');
-    const heading = element('span', 'title-bar-name', name);
+// A title bar (layout.css), the one every panel has: its name, a heading, as text or as a
+// node that says it, after its icon, if it has one, and at its end what it has to say at a glance (info), if anything: a
+// text, or parts, each a text or { text, className } in the color of what it means, with
+// a dot between them; the parts with nothing to say (null) are left out. start: a key at
+// its start, such as a treemap's back key. title: the name's native tooltip. isTitle: the
+// name of all that follows, such as a bloc's.
+function titleBar(name, { icon = '', info = null, start = null, title = '', isTitle = false } = {}) {
+    const bar = element('div', `title-bar${isTitle ? ' is-title' : ''}`);
+    const heading = icon ? iconed(icon, name, 'title-bar-name') : element('span', 'title-bar-name', name);
     heading.setAttribute('role', 'heading');
-    heading.setAttribute('aria-level', '3');
+    heading.setAttribute('aria-level', isTitle ? '2' : '3');
     if (title) heading.title = plainText(title);
     if (start) bar.append(start);
     bar.append(heading);
-    if (info !== null) {
+    const parts = [info].flat().filter(Boolean);
+    if (parts.length) {
         const end = element('span', 'title-bar-info');
-        end.append(...(typeof info === 'string' ? iconText(info) : [info].flat()));
+        parts.forEach((part, index) => {
+            if (index) end.append(' · ');
+            end.append(typeof part === 'string' ? element('span', '', part) : element('span', part.className ?? '', part.text));
+        });
         bar.append(end);
     }
     return bar;
 }
 
-// A figure in a title bar's info, in the brighter text color, or in the color of the way
-// it goes (is-positive, is-negative or is-neutrale).
-const figure = (text, className = '') => element('span', `title-bar-figure ${className}`.trim(), text);
+// A part of what a title bar says: how many there are of something, or null for none.
+const counted = (count, words, className = '') => (count ? { text: `${count} ${words}`, className } : null);
 
-// A section: its title bar, then what it holds. title: its name, or { text, info, title }
-// for a bar that says more (titleBar).
+// A section: its title bar, then what it holds. title: its name, or { text, ... } with the
+// options of a bar that says more (titleBar).
 function titled(title, ...content) {
     const { text, ...bar } = typeof title === 'string' ? { text: title } : title;
     const node = element('section', 'factsheet-section');
@@ -211,38 +216,16 @@ function titled(title, ...content) {
     return node;
 }
 
-// A section of rows, laid out by kind (factsheet.css), under its title (titled). headers
-// names the columns, when the rows are a table.
-function section(title, kind, headers, rows) {
-    const list = element('div', `factsheet-rows is-${kind}`);
-    if (headers) list.append(row(headers, 'is-header'));
-    list.append(...rows);
-    return titled(title, list);
-}
+// ----------------------------------------------------------------- a bloc's context
 
-// A sparkline of a history, colored like its change, at the right end of its cell.
-function spark(history, colorClass) {
-    const span = element('span', 'factsheet-cell');
-    const sparkline = createSparkline(span, 'factsheet-spark');
-    updateSparkline(sparkline, history, colorClass === 'is-neutrale' ? null : colorClass === 'is-positive');
-    return span;
-}
-
-// Everything the bloc sections share: the bloc, its names, its trail, and which sections
-// the sheet shows. The bloc played is live; any other is as a game with it starts
-// (game.starts), with no past.
-function blocContext(blocKey, game, controls, sections) {
+// Everything the bloc sections share: the bloc, its names, its past, and how it shows. The
+// bloc played is live; any other is as a game with it starts (game.starts), with no past. A
+// preview (isPreview) shows how either stands, and not how it moves.
+function blocContext(blocKey, game, { controls, isPreview }) {
     const { model, world, trail, starts } = game;
     const isPlayer = blocKey === world.blocKey;
     const bloc = isPlayer ? world.bloc : starts.get(blocKey);
-    // A key's value now: one of the bloc's values, or its political capital or reserves
-    // (game.js keeps them all in the trail).
-    const current = id => (id in bloc.values ? bloc.values[id] : bloc[id]);
-    const history = id => ((isPlayer && trail.get(id)) || [current(id)]).slice(-SPARK_TURNS);
-    const change = id => {
-        const past = history(id);
-        return past[past.length - 1] - past[0];
-    };
+    const past = id => (isPlayer && !isPreview && trail.get(id)) || [];
     return {
         game,
         model,
@@ -250,21 +233,30 @@ function blocContext(blocKey, game, controls, sections) {
         bloc,
         blocKey,
         isPlayer,
+        isPreview,
         controls: controls && isPlayer && !world.over,
+        blocName: game.blocNames.get(blocKey) ?? blocKey,
         name: id => groupName(game, blocKey, id),
         // A key's icon, then its name in the bloc, and a text from the data files with
         // every key it names so (game-news.js).
         mark: key => keyMark(game, blocKey, key),
         marks: text => markKeys(game, blocKey, text),
-        // An amount of the bloc's money, in its currency (game-news.js).
+        // An amount of the bloc's money, in its currency, and its figure and currency apart.
         money: (amount, signed = false) => formatMoney(game, blocKey, amount, signed),
-        history,
-        change,
-        // A key's sparkline, colored by its change, the higher the better.
-        trend: id => spark(history(id), changeClass(change(id))),
-        // Whether the sheet shows a section (SECTIONS), so another can leave out a row
-        // that one has.
-        shows: id => sections.includes(id),
+        moneyParts: (amount, signed = false) => moneyParts(game, blocKey, amount, signed),
+        // A key's values over the last turns, oldest first: none for a bloc not played.
+        past,
+        // What a gauge (gauges.js) shows of how a value of the bloc played moves: how far
+        // it did last turn, and its past; nothing for any other bloc, which stands still.
+        // trend: what more of it means (toneOf).
+        moving: (id, trend = 'positive') => {
+            if (!isPlayer || isPreview) return {};
+            const moved = lastMove(id);
+            return { change: points(moved), tone: toneOf(moved, trend), per: 'last turn', history: past(id), trend: trendOf(past(id), trend) };
+        },
+        // What a turn adds to a number, as text; nothing for a bloc not played whose number
+        // stands still, as it has not started moving, or in a preview.
+        moves: (amount, text) => (!isPreview && (isPlayer || Math.abs(amount) >= STILL) ? text : ''),
         // Where a refused move says why: the section's note line.
         note: null
     };
@@ -276,303 +268,254 @@ function noteLine(ctx) {
     ctx.note.setAttribute('role', 'status');
     return ctx.note;
 }
+// Says there why a move was refused, if it was.
+function refuse(ctx, error) {
+    if (!error) return;
+    playSound('refuse');
+    ctx.note?.replaceChildren(...iconText(errorText(error)));
+}
 
-function governmentSection(ctx) {
-    const { model, world, bloc } = ctx;
-    const { values } = bloc;
-    const regime = model.regimeById.get(bloc.regime);
-    // A bloc not played is as a game with it starts, at turn 0.
-    const turn = ctx.isPlayer ? world.turn : 0;
-    const rows = [];
-    // Once the government has fallen, how it fell, and a key to start again. A game also
-    // starts from the play key of a bloc's POI popup (pois.js).
-    if (ctx.isPlayer && world.over) {
-        rows.push(row(['Fallen', { text: describeFall(ctx.game), className: 'is-negative' }], 'is-alert'));
-        rows.push(row(['Start again', key('New game', 'restart', () => newGame())]));
-    }
-    // A share with its change over the sparkline, for the bloc played.
-    const moving = (id, title) => {
-        const change = ctx.change(id);
-        return ctx.isPlayer
-            ? { text: `${percent(values[id])} (${points(change)})`, className: changeClass(change), title }
-            : { text: percent(values[id]), title };
+// A gauge (gauges.js), made from { ...its options, fill } and filled at once.
+const filledGauge = ({ fill, ...options }) => createGauge(options).fill(fill);
+// A row of them.
+function gaugeRow(gauges) {
+    const list = element('div', 'factsheet-gauges is-row');
+    list.append(...gauges);
+    return list;
+}
+
+// A line of facts, each { name, text, className }: its name, then what it is.
+function factLine(facts) {
+    const line = element('div', 'factsheet-facts');
+    facts.forEach(({ name, text, className = '' }) => {
+        const node = element('p', `factsheet-fact ${className}`.trim());
+        node.append(element('span', 'factsheet-fact-name', name), ' ', element('span', '', text));
+        line.append(node);
+    });
+    return line;
+}
+
+// ----------------------------------------------------------------- entries
+
+// What a press on an entry, or on a stat's gauge, opens under it: a box across the list,
+// filled the first time it opens, and kept open across renders while openDetails holds
+// its id. It eases open and shut (unfold.js). onToggle hears whether it is open.
+function detailsOf(id, openDetails, fill, onToggle) {
+    const box = element('div', 'factsheet-details');
+    const body = element('div', 'factsheet-details-body');
+    box.append(body);
+    let isOpen = openDetails.has(id);
+    const set = () => {
+        if (isOpen && !body.hasChildNodes()) body.append(...fill());
+        if (isOpen) openDetails.add(id);
+        else openDetails.delete(id);
+        onToggle(isOpen);
     };
-    rows.push(
-        row(['Regime', regime?.name ?? bloc.regime]),
-        row(['Coalition', bloc.government.map(ctx.mark).join(', ')]),
-        row([iconName(numberIcon('legitimacy'), 'Legitimacy'), moving('legitimacy', 'How firmly the coalition holds power: its share of all clout and its own approval'), ctx.trend('legitimacy')]),
-        row([iconName(numberIcon('popularity'), 'Popularity'), moving('popularity', 'Every group\'s approval, weighted by clout; the vote, where there are elections'), ctx.trend('popularity')])
-    );
-    if (regime?.elections && !(ctx.isPlayer && world.over)) {
-        const left = regime.elections - (turn % regime.elections);
-        const short = values.popularity < model.rules.government.majority;
-        rows.push(row(['Next election', { text: `in ${left} turn${left === 1 ? '' : 's'}: ${formatVote(values.popularity)} of the vote, ${percent(model.rules.government.majority)} needed`, className: short ? 'is-negative' : '' }]));
+    const turn = shown => {
+        if (shown === isOpen) return;
+        isOpen = shown;
+        set();
+        unfold(box, isOpen);
+    };
+    box.hidden = !isOpen;
+    set();
+    return { box, open: () => turn(true), toggle: () => turn(!isOpen) };
+}
+
+// A bar filled to a level from 0 to 1, the shared meter (.meter, base.css), in a tone or
+// the text color, with a mark standing on it, if any: the line a situation begins at.
+function bar(level, { tone = '', mark = null } = {}) {
+    const node = element('span', 'factsheet-bar');
+    node.setAttribute('aria-hidden', 'true');
+    const meter = element('span', `meter${tone ? ` is-${tone}` : ''}`);
+    meter.style.setProperty('--level', String(level));
+    node.append(meter);
+    if (mark !== null) {
+        const line = element('span', 'factsheet-mark');
+        line.style.setProperty('--mark', String(mark));
+        node.append(line);
     }
-    // The reserves lead the budget, where the sheet has one.
-    rows.push(capitalRow(ctx));
-    if (!ctx.shows('budget')) rows.push(reservesRow(ctx));
-    const sections = [section('Government', 'trends', null, rows)];
-    const news = ctx.isPlayer ? world.news.map(item => row(describeNews(ctx.game, item))) : [];
-    if (news.length) sections.push(section('Last turn', 'pairs', null, news));
-    return sections;
+    return node;
 }
 
-// A budget line's name cell, after its icon: the bloc's own revenue and the interest on
-// the debt, the treasury's own lines, go by the reserves' icon, and a policy by the
-// policies' (budgetOf in world.js).
-function budgetLineName(ctx, line) {
-    if (line.key === 'revenue') return iconName(numberIcon('reserves'), 'Revenue', 'What the bloc\'s own enterprises and duties bring in; it follows the bloc\'s output on the market');
-    if (line.key === 'interest') return iconName(numberIcon('reserves'), 'Interest on the debt', 'A share of the debt each turn, which grows with the debt');
-    const policy = ctx.model.policyById.get(line.key);
-    return iconName(kindIcon('policy'), policy?.name ?? line.key, ctx.marks(policy?.desc));
-}
-
-// A value cell with, after it, what a turn adds to the value or takes from it, each part
-// in its own color: value and rate are { text, className }, value with a title too.
-function withRate(value, rate) {
-    const cell = element('span', 'factsheet-cell');
-    cell.append(
-        element('span', `factsheet-part ${value.className ?? ''}`.trim(), value.text),
-        element('span', `factsheet-part ${rate.className ?? ''}`.trim(), ` (${rate.text} a turn)`)
-    );
-    if (value.title) cell.title = value.title;
-    return cell;
-}
-
-// The bloc's political capital, with where it settles at this income (capitalTargetOf in
-// world.js) and what a turn adds to it, the stances' upkeep and the waning taken off; its
-// tooltip tells what authority does to every cost, and what wanes.
-function capitalRow(ctx) {
-    const { model, bloc } = ctx;
-    const change = capitalChangeOf(bloc, model);
-    const target = capitalTargetOf(bloc, model);
-    const upkeep = capitalUpkeepOf(bloc, model);
-    const factor = costFactorOf(bloc, model);
-    const { wane } = model.rules.capital;
-    const title = `Spent on changes, which cost ${percent(factor)} of their price at this authority${upkeep ? `; the stances take ${amountFormat.format(upkeep)} a turn` : ''}`
-        + (wane > 0 ? `. Left unspent, ${percent(wane)} of it wanes each turn, so it settles where a turn's income meets the waning: the more legitimacy, the higher` : '');
-    return row([
-        iconName(numberIcon('capital'), 'Political capital', title),
-        withRate(
-            { text: target === null ? amountFormat.format(bloc.capital) : `${amountFormat.format(bloc.capital)}, toward ${amountFormat.format(target)}` },
-            { text: signedFormat.format(change), className: changeClass(change) }
-        ),
-        ctx.trend('capital')
-    ]);
-}
-
-// The bloc's reserves, or once they run below zero its debt, in red, with how much of
-// the debt limit it comes to: there the government defaults, and falls (world.js). After
-// it, the budget's balance, what a turn adds to the reserves or takes from them. Its
-// sparkline runs through both.
-function reservesRow(ctx) {
-    const { model, bloc } = ctx;
-    const icon = numberIcon('reserves');
-    const { balance } = budgetOf(bloc, model);
-    const rate = { text: ctx.money(balance, true), className: changeClass(balance) };
-    if (bloc.reserves >= 0) {
-        return row([iconName(icon, 'Reserves', 'Money in hand'), withRate({ text: ctx.money(bloc.reserves) }, rate), ctx.trend('reserves')]);
-    }
-    return row([
-        iconName(icon, 'Debt', 'The reserves run below zero'),
-        withRate({ text: `${ctx.money(-bloc.reserves)} of ${ctx.money(debtLimitOf(bloc, model))}, ${percent(bloc.values.debt)}`, className: 'is-negative', title: `The government defaults, and falls, once the debt reaches its limit: ${percent(model.rules.budget.debtLimit)} of a year's output, so it grows and shrinks with the output` }, rate),
-        ctx.trend('reserves')
-    ]);
-}
-
-// The bloc's output on the market, against where it stood when the game started, with
-// where its economy takes it and how far its trend moves a turn on the way: what brings
-// the revenue and the taxes in.
-function outputRow(ctx) {
-    const { model, bloc } = ctx;
-    const growth = growthOf(bloc, model);
-    return row([
-        { text: 'Output', title: 'The bloc\'s output (its GDP) on the market, against where it stood when the game started. The revenue, the taxes and the debt limit follow it. The Economy sets the level it heads for, a little of the way each turn, and the market links push it around that' },
-        withRate({ text: `${percent(bloc.values.output)} of the start, toward ${percent(outputTargetOf(bloc, model))}` }, { text: `${growthFormat.format(Math.round(growth * 10000) / 100 || 0)}%`, className: changeClass(growth) }),
-        ctx.trend('output')
-    ]);
-}
-
-// The budget, as Democracy 4 shows it: the reserves, or the debt, and the output that
-// brings the money in, then each line of income and each of spending this turn, biggest
-// first, with what it brings or takes and its share of the total, which the end of its
-// title bar shows, two lines to a row in reading order, as a ledger's (factsheet.css
-// is-budget).
-function budgetSection(ctx) {
-    const { model, bloc } = ctx;
-    const { values } = bloc;
-    const debtLimit = debtLimitOf(bloc, model);
-    const budget = budgetOf(bloc, model);
-    const rows = [
-        reservesRow(ctx),
-        outputRow(ctx),
-        row([
-            { text: 'Collection', title: 'The share of what the revenue and the taxes come to that the government collects: the more authority it has, the more it collects' },
-            { text: percent(collectionOf(bloc, model)), title: `At ${percent(values.authority)} authority` }
-        ])
-    ];
-    if (bloc.reserves >= 0) rows.push(row(['Debt limit', { text: `${ctx.money(debtLimit)}, ${percent(model.rules.budget.debtLimit)} of a year's output`, title: 'The government defaults, and falls, once the debt reaches it; it grows and shrinks with the output' }]));
-    // At this balance, the turns left before the debt reaches its limit, the default.
-    const turns = turnsToDefault(bloc, model);
-    if (turns !== null) {
-        rows.push(row(['Default', { text: `in ${turns} turn${turns === 1 ? '' : 's'} at this balance`, className: 'is-negative', title: 'The government falls once the debt reaches its limit' }]));
-    }
-    const lineRow = (line, total, of) => row([
-        budgetLineName(ctx, line),
-        { text: ctx.money(line.amount, true), className: line.amount < 0 ? 'is-negative' : 'is-positive', title: 'A turn' },
-        { text: total > 0 ? percent(Math.abs(line.amount) / total) : '-', title: `Its share of all ${of}` }
-    ]);
-    const income = budget.lines.filter(line => line.amount > 0).sort((a, b) => b.amount - a.amount);
-    const spending = budget.lines.filter(line => line.amount < 0).sort((a, b) => a.amount - b.amount);
-    const nothing = [row([{ text: 'Nothing', className: 'is-dimmed' }, '', ''])];
-    return [
-        section('Budget', 'trends', null, rows),
-        section({ text: 'Income', info: [figure(ctx.money(budget.income), 'is-positive'), ' a turn'] }, 'budget', null,
-            income.length ? income.map(line => lineRow(line, budget.income, 'income')) : nothing),
-        section({ text: 'Spending', info: [figure(ctx.money(budget.spending), 'is-negative'), ' a turn'] }, 'budget', null,
-            spending.length ? spending.map(line => lineRow(line, budget.spending, 'spending')) : nothing)
-    ];
-}
-
-// What the government does to a group (world.js setStance): a key's label for it, and
-// the word for it in a sheet without controls.
-const STANCE_KEYS = { bolster: 'Bolster', suppress: 'Suppress' };
-const STANCE_NAMES = { bolster: 'Bolstered', suppress: 'Suppressed' };
-
-// A group's stance cell: what the government does to it. With controls, a key that shows
-// it, with the political capital it takes a turn, pressed while it does something; a
-// press moves on to the next stance the group can take: none, bolster, then suppress
-// (never for a coalition partner), and back to none. Its tooltip says what the stance
-// takes, and what the next one does.
-function stanceCell(ctx, groupId, inside) {
-    const { model, bloc } = ctx;
-    const current = bloc.stances?.[groupId] ?? null;
-    if (!ctx.controls) return { text: STANCE_NAMES[current] ?? '-' };
-    const order = [null, ...Object.keys(model.rules.stances)].filter(stance => !(stance === 'suppress' && inside));
-    const next = order[(order.indexOf(current) + 1) % order.length];
-    const upkeep = current ? model.rules.stances[current].upkeep : 0;
-    const button = key(current ? priced(STANCE_KEYS[current], upkeep) : 'None', `stance:${groupId}`, () => {
-        const error = applyStance(groupId, next);
-        if (error && ctx.note) ctx.note.replaceChildren(...iconText(errorText(error)));
-    });
-    button.setAttribute('aria-pressed', String(Boolean(current)));
-    const rule = next ? model.rules.stances[next] : null;
-    const now = current ? `${STANCE_NAMES[current]}, for ${amountFormat.format(upkeep)} capital a turn. ` : '';
-    button.title = now + (rule
-        ? `Press to ${next}: clout ×${rule.clout}, approval ${rule.approval >= 0 ? 'up' : 'down'}, ${amountFormat.format(rule.upkeep)} capital a turn`
-        : 'Press to leave it be');
-    button.disabled = order.length < 2;
-    return holder(button);
-}
-
-// A group's leaning cell: the icon of the affinity it leans toward, alone, its name in
-// the cell's tooltip and in the icon's alternative text.
-function leaningCell(ctx, affinity) {
-    const name = plainText(ctx.mark(affinity));
-    const image = element('img', 'factsheet-icon');
-    image.src = affinityIcon(affinity);
-    image.alt = name;
-    const cell = holder(image);
-    cell.title = `Leans toward ${name}`;
-    return cell;
-}
-
-function groupsSection(ctx) {
-    const { model, bloc } = ctx;
-    const { values } = bloc;
-    const shares = cloutShares(bloc, model);
-    const groups = model.groups.slice().sort((a, b) => shares.get(b.id) - shares.get(a.id));
-    const headers = ['group', 'leans', 'clout', 'approval', 'revolt', 'trend', 'coalition', 'stance'];
-    const rows = groups.map(group => {
-        const share = shares.get(group.id);
-        const tier = cloutTier(share, model);
-        const mood = moodOf(values[group.id], model);
-        const inside = bloc.government.includes(group.id);
-        const risk = revoltChance(bloc, model, group.id);
-        const leaning = model.affinities
-            .map(affinity => [affinity, ideologyOf(bloc, model, group.id, affinity)])
-            .sort((a, b) => b[1] - a[1])[0];
-        // The first mood (angry) reads as bad news, the last two (happy, loyal) as good.
-        const { moods } = model.rules;
-        const moodIndex = moods.findIndex(entry => entry.name === mood);
-        const moodClass = moodIndex === 0 ? 'is-negative' : moodIndex >= moods.length - 2 ? 'is-positive' : '';
-        let coalition;
-        if (ctx.controls) {
-            const ids = inside ? bloc.government.filter(id => id !== group.id) : [...bloc.government, group.id];
-            const cost = governmentChangeCost(bloc, model, ids);
-            const button = key(priced(inside ? 'Leave' : 'Join', cost), `group:${group.id}`, () => {
-                const error = applyGovernment(ids);
-                if (error && ctx.note) ctx.note.replaceChildren(...iconText(errorText(error)));
-            });
-            button.title = `${inside ? 'Out of' : 'Into'} the coalition, for ${amountFormat.format(cost)} capital: legitimacy would be ${percent(coalitionLegitimacy(bloc, model, ids))}`;
-            button.disabled = cost > bloc.capital || (!inside && tier === 'marginal') || (inside && bloc.government.length === 1);
-            coalition = holder(button);
-        } else {
-            coalition = { text: inside ? 'In' : '-' };
+// An entry, the one shape of the situations, the events, the groups and the policies
+// (.factsheet-entry): its name after its icon, with its figure at the end of the line, and
+// under them a bar with its level after it. A press anywhere on it, but on its controls,
+// opens its details. options:
+//   id, icon, name, title   its key, its icon, its name and the name's tooltip
+//   beside                  what goes right after the name, if anything
+//   figure, figureClass     its figure, as text, and its color
+//   of                      what the bar is of, before it, if that needs saying
+//   gauge, level            the bar itself, or a slider, and its level, as text or a node;
+//                           with no gauge, the entry is its first line alone
+//   after                   what goes after the level, if anything
+//   keys                    a line of keys under it all, if any
+//   className               its variation
+//   fill                    makes its details' content
+// Returns { nodes, details }: the entry and its details' box, for the list, and the
+// details (detailsOf).
+function entry(openDetails, { id, icon, name, title, beside = [], figure = '', figureClass = '', of = '', gauge = null, level = '', after = [], keys = [], className = '', fill }) {
+    const node = element('div', `factsheet-entry ${className}`.trim());
+    const nameKey = element('button', 'factsheet-name btn-plain', name);
+    nameKey.type = 'button';
+    nameKey.dataset.focusKey = `details:${id}`;
+    nameKey.title = plainText(title);
+    const head = iconed(icon, nameKey, 'factsheet-entry-name');
+    head.append(...beside);
+    node.append(head, element('span', `factsheet-entry-figure ${figureClass}`.trim(), figure));
+    if (gauge) {
+        const line = element('span', 'factsheet-entry-bar');
+        if (of) {
+            const subject = element('span', 'factsheet-entry-of', of);
+            subject.title = plainText(of);
+            line.append(subject);
         }
-        return row([
-            iconName(groupIcon(group.id), ctx.name(group.id), ctx.marks(group.desc)),
-            leaning && leaning[1] >= LEANING ? leaningCell(ctx, leaning[0]) : '-',
-            { text: percent(share), className: tier === 'marginal' ? 'is-dimmed' : '', title: tier[0].toUpperCase() + tier.slice(1) },
-            { text: percent(values[group.id]), className: moodClass, title: mood },
-            { text: risk > 0 ? `${amountFormat.format(risk * 100)}%` : '-', className: risk > 0 ? 'is-negative' : '' },
-            spark(ctx.history(group.id), changeClass(ctx.change(group.id))),
-            coalition,
-            stanceCell(ctx, group.id, inside)
-        ], inside ? 'is-government' : '');
+        line.append(gauge, typeof level === 'string' ? element('span', 'factsheet-entry-level', level) : level, ...after);
+        node.append(line);
+    }
+    if (keys.length) {
+        const keyLine = element('span', 'factsheet-entry-keys');
+        keyLine.append(...keys);
+        node.append(keyLine);
+    }
+    const details = detailsOf(id, openDetails, fill, shown => {
+        nameKey.setAttribute('aria-expanded', String(shown));
+        node.classList.toggle('is-open', shown);
     });
-    const node = section('Interest groups', 'groups', headers, rows);
-    if (ctx.controls) node.append(noteLine(ctx));
-    return [node];
+    // The name key's own press lands on the entry too.
+    node.addEventListener('click', event => {
+        if (!event.target.closest('input, .factsheet-key, .factsheet-enact')) details.toggle();
+    });
+    return { nodes: [node, details.box], details };
 }
 
-// A push in a policy's or a situation's details: the icon and name of what it moves, and
-// an arrow for the way more of it moves it, doubled when it moves it far (STRONG_PUSH),
-// colored by what that means: good news, bad news, or neither.
-function effectChip(icon, name, delta, colorClass) {
-    const chip = element('span', `factsheet-chip icon-name ${colorClass}`.trim());
-    const image = element('img');
-    image.src = icon;
-    image.alt = '';
-    const arrow = (delta > 0 ? '↑' : '↓').repeat(Math.abs(delta) >= STRONG_PUSH ? 2 : 1);
-    chip.append(image, element('span', '', `${name} ${arrow}`));
+// ----------------------------------------------------------------- folding
+
+// Lets a section fold away under its title bar, which a press anywhere on it folds or
+// unfolds (unfold.js), but for a treemap's back key: what the bar says at a glance stays.
+// A key at the bar's end shows which way it stands, for the keyboard. id: what the sheet
+// remembers it by (view.folded). Returns the section.
+function foldable(section, id, view) {
+    const bar = section.querySelector(':scope > .title-bar');
+    const body = element('div', 'factsheet-section-body');
+    body.append(...[...section.children].filter(child => child !== bar));
+    section.append(body);
+    const fold = element('button', 'factsheet-fold btn-plain');
+    fold.type = 'button';
+    fold.dataset.focusKey = `fold:${id}`;
+    fold.setAttribute('aria-label', bar.querySelector('.title-bar-name').textContent.trim());
+    bar.classList.add('is-foldable');
+    bar.append(fold);
+    const show = isOpen => {
+        bar.classList.toggle('is-folded', !isOpen);
+        fold.setAttribute('aria-expanded', String(isOpen));
+        fold.title = isOpen ? 'Fold away' : 'Unfold';
+    };
+    // At once, as the sheet is made, or for what is about to be shown.
+    const set = isOpen => {
+        settle(body, isOpen);
+        show(isOpen);
+    };
+    bar.addEventListener('click', event => {
+        if (event.target.closest('.btn-nav')) return;
+        const isOpen = view.folded.has(id);
+        if (isOpen) view.folded.delete(id);
+        else view.folded.add(id);
+        view.remember();
+        show(isOpen);
+        // A title that sticks while its section scrolls by under it would be left behind as
+        // the section folds, so the sheet goes back to it first.
+        const box = section.closest('.tooltip-text, .view-window-body');
+        const past = box ? box.getBoundingClientRect().top - section.getBoundingClientRect().top : 0;
+        if (!isOpen && past > 0) box.scrollTop -= past;
+        unfold(body, isOpen);
+    });
+    view.folds.set(id, set);
+    set(!view.folded.has(id));
+    return section;
+}
+
+// A list under its title: entries, or gauges that open, each with its details' box after
+// it, side by side in as many columns as fit (className).
+function listed(title, className, nodes) {
+    const list = element('div', className);
+    list.append(...nodes);
+    return titled(title, list);
+}
+
+// ----------------------------------------------------------------- what moves what
+
+// How far all of an effect's fromKey, against none of it, pushes its toKey.
+function reachOf(effect) {
+    const delta = effect.formula(1) - effect.formula(0);
+    return Number.isFinite(delta) ? delta : 0;
+}
+const statIcon = (model, id) => (model.affinities.includes(id) ? affinityIcon(id) : kindIcon('stat'));
+
+// One push, as the sheet shows it: the key at its other end, by its name and its icon in the
+// bloc (keyName, game-news.js); push, how far all of it goes; its tone, what that means for
+// what it pushes, by that one's trend (toneOf); and level, how much of it there is now, from
+// 0 to 1, for one that pushes. The output, the one key with no icon, goes by the blocs', as
+// it does in the market section.
+function pushOf(ctx, key, push, trend, level) {
+    const { name, icon } = keyName(ctx.game, ctx.blocKey, key);
+    return { name, icon: icon ?? kindIcon('bloc'), push, tone: toneOf(push, trend), level };
+}
+
+// What more of a key pushes, through the effects that read it (model.js outgoing): the
+// stats' pushes, and each group's, summed, for the caller to add to and show (groupPushes).
+function pushesFrom(ctx, key) {
+    const { model } = ctx;
+    const stats = [];
+    const groups = new Map();
+    (model.outgoing.get(key) || []).forEach(effect => {
+        const push = reachOf(effect);
+        if (!push) return;
+        const stat = model.statById.get(effect.toKey);
+        if (stat) stats.push(pushOf(ctx, stat.id, push, stat.trend));
+        else groups.set(effect.toKey, (groups.get(effect.toKey) || 0) + push);
+    });
+    return { stats, groups };
+}
+
+// The groups' pushes, those at least as far as least, in the model's order.
+function groupPushes(ctx, groups, least = STILL) {
+    return ctx.model.groups
+        .filter(group => Math.abs(groups.get(group.id) || 0) >= least)
+        .map(group => pushOf(ctx, group.id, groups.get(group.id)));
+}
+
+// What pushes a stat or a group's approval, through the effects that reach it, by that one's
+// trend: the stats and the numbers the engine works out (model.js DERIVED_KEYS), the
+// policies, in force or not, and the situations and the events while they last.
+function moversOf(ctx, key, trend = 'positive') {
+    const { model, bloc } = ctx;
+    const pushes = new Map();
+    const add = (from, push) => pushes.set(from, (pushes.get(from) ?? 0) + push);
+    model.effects.filter(effect => effect.toKey === key).forEach(effect => add(effect.fromKey, reachOf(effect)));
+    // An affinity's policy pleases and angers the groups by their ideology as well.
+    if (model.groupById.has(key)) {
+        model.policies.filter(policy => policy.affinity).forEach(policy => {
+            add(policy.id, model.rules.ideology.weight * ideologyOf(bloc, model, key, policy.affinity));
+        });
+    }
+    const passes = from => ['situation', 'event', 'choice'].includes(model.kinds.get(from));
+    return [...pushes]
+        .filter(([from, push]) => Math.abs(push) >= NOTICEABLE_PUSH && (bloc.values[from] > 0 || !passes(from)))
+        .map(([from, push]) => pushOf(ctx, from, push, trend, Math.min(1, bloc.values[from])));
+}
+
+// A chip: the icon and name of what is at a push's other end, and an arrow for the way the
+// push goes, up or down, doubled when that is far (STRONG_PUSH), in the color of what it
+// means: good news, bad news, or neither.
+function effectChip({ icon, name, push, tone }) {
+    const chip = iconed(icon, element('span', 'factsheet-chip-name', name), `factsheet-chip is-${tone}`);
+    chip.append(element('span', '', (push > 0 ? '↑' : '↓').repeat(Math.abs(push) >= STRONG_PUSH ? 2 : 1)));
     return chip;
 }
 
-// What more of a key pushes, through the effects that read it (model.js outgoing): a chip
-// for each stat, with its icon, and each group's push, summed, for the caller to add to
-// and show (groupChips).
-function pushesFrom(ctx, key) {
-    const { model } = ctx;
-    const statChips = [];
-    const groupPush = new Map();
-    (model.outgoing.get(key) || []).forEach(effect => {
-        const delta = effect.formula(1) - effect.formula(0);
-        if (!Number.isFinite(delta) || !delta) return;
-        const stat = model.statById.get(effect.toKey);
-        if (!stat) {
-            groupPush.set(effect.toKey, (groupPush.get(effect.toKey) || 0) + delta);
-            return;
-        }
-        const icon = model.affinities.includes(stat.id) ? affinityIcon(stat.id) : kindIcon('stat');
-        statChips.push(effectChip(icon, stat.name, delta, changeClass(delta, stat.trend ?? 'positive')));
-    });
-    return { statChips, groupPush };
-}
-
-// A chip for each group pushed at least as far as least, with its icon, in the model's
-// order.
-function groupChips(ctx, groupPush, least = STILL) {
-    return ctx.model.groups
-        .filter(group => Math.abs(groupPush.get(group.id) || 0) >= least)
-        .map(group => {
-            const push = groupPush.get(group.id);
-            return effectChip(groupIcon(group.id), ctx.name(group.id), push, changeClass(push));
-        });
-}
-
-// The lines of what something moves, under its details: a line of chips each, with no
-// name, as the icons tell a stat and a group apart; an empty one is left out.
+// The lines of what an event does: a line of chips each, with no name, as the icons tell
+// money, a stat and a group apart; an empty one is left out.
 function effectLines(lines) {
     const node = element('div', 'factsheet-effects');
     lines.forEach(chips => {
@@ -584,19 +527,546 @@ function effectLines(lines) {
     return node;
 }
 
-// What more of a policy moves: the stats its effects push, an affinity's support among
-// them; and the groups it pleases or angers, through its effects and, for an affinity's
-// policy, their ideology, summed.
-function policyEffects(ctx, policy) {
+// ----------------------------------------------------------------- flows
+
+// The good news first, the strongest first, and the bad news last, the strongest last, so in
+// an arm of a flow the links of a color run side by side.
+const WORTH = { positive: 1, neutrale: 0, negative: -1 };
+const worthOf = ({ push, tone }) => WORTH[tone] * Math.abs(push);
+const inOrder = pushes => pushes.slice().sort((a, b) => worthOf(b) - worthOf(a) || b.push - a.push);
+
+// One arm of a flow (flow), on the side "left" or "right" of its hub: a chip a row
+// (effectChip), and a link from each to the hub, or from the hub to each, which gather there.
+// A link is as thick as its push is strong, in its color, and pulses run down it the way it
+// pushes, as bright as there is of it now: its own level, or the flow's (factsheet.css). into:
+// whether the arm pushes into the hub, or out of it; label: what it holds, in words, for a
+// screen reader. An arm with nothing to show stays empty.
+function flowArm(side, { pushes, into = false, label }) {
+    const arm = element('div', `factsheet-flow-arm is-${side} ${into ? 'is-in' : 'is-out'}`);
+    if (!pushes.length) return arm;
+    const names = element('div', 'factsheet-flow-names');
+    names.setAttribute('role', 'list');
+    names.setAttribute('aria-label', label);
+    const links = element('div', 'factsheet-flow-links');
+    links.setAttribute('aria-hidden', 'true');
+    const height = pushes.length * LINK_ROW;
+    const svg = appendSvg(links, 'svg', { viewBox: `0 0 ${LINK_WIDTH} ${height}`, preserveAspectRatio: 'none' });
+    const gap = Math.min(LINK_GAP, HUB_ROWS / pushes.length) * LINK_ROW;
+    const [atName, atHub] = side === 'left' ? [0, LINK_WIDTH] : [LINK_WIDTH, 0];
+    inOrder(pushes).forEach((item, index) => {
+        const chip = effectChip(item);
+        chip.setAttribute('role', 'listitem');
+        names.append(chip);
+        const ends = [[atName, (index + 0.5) * LINK_ROW], [atHub, height / 2 + (index - (pushes.length - 1) / 2) * gap]];
+        const [[fromX, fromY], [toX, toY]] = into ? ends : ends.reverse();
+        const path = `M${fromX},${fromY} C${LINK_WIDTH / 2},${fromY} ${LINK_WIDTH / 2},${toY} ${toX},${toY}`;
+        const link = appendSvg(svg, 'g', { class: `is-${item.tone}` });
+        link.style.setProperty('--index', String(index));
+        link.style.setProperty('--push', Math.abs(item.push).toFixed(3));
+        if (item.level !== undefined) link.style.setProperty('--flow-level', item.level.toFixed(3));
+        appendSvg(link, 'path', { d: path });
+        appendSvg(link, 'path', { class: 'factsheet-pulse', d: path });
+    });
+    arm.append(...(side === 'left' ? [names, links] : [links, names]));
+    return arm;
+}
+
+// What moves something, and what it moves, drawn as Democracy 4 draws its web of causes, so
+// no words need to say which is which: its icon in the middle, the hub, and an arm on each
+// side (flowArm). level: how much of it there is now, from 0 to 1.
+function flow(icon, level, left, right) {
+    const node = element('div', 'factsheet-flow');
+    node.style.setProperty('--flow-level', String(level));
+    node.append(flowArm('left', left), iconImage(icon, 'factsheet-flow-hub'), flowArm('right', right));
+    return node;
+}
+
+// The flow of something that only moves others, a policy, a situation or an event: the stats
+// it pushes on the left, the groups on the right.
+function outflow(icon, level, stats, groups) {
+    return flow(icon, level, { pushes: stats, label: 'Stats it moves' }, { pushes: groups, label: 'Groups it moves' });
+}
+
+// ----------------------------------------------------------------- government
+
+// The bloc's political capital, with what a turn adds to it, the stances' upkeep and the
+// waning taken off; its meter fills toward where it settles at this income
+// (capitalTargetOf in world.js). Its tooltip tells what authority does to every cost, and
+// what wanes.
+function capitalGauge(ctx) {
     const { model, bloc } = ctx;
-    const { statChips, groupPush } = pushesFrom(ctx, policy.id);
+    const target = capitalTargetOf(bloc, model);
+    const upkeep = capitalUpkeepOf(bloc, model);
+    const { wane } = model.rules.capital;
+    return filledGauge({
+        label: 'Capital',
+        icon: numberIcon('capital'),
+        title: `Political capital, spent on changes, which cost ${percent(costFactorOf(bloc, model))} of their price at this authority`
+            + (upkeep ? `; the stances take ${amountFormat.format(upkeep)} a turn` : '')
+            + (target === null ? '' : `. Left unspent, ${percent(wane)} of it wanes each turn, so it settles at ${amountFormat.format(target)} at this income: the more legitimacy, the higher`),
+        fill: {
+            value: amountFormat.format(bloc.capital),
+            change: ctx.isPreview ? '' : signedFormat.format(capitalChangeOf(bloc, model)),
+            level: bloc.capital > 0 ? bloc.capital / (target ?? bloc.capital) : 0,
+            history: ctx.past('capital'), trend: trendOf(ctx.past('capital'))
+        }
+    });
+}
+
+// The bloc's reserves, or once they run below zero its debt, in red, with what the budget
+// adds or takes a turn; its meter is the debt's share of its limit, where the government
+// defaults, and falls (world.js). Its sparkline runs through both.
+function reservesGauge(ctx) {
+    const { model, bloc } = ctx;
+    const inDebt = bloc.reserves < 0;
+    const { balance } = budgetOf(bloc, model);
+    const { figure, unit } = ctx.moneyParts(Math.abs(bloc.reserves));
+    const limit = `${ctx.money(debtLimitOf(bloc, model))}, ${percent(model.rules.budget.debtLimit)} of a year's output`;
+    return filledGauge({
+        label: inDebt ? 'Debt' : 'Reserves',
+        icon: numberIcon('reserves'),
+        title: inDebt
+            ? `${percent(bloc.values.debt)} of the debt limit, ${limit}: there the government defaults, and falls`
+            : `Money in hand. Below zero it is debt, and at ${limit}, the government defaults, and falls`,
+        fill: {
+            value: figure, unit,
+            change: ctx.moves(balance, ctx.moneyParts(balance, true).figure),
+            level: bloc.values.debt, state: inDebt ? 'negative' : '',
+            history: ctx.past('reserves'), trend: trendOf(ctx.past('reserves'))
+        }
+    });
+}
+
+// The affinities the bloc's people lean toward: the most supported one, and any others that
+// come close to it (LEADING_SHARE).
+function leadingAffinities({ model, bloc }) {
+    const ranked = model.affinities.slice().sort((a, b) => bloc.values[b] - bloc.values[a]);
+    return ranked.filter(id => bloc.values[id] >= bloc.values[ranked[0]] * LEADING_SHARE);
+}
+
+// The government at a glance, under the bloc's name and its regime: its numbers in gauges,
+// then its coalition and, where there are elections, the next one, with the vote it would
+// get now; and once it has fallen, how. A new game starts from the turn key (turn.js), or
+// from the play key of a bloc's POI popup (pois.js).
+function governmentSection(ctx) {
+    const { model, world, bloc } = ctx;
+    const { values } = bloc;
+    const { majority } = model.rules.government;
+    const regime = model.regimeById.get(bloc.regime);
+    const fallen = ctx.isPlayer && world.over;
+    const votes = Boolean(regime?.elections);
+    const short = votes && values.popularity < majority;
+    const facts = [];
+    if (fallen) facts.push({ name: 'Fallen', text: describeFall(ctx.game), className: 'is-negative' });
+    facts.push({ name: 'Coalition', text: bloc.government.map(ctx.mark).join(', ') });
+    // A preview says what its people lean toward here, in place of all the affinities.
+    if (ctx.isPreview) facts.push({ name: 'Leans toward', text: leadingAffinities(ctx).map(ctx.mark).join(', ') });
+    if (votes && !fallen) {
+        // A bloc not played is as a game with it starts, before its first turn.
+        const left = regime.elections - ((ctx.isPlayer ? world.turn : 0) % regime.elections);
+        const vote = ctx.isPreview ? '' : `: ${formatVote(values.popularity)} of the vote, ${percent(majority)} needed`;
+        facts.push({ name: 'Election', text: `in ${plural(left, 'turn')}${vote}`, className: short ? 'is-negative' : '' });
+    }
+    return [titled({ text: ctx.blocName, info: regimeMark(model, bloc.regime), isTitle: true }, gaugeRow([
+        capitalGauge(ctx),
+        reservesGauge(ctx),
+        filledGauge({
+            label: 'Legitimacy',
+            icon: numberIcon('legitimacy'),
+            title: 'How firmly the coalition holds power: its share of all clout and its own approval',
+            fill: { value: percent(values.legitimacy), level: values.legitimacy, ...ctx.moving('legitimacy') }
+        }),
+        filledGauge({
+            label: 'Popularity',
+            icon: numberIcon('popularity'),
+            title: 'Every group\'s approval, weighted by clout; the vote, where there are elections',
+            fill: { value: votes ? formatVote(values.popularity) : percent(values.popularity), level: values.popularity, state: short ? 'negative' : '', ...ctx.moving('popularity') }
+        })
+    ]), factLine(facts))];
+}
+
+// ----------------------------------------------------------------- stats
+
+// What having more of a stat is, in words, by its nature (natureOf, numbers.js).
+const NATURE_NOTES = {
+    positive: 'The higher, the better.',
+    negative: 'The higher, the worse.',
+    neutrale: 'Neither good nor bad in itself.'
+};
+
+// What a stat does on its own (stats.json creep, world.js), for its tooltip.
+function creepNote(stat) {
+    if (!stat.creep) return '';
+    return `Left alone, it ${stat.creep > 0 ? 'rises' : 'falls'} a little every turn.`;
+}
+
+// The bloc's stats, in the model's order, then its affinities, the most supported first,
+// each with its icon (statIcon), in gauges, and in the title bar how many of the stats got
+// better last turn, and worse: the value, how far it moved last turn, in the color of what
+// that means for the stat, and its past; the meter is green for a stat where more is better,
+// red where more is worse, grey for the affinities, which are neither. A press on one opens
+// what it is, what moves it, and what it moves.
+function statsSection(ctx, openDetails) {
+    const { model, bloc } = ctx;
+    const isAffinity = stat => model.affinities.includes(stat.id);
+    const stats = [
+        ...model.stats.filter(stat => !isAffinity(stat)),
+        ...(ctx.isPreview ? [] : model.stats.filter(isAffinity).sort((a, b) => bloc.values[b.id] - bloc.values[a.id]))
+    ];
+    const tones = ctx.isPlayer && !ctx.isPreview ? stats.filter(stat => !isAffinity(stat)).map(stat => toneOf(lastMove(stat.id), stat.trend)) : [];
+    const info = [
+        counted(tones.filter(tone => tone === 'positive').length, 'better', 'is-positive'),
+        counted(tones.filter(tone => tone === 'negative').length, 'worse', 'is-negative')
+    ];
+    return [listed({ text: 'Stats', icon: kindIcon('stat'), info }, 'factsheet-gauges', stats.flatMap(stat => {
+        const value = bloc.values[stat.id];
+        const notes = [NATURE_NOTES[natureOf(stat)], creepNote(stat)].filter(Boolean).join(' ');
+        const { node, fill } = createGauge({
+            label: stat.name,
+            icon: statIcon(model, stat.id),
+            title: `${plainText(ctx.marks(stat.desc))} ${notes}`,
+            does: 'Opens what moves it',
+            press: () => details.toggle()
+        });
+        fill({ value: percent(value), level: value, nature: natureOf(stat), ...ctx.moving(stat.id, stat.trend) });
+        node.dataset.focusKey = `details:${stat.id}`;
+        const details = detailsOf(stat.id, openDetails, () => {
+            const { stats: moved, groups } = pushesFrom(ctx, stat.id);
+            return [
+                element('p', 'factsheet-details-label', ctx.marks(stat.desc)),
+                element('p', 'factsheet-details-change', notes),
+                flow(
+                    statIcon(model, stat.id), value,
+                    { pushes: moversOf(ctx, stat.id, stat.trend), into: true, label: 'Moved by' },
+                    { pushes: [...moved, ...groupPushes(ctx, groups, NOTICEABLE_PUSH)], label: 'Moves' }
+                )
+            ];
+        }, shown => {
+            node.setAttribute('aria-expanded', String(shown));
+            node.classList.toggle('is-open', shown);
+        });
+        return [node, details.box];
+    }))];
+}
+
+// ----------------------------------------------------------------- situations and events
+
+// What a situation watches, in a sheet's words: its key's name with its icon, which for a
+// group is its approval.
+const watchedName = (ctx, key) => (ctx.model.groupById.has(key) ? `${ctx.mark(key)} approval` : ctx.mark(key));
+
+// How likely a situation is to bring the government down, in its details: its revolution,
+// at its chance while it lasts (world.js situationsOf), as an affinity's zealots can rise;
+// and for one that watches a group's approval, that group's revolt (revoltChance), as the
+// interest groups' section shows it. Null for neither.
+function dangerLine(ctx, entry) {
+    const { model, bloc } = ctx;
+    const { situation, active, chance } = entry;
+    const parts = [];
+    if (situation.revolution) {
+        parts.push(active
+            ? { text: `Revolution: ${amountFormat.format(chance * 100)}% a turn while it lasts.`, className: chance > 0 ? 'is-negative' : '' }
+            : { text: 'Once it begins, it can overthrow the government.' });
+    }
+    const group = model.groupById.get(situation.key);
+    if (group) {
+        const risk = revoltChance(bloc, model, group.id);
+        parts.push(risk > 0
+            ? { text: `Revolt (${group.revolt}): ${amountFormat.format(risk * 100)}% a turn.`, className: 'is-negative' }
+            : { text: `Their revolt (${group.revolt}) can break out once their approval falls below ${percent(model.rules.revolt.below)}.` });
+    }
+    if (!parts.length) return null;
+    const line = element('p', 'factsheet-details-change');
+    parts.forEach((part, index) => {
+        if (index) line.append(' ');
+        line.append(element('span', part.className ?? '', part.text));
+    });
+    return line;
+}
+
+// The situations the bloc is in, and those near their lines (world.js situationsOf), each an
+// entry: the key that sets it off, where that stands, in a bar with a mark at the line where
+// the situation begins, and how it stands: active, easing (back inside its lines, close to
+// ending), or looming, or in reach for a good one (close to beginning); a bad one in force,
+// active or easing, has a red warning before it (has-warning). It opens what it is, where it
+// begins and ends, how likely it is to bring the government down (dangerLine), and what it
+// moves. The bad ones the bloc is in come first, then the good ones, then the ones near;
+// the title bar counts each.
+function situationsSection(ctx, openDetails) {
+    const { model, bloc } = ctx;
+    const rank = item => (item.active ? (item.situation.good ? 1 : 0) : 2);
+    const items = situationsOf(bloc, model).filter(item => item.active || item.near).sort((a, b) => rank(a) - rank(b));
+    const count = (active, good) => items.filter(item => item.active === active && Boolean(item.situation.good) === good).length;
+    const info = [
+        counted(count(true, false), 'active', 'is-negative'),
+        counted(count(true, true), 'good', 'is-positive'),
+        counted(count(false, false), 'looming'),
+        counted(count(false, true), 'in reach')
+    ];
+    const nodes = items.flatMap(item => {
+        const { situation, active, level, near } = item;
+        const what = watchedName(ctx, situation.key);
+        const tone = active && !near ? (situation.good ? 'positive' : 'negative') : 'neutrale';
+        const [rises, falls] = situation.rises ? ['above', 'below'] : ['below', 'above'];
+        return entry(openDetails, {
+            id: situation.id,
+            icon: kindIcon('situation'),
+            name: situation.name,
+            title: 'What it is, where it begins and ends, and what it moves',
+            figure: active ? (near ? 'Easing' : 'Active') : (situation.good ? 'In reach' : 'Looming'),
+            figureClass: `is-${tone}${active && !situation.good ? ' has-warning' : ''}`,
+            of: what,
+            gauge: ctx.isPreview ? null : bar(level, { tone, mark: situation.line }),
+            level: percent(level),
+            fill: () => {
+                const { stats, groups } = pushesFrom(ctx, situation.id);
+                const danger = dangerLine(ctx, item);
+                return [
+                    element('p', 'factsheet-details-label', ctx.marks(situation.desc)),
+                    element('p', 'factsheet-details-change', active
+                        ? `Began once ${what} went ${rises} ${percent(situation.line)}; it ends once it is back ${falls} ${percent(situation.ends)}.`
+                        : `Begins once ${what} goes ${rises} ${percent(situation.line)}; it stands at ${percent(level)}.`),
+                    ...(danger ? [danger] : []),
+                    outflow(kindIcon('situation'), bloc.values[situation.id], stats, groupPushes(ctx, groups))
+                ];
+            }
+        }).nodes;
+    });
+    if (!nodes.length) nodes.push(element('p', 'factsheet-empty', 'None for now'));
+    return [listed({ text: 'Situations', icon: kindIcon('situation'), info }, 'factsheet-entries', nodes)];
+}
+
+// The events the bloc still feels (world.js), until what they do has faded: each event, and
+// each option chosen in a dilemma, the one with the most left first, an entry with what it
+// is (an event, a dilemma, or the dilemma an option was chosen in), how much of it is left,
+// and the turns it has to go; it opens what it is and what it moves. One that pushes nothing
+// has nothing to show, and the section is left out while nothing is felt.
+function eventsSection(ctx, openDetails) {
+    const { model, bloc } = ctx;
+    const felt = [...model.fades.keys()]
+        .filter(key => bloc.values[key] > 0 && model.outgoing.has(key))
+        .map(key => ({ item: model.eventById.get(key) ?? model.choiceById.get(key), left: bloc.values[key] }))
+        .sort((a, b) => b.left - a.left);
+    if (!felt.length) return [];
+    return [listed({ text: 'Events', icon: kindIcon('event'), info: `${felt.length} still felt` }, 'factsheet-entries', felt.flatMap(({ item, left }) => {
+        const turns = Math.max(1, Math.round(left * item.lasts));
+        return entry(openDetails, {
+            id: item.id,
+            icon: kindIcon('event'),
+            name: item.name,
+            title: 'What it is, and what it moves while it fades',
+            figure: `${plural(turns, 'turn')} left`,
+            figureClass: item.good ? 'is-positive' : '',
+            // A choice knows its dilemma (model.js); an event has its options, if it is one.
+            of: item.event ? ctx.mark(item.event) : item.options.length ? 'Dilemma' : 'Event',
+            gauge: bar(left, { tone: item.good ? 'positive' : '' }),
+            level: percent(left),
+            fill: () => {
+                const { stats, groups } = pushesFrom(ctx, item.id);
+                return [
+                    element('p', 'factsheet-details-label', ctx.marks(item.desc)),
+                    element('p', 'factsheet-details-change', `At ${percent(left)} of its strength, it fades over ${plural(item.lasts, 'turn')}: ${plural(turns, 'turn')} to go.`),
+                    outflow(kindIcon('event'), left, stats, groupPushes(ctx, groups))
+                ];
+            }
+        }).nodes;
+    }))];
+}
+
+// ----------------------------------------------------------------- interest groups
+
+// What the government does to a group (world.js setStance), as its key's label.
+const STANCE_KEYS = { bolster: 'Bolster', suppress: 'Suppress' };
+
+// A group's stance key: what the government does to it, with the political capital that
+// takes a turn, pressed while it does something; a press moves on to the next stance the
+// group can take: none, bolster, then suppress (never for a coalition partner), and back
+// to none. Its tooltip says what the stance takes, and what the next one does.
+function stanceKey(ctx, groupId, inside) {
+    const { model, bloc } = ctx;
+    const current = bloc.stances?.[groupId] ?? null;
+    const order = [null, ...Object.keys(model.rules.stances)].filter(stance => !(stance === 'suppress' && inside));
+    const next = order[(order.indexOf(current) + 1) % order.length];
+    const upkeep = current ? model.rules.stances[current].upkeep : 0;
+    const button = key(current ? priced(STANCE_KEYS[current], upkeep) : 'No stance', `stance:${groupId}`, () => refuse(ctx, applyStance(groupId, next)));
+    button.setAttribute('aria-pressed', String(Boolean(current)));
+    const rule = next ? model.rules.stances[next] : null;
+    const now = current ? `Takes ${amountFormat.format(upkeep)} capital a turn. ` : '';
+    button.title = now + (rule
+        ? `Press to ${next}: clout ×${rule.clout}, approval ${rule.approval >= 0 ? 'up' : 'down'}, ${amountFormat.format(rule.upkeep)} capital a turn`
+        : 'Press to leave it be');
+    button.disabled = order.length < 2;
+    return button;
+}
+
+// The key that brings a group into the coalition, or takes it out, with its cost in
+// political capital; its tooltip says what that makes of the legitimacy.
+function coalitionKey(ctx, groupId, inside, tier) {
+    const { model, bloc } = ctx;
+    const ids = inside ? bloc.government.filter(id => id !== groupId) : [...bloc.government, groupId];
+    const cost = governmentChangeCost(bloc, model, ids);
+    const button = key(priced(inside ? 'Leave' : 'Join', cost), `group:${groupId}`, () => refuse(ctx, applyGovernment(ids)));
+    button.title = `${inside ? 'Out of' : 'Into'} the coalition, for ${amountFormat.format(cost)} capital: legitimacy would be ${percent(coalitionLegitimacy(bloc, model, ids))}`;
+    button.disabled = cost > bloc.capital || (!inside && tier === 'marginal') || (inside && bloc.government.length === 1);
+    return button;
+}
+
+// How a group stands in the bloc: its share of all clout, and its tier; its approval, its
+// mood, and the mood's tone, "negative" for the first (angry) and "positive" for the last two
+// (happy, loyal); its chance of a revolt this turn, as a number and as text; whether it is in
+// the coalition; and the affinity it leans toward, if any.
+function groupStanding(ctx, group, share) {
+    const { model, bloc } = ctx;
+    const { moods } = model.rules;
+    const approval = bloc.values[group.id];
+    const mood = moodOf(approval, model);
+    const rank = moods.findIndex(item => item.name === mood);
+    const risk = revoltChance(bloc, model, group.id);
+    const [affinity, pull] = model.affinities
+        .map(id => [id, ideologyOf(bloc, model, group.id, id)])
+        .sort((a, b) => b[1] - a[1])[0];
+    return {
+        share, tier: cloutTier(share, model),
+        approval, mood, tone: rank === 0 ? 'negative' : rank >= moods.length - 2 ? 'positive' : '',
+        risk, chance: `${amountFormat.format(risk * 100)}%`,
+        isInside: bloc.government.includes(group.id),
+        leaning: pull >= LEANING ? affinity : null
+    };
+}
+
+// What a press on a group opens: who they are, how they stand, and what moves their approval.
+function groupDetails(ctx, group, { approval, mood, tier, risk, chance, isInside, leaning }) {
+    const movers = moversOf(ctx, group.id);
+    return [
+        element('p', 'factsheet-details-label', ctx.marks(group.desc)),
+        element('p', 'factsheet-details-change', [
+            `${mood}, with ${tier} clout${isInside ? ', in the coalition' : ''}.`,
+            leaning ? `Leans toward ${ctx.mark(leaning)}.` : '',
+            risk > 0
+                ? `Revolt (${group.revolt}): a chance of ${chance} each turn.`
+                : `Can revolt (${group.revolt}) once approval falls below ${percent(ctx.model.rules.revolt.below)}.`
+        ].filter(Boolean).join(' ')),
+        // What pleases them on the left, and what angers them on the right.
+        flow(
+            groupIcon(group.id), approval,
+            { pushes: movers.filter(item => item.push > 0), into: true, label: 'Raised by' },
+            { pushes: movers.filter(item => item.push < 0), into: true, label: 'Lowered by' }
+        )
+    ];
+}
+
+// A group as an entry: its clout, and its approval in a bar, in its mood's tone; in place of
+// the word for the bar, the chance of its revolt, in red, while there is one. The
+// coalition's names are in the brighter text color.
+function groupEntry(ctx, openDetails, group, standing) {
+    const { share, tier, approval, tone, risk, chance, isInside, leaning } = standing;
+    const beside = [];
+    if (leaning) {
+        const image = iconImage(affinityIcon(leaning), 'factsheet-leaning');
+        image.title = `Leans toward ${plainText(ctx.mark(leaning))}`;
+        image.alt = image.title;
+        beside.push(image);
+    }
+    const after = [];
+    const past = ctx.past(group.id);
+    if (past.length > 1) {
+        const holder = element('span', 'factsheet-entry-spark');
+        const trend = trendOf(past);
+        updateSparkline(createSparkline(holder), past, trend === 'neutrale' ? null : trend === 'positive');
+        after.push(holder);
+    }
+    return entry(openDetails, {
+        id: group.id,
+        icon: groupIcon(group.id),
+        name: ctx.name(group.id),
+        title: ctx.marks(group.desc),
+        beside,
+        figure: `${percent(share)} clout`,
+        of: risk > 0 ? `Revolt ${chance}` : 'Approval',
+        gauge: bar(approval, { tone }),
+        level: percent(approval),
+        after,
+        keys: ctx.controls ? [coalitionKey(ctx, group.id, isInside, tier), stanceKey(ctx, group.id, isInside)] : [],
+        className: [isInside ? '' : 'is-dimmed', risk > 0 ? 'is-danger' : ''].filter(Boolean).join(' '),
+        fill: () => groupDetails(ctx, group, standing)
+    }).nodes;
+}
+
+// A preview's groups: all of the clout in one strip, each group as wide as its share of it,
+// the coalition's lit: its icon, its share, its name where its words fit whole, and its
+// approval in a meter along its foot, in its mood's tone. A press on one opens the same as
+// its entry would (groupDetails), under the strip. Returns the strip, then what each opens.
+function groupsStrip(ctx, openDetails, standings) {
+    const strip = element('div', 'factsheet-clout');
+    const names = [];
+    new ResizeObserver(() => names.forEach(label => {
+        label.hidden = false;
+        label.hidden = label.scrollWidth > label.clientWidth;
+    })).observe(strip);
+    const boxes = standings.map(([group, standing]) => {
+        const { share, approval, tone, isInside } = standing;
+        const name = ctx.name(group.id);
+        const part = element('button', `factsheet-clout-group btn-plain${isInside ? ' is-inside' : ''}`);
+        part.type = 'button';
+        part.dataset.focusKey = `details:${group.id}`;
+        part.style.setProperty('--share', share.toFixed(4));
+        part.title = `${name}${isInside ? ', in the coalition' : ''}: ${percent(share)} of all clout, ${percent(approval)} approval`;
+        part.setAttribute('aria-label', part.title);
+        const meter = element('span', `meter${tone ? ` is-${tone}` : ''}`);
+        meter.style.setProperty('--level', String(approval));
+        const label = element('span', 'factsheet-clout-name', name);
+        names.push(label);
+        part.append(iconImage(groupIcon(group.id)), element('span', 'factsheet-clout-share', percent(share)), label, meter);
+        const details = detailsOf(group.id, openDetails, () => [
+            element('p', 'factsheet-details-name', ctx.mark(group.id)),
+            ...groupDetails(ctx, group, standing)
+        ], shown => {
+            part.setAttribute('aria-expanded', String(shown));
+            part.classList.toggle('is-open', shown);
+        });
+        part.addEventListener('click', details.toggle);
+        strip.append(part);
+        return details.box;
+    });
+    return [strip, ...boxes];
+}
+
+// The interest groups, by clout: entries (groupEntry), or in a preview, a strip of them
+// (groupsStrip). The title bar sums up how many may revolt, and the share of all clout the
+// coalition holds.
+function groupsSection(ctx, openDetails) {
+    const { model, bloc } = ctx;
+    const shares = cloutShares(bloc, model);
+    const standings = model.groups
+        .map(group => [group, groupStanding(ctx, group, shares.get(group.id))])
+        .sort(([, a], [, b]) => b.share - a.share);
+    const held = standings.reduce((sum, [, standing]) => sum + (standing.isInside ? standing.share : 0), 0);
+    const info = [
+        counted(standings.filter(([, standing]) => standing.risk > 0).length, 'may revolt', 'is-negative'),
+        `coalition ${percent(held)} of clout`
+    ];
+    const title = { text: 'Interest groups', icon: kindIcon('group'), info };
+    if (ctx.isPreview) return [titled(title, ...groupsStrip(ctx, openDetails, standings))];
+    const node = listed(title, 'factsheet-entries', standings.flatMap(([group, standing]) => groupEntry(ctx, openDetails, group, standing)));
+    if (ctx.controls) node.append(noteLine(ctx));
+    return [node];
+}
+
+// ----------------------------------------------------------------- policies
+
+// What more of a policy moves, as a flow, at a level of it: the stats its effects push, an
+// affinity's support among them; and the groups it pleases or angers, through its effects
+// and, for an affinity's policy, their ideology, summed.
+function policyFlow(ctx, policy, level) {
+    const { model, bloc } = ctx;
+    const { stats, groups } = pushesFrom(ctx, policy.id);
     if (policy.affinity) {
         model.groups.forEach(group => {
             const push = model.rules.ideology.weight * ideologyOf(bloc, model, group.id, policy.affinity);
-            groupPush.set(group.id, (groupPush.get(group.id) || 0) + push);
+            groups.set(group.id, (groups.get(group.id) || 0) + push);
         });
     }
-    return effectLines([statChips, groupChips(ctx, groupPush, NOTICEABLE_PUSH)]);
+    return outflow(kindIcon('policy'), level, stats, groupPushes(ctx, groups, NOTICEABLE_PUSH));
 }
 
 // What changing a policy costs and brings, as parts of a line ({ text, className }): with
@@ -631,78 +1101,36 @@ function changeParts(ctx, policy, target) {
     return parts;
 }
 
-// A policy's per-turn money cell: what it earns a turn in green, or spends in red.
-// paintMoney paints it anew with another amount, as its slider moves.
-function moneyCell(ctx, amount) {
-    const cell = element('span');
-    paintMoney(ctx, cell, amount);
-    return cell;
-}
-function paintMoney(ctx, cell, amount) {
-    cell.className = `factsheet-cell ${!amount ? 'is-dimmed' : amount > 0 ? 'is-positive' : 'is-negative'}`;
-    cell.textContent = amount ? ctx.money(amount, true) : '-';
-}
+// The color of the money a policy or a line of the budget earns, or spends.
+const moneyClass = amount => (!amount ? 'is-dimmed' : amount > 0 ? 'is-positive' : 'is-negative');
 
-// A row's name that opens the details under it, a policy's or a situation's: a plain key
-// after its icon, for the keyboard, and the details' box, kept open across renders while
-// openDetails holds its id. wire(row, skip) lets a press anywhere on the row open or close
-// them, but on what skip selects (its own controls); open() opens them.
-function opener(id, name, icon, title, openDetails) {
-    const nameKey = element('button', 'factsheet-name btn-plain', name);
-    nameKey.type = 'button';
-    nameKey.dataset.focusKey = `details:${id}`;
-    nameKey.title = plainText(title);
-    const nameCell = holder(nameKey, 'icon-name');
-    const image = element('img');
-    image.src = icon;
-    image.alt = '';
-    nameCell.prepend(image);
-    const details = element('div', 'factsheet-details');
-    const show = shown => {
-        details.hidden = !shown;
-        nameKey.setAttribute('aria-expanded', String(shown));
-        if (shown) openDetails.add(id);
-        else openDetails.delete(id);
-    };
-    show(openDetails.has(id));
-    return {
-        nameCell,
-        details,
-        open: () => show(true),
-        // The name key's own press lands on the row too.
-        wire: (rowNode, skip = null) => rowNode.addEventListener('click', event => {
-            if (skip && event.target.closest(skip)) return;
-            show(details.hidden);
-        })
-    };
-}
-
-// The policies, as ledger rows: each one's icon and name, a bar of its level with the
-// level after it, and the money it earns or spends a turn. With controls, the bar is a
-// slider and an enact key enacts what it is set to. A press anywhere on a row but its
-// controls, or a move of its slider, opens its details under it: what it is, what a
-// change costs and brings, and what more of it moves (policyEffects).
-function policiesSection(ctx, openDetails) {
+// The policies, each an entry: its level in a bar, and the money it earns or spends a turn;
+// while a law on it is on its way, the turns left to its vote before the bar. With
+// controls, the bar is a slider and an enact key enacts what it is set to, and a move of
+// the slider opens the details: what the policy is, what the change costs and brings, and
+// what more of it moves (policyFlow), which grows stronger and weaker with the slider. The
+// key stamps as it enacts (factsheet.css), which the one that takes its place in the render
+// that follows shows (view.enacted). A bloc not played shows the ones in force alone. The
+// title bar counts the ones in force, and the laws on their way.
+function policiesSection(ctx, view) {
     const { model, bloc } = ctx;
-    const { lines } = budgetOf(bloc, model);
-    const amounts = new Map(lines.map(line => [line.key, line.amount]));
-    const rows = [];
-    model.policies.forEach(policy => {
+    const amounts = new Map(budgetOf(bloc, model).lines.map(line => [line.key, line.amount]));
+    const nodes = model.policies.filter(policy => ctx.isPlayer || bloc.values[policy.id]).flatMap(policy => {
         const level = bloc.values[policy.id];
-        const law = bloc.laws.find(entry => entry.policyId === policy.id);
+        const law = bloc.laws.find(item => item.policyId === policy.id);
         const shown = law ? law.level : level;
-
-        const { nameCell, details, open, wire } = opener(policy.id, policy.name, kindIcon('policy'), 'What it is, what a change costs, and what it moves', openDetails);
-        const levelCell = element('span', 'factsheet-cell', percent(shown));
+        const amount = amounts.get(policy.id) ?? 0;
+        const levelText = element('span', 'factsheet-entry-level', percent(shown));
         const changeLine = element('p', 'factsheet-details-change');
         const showChange = target => changeLine.replaceChildren(...changeParts(ctx, policy, target)
             .flatMap(part => (part.className ? [element('span', part.className, part.text)] : iconText(part.text))));
         showChange(null);
-        details.append(element('p', 'factsheet-details-label', ctx.marks(policy.desc)), changeLine, policyEffects(ctx, policy));
 
-        const cells = [nameCell];
+        let slider = null;
+        let enact = null;
+        let effects = null;
         if (ctx.controls) {
-            const slider = element('input', 'factsheet-slider');
+            slider = element('input', 'factsheet-slider');
             slider.type = 'range';
             slider.min = '0';
             slider.max = '100';
@@ -712,135 +1140,164 @@ function policiesSection(ctx, openDetails) {
             slider.disabled = Boolean(law);
             slider.dataset.focusKey = `slider:${policy.id}`;
             slider.setAttribute('aria-label', `${policy.name} level`);
-            const enact = element('button', 'factsheet-enact');
+            enact = element('button', 'factsheet-enact');
             enact.type = 'button';
             enact.dataset.focusKey = `enact:${policy.id}`;
             enact.setAttribute('aria-label', `Enact ${policy.name}`);
             enact.title = law ? 'A law for it is already on its way' : 'Move the slider, then enact the change';
-            const glyph = element('img');
-            glyph.src = ENACT_ICON;
-            glyph.alt = '';
-            enact.append(glyph);
+            enact.append(...ENACT_PARTS.map(part => iconImage(ENACT_ICON, `is-${part}`)));
             enact.disabled = true;
-            enact.addEventListener('click', () => {
-                const error = applyPolicy(policy.id, Number(slider.value) / 100);
-                if (!error) return;
-                open();
-                changeLine.replaceChildren(element('span', 'is-negative', errorText(error)));
-            });
-            const money = moneyCell(ctx, amounts.get(policy.id) ?? 0);
-            // While it moves, the row reads as the policy would at the slider's level: its
-            // level, and the money it would earn or spend a turn.
-            slider.addEventListener('input', () => {
-                const value = Number(slider.value) / 100;
-                slider.style.setProperty('--level', String(value));
-                levelCell.textContent = percent(value);
-                const projected = budgetOf({ ...bloc, values: { ...bloc.values, [policy.id]: value } }, model).lines;
-                paintMoney(ctx, money, projected.find(line => line.key === policy.id)?.amount ?? 0);
-                open();
-                showChange(value);
-                const moved = Math.abs(value - level) >= STILL;
-                enact.disabled = !moved || policyChangeCost(bloc, model, policy.id, value).capital > bloc.capital;
-                enact.title = moved ? 'Enact this change, as its details show it' : 'Move the slider, then enact the change';
-            });
-            cells.push(holder(slider), levelCell, money, holder(enact));
-        } else {
-            const meter = element('span', 'factsheet-meter');
-            meter.style.setProperty('--level', String(shown));
-            meter.setAttribute('aria-hidden', 'true');
-            cells.push(holder(meter), levelCell, moneyCell(ctx, amounts.get(policy.id) ?? 0));
+            enact.classList.toggle('is-enacted', view.enacted === policy.id);
         }
-        const policyRow = row(cells, `factsheet-opens${level || law ? '' : ' is-dimmed'}`);
-        // A press anywhere on the row but its slider and its enact key opens or closes the
-        // details.
-        wire(policyRow, 'input, .factsheet-enact');
-        rows.push(policyRow, details);
+
+        const { nodes: [node, box], details } = entry(view.openDetails, {
+            id: policy.id,
+            icon: kindIcon('policy'),
+            name: policy.name,
+            title: 'What it is, what a change costs, and what it moves',
+            figure: amount ? ctx.money(amount, true) : '-',
+            figureClass: moneyClass(amount),
+            of: law ? `Vote T-${law.turnsLeft}` : '',
+            gauge: slider ?? bar(shown),
+            level: levelText,
+            after: enact ? [enact] : [],
+            className: level || law ? '' : 'is-dimmed',
+            fill: () => {
+                effects = policyFlow(ctx, policy, slider ? Number(slider.value) / 100 : shown);
+                return [element('p', 'factsheet-details-label', ctx.marks(policy.desc)), changeLine, effects];
+            }
+        });
+        if (!slider) return [node, box];
+
+        enact.addEventListener('click', () => {
+            view.enacted = policy.id;
+            const error = applyPolicy(policy.id, Number(slider.value) / 100);
+            if (!error) return;
+            view.enacted = null;
+            playSound('refuse');
+            details.open();
+            changeLine.replaceChildren(element('span', 'is-negative', errorText(error)));
+        });
+        // While it moves, the entry reads as the policy would at the slider's level: its
+        // level, and the money it would earn or spend a turn.
+        const figure = node.querySelector('.factsheet-entry-figure');
+        slider.addEventListener('input', () => {
+            const value = Number(slider.value) / 100;
+            slider.style.setProperty('--level', String(value));
+            levelText.textContent = percent(value);
+            const projected = budgetOf({ ...bloc, values: { ...bloc.values, [policy.id]: value } }, model).lines.find(line => line.key === policy.id)?.amount ?? 0;
+            figure.className = `factsheet-entry-figure ${moneyClass(projected)}`;
+            figure.textContent = projected ? ctx.money(projected, true) : '-';
+            details.open();
+            effects.style.setProperty('--flow-level', String(value));
+            showChange(value);
+            const moved = Math.abs(value - level) >= STILL;
+            enact.disabled = !moved || policyChangeCost(bloc, model, policy.id, value).capital > bloc.capital;
+            enact.title = moved ? 'Enact this change, as its details show it' : 'Move the slider, then enact the change';
+        });
+        return [node, box];
     });
-    return [section('Policies', ctx.controls ? 'controls' : 'policies', null, rows)];
+    view.enacted = null;
+    const inForce = model.policies.filter(policy => bloc.values[policy.id]).length;
+    const info = [counted(bloc.laws.length, bloc.laws.length === 1 ? 'law on its way' : 'laws on their way'), `${inForce} of ${model.policies.length} in force`];
+    return [listed({ text: 'Policies', icon: kindIcon('policy'), info }, 'factsheet-entries', nodes)];
 }
 
-// What a situation watches, in a sheet's words: its key's name with its icon, a group's
-// approval for a group.
-function watchedName(ctx, key) {
-    return ctx.model.groupById.has(key) ? `${ctx.mark(key)} approval` : ctx.mark(key);
+// ----------------------------------------------------------------- budget
+
+// A line of the budget (budgetOf in world.js): its name after its icon, what it brings or
+// takes a turn, and its share of all that comes in, or goes out (of). The bloc's own revenue
+// and the interest on the debt, the treasury's own lines, go by the reserves' icon, and a
+// policy by the policies'.
+function budgetLine(ctx, line, of) {
+    const policy = ctx.model.policyById.get(line.key);
+    const isRevenue = line.key === 'revenue';
+    const node = element('div', 'factsheet-line');
+    node.title = policy
+        ? plainText(ctx.marks(policy.desc))
+        : isRevenue
+            ? 'What the bloc\'s own enterprises and duties bring in; it follows the bloc\'s output on the market'
+            : 'A share of the debt each turn, which grows with the debt';
+    node.append(
+        iconed(policy ? kindIcon('policy') : numberIcon('reserves'), element('span', '', policy?.name ?? (isRevenue ? 'Revenue' : 'Interest on the debt'))),
+        element('span', moneyClass(line.amount), ctx.money(line.amount, true)),
+        element('span', 'factsheet-line-share', percent(Math.abs(line.amount) / of))
+    );
+    return node;
 }
 
-// How likely a situation is to bring the government down, in its details: its revolution,
-// at its chance while it lasts (world.js situationsOf), as an affinity's zealots can rise;
-// and for one that watches a group's approval, that group's revolt (revoltChance), as the
-// interest groups' section shows it. Null for neither.
-function dangerLine(ctx, entry) {
+// The budget, as Democracy 4 shows it: the reserves, or the debt, what comes in, in green,
+// and goes out, in red, a turn, the output that brings the money in, against where it stood
+// when the game started, and the share of it collected; then, for the bloc played, each
+// line of income, then of spending, the biggest first. A press on the income's gauge, or on
+// the spending's, leaves its own lines alone, and another brings the rest back
+// (view.budgetSide). The title bar says whether the balance is a surplus or a deficit, or
+// when it brings a default, if it does.
+function budgetSection(ctx, view) {
     const { model, bloc } = ctx;
-    const { situation, active, chance } = entry;
-    const parts = [];
-    if (situation.revolution) {
-        parts.push(active
-            ? { text: `Revolution: ${amountFormat.format(chance * 100)}% a turn while it lasts.`, className: chance > 0 ? 'is-negative' : '' }
-            : { text: 'Once it begins, it can overthrow the government.' });
-    }
-    const group = model.groupById.get(situation.key);
-    if (group) {
-        const risk = revoltChance(bloc, model, group.id);
-        parts.push(risk > 0
-            ? { text: `Revolt (${group.revolt}): ${amountFormat.format(risk * 100)}% a turn.`, className: 'is-negative' }
-            : { text: `Their revolt (${group.revolt}) can break out once their approval falls below ${percent(model.rules.revolt.below)}.` });
-    }
-    if (!parts.length) return null;
-    const line = element('p', 'factsheet-details-change');
-    parts.forEach((part, index) => {
-        if (index) line.append(' ');
-        line.append(element('span', part.className ?? '', part.text));
+    const { values } = bloc;
+    const { income, spending, balance, lines } = budgetOf(bloc, model);
+    const turns = ctx.isPlayer ? turnsToDefault(bloc, model) : null;
+    const info = turns !== null
+        ? { text: `default in ${plural(turns, 'turn')}`, className: 'is-negative' }
+        : Math.abs(balance) < STILL ? 'balanced' : balance > 0 ? { text: 'surplus', className: 'is-positive' } : { text: 'deficit', className: 'is-negative' };
+    const growth = growthOf(bloc, model);
+    const most = Math.max(income, spending) || 1;
+    // The two sides: each its gauge, and its lines, sign being that of their amounts.
+    const sides = [
+        { id: 'income', label: 'Income', title: 'What the revenue and the taxes bring in a turn', amount: income, sign: 1 },
+        { id: 'spending', label: 'Spending', title: 'What the policies and the interest on the debt take a turn', amount: spending, sign: -1 }
+    ].map(({ id, label, title, amount, sign }) => {
+        const { figure, unit } = ctx.moneyParts(amount);
+        const gauge = filledGauge({
+            label,
+            title: ctx.isPlayer ? `${title}. Press to see its lines alone, or all of them again` : title,
+            does: 'Shows its lines alone',
+            press: ctx.isPlayer ? () => easeHeight(list, () => setSide(view.budgetSide === id ? null : id)) : null,
+            fill: { value: figure, unit, level: amount / most, state: sign > 0 ? 'positive' : 'negative' }
+        });
+        gauge.dataset.focusKey = `budget:${id}`;
+        const own = !ctx.isPlayer ? [] : lines.filter(line => line.amount * sign > 0)
+            .sort((a, b) => (b.amount - a.amount) * sign)
+            .map(line => budgetLine(ctx, line, amount));
+        return { id, gauge, lines: own };
     });
-    return line;
+    const list = element('div', 'factsheet-lines');
+    list.append(...sides.flatMap(side => side.lines));
+    function setSide(side) {
+        view.budgetSide = side;
+        sides.forEach(({ id, gauge, lines: own }) => {
+            gauge.setAttribute('aria-pressed', String(id === side));
+            own.forEach(line => { line.hidden = side !== null && id !== side; });
+        });
+    }
+    const content = [gaugeRow([
+        reservesGauge(ctx),
+        ...sides.map(side => side.gauge),
+        filledGauge({
+            label: 'Output',
+            title: `The bloc's output (its GDP) on the market, against where it stood when the game started; its economy takes it toward ${percent(outputTargetOf(bloc, model))}. The revenue, the taxes and the debt limit follow it`,
+            fill: { value: percent(values.output), change: ctx.moves(growth, `${growthFormat.format(Math.round(growth * 10000) / 100 || 0)}%`), history: ctx.past('output'), trend: trendOf(ctx.past('output')) }
+        }),
+        filledGauge({
+            label: 'Collection',
+            title: `The share of what the revenue and the taxes come to that the government collects, at ${percent(values.authority)} authority: the more authority, the more it collects`,
+            fill: { value: percent(collectionOf(bloc, model)), level: collectionOf(bloc, model) }
+        })
+    ])];
+    if (ctx.isPlayer) {
+        content.push(list);
+        setSide(view.budgetSide);
+    }
+    return [titled({ text: 'Budget', icon: numberIcon('reserves'), info }, ...content)];
 }
 
-// The situations the bloc is in, and those near their lines (world.js situationsOf), in
-// rows like the policies': each one's icon and name, the key that sets it off and where
-// that stands, and how it stands: active, easing (back inside its lines, close to
-// ending), or looming, or in reach for a good one (close to beginning); a bad one in
-// force, active or easing, has a red warning before it (has-warning). A press on a row
-// opens what it is, where it begins and ends, how likely it is to bring the government
-// down (dangerLine), and what it moves. The bad ones the bloc is in come first, then the
-// good ones, then the ones near.
-function situationsSection(ctx, openDetails) {
-    const { model, bloc } = ctx;
-    const rank = entry => (entry.active ? (entry.situation.good ? 1 : 0) : 2);
-    const rows = situationsOf(bloc, model).filter(entry => entry.active || entry.near).sort((a, b) => rank(a) - rank(b)).flatMap(entry => {
-        const { situation, active, level, near } = entry;
-        const { nameCell, details, wire } = opener(situation.id, situation.name, kindIcon('situation'), 'What it is, where it begins and ends, and what it moves', openDetails);
-        const what = watchedName(ctx, situation.key);
-        const status = active ? (near ? 'Easing' : 'Active') : (situation.good ? 'In reach' : 'Looming');
-        const tone = active && !near ? (situation.good ? 'is-positive' : 'is-negative') : 'is-neutrale';
-        const [rises, falls] = situation.rises ? ['above', 'below'] : ['below', 'above'];
-        const lines = active
-            ? `Began once ${what} went ${rises} ${percent(situation.line)}; it ends once it is back ${falls} ${percent(situation.ends)}.`
-            : `Begins once ${what} goes ${rises} ${percent(situation.line)}; it stands at ${percent(level)}.`;
-        const { statChips, groupPush } = pushesFrom(ctx, situation.id);
-        const danger = dangerLine(ctx, entry);
-        details.append(
-            element('p', 'factsheet-details-label', ctx.marks(situation.desc)),
-            element('p', 'factsheet-details-change', lines),
-            ...(danger ? [danger] : []),
-            effectLines([statChips, groupChips(ctx, groupPush)])
-        );
-        const warning = active && !situation.good ? ' has-warning' : '';
-        const node = row([nameCell, `${what} ${percent(level)}`, { text: status, className: `${tone}${warning}` }], 'factsheet-opens');
-        wire(node);
-        return [node, details];
-    });
-    if (!rows.length) rows.push(row([{ text: 'None for now', className: 'is-dimmed' }, '', '']));
-    return [section('Situations', 'situations', null, rows)];
-}
+// ----------------------------------------------------------------- event
 
 // An amount in an event's or an option's outcome, after its icon, colored by what it
 // means for the bloc: money, or political capital.
 function amountChip(icon, text, colorClass) {
-    const chip = element('span', `factsheet-chip icon-name ${colorClass}`);
-    const image = element('img');
-    image.src = icon;
-    image.alt = '';
-    chip.append(image, element('span', '', text));
-    return chip;
+    return iconed(icon, element('span', '', text), `factsheet-chip ${colorClass}`);
 }
 
 // What an event does once it happens, or a dilemma's option once chosen (world.js): the
@@ -849,14 +1306,15 @@ function amountChip(icon, text, colorClass) {
 // for one that does none of it, as a dilemma whose options do it all. A cost in capital
 // shows on its option's key instead (priced), as the coalition's do, unless costs is set.
 function outcomeOf(ctx, entry, costs = true) {
-    const { statChips, groupPush } = pushesFrom(ctx, entry.id);
+    const { stats, groups } = pushesFrom(ctx, entry.id);
     const amounts = [];
     if (entry.money) amounts.push(amountChip(numberIcon('reserves'), ctx.money(entry.money, true), changeClass(entry.money)));
     if (entry.capital > 0 || (entry.capital && costs)) amounts.push(amountChip(numberIcon('capital'), signedFormat.format(entry.capital), changeClass(entry.capital)));
-    const chips = groupChips(ctx, groupPush);
-    if (!amounts.length && !statChips.length && !chips.length) return [];
-    const nodes = [effectLines([amounts, statChips, chips])];
-    if (statChips.length || chips.length) nodes.push(element('p', 'factsheet-details-change', `It fades over ${entry.lasts} turn${entry.lasts === 1 ? '' : 's'}.`));
+    const pushed = [stats, groupPushes(ctx, groups)].map(pushes => pushes.map(effectChip));
+    const pushes = pushed.some(chips => chips.length);
+    if (!amounts.length && !pushes) return [];
+    const nodes = [effectLines([amounts, ...pushed])];
+    if (pushes) nodes.push(element('p', 'factsheet-details-change', `It fades over ${entry.lasts} turn${entry.lasts === 1 ? '' : 's'}.`));
     return nodes;
 }
 
@@ -869,10 +1327,7 @@ function choiceBlock(ctx, option, waiting, chosen) {
     const cost = Math.max(0, -option.capital);
     let name;
     if (ctx.controls && waiting) {
-        name = key(priced(option.name, cost), `choice:${option.id}`, () => {
-            const error = applyChoice(option.id);
-            if (error && ctx.note) ctx.note.replaceChildren(...iconText(errorText(error)));
-        });
+        name = key(priced(option.name, cost), `choice:${option.id}`, () => refuse(ctx, applyChoice(option.id)));
         name.classList.add('factsheet-choice-key');
         name.disabled = cost > ctx.bloc.capital;
         name.title = cost > ctx.bloc.capital ? `Takes ${amountFormat.format(cost)} capital, more than there is` : 'Choose this, and the next turn goes on from it';
@@ -902,10 +1357,7 @@ function eventSection(ctx) {
     const chosen = world.news.find(item => item.type === 'choice' && item.event === event.id)?.key ?? null;
     const body = element('div', `factsheet-event${event.good ? ' is-good' : ''}`);
     const head = element('p', 'factsheet-event-name icon-name');
-    const image = element('img');
-    image.src = kindIcon('event');
-    image.alt = '';
-    head.append(image, element('span', '', event.name));
+    head.append(iconImage(kindIcon('event')), element('span', '', event.name));
     body.append(head, element('p', 'factsheet-event-desc', ctx.marks(event.desc)), ...outcomeOf(ctx, event));
     event.options.forEach(option => body.append(choiceBlock(ctx, option, waiting, chosen)));
     if (!event.options.length && ctx.controls) {
@@ -916,106 +1368,11 @@ function eventSection(ctx) {
     }
     if (ctx.controls && waiting) body.append(noteLine(ctx));
     const date = formatTurnDate(model, bloc.events?.[event.id] ?? world.turn);
-    const state = !event.options.length ? '' : waiting ? 'to decide before the next turn · ' : 'decided · ';
-    return [titled({ text: event.options.length ? 'Dilemma' : 'Event', info: `${state}${date}` }, body)];
+    const state = !event.options.length ? null : waiting ? 'to decide before the next turn' : 'decided';
+    return [titled({ text: event.options.length ? 'Dilemma' : 'Event', icon: kindIcon('event'), info: [state, date] }, body)];
 }
 
-// The events the bloc still feels (world.js), until what they do has faded: each event, and
-// each option chosen in a dilemma, the one with the most left first. A row has its name
-// after its icon, what it is (an event, a dilemma, or the option chosen in one), and how
-// much of it is left, with the turns it has to go; a press on it opens what it is and what
-// it moves, as a situation's does. One that pushes nothing has nothing to show, and the
-// section is left out while nothing is felt.
-function eventsSection(ctx, openDetails) {
-    const { model, bloc } = ctx;
-    const felt = [...model.fades.keys()]
-        .filter(key => bloc.values[key] > 0 && model.outgoing.has(key))
-        .map(key => ({ entry: model.eventById.get(key) ?? model.choiceById.get(key), left: bloc.values[key] }))
-        .sort((a, b) => b.left - a.left);
-    if (!felt.length) return [];
-    const rows = felt.flatMap(({ entry, left }) => {
-        const turns = Math.max(1, Math.round(left * entry.lasts));
-        const plural = count => `${count} turn${count === 1 ? '' : 's'}`;
-        const { nameCell, details, wire } = opener(entry.id, entry.name, kindIcon('event'), 'What it is, and what it moves while it fades', openDetails);
-        const { statChips, groupPush } = pushesFrom(ctx, entry.id);
-        details.append(
-            element('p', 'factsheet-details-label', ctx.marks(entry.desc)),
-            effectLines([statChips, groupChips(ctx, groupPush)]),
-            element('p', 'factsheet-details-change', `At ${percent(left)} of its strength, it fades over ${plural(entry.lasts)}: ${plural(turns)} to go.`)
-        );
-        // A choice knows its dilemma (model.js); an event has its options, if it is one.
-        const what = entry.event ? `Chosen in ${ctx.mark(entry.event)}` : entry.options.length ? 'Dilemma' : 'Event';
-        const node = row([nameCell, what, { text: `${percent(left)}, ${plural(turns)} left`, className: entry.good ? 'is-positive' : '' }], 'factsheet-opens');
-        wire(node);
-        return [node, details];
-    });
-    return [section('Events', 'events', null, rows)];
-}
-
-// What having more of a stat is (stats.json trend): good news ("positive"), bad
-// ("negative"), or neither ("neutrale"), the tone of its meter (ledger.css).
-const natureOf = stat => (stat.trend === 'negative' ? 'negative' : stat.trend === 'neutral' ? 'neutrale' : 'positive');
-const NATURE_NOTES = {
-    positive: 'The higher, the better.',
-    negative: 'The higher, the worse.',
-    neutrale: 'Neither good nor bad in itself.'
-};
-
-// What a stat does on its own (stats.json creep, world.js), for its tooltip.
-function creepNote(stat) {
-    if (!stat.creep) return '';
-    return `Left alone, it ${stat.creep > 0 ? 'rises' : 'falls'} a little every turn.`;
-}
-
-// How the stats ledgers write their numbers (ledger.js): shares as percentages, and
-// their change in percentage points.
-const SHARES = { value: percent, change: points };
-
-// A bloc's stats, in the model's order, and its affinities, the most supported first,
-// each with its icon: a ledger of each (ledger.js), live, fed the context of every
-// render (update). Each row has a meter filled to its value, green for a stat where more
-// is better, red where more is worse, grey for the affinities, which are neither. A
-// row's change is in percentage points, its color what the stat's trend makes of it, and
-// its tooltip what the stat is, which way is better, and what it does on its own.
-function statsPart(blocKey) {
-    let ctx = null;
-    const nodes = [];
-    const ledgers = [];
-    const isAffinity = stat => ctx.model.affinities.includes(stat.id);
-    const line = stat => {
-        const change = ctx.change(stat.id);
-        return {
-            key: stat.id,
-            name: stat.name,
-            icon: isAffinity(stat) ? affinityIcon(stat.id) : kindIcon('stat'),
-            value: ctx.bloc.values[stat.id],
-            change,
-            tone: toneOf(change, stat.trend),
-            meter: natureOf(stat),
-            history: ctx.history(stat.id)
-        };
-    };
-    [['Stats', stat => !isAffinity(stat), 'given'], ['Affinities', isAffinity, 'value']].forEach(([title, shows, sort]) => {
-        const host = element('div', 'ledger');
-        nodes.push(titled(title, host));
-        ledgers.push(mountLedger(host, {
-            items: () => (ctx ? ctx.model.stats.filter(shows) : []),
-            line,
-            sort,
-            format: SHARES,
-            tooltip: stat => [plainText(ctx.marks(stat.desc)), NATURE_NOTES[natureOf(stat)], creepNote(stat)].filter(Boolean).join(' ')
-        }));
-    });
-    return {
-        key: blocKey,
-        nodes,
-        update(next) {
-            ctx = next;
-            ledgers.forEach(ledger => ledger.refresh());
-        },
-        destroy: () => ledgers.forEach(ledger => ledger.destroy())
-    };
-}
+// ----------------------------------------------------------------- market
 
 // The node a key names in a feed's tree: its tag first, then its name, at any depth.
 function findNode(root, dataKey) {
@@ -1043,73 +1400,98 @@ function linkLine({ from, weight }) {
 }
 
 // The market sections of a bloc or a corp: ledgers like the market window's, and a
-// treemap. They are live: made once and kept across the sheet's renders
-// (renderFactsheet), while the ledgers and the treemap follow the feed's ticks on their
-// own. null while the feeds load. Returns { key, nodes, destroy }.
-function marketPart(blocKey) {
+// treemap, each of which folds away (foldable). They are live: made once and kept across the
+// sheet's renders (renderFactsheet), while the ledgers and the treemap follow the feed's
+// ticks on their own. A bloc's preview has the treemap of its members alone, with what they
+// come to. null while the feeds load. Returns { key, nodes, destroy }.
+function marketPart(blocKey, view) {
     const blocs = simulation.getFeed('blocs');
     const blocNode = findNode(blocs.root, blocKey);
     const feed = blocNode ? blocs : simulation.getFeed('corps');
     const node = blocNode || findNode(feed.root, blocKey);
     if (!node) return null;
+    const isPreview = view.isPreview && Boolean(blocNode);
     const label = blocNode ? 'Output' : 'Value';
     const nodes = [];
     const parts = [];
     const tooltip = item => goodsTooltip(feed, item);
-    // A section of a ledger of the feed under its title (titled), the className its
-    // variation (ledger.css).
-    const ledgerSection = (title, options, className = '') => {
-        const host = element('div', `ledger ${className}`.trim());
-        const sectionNode = titled(title, host);
+    const add = (id, title, content) => {
+        const sectionNode = foldable(titled(title, content), id, view);
         nodes.push(sectionNode);
-        const ledger = mountLedger(host, { feed, ...options });
+        return sectionNode;
+    };
+    // A ledger of the feed in a section of its own, or in one with more in it.
+    const ledgerIn = (sectionNode, host, options) => {
+        const ledger = mountLedger(host, { feed, bar: sectionNode.querySelector(':scope > .title-bar'), ...options });
         parts.push(ledger);
-        return { sectionNode, ledger };
+        return ledger;
     };
 
-    // The bloc or corp itself, one row.
-    ledgerSection(label, { items: () => [node], tooltip }, 'is-single');
+    // The bloc or corp itself, one row. Its sections go by its feed's icon (ledger.js).
+    const icon = simulation.iconOf(node);
+    if (!isPreview) {
+        const host = element('div', 'ledger is-single');
+        ledgerIn(add('output', { text: label, icon }, host), host, { items: () => [node], tooltip });
+    }
 
-    // Its members, or divisions, by value, under their treemap, as in the market window:
-    // a tile with more in it opens it, in the treemap and the ledger alike, and the back
-    // key at the start of the treemap's title bar goes up again. The ledger's title bar
-    // adds up the values on show, at its end.
+    // Its members, or divisions, by value, in a treemap and a ledger under one title, as in
+    // the market window, side by side where there is room (factsheet.css). A tile with more
+    // in it opens it, in both alike: the title says which, with a back key that goes up
+    // again, and adds up the values on show, at its end. A ledger longer than the treemap
+    // scrolls.
     if (node.children.length) {
         const title = blocNode ? 'Members' : 'Divisions';
-        const back = element('button', 'btn-nav', '[‹‹‹]');
+        const back = element('button', 'btn-nav');
+        back.append(iconImage(BACK_ICON));
         back.type = 'button';
         back.hidden = true;
-        const nav = titleBar('', { start: back });
-        const level = nav.querySelector('.title-bar-name');
+        const level = element('span', '', title);
         level.setAttribute('aria-live', 'polite');
         const board = element('div', 'treemap');
         board.setAttribute('role', 'group');
         board.setAttribute('aria-label', `${title} treemap`);
-        const treemapSection = element('section', 'factsheet-section');
-        treemapSection.append(nav, board);
-        nodes.push(treemapSection);
-        let shown = null;
-        const { ledger } = ledgerSection(title, { items: () => shown || node.children, tooltip, total: 'sum' });
+        const split = element('div', 'factsheet-split');
+        split.append(board);
+        const sectionNode = add('members', { text: level, icon, start: back }, split);
+        let shown = node.children;
+        let refresh = null;
+        if (isPreview) {
+            split.classList.add('is-alone');
+            const total = element('span', 'title-bar-info');
+            sectionNode.querySelector(':scope > .title-bar').append(total);
+            refresh = () => {
+                const { figure, unit } = sumOf(shown) ?? { figure: '', unit: '' };
+                total.replaceChildren(element('span', 'title-bar-figure', figure), ` ${unit}`);
+            };
+        } else {
+            const host = element('div', 'ledger is-single');
+            split.append(host);
+            ({ refresh } = ledgerIn(sectionNode, host, { items: () => shown, tooltip, total: 'sum' }));
+        }
         parts.push(mountTreemap(board, node, {
             feedId: feed.key,
             backButton: back,
             nameElement: level,
             onItems: items => {
                 shown = items;
-                ledger.refresh();
+                refresh();
             }
         }));
     }
+    const destroy = () => parts.forEach(part => part.destroy());
+    if (isPreview) return { key: blocKey, nodes, destroy };
 
     // Its market links, the biggest weighted change either way first. The end of the
-    // title bar adds them up. They are read afresh on every refresh: the feeds come in one by one
-    // (feed-loader.js), and a link only resolves once the feed it comes from is in, so the
-    // government window's part, made as soon as the blocs feed is, would otherwise keep
-    // none. The section hides while nothing pushes the bloc or corp, and shows once a feed
+    // title bar adds them up. They are read afresh on every refresh: the feeds come in one
+    // by one (feed-loader.js), and a link only resolves once the feed it comes from is in,
+    // so the government window's part, made as soon as the blocs feed is, would otherwise
+    // keep none. The section hides while nothing pushes the bloc or corp, and shows once a feed
     // that does comes in (feeds:loaded) or the sheet renders anew (update).
     const linksOf = () => simulation.getRelationsTo(node);
     const linksTitle = `What pushes the ${label.toLowerCase()}, each with its value, and its change weighted by the link: how far that change moves where the ${label.toLowerCase()} settles. At the end of this bar, all of them together`;
-    const { sectionNode: linksNode, ledger: linksLedger } = ledgerSection({ text: 'Market links', title: linksTitle }, { items: linksOf, line: linkLine, sort: 'magnitude', total: 'compound' });
+    const linksHost = element('div', 'ledger');
+    const linksNode = add('links', { text: 'Market links', icon: kindIcon('good'), title: linksTitle }, linksHost);
+    const linksLedger = ledgerIn(linksNode, linksHost, { items: linksOf, line: linkLine, sort: 'magnitude', total: 'compound' });
     const showLinks = () => {
         linksNode.hidden = !linksOf().length;
         if (!linksNode.hidden) linksLedger.refresh();
@@ -1122,29 +1504,35 @@ function marketPart(blocKey) {
         update: showLinks,
         destroy: () => {
             window.removeEventListener('feeds:loaded', showLinks);
-            parts.forEach(part => part.destroy());
+            destroy();
         }
     };
 }
 
+// ----------------------------------------------------------------- the sheet
+
 // The sections made anew on every render, from a bloc's context. view: what the sheet
-// keeps across renders: the policies and situations whose details are open (openDetails).
+// keeps across renders: what has its details open (openDetails), the policy just enacted, for
+// the next render alone (enacted), and the side of the budget whose lines show alone, if one
+// does (budgetSide).
 const MADE = {
     event: ctx => eventSection(ctx),
     government: ctx => governmentSection(ctx),
+    stats: (ctx, view) => statsSection(ctx, view.openDetails),
     situations: (ctx, view) => situationsSection(ctx, view.openDetails),
-    budget: ctx => budgetSection(ctx),
-    groups: ctx => groupsSection(ctx),
     events: (ctx, view) => eventsSection(ctx, view.openDetails),
-    policies: (ctx, view) => policiesSection(ctx, view.openDetails)
+    groups: (ctx, view) => groupsSection(ctx, view.openDetails),
+    policies: (ctx, view) => policiesSection(ctx, view),
+    budget: (ctx, view) => budgetSection(ctx, view)
 };
+// Those that never fold away: what the sheet is of, and what has just happened to it.
+const FIXED = ['event', 'government'];
 
 // The live sections: each made once for a bloc or corp, by its key, then kept across the
-// sheet's renders, and fed each render's context, if it takes one (update). Each returns
-// { key, nodes, update?, destroy }, or null while what it shows is still loading. The
-// stats need the bloc's context; the market only its key.
-const LIVE_PARTS = { stats: statsPart, market: marketPart };
-const NEEDS_CONTEXT = new Set(['stats']);
+// sheet's renders, each of which it hears of, if it cares (update). Each returns { key,
+// nodes, update?, destroy }, or null while what it shows is still loading. They fold their
+// own (foldable).
+const LIVE_PARTS = { market: marketPart };
 
 // Puts nodes in host, in order: what is not among them leaves, the live sections stay
 // where they are, and the rest goes in around them.
@@ -1164,16 +1552,27 @@ function placeNodes(host, nodes) {
 }
 
 // Fills host with the fact sheet of dataKey (a bloc's or corp's tag; null for the
-// bloc played) and keeps it up to date. options: { sections, the SECTIONS to show, all
-// of a POI's by default; controls, true for the player's controls }. Returns a function
-// that stops the updates.
-export function renderFactsheet(host, dataKey, { sections = POI_SECTIONS, controls = false } = {}) {
+// bloc played) and keeps it up to date. options:
+//   sections     the SECTIONS to show
+//   controls     true for the player's controls
+//   isPreview    true for a preview of a bloc: how it stands, at a glance, and no more
+//   foldedKey    where the sections folded away are kept between visits (storage.js), if
+//                they are
+// Returns { stop, open }: stop() ends the updates, and open(id) unfolds a section that is
+// folded away, for what is about to show it.
+export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls = false, isPreview = false, foldedKey = null } = {}) {
     let game = null;
     let queued = false;
     let stopped = false;
-    // What is kept across renders: the policies whose details are open (MADE), and the
-    // live sections of the bloc or corp on show (LIVE_PARTS), by section.
-    const view = { openDetails: new Set(), live: new Map() };
+    // What is kept across renders: what the sections made anew keep (MADE), the live
+    // sections of the bloc or corp on show (LIVE_PARTS), by section, the ones folded away,
+    // and what folds each (foldable), by its id.
+    const view = {
+        openDetails: new Set(), enacted: null, budgetSide: null, isPreview,
+        live: new Map(), folds: new Map(),
+        folded: new Set(foldedKey ? (readStored(foldedKey) ?? '').split(',').filter(Boolean) : []),
+        remember: () => { if (foldedKey) writeStored(foldedKey, [...view.folded].join(',')); }
+    };
     host.classList.add('factsheet');
     // Its numbers are read closely, so the screen's text glitches leave them alone (glitch.js).
     host.dataset.noGlitch = '';
@@ -1186,7 +1585,7 @@ export function renderFactsheet(host, dataKey, { sections = POI_SECTIONS, contro
         if (current?.key === blocKey) return current;
         current?.destroy();
         view.live.delete(id);
-        const part = LIVE_PARTS[id](blocKey);
+        const part = LIVE_PARTS[id](blocKey, view);
         if (part) view.live.set(id, part);
         return part;
     }
@@ -1194,8 +1593,11 @@ export function renderFactsheet(host, dataKey, { sections = POI_SECTIONS, contro
     // A section's nodes for this render: made anew, or live and fed the context.
     function sectionNodes(id, blocKey, ctx) {
         if (!blocKey) return [];
-        if (MADE[id]) return ctx ? MADE[id](ctx, view) : [];
-        if (!LIVE_PARTS[id] || (!ctx && NEEDS_CONTEXT.has(id))) return [];
+        if (MADE[id]) {
+            const made = ctx ? MADE[id](ctx, view) : [];
+            return FIXED.includes(id) ? made : made.map(node => foldable(node, id, view));
+        }
+        if (!LIVE_PARTS[id]) return [];
         const part = livePart(id, blocKey);
         part?.update?.(ctx);
         return part?.nodes ?? [];
@@ -1214,7 +1616,7 @@ export function renderFactsheet(host, dataKey, { sections = POI_SECTIONS, contro
         const blocKey = dataKey ?? game?.world.blocKey ?? null;
         // The bloc's context: the bloc played, or another as a game with it would start.
         const ctx = game && blocKey && (blocKey === game.world.blocKey || game.starts.has(blocKey))
-            ? blocContext(blocKey, game, controls, sections)
+            ? blocContext(blocKey, game, { controls, isPreview })
             : null;
         // The first of a section's nodes carries its name, for what opens the sheet on it
         // (government.js).
@@ -1243,11 +1645,18 @@ export function renderFactsheet(host, dataKey, { sections = POI_SECTIONS, contro
         simulation.getFeed('corps').subscribe(requestRender, { immediate: false })
     ];
     requestRender();
-    return () => {
-        stopped = true;
-        stops.forEach(stop => stop());
-        view.live.forEach(part => part.destroy());
-        view.live.clear();
+    return {
+        stop: () => {
+            stopped = true;
+            stops.forEach(stop => stop());
+            view.live.forEach(part => part.destroy());
+            view.live.clear();
+        },
+        open: id => {
+            if (!view.folded.delete(id)) return;
+            view.remember();
+            view.folds.get(id)?.(true);
+        }
     };
 }
 

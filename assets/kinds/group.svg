@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- group.svg - The interest groups, together (src/js/factsheet.js), as each has an icon of
+     its own (assets/groups): three diamonds, drawn on the diagonal grid of the other kinds'
+     icons (bloc.svg, corp.svg, good.svg). -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <g
+     id="grid"
+     transform="translate(0,6.187184) rotate(45,38.691131,13.97365)">
+    <path
+       id="diamonds"
+       style="fill:#ffffff"
+       d="M 16.451508,16.451548 H 28.951508 V 28.951548 H 16.451508 Z M 33.951508,16.451548 H 46.451508 V 28.951548 H 33.951508 Z M 16.451508,33.951548 H 28.951508 V 46.451548 H 16.451508 Z" />
+  </g>
+</svg>
+

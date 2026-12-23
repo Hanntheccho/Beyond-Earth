@@ -19,13 +19,13 @@
     <link rel="stylesheet" href="src/css/base.css">
     <link rel="stylesheet" href="src/css/buttons.css">
     <link rel="stylesheet" href="src/css/controls.css">
-    <link rel="stylesheet" href="src/css/header.css">
     <link rel="stylesheet" href="src/css/options.css">
     <link rel="stylesheet" href="src/css/typography.css">
     <link rel="stylesheet" href="src/css/layout.css">
     <link rel="stylesheet" href="src/css/tooltip.css">
     <link rel="stylesheet" href="src/css/pois.css">
     <link rel="stylesheet" href="src/css/panels.css">
+    <link rel="stylesheet" href="src/css/gauges.css">
     <link rel="stylesheet" href="src/css/factsheet.css">
     <link rel="stylesheet" href="src/css/top-bar.css">
     <link rel="stylesheet" href="src/css/turn-panel.css">
@@ -108,9 +108,9 @@
         <div class="vfx-scanline"></div>
     </div>
 
-    <!-- Header: top bar, toggle column, turn panel and background title (header.css) -->
+    <!-- Header: the panels docked to the screen's corners (top bar, options key, turn panel) and the background title -->
     <header class="app-header">
-        <!-- Top bar: what the bloc the player governs has, docked to the top left corner of the screen (top-bar.js, placed by top-bar.css). Its name, beside its icon, is the government window's key, which opens and closes it like a header key (view-toggle.js); top-bar.js fills in the icon and the bloc's numbers, each opening the section that explains it. The screen's glitches leave it alone (data-no-glitch) -->
+        <!-- Top bar: what the bloc the player governs has, docked to the top left corner of the screen (top-bar.js, placed by top-bar.css). Its name, over its icon, faint, is the government window's key, which opens and closes it (view-toggle.js); top-bar.js fills in the icon and the bloc's numbers, each opening the section that explains it. The screen's glitches leave it alone (data-no-glitch) -->
         <div class="top-bar" role="region" aria-label="Your bloc" data-no-glitch>
             <button type="button" class="top-bar-name btn-plain" aria-controls="government-view" aria-pressed="false">
                 <img alt="" hidden>
@@ -119,17 +119,15 @@
             </button>
             <div class="top-bar-items"></div>
         </div>
-        <!-- Toggle column: the options key -->
-        <div class="header-controls btn-group is-column">
-            <button id="options-toggle" class="options-toggle btn-icon" type="button" aria-label="Open options" aria-controls="options-menu" aria-expanded="false">
-                <img src="assets/btn/btn05.svg" alt="">
-            </button>
-        </div>
+        <!-- Options key: docked to the top right corner; opens and closes the options menu beside it (options-menu.js, options.css) -->
+        <button id="options-toggle" class="options-toggle btn-plain" type="button" aria-label="Open options" aria-controls="options-menu" aria-expanded="false">
+            <img src="assets/btn/btn05.svg" alt="">
+        </button>
         <!-- Turn panel: what comes next, docked to the bottom right corner of the screen, at the ticker's end (turn.js, placed by turn-panel.css): the date, what lies ahead, and the turn key, whose words say what a press does. It plays one turn, with its own sound, a sweep of the screen and a burst of glitches; or opens the dilemma that waits, or starts a new game once the government has fallen. The screen's glitches leave the panel alone (data-no-glitch) -->
         <section class="turn-panel" aria-label="Turn" data-no-glitch>
             <div class="turn-date"><span class="turn-date-value"></span><span class="turn-date-count"></span></div>
             <div class="turn-ahead"></div>
-            <button id="turn-key" class="turn-key" type="button">
+            <button id="turn-key" class="turn-key btn-main" type="button">
                 <span class="turn-key-label">Next turn</span>
                 <img src="assets/btn/next.svg" alt="">
             </button>
@@ -140,7 +138,7 @@
     <!-- Options Menu: theme, audio, screen effects and motion (options-menu.js); dragging it from anywhere but its controls moves it until it closes, and its close key at the top of its thick left border (.close-key) closes it -->
     <div id="options-menu" class="options-menu" role="dialog" aria-label="Options" hidden>
         <button type="button" class="close-key" data-options-close aria-label="Close options"><img src="assets/btn/close.svg" alt=""></button>
-        <div class="title-bar"><span class="title-bar-name" role="heading" aria-level="2">options</span></div>
+        <div class="title-bar"><span class="title-bar-name icon-name" role="heading" aria-level="2"><img src="assets/btn/btn05.svg" alt="">options</span></div>
 
         <div class="options-row">
             <label class="options-check">
@@ -224,47 +222,43 @@
         </div>
     </div>
 
-    <!-- Main Content: the view windows over the globe (layout.css): the market, the government window and the event window. The first two open and close with their keys (view-toggle.js): the market with the ticker's market line, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections, as the turn panel's rows and the ticker's headlines do; the event window opens by itself when a turn brings an event or a dilemma (events.js). Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows every section of the bloc's fact sheet on one page, and whatever opens it on one scrolls to it. The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
+    <!-- Main Content: the view windows over the globe (layout.css): the market, the government window and the event window. The first two open and close with their keys (view-toggle.js): the market with the MondayMarket key in the ticker, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections, as the turn panel's rows and the ticker's stats and headlines do; the event window opens by itself when a turn brings an event or a dilemma (events.js). Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows every section of the bloc's fact sheet on one page, and whatever opens it on one scrolls to it. The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
     <main class="div-main" id="main-content">
 
-        <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the ticker's market line opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url); the ticker declares the goods feed. The blocs feed grows (data-growth): a bloc never swings at random as a whole, but grows by the rate the game gives it, the bloc played by its economy, and moves with its market links (simulation.js setGrowth). data-icon on a feed's declaration is the icon its items' names start with in the ledgers. The treemaps and ledgers only draw while they are on screen.
-             data-sort orders a ledger (ledger.js SORTS): the biggest first by "value", "change", or "magnitude", the change's size either way; or "given", as the feed lists them -->
+        <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the MondayMarket key in the ticker opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url), and the goods ledger its own (data-feed), which the ledger rows' tooltips read too. The blocs feed grows (data-growth): a bloc never swings at random as a whole, but grows by the rate the game gives it, the bloc played by its economy, and moves with its market links (simulation.js setGrowth). data-icon on a feed's declaration is the icon its items' names start with in the ledgers. The treemaps and ledgers only draw while they are on screen.
+             data-sort orders a ledger (ledger.js SORTS): the biggest first by "value", "change", or "magnitude", the change's size either way -->
         <article class="view-window market-view" id="market-view" aria-label="Market" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close market"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
-                <!-- Each panel's title bar (layout.css): a treemap's names the level on screen, and its [‹‹‹] key goes up a level (treemap.js); a ledger's names the list, and shows its total at its end (ledger.js) -->
+                <!-- Each panel's title bar (layout.css) names what it lists, with its total at its end (ledger.js); over a treemap and its ledger, it names the level on screen, the feed itself at first, and its back key goes up a level (treemap.js) -->
                 <div class="div-win" data-treemap-panel>
                     <div class="title-bar">
-                        <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
-                        <div class="title-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
+                        <button type="button" class="btn-nav" data-treemap-back hidden><img src="assets/btn/back.svg" alt=""></button>
+                        <span class="title-bar-name icon-name" role="heading" aria-level="2"><img src="assets/kinds/bloc.svg" alt=""><span data-treemap-name aria-live="polite">MONDAYMARKET · blocs</span></span>
+                        <span class="title-bar-info"></span>
                     </div>
                     <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" data-growth="true" data-icon="assets/kinds/bloc.svg" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
-                </div>
-                <div class="div-win">
-                    <div class="title-bar"><span class="title-bar-name" role="heading" aria-level="2">MONDAYMARKET · blocs</span><span class="title-bar-info"></span></div>
                     <div class="ledger" data-ledger="blocs" data-sort="value"></div>
                 </div>
 
                 <div class="div-win" data-treemap-panel>
                     <div class="title-bar">
-                        <button type="button" class="btn-nav" data-treemap-back hidden>[‹‹‹]</button>
-                        <div class="title-bar-name" data-treemap-name role="heading" aria-level="2" aria-live="polite"></div>
+                        <button type="button" class="btn-nav" data-treemap-back hidden><img src="assets/btn/back.svg" alt=""></button>
+                        <span class="title-bar-name icon-name" role="heading" aria-level="2"><img src="assets/kinds/corp.svg" alt=""><span data-treemap-name aria-live="polite">MONDAYMARKET · corps</span></span>
+                        <span class="title-bar-info"></span>
                     </div>
                     <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" data-icon="assets/kinds/corp.svg" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
-                </div>
-                <div class="div-win">
-                    <div class="title-bar"><span class="title-bar-name" role="heading" aria-level="2">MONDAYMARKET · corps</span><span class="title-bar-info"></span></div>
                     <div class="ledger" data-ledger="corps" data-sort="value"></div>
                 </div>
 
                 <div class="div-win">
-                    <div class="title-bar"><span class="title-bar-name" role="heading" aria-level="2">MONDAYMARKET · goods</span></div>
-                    <div class="ledger" data-ledger="goods" data-sort="change"></div>
+                    <div class="title-bar"><span class="title-bar-name icon-name" role="heading" aria-level="2"><img src="assets/kinds/good.svg" alt="">MONDAYMARKET · goods</span></div>
+                    <div class="ledger" data-ledger="goods" data-sort="change" data-feed="goods" data-url="data/good-data.json" data-icon="assets/kinds/good.svg"></div>
                 </div>
             </div>
         </article>
 
-        <!-- Government, a window: the bloc the player governs on one page, in the same fact sheet sections as a POI popup's data side, from its government to its budget and its market sections (its output, its members under their treemap, its market links), with the player's controls (government.js, factsheet.js). The bloc's name in the top bar opens and closes it, and each of the top bar's numbers, of the turn panel's rows and of the ticker's headlines opens it scrolled to the section that explains it -->
+        <!-- Government, a window: the bloc the player governs on one page, in the sections of its fact sheet, each of which folds away under its title, from its government to its budget and its market sections (its output, its members with their treemap, its market links), over its emblem, with the player's controls (government.js, factsheet.js). The bloc's name in the top bar opens and closes it, and each of the top bar's numbers, the turn panel's rows and the ticker's stats and headlines opens it scrolled to the section that explains it -->
         <article class="view-window government-view" id="government-view" aria-label="Government" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close government"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
@@ -281,11 +275,11 @@
         </article>
     </main>
 
-    <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide. It declares the goods feed, which the goods ledger and the ledger row tooltips read too. Its market line, scrolling by, is the market's key, which opens and closes it (view-toggle.js); after it, against the turn panel, ticker.js puts the game's headlines, each a key to what it is about -->
-    <div class="ticker" data-feed="goods" data-url="data/good-data.json" data-icon="assets/kinds/good.svg">
-        <button type="button" class="ticker-market btn-plain" aria-label="Market" aria-controls="market-view" aria-pressed="false">
-            <span class="ticker-market-name"><img src="assets/kinds/good.svg" alt="">Market</span>
-            <span class="ticker-window"><span class="ticker-line"><span class="ticker-txt"></span></span></span>
+    <!-- Ticker: outside <main>, so its z-index (--z-ticker) counts page-wide. First the market's key, which opens and closes it (view-toggle.js); then the bloc's stats, scrolling by in a key that opens the government window on them; and against the turn panel, the game's headlines, each a key to what it is about (ticker.js) -->
+    <div class="ticker">
+        <button type="button" class="ticker-market btn-plain" aria-controls="market-view" aria-pressed="false"><img src="assets/kinds/good.svg" alt="">MondayMarket</button>
+        <button type="button" class="ticker-stats btn-plain" aria-label="Stats: opens the government window on them">
+            <span class="ticker-line"></span>
         </button>
         <div class="ticker-news" role="group" aria-label="Headlines"></div>
     </div>
@@ -302,9 +296,8 @@
         </div>
     </section>
 
-    <!-- Audio: background music and the UI click sound (audio.js) -->
+    <!-- Audio: background music (audio.js); the interface's sounds are made on the spot (sounds.js) -->
     <audio id="music" loop preload="none"><source src="assets/sfx/sfx-music.ogg" type="audio/ogg"></audio>
-    <audio id="audio"><source src="assets/sfx/sfx-click.wav" type="audio/wav"></audio>
 
     <!-- Scripts: default.js imports every module -->
     <script type="module" src="src/default.js"></script>
