@@ -31,13 +31,16 @@
 //   events      the events still felt and the options chosen in dilemmas, until what
 //               they do has faded: how much of it is left, and the turns it has to go;
 //               each opens on what it is and what it moves, as a flow
-//   groups      the interest groups, each by its banner, raised for the coalition's, whose
-//               names are in the brighter text color too: their leaning, by the icon alone
-//               of the affinity it is toward, their clout and approval, and the chance of
-//               their revolt; with controls, the banner is the key that brings a group in
-//               or takes it out, with two more that bolster and suppress it, and a key
-//               pointed at tells what it would bring, and its cost, in place of the clout;
-//               each opens on who they are and what moves their approval, as a flow
+//   groups      how all the clout is split between the interest groups, in a strip like the
+//               affinities', the coalition's first and deeper; then each group by its
+//               banner, down for the coalition's, whose names are in the brighter text
+//               color too: their leaning, by the icon alone of the affinity it is toward,
+//               their clout and approval, each by its icon, and the chance of their revolt;
+//               with controls, the banner is the key that brings a group in or takes it
+//               out, with two more that bolster and suppress it, and while a key is pointed
+//               at, the strip shows how it would split the clout, the title bar what that
+//               would do to the legitimacy and the popularity, and the group's figure what
+//               it costs; each opens on who they are and what moves their approval, as a flow
 //   policies    each policy's level, by the name of the step it is in, and the money it
 //               earns or spends a turn; with controls, the level is a slider, cut where
 //               one step ends and the next begins and tinted by how a vote to enter each
@@ -60,8 +63,8 @@
 //   A bloc's preview (POI_SECTIONS, isPreview) is for choosing one to play: how it stands,
 //   at a glance, and not how it moves, but on the market. It has the government's numbers
 //   and its coalition; the stats; how its people split between the affinities; the
-//   situations it starts in or near, without their bars; the interest groups, without their
-//   keys and their past; its members' treemap, with its output in their title; and its market
+//   situations it starts in or near, without their bars; the interest groups, with the strip
+//   of their clout, and without their keys and their past; its members' treemap, with its output in their title; and its market
 //   links, which show what it depends on. A press on a stat, an affinity, a situation or a
 //   group still opens the rest. Its policies and its budget are left to the government window.
 //
@@ -72,19 +75,20 @@
 // and the policies all have one shape (entry). What moves what is drawn rather than told: a
 // flow has the thing's icon in the middle, with links that run into it from what moves it,
 // and out of it to what it moves (flow), and the market links run into the icon of a bloc or
-// a corp, whichever they push (linksFlow). The market section is live (LIVE_PARTS): made once and
-// kept across the sheet's renders, so its numbers move from turn to turn as the market
-// window's do; the rest are made anew on every render. A
+// a corp, whichever they push (linksFlow). The groups' section and the market's are live
+// (LIVE_PARTS): made once and kept across the sheet's renders, so the strip of the clout, and
+// the market's numbers, move from turn to turn as the market window's do; the rest are made
+// anew on every render. A
 // number's change is how far it moved last turn, as in the top bar, or what the next one
 // adds; its sparkline runs over the turns played so far, as far back as the game keeps them
 // (game.js TRAIL_LENGTH).
 import { playSound } from './audio.js';
 import { applyChoice, applyGovernment, applyPolicy, applyStance, lastMove, subscribeGame } from './game.js';
 import {
-    affinityIcon, CAPITAL, describeFall, formatMoney, formatTurnDate, formatVote, groupIcon, groupName,
+    affinityIcon, APPROVAL, CAPITAL, CLOUT, describeFall, formatMoney, formatTurnDate, formatVote, groupIcon, groupName,
     iconMark, iconText, keyMark, keyName, kindIcon, lawText, markKeys, moneyParts, numberIcon, plainText, regimeMark, revoltMark, stepName
 } from './game-news.js';
-import { element, iconed, iconImage, titleBar } from './elements.js';
+import { element, iconed, iconImage, titleBar, titleInfo } from './elements.js';
 import { createGauge } from './gauges.js';
 import { feedLine, goodsTooltip, mountLedger, percentText, shiftPercent } from './ledger.js';
 import { getLocalization, quoteOf } from './loc.js';
@@ -92,14 +96,15 @@ import { amountFormat, natureOf, percent, points, signedFormat, STILL, toneOf } 
 import { simulation } from './simulation.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { readStored, writeStored } from './storage.js';
+import { easeStrip, setPart, stripPart } from './strip.js';
 import { appendSvg } from './svg.js';
 import { mountTreemap } from './treemap.js';
 import { easeHeight, settle, unfold } from './unfold.js';
 import { observeVisibility } from './viewport-visibility.js';
 import {
-    budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, cloutShares, cloutTier, coalitionLegitimacy, collectionOf,
+    budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, cloutShares, cloutTier, collectionOf,
     costFactorOf, debtLimitOf, forecast, governmentChangeCost, growthOf, ideologyOf, lawPassChance, lawVote, moodOf,
-    outputTargetOf, policyChangeCost, policyPush, revoltChance, situationsOf, stepOf, turnsToDefault
+    outputTargetOf, policyChangeCost, policyPush, revoltChance, situationsOf, stepOf, supportOf, turnsToDefault
 } from '../engine/world.js';
 
 export const SECTIONS = ['event', 'government', 'stats', 'affinities', 'situations', 'events', 'groups', 'policies', 'budget', 'market'];
@@ -110,9 +115,6 @@ export const POI_SECTIONS = ['government', 'stats', 'affinities', 'situations', 
 
 // A group leans toward an affinity once its ideology toward it reaches this.
 const LEANING = 0.15;
-// A part of a strip (stripPart) with less than this share of it goes without its icon, as it is
-// too small for one.
-const SMALL_PART = 0.05;
 // How many turns ahead a stat's gauge marks where it is heading (valuesAhead), and how far it
 // has to move by then, from 0 to 1, for a mark.
 const AHEAD_TURNS = 24;
@@ -138,9 +140,9 @@ const HUB_ROWS = 1.4;
 // A market link that moves where the bloc or corp settles by this many percent is drawn as
 // strong as one gets, or the strongest of them is, once it moves it farther.
 const STRONG_LINK = 0.15;
-// How long a group's key just pressed tells nothing of its next move (foretell), in ms: the
-// pointer that pressed it may still lie on it.
-const PRESS_REST_MS = 400;
+// How long the rest of the sheet waits for a move that a live section shows by itself
+// (makeMove), in ms: until all that sets moving there is at rest (factsheet.css, strip.js).
+const MOVE_MS = 700;
 // The icon of the key that enacts a policy move, and the parts of it that move on their own
 // (factsheet.css); and the icon of the key that goes back up a level in the members' treemap.
 const ENACT_ICON = 'assets/btn/enact.svg';
@@ -187,6 +189,9 @@ function key(className, focusKey, onClick, label = '') {
 
 // A part of what a title bar says: how many there are of something, or null for none.
 const counted = (count, words, className = '') => (count ? { text: `${count} ${words}`, className } : null);
+
+// A bloc's popularity, as text: the vote, where there are elections.
+const popularityText = ({ model, bloc }, popularity) => (model.regimeById.get(bloc.regime)?.elections ? formatVote(popularity) : percent(popularity));
 
 // A section: its title bar (titleBar, elements.js), if it has one, then what it holds. title:
 // its name, or { text, ... } with the options of a bar that says more, or null for none.
@@ -283,7 +288,8 @@ function factLine(facts) {
 
 // What a press on an entry, or on a stat's gauge, opens under it: a box across the list,
 // filled the first time it opens, and kept open across renders while openDetails holds
-// its id. It eases open and shut (unfold.js). onToggle hears whether it is open.
+// its id. It eases open and shut (unfold.js). onToggle hears whether it is open. refresh()
+// fills it anew, for an entry that stays as what it is of changes.
 function detailsOf(id, openDetails, fill, onToggle) {
     const box = element('div', 'factsheet-details');
     const body = element('div', 'factsheet-details-body');
@@ -303,7 +309,8 @@ function detailsOf(id, openDetails, fill, onToggle) {
     };
     box.hidden = !isOpen;
     set();
-    return { box, open: () => turn(true), toggle: () => turn(!isOpen) };
+    const refresh = () => body.replaceChildren(...(isOpen ? fill() : []));
+    return { box, open: () => turn(true), toggle: () => turn(!isOpen), refresh };
 }
 
 // A bar filled to a level from 0 to 1, the shared meter (.meter, base.css), in a tone or
@@ -322,20 +329,6 @@ function bar(level, { tone = '', mark = null } = {}) {
     return node;
 }
 
-// A part of a strip (.factsheet-strip), which draws a whole split into its parts, in one line:
-// a law's vote among the groups, or the bloc's people among the affinities. node, made into
-// the part, a key or not, is as wide as its share of the whole, by its icon, unless it is too
-// small for one (SMALL_PART), over its color (tone), the deeper the more there is of what that
-// says (depth, from 0 to 1).
-function stripPart(node, icon, { share, depth, tone = '', title }) {
-    node.classList.add('factsheet-strip-part', ...(tone ? [`is-${tone}`] : []));
-    node.style.setProperty('--share', share.toFixed(3));
-    node.style.setProperty('--depth', depth.toFixed(3));
-    node.title = title;
-    if (share >= SMALL_PART) node.append(iconImage(icon));
-    return node;
-}
-
 // An entry, the one shape of the situations, the events, the groups and the policies
 // (.factsheet-entry): its name after its icon, with its figure at the end of the line, and
 // under them a bar with its level after it. A press anywhere on it, but on its controls,
@@ -345,7 +338,10 @@ function stripPart(node, icon, { share, depth, tone = '', title }) {
 //                           anything: a group's banner
 //   beside                  what goes right after the name, if anything
 //   figure, figureClass     its figure, as text, and its color, or the figure as a node
-//   of                      what the bar is of, before it, if that needs saying
+//   of, ofMark, ofTitle     what the bar is of, before it, if that needs saying: a name, cut
+//                           short if it must be, and a mark after it that never is
+//                           (game-news.js), or either alone; and their tooltip, the name
+//                           otherwise
 //   gauge, level            the bar itself, or a slider, and its level, as text or a node;
 //                           with no gauge, the entry is its first line alone
 //   after                   what goes after the level, if anything
@@ -353,7 +349,7 @@ function stripPart(node, icon, { share, depth, tone = '', title }) {
 //   fill                    makes its details' content
 // Returns { nodes, details }: the entry and its details' box, for the list, and the
 // details (detailsOf).
-function entry(openDetails, { id, icon, name, title, banner = null, beside = [], figure = '', figureClass = '', of = '', gauge = null, level = '', after = [], className = '', fill }) {
+function entry(openDetails, { id, icon, name, title, banner = null, beside = [], figure = '', figureClass = '', of = '', ofMark = '', ofTitle = of, gauge = null, level = '', after = [], className = '', fill }) {
     const node = element('div', `factsheet-entry${banner ? ' has-banner' : ''} ${className}`.trim());
     const nameKey = element('button', 'factsheet-name btn-plain', name);
     nameKey.type = 'button';
@@ -366,11 +362,12 @@ function entry(openDetails, { id, icon, name, title, banner = null, beside = [],
     node.append(head, typeof figure === 'string' ? element('span', `factsheet-entry-figure ${figureClass}`.trim(), figure) : figure);
     if (gauge) {
         const line = element('span', 'factsheet-entry-bar');
-        if (of) {
-            const subject = element('span', 'factsheet-entry-of', of);
-            subject.title = plainText(of);
+        [[of, 'factsheet-entry-of'], [ofMark, 'factsheet-entry-mark']].forEach(([text, className]) => {
+            if (!text) return;
+            const subject = element('span', className, text);
+            subject.title = plainText(ofTitle);
             line.append(subject);
-        }
+        });
         line.append(gauge, typeof level === 'string' ? element('span', 'factsheet-entry-level', level) : level, ...after);
         node.append(line);
     }
@@ -678,7 +675,7 @@ function governmentSection(ctx) {
             label: 'Popularity',
             icon: numberIcon('popularity'),
             title: 'Every group\'s approval, weighted by clout; the vote, where there are elections',
-            fill: { value: votes ? formatVote(values.popularity) : percent(values.popularity), level: values.popularity, state: short ? 'negative' : '', ...ctx.moving('popularity') }
+            fill: { value: popularityText(ctx, values.popularity), level: values.popularity, state: short ? 'negative' : '', ...ctx.moving('popularity') }
         })
     ]), factLine(facts))];
 }
@@ -828,9 +825,10 @@ function affinitiesSection(ctx, openDetails) {
 // ----------------------------------------------------------------- situations and events
 
 // What a situation watches, in a sheet's words: its key's name with its icon, which for a
-// group is its approval, and for an affinity its movement's share of the people.
+// group is its approval, by the icon of that, and for an affinity its movement's share of the
+// people.
 function watchedName(ctx, key) {
-    if (ctx.model.groupById.has(key)) return `${ctx.mark(key)} approval`;
+    if (ctx.model.groupById.has(key)) return `${ctx.mark(key)}\u00a0${APPROVAL}`;
     return ctx.model.affinities.includes(key) ? `the share of the ${ctx.mark(key)}` : ctx.mark(key);
 }
 
@@ -840,7 +838,7 @@ function watchedName(ctx, key) {
 function revoltLine({ model }, group, risk) {
     return risk > 0
         ? `They may revolt: ${revoltMark(model, group.id)}, ${amountFormat.format(risk * 100)}% a turn.`
-        : `Below ${percent(model.rules.revolt.below)} approval, they can revolt: ${revoltMark(model, group.id)}.`;
+        : `Below ${percent(model.rules.revolt.below)}\u00a0${APPROVAL}, they can revolt: ${revoltMark(model, group.id)}.`;
 }
 
 // How likely a situation is to bring the government down, in its details: its revolution,
@@ -901,7 +899,9 @@ function situationsSection(ctx, openDetails) {
             title: 'What it is, where it begins and ends, and what it moves',
             figure: active ? (near ? 'Easing' : 'Active') : (situation.good ? 'In reach' : 'Looming'),
             figureClass: `is-${tone}${active && !situation.good ? ' has-warning' : ''}`,
-            of: model.affinities.includes(situation.key) ? ctx.mark(situation.key) : what,
+            of: ctx.mark(situation.key),
+            ofMark: model.groupById.has(situation.key) ? APPROVAL : '',
+            ofTitle: what,
             gauge: ctx.isPreview ? null : bar(level, { tone, mark: situation.line }),
             level: percent(level),
             fill: () => {
@@ -964,141 +964,127 @@ function eventsSection(ctx, openDetails) {
 // What the government can do to a group (world.js setStance), as its keys' labels.
 const STANCES = { bolster: 'Bolster', suppress: 'Suppress' };
 
-// While a group's key is pointed at, or has the focus from the keyboard, its entry's figure
-// makes way for what a press would bring (parts, each { text, className }), as a policy's
-// follows its slider, and the key makes ready for it (is-aimed, factsheet.css). The key just
-// pressed rests first (PRESS_REST_MS), as what undoes a move would read as what the move has
-// done.
-function foretell(button, figure, parts) {
-    const own = [...figure.childNodes];
-    let isResting = button.classList.contains('is-enacted');
-    if (isResting) setTimeout(() => { isResting = false; }, PRESS_REST_MS);
-    const tell = () => {
-        if (isResting) return;
-        button.classList.toggle('is-aimed', !button.hasAttribute('aria-disabled'));
-        figure.replaceChildren(...parts().flatMap(({ text, className }, index) => [...(index ? ['·'] : []), element('span', className, text)]));
-    };
-    const leave = () => {
-        button.classList.remove('is-aimed');
-        figure.replaceChildren(...own);
-    };
-    button.addEventListener('pointerenter', tell);
-    button.addEventListener('pointerleave', leave);
-    button.addEventListener('focus', () => { if (button.matches(':focus-visible')) tell(); });
-    button.addEventListener('blur', leave);
+// A move on a group is what one of its keys makes (moveKey), as the bloc stands:
+//   isOn     whether what the key stands for is so
+//   title    what a press does, and brings, in words
+//   error    why the engine would refuse it (one of ERRORS), if it would
+//   after    the bloc as the move would leave it
+//   cost     what it costs, { text, className }
+//   make     makes it
+
+// What a move would do to the government's support, in words.
+function supportText(ctx, after) {
+    const { legitimacy, popularity } = supportOf(after, ctx.model);
+    return `legitimacy would be ${percent(legitimacy)}, and popularity ${popularityText(ctx, popularity)}`;
 }
 
-// A key that makes a move on a group, lit while what it stands for is so (isOn). It has no
-// words: label names it for a screen reader, title says what a press does, and brings, what
-// the entry's figure tells of that (foretell). One the engine would refuse now (error, one of
-// ERRORS) is dimmed, but a press on it still says why; it tells what it would bring only while
-// nothing but the capital is missing. The one just pressed shows that it was, in the render
-// that follows (view.enacted).
-function moveKey(ctx, view, figure, className, { id, label, title, isOn, error, move, brings }) {
-    const button = key(`${className} btn-plain`, id, () => {
-        const refused = move();
-        if (refused) refuse(ctx, refused);
-        else view.enacted = id;
+// The group's banner brings it into the coalition, or takes it out.
+function coalitionMove(ctx, group, { tier, isInside }) {
+    const { model, bloc } = ctx;
+    const ids = isInside ? bloc.government.filter(id => id !== group.id) : [...bloc.government, group.id];
+    // A government does not suppress its own partners (world.js setGovernment).
+    const stances = Object.entries(bloc.stances ?? {}).filter(([id, stance]) => stance !== 'suppress' || !ids.includes(id));
+    const after = { ...bloc, government: ids, stances: Object.fromEntries(stances) };
+    const cost = governmentChangeCost(bloc, model, ids);
+    const isShort = cost > bloc.capital;
+    return {
+        isOn: isInside,
+        title: `${isInside ? 'Out of' : 'Into'} the coalition, for ${amountFormat.format(cost)} capital: ${supportText(ctx, after)}`,
+        error: !ids.length ? 'groups' : !isInside && tier === 'marginal' ? 'marginal' : isShort ? 'capital' : null,
+        after,
+        cost: { text: capitalAmount(cost), className: isShort ? 'is-negative' : '' },
+        make: () => applyGovernment(ids)
+    };
+}
+
+// Its two arrows each take up one of the government's stances toward it, the other one's in
+// its place, or let it go: one bolsters it, the other suppresses it, never a partner in the
+// coalition. What a stance costs is what it takes of the capital a turn brings.
+function stanceMove(ctx, group, { isInside }, stance) {
+    const { model, bloc } = ctx;
+    const rule = model.rules.stances[stance];
+    const isOn = bloc.stances?.[group.id] === stance;
+    const next = isOn ? null : stance;
+    const after = { ...bloc, stances: { ...bloc.stances, [group.id]: next } };
+    const [upkeep, upkeepAfter] = [bloc, after].map(state => capitalUpkeepOf(state, model));
+    const isShort = !isOn && upkeepAfter > bloc.capital;
+    return {
+        isOn,
+        title: isOn
+            ? `${STANCES[stance]}: takes ${amountFormat.format(rule.upkeep)} capital a turn. Let go, ${supportText(ctx, after)}`
+            : `${STANCES[stance]}: clout ×${rule.clout}, approval ${rule.approval >= 0 ? 'up' : 'down'}, for ${amountFormat.format(rule.upkeep)} capital a turn: ${supportText(ctx, after)}`,
+        error: stance === 'suppress' && isInside ? 'coalition' : isShort ? 'capital' : null,
+        after,
+        cost: { text: `${signedFormat.format(upkeep - upkeepAfter)}\u00a0${CAPITAL}`, className: isShort ? 'is-negative' : '' },
+        make: () => applyStance(group.id, next)
+    };
+}
+
+// A key that makes a move on a group. It has no words, so label names it for a screen reader.
+// It stays as the bloc changes, with its move as that then is (set), so what it shows eases
+// from one to the other (factsheet.css). While it is pointed at, or has the focus from the
+// keyboard, it makes ready for a press (is-aimed), and tell(move) shows what that would bring,
+// until stop() takes it back. A move the engine would refuse dims it, but a press still says
+// why; it tells what the move would bring only while nothing but the capital is missing.
+// press(move) makes the move, and returns the engine's error, if it is refused.
+function moveKey(className, focusKey, label, { tell, stop, press }) {
+    let move = null;
+    let isTelling = false;
+    const button = key(`${className} btn-plain`, focusKey, () => {
+        isTelling = false;
+        // How a press moves it, set before the move shows on it.
+        button.classList.remove('is-aimed');
+        button.classList.add('is-enacted');
+        if (press(move)) button.classList.remove('is-enacted');
     });
     button.setAttribute('aria-label', label);
-    button.setAttribute('aria-pressed', String(isOn));
-    if (error) button.setAttribute('aria-disabled', 'true');
-    button.title = plainText(error ? `${title}\n${errorText(error)}` : title);
-    button.classList.toggle('is-enacted', view.enacted === id);
-    if (!error || error === 'capital') foretell(button, figure, brings);
-    return button;
-}
-
-// A group's banner: its symbol on a cloth, as on a regime's icon, where that stands for who
-// holds power, so it is raised while the group is in the coalition. With controls, it is the
-// key that brings the group in, or takes it out, and tells the legitimacy that would leave
-// and what it costs in political capital.
-function groupBanner(ctx, view, figure, group, { tier, isInside }) {
-    const { model, bloc } = ctx;
-    const className = `factsheet-banner${isInside ? ' is-raised' : ''}`;
-    const symbol = iconImage(groupIcon(group.id));
-    if (!ctx.controls) {
-        const banner = element('span', className);
-        banner.title = isInside ? 'In the coalition' : '';
-        symbol.alt = banner.title;
-        banner.append(symbol);
-        return banner;
-    }
-    const ids = isInside ? bloc.government.filter(id => id !== group.id) : [...bloc.government, group.id];
-    const cost = governmentChangeCost(bloc, model, ids);
-    const legitimacy = coalitionLegitimacy(bloc, model, ids);
-    const isShort = cost > bloc.capital;
-    const button = moveKey(ctx, view, figure, className, {
-        id: `group:${group.id}`,
-        label: `${ctx.name(group.id)} in the coalition`,
-        title: `${isInside ? 'Out of' : 'Into'} the coalition, for ${amountFormat.format(cost)} capital: legitimacy would be ${percent(legitimacy)}`,
-        isOn: isInside,
-        error: !ids.length ? 'groups' : !isInside && tier === 'marginal' ? 'marginal' : isShort ? 'capital' : null,
-        move: () => applyGovernment(ids),
-        brings: () => [
-            { text: `${iconMark(numberIcon('legitimacy'))}\u00a0${percent(legitimacy)}`, className: changeClass(legitimacy - bloc.values.legitimacy) },
-            { text: capitalAmount(cost), className: isShort ? 'is-negative' : '' }
-        ]
-    });
-    button.append(symbol);
-    return button;
-}
-
-// The keys of the government's stance toward a group, which share one frame: one bolsters it,
-// the other suppresses it, never a partner in the coalition, and a press on the one in force
-// lets it go. Each tells the clout the group would have, and what the political capital a turn
-// brings would gain or lose.
-function stanceKeys(ctx, view, figure, group, { share, isInside }) {
-    const { model, bloc } = ctx;
-    const keys = element('span', 'factsheet-stance');
-    keys.setAttribute('role', 'group');
-    keys.setAttribute('aria-label', `Stance toward ${ctx.name(group.id)}`);
-    const upkeep = capitalUpkeepOf(bloc, model);
-    Object.entries(model.rules.stances).forEach(([stance, rule]) => {
-        const isOn = bloc.stances?.[group.id] === stance;
-        const next = isOn ? null : stance;
-        const after = { ...bloc, stances: { ...bloc.stances, [group.id]: next } };
-        const upkeepAfter = capitalUpkeepOf(after, model);
-        const isShort = !isOn && upkeepAfter > bloc.capital;
-        keys.append(moveKey(ctx, view, figure, `factsheet-stance-key is-${stance}`, {
-            id: `stance:${group.id}:${stance}`,
-            label: STANCES[stance],
-            title: isOn
-                ? `${STANCES[stance]}: takes ${amountFormat.format(rule.upkeep)} capital a turn. Press to let it go`
-                : `${STANCES[stance]}: clout ×${rule.clout}, approval ${rule.approval >= 0 ? 'up' : 'down'}, for ${amountFormat.format(rule.upkeep)} capital a turn`,
-            isOn,
-            error: stance === 'suppress' && isInside ? 'coalition' : isShort ? 'capital' : null,
-            move: () => applyStance(group.id, next),
-            brings: () => {
-                const clout = cloutShares(after, model).get(group.id);
-                return [
-                    { text: `${percent(clout)} clout`, className: changeClass(clout - share) },
-                    { text: `${signedFormat.format(upkeep - upkeepAfter)}\u00a0${CAPITAL}`, className: isShort ? 'is-negative' : '' }
-                ];
-            }
-        }));
-    });
-    return keys;
+    const leave = () => {
+        isTelling = false;
+        button.classList.remove('is-aimed');
+        stop();
+    };
+    const aim = () => {
+        if (move.error && move.error !== 'capital') {
+            if (isTelling) leave();
+            return;
+        }
+        isTelling = true;
+        button.classList.remove('is-enacted');
+        button.classList.toggle('is-aimed', !move.error);
+        tell(move);
+    };
+    button.addEventListener('pointerenter', aim);
+    button.addEventListener('pointerleave', leave);
+    button.addEventListener('focus', () => { if (button.matches(':focus-visible')) aim(); });
+    button.addEventListener('blur', leave);
+    const set = next => {
+        move = next;
+        const { isOn, title, error } = move;
+        button.setAttribute('aria-pressed', String(isOn));
+        button.setAttribute('aria-disabled', String(Boolean(error)));
+        button.title = plainText(error ? `${title}\n${errorText(error)}` : title);
+        if (isTelling) aim();
+    };
+    return { button, set };
 }
 
 // How a group stands in the bloc: its share of all clout, and its tier; its approval, its
 // mood, and the mood's tone, "negative" for the first (angry) and "positive" for the last two
-// (happy, loyal); its chance of a revolt this turn, as a number and as text; whether it is in
-// the coalition; and the affinity it leans toward, if any.
+// (happy, loyal); its chance of a revolt this turn; whether it is in the coalition; and the
+// affinity it leans toward, if any.
 function groupStanding(ctx, group, share) {
     const { model, bloc } = ctx;
     const { moods } = model.rules;
     const approval = bloc.values[group.id];
     const mood = moodOf(approval, model);
     const rank = moods.findIndex(item => item.name === mood);
-    const risk = revoltChance(bloc, model, group.id);
     const [affinity, pull] = model.affinities
         .map(id => [id, ideologyOf(bloc, model, group.id, id)])
         .sort((a, b) => b[1] - a[1])[0];
     return {
         share, tier: cloutTier(share, model),
         approval, mood, tone: rank === 0 ? 'negative' : rank >= moods.length - 2 ? 'positive' : '',
-        risk, chance: `${amountFormat.format(risk * 100)}%`,
+        risk: revoltChance(bloc, model, group.id),
         isInside: bloc.government.includes(group.id),
         leaning: pull >= LEANING ? affinity : null
     };
@@ -1123,62 +1109,220 @@ function groupDetails(ctx, group, { approval, mood, tier, risk, isInside, leanin
     ];
 }
 
-// A group as an entry, by its banner: its clout, and its approval in a bar, in its mood's
-// tone; in place of the word for the bar, the chance of its revolt, in red, while there is
-// one. The coalition's names are in the brighter text color. With controls, it ends on the
-// keys of the government's stance toward it.
-function groupEntry(ctx, view, group, standing) {
-    const { share, approval, tone, risk, chance, isInside, leaning } = standing;
-    const beside = [];
-    if (leaning) {
-        const image = iconImage(affinityIcon(leaning), 'factsheet-leaning');
-        image.title = `Leans toward the ${plainText(ctx.mark(leaning))}`;
-        image.alt = image.title;
-        beside.push(image);
-    }
-    const figure = element('span', 'factsheet-entry-figure', `${percent(share)} clout`);
-    const after = [];
-    const past = ctx.past(group.id);
-    if (past.length > 1) {
-        const holder = element('span', 'factsheet-entry-spark');
-        const trend = trendOf(past);
-        updateSparkline(createSparkline(holder), past, trend === 'neutrale' ? null : trend === 'positive');
-        after.push(holder);
-    }
-    if (ctx.controls) after.push(stanceKeys(ctx, view, figure, group, standing));
-    return entry(view.openDetails, {
-        id: group.id,
-        banner: groupBanner(ctx, view, figure, group, standing),
-        name: ctx.name(group.id),
-        title: ctx.marks(group.desc),
-        beside,
-        figure,
-        of: risk > 0 ? `Revolt ${chance}` : 'Approval',
-        gauge: bar(approval, { tone }),
-        level: percent(approval),
-        after,
-        className: [isInside ? '' : 'is-dimmed', risk > 0 ? 'is-danger' : ''].filter(Boolean).join(' '),
-        fill: () => groupDetails(ctx, group, standing)
-    }).nodes;
-}
+// The interest groups, live (LIVE_PARTS): how all the clout is split among them, in a strip
+// (strip.js), and under it the groups, each an entry. Both stay on show, and are filled anew
+// (update) every time the sheet is, and at once after a press on one of their keys, before the
+// rest of it (view.makeMove): so what a press changes here moves to its new place, with
+// nothing made anew around it as it does.
+function groupsPart(blocKey, view) {
+    let ctx = null;
+    const strip = element('div', 'factsheet-strip');
+    strip.setAttribute('role', 'img');
+    const list = element('div', 'factsheet-entries');
+    const note = noteLine({});
+    const node = foldable(titled({ text: 'Interest groups', icon: kindIcon('group') }, strip, list, note), 'groups', view);
+    let info = titleInfo(null);
+    node.querySelector(':scope > .title-bar').append(info);
+    const parts = new Map();
+    const rows = new Map();
+    let shown = '';
+    let order = { turn: null, ids: [] };
+    let isTelling = false;
 
-// The interest groups, by clout, each an entry (groupEntry). The title bar sums up how many
-// may revolt, and the share of all clout the coalition holds, after a raised banner, as those
-// of the groups in it.
-function groupsSection(ctx, view) {
-    const { model, bloc } = ctx;
-    const shares = cloutShares(bloc, model);
-    const standings = model.groups
-        .map(group => [group, groupStanding(ctx, group, shares.get(group.id))])
-        .sort(([, a], [, b]) => b.share - a.share);
-    const held = standings.reduce((sum, [, standing]) => sum + (standing.isInside ? standing.share : 0), 0);
-    const info = [
-        counted(standings.filter(([, standing]) => standing.risk > 0).length, 'may revolt', 'is-negative'),
-        { text: `coalition ${percent(held)} of clout`, className: 'has-banner' }
-    ];
-    const node = listed({ text: 'Interest groups', icon: kindIcon('group'), info }, 'factsheet-entries', standings.flatMap(([group, standing]) => groupEntry(ctx, view, group, standing)));
-    if (ctx.controls) node.append(noteLine(ctx));
-    return [node];
+    // Shows how the clout is split: in the bloc as it is, the coalition's groups first, and
+    // deeper, and those that may revolt in red; or as a move on the group aimed would leave it
+    // (after), while the key that makes it is pointed at, with the parts in the same order,
+    // and on the group's the share it would have, if that changes, in the color of the way it
+    // goes. The title bar sums up how many may revolt, and the share of all clout the
+    // coalition holds, after a lit banner, as those of the groups in it; and while a key is
+    // pointed at, before that, the legitimacy and the popularity its move would leave, each,
+    // as that share, by its icon, then how far it would move, in the color of the way it goes.
+    function showClout(after = ctx.bloc, aimed = null) {
+        const { model, bloc } = ctx;
+        const [now, then] = [bloc, after].map(state => cloutShares(state, model));
+        const ids = [...now.keys()].sort((a, b) => bloc.government.includes(b) - bloc.government.includes(a) || now.get(b) - now.get(a));
+        const isIn = id => after.government.includes(id);
+        const risky = ids.filter(id => revoltChance(after, model, id) > 0);
+        const looks = ids.map((id, place) => {
+            const share = then.get(id);
+            const moved = id === aimed && Math.abs(share - now.get(id)) >= STILL ? toneOf(share - now.get(id)) : null;
+            return [id, {
+                share, order: place, isAimed: id === aimed,
+                depth: isIn(id) || moved ? 1 : 0,
+                tone: moved ?? (risky.includes(id) ? 'negative' : ''),
+                figure: moved ? percent(share) : '',
+                title: `${ctx.name(id)}: ${percent(share)} of all clout${isIn(id) ? ', in the coalition' : ''}${risky.includes(id) ? ', and may revolt' : ''}`
+            }];
+        });
+        const support = aimed ? [bloc, after].map(state => supportOf(state, model)) : null;
+        const state = JSON.stringify([looks, support]);
+        if (state === shown) return;
+        shown = state;
+        // What gives way in a narrow sheet while a key is pointed at (is-spare, factsheet.css).
+        const spare = aimed ? ' is-spare' : '';
+        const sums = [counted(risky.length, 'may revolt', `is-negative${spare}`)];
+        if (support) {
+            const [was, is] = support;
+            const sum = (key, text) => ({
+                text: `${text}\u00a0${iconMark(numberIcon(key))} ${points(is[key] - was[key])}`,
+                className: changeClass(is[key] - was[key])
+            });
+            sums.push(sum('legitimacy', percent(is.legitimacy)), sum('popularity', popularityText(ctx, is.popularity)));
+        }
+        const heldIn = (split, { government }) => government.reduce((sum, id) => sum + split.get(id), 0);
+        const held = heldIn(then, after);
+        const change = held - heldIn(now, bloc);
+        const coalition = element('span', `has-banner${aimed ? ` ${changeClass(change)}` : ''}`);
+        coalition.append(element('span', spare.trim(), 'coalition '), ...iconText(`${percent(held)}\u00a0${CLOUT}${aimed ? ` ${points(change)}` : ''}`));
+        const next = titleInfo([...sums, coalition]);
+        info.replaceWith(next);
+        info = next;
+        if (parts.size) {
+            easeStrip(strip, () => looks.forEach(([id, look]) => setPart(parts.get(id), look)));
+        } else {
+            looks.forEach(([id, look]) => parts.set(id, stripPart(element('span'), groupIcon(id), look)));
+            strip.append(...parts.values());
+        }
+        const sides = [['In the coalition', ids.filter(isIn)], ['Outside it', ids.filter(id => !isIn(id))]]
+            .filter(([, names]) => names.length)
+            .map(([side, names]) => `${side}: ${names.map(id => `${ctx.name(id)} ${percent(then.get(id))}`).join(', ')}.`);
+        strip.setAttribute('aria-label', `All clout. ${sides.join(' ')}`);
+    }
+
+    // A group's entry ({ nodes, update }), by its banner: its symbol on a faint cloth, as on a
+    // regime's icon, where that stands for who holds power, and another cloth over it, lit,
+    // with the symbol dark on it, which is down while the group is in the coalition
+    // (factsheet.css). It has the icon of the affinity the group leans toward beside its name,
+    // which is in the brighter text color for the coalition's; its clout, after the chance of
+    // its revolt, in red after a warning sign, while there is one; and its approval in a bar,
+    // in its mood's tone. With controls, the banner is a key, and the entry ends on the keys
+    // of the government's stance toward it, in one frame. A key pointed at tells what its move
+    // would bring in the strip and the title bar, and what it costs in place of the figure.
+    function groupRow(group, standing) {
+        const { id } = group;
+        const name = ctx.name(id);
+        const figure = element('span', 'factsheet-entry-figure');
+        const leaning = element('img', 'factsheet-leaning');
+        const level = element('span', 'factsheet-entry-level');
+        const past = element('span', 'factsheet-entry-spark');
+        const spark = createSparkline(past);
+        let gauge = bar(0);
+        let filled = '';
+        let resting = [];
+        const does = {
+            tell: move => {
+                isTelling = true;
+                figure.replaceChildren(element('span', move.cost.className, move.cost.text));
+                showClout(move.after, id);
+            },
+            stop: () => {
+                isTelling = false;
+                figure.replaceChildren(...resting);
+                showClout();
+            },
+            press: move => {
+                isTelling = false;
+                const error = view.makeMove(move.make, update);
+                refuse(ctx, error);
+                return error;
+            }
+        };
+        const symbol = iconImage(groupIcon(id));
+        const cloth = element('span', 'factsheet-cloth');
+        cloth.append(iconImage(groupIcon(id)));
+        const bannerKey = ctx.controls ? moveKey('factsheet-banner', `group:${id}`, `${name} in the coalition`, does) : null;
+        const banner = bannerKey?.button ?? element('span', 'factsheet-banner');
+        banner.append(symbol, cloth);
+        const stances = element('span', 'factsheet-stance');
+        stances.setAttribute('role', 'group');
+        stances.setAttribute('aria-label', `Stance toward ${name}`);
+        const stanceKeys = !ctx.controls ? [] : Object.keys(ctx.model.rules.stances).map(stance => {
+            const { button, set } = moveKey(`factsheet-stance-key is-${stance}`, `stance:${id}:${stance}`, STANCES[stance], does);
+            stances.append(button);
+            return { stance, set };
+        });
+        const { nodes, details } = entry(view.openDetails, {
+            id,
+            banner,
+            name,
+            title: ctx.marks(group.desc),
+            beside: [leaning],
+            figure,
+            ofMark: APPROVAL,
+            ofTitle: 'Approval of the government',
+            gauge,
+            level,
+            after: ctx.controls ? [past, stances] : [past],
+            fill: () => groupDetails(ctx, group, standing)
+        });
+        return {
+            nodes,
+            update: now => {
+                standing = now;
+                const { share, tier, approval, tone, risk, isInside, leaning: affinity } = standing;
+                nodes[0].classList.toggle('is-dimmed', !isInside);
+                leaning.hidden = !affinity;
+                if (affinity) {
+                    leaning.src = affinityIcon(affinity);
+                    leaning.title = leaning.alt = `Leans toward the ${plainText(ctx.mark(affinity))}`;
+                }
+                const chance = `${amountFormat.format(risk * 100)}%`;
+                figure.title = [`${percent(share)} of all clout: ${tier}`, risk > 0 ? `${chance} chance of a revolt this turn` : ''].filter(Boolean).join('\n');
+                resting = [
+                    ...(risk > 0 ? [element('span', 'is-negative has-warning', chance)] : []),
+                    element('span', 'is-quiet', `${percent(share)}\u00a0${CLOUT}`)
+                ];
+                figure.replaceChildren(...resting);
+                // Its approval, which a press does not move.
+                const history = ctx.past(id);
+                const state = JSON.stringify([approval, tone, history]);
+                if (state !== filled) {
+                    filled = state;
+                    const next = bar(approval, { tone });
+                    gauge.replaceWith(next);
+                    gauge = next;
+                    level.textContent = percent(approval);
+                    past.hidden = history.length < 2;
+                    const trend = trendOf(history);
+                    updateSparkline(spark, history, trend === 'neutrale' ? null : trend === 'positive');
+                }
+                if (bannerKey) {
+                    bannerKey.set(coalitionMove(ctx, group, standing));
+                } else {
+                    banner.classList.toggle('is-raised', isInside);
+                    banner.title = symbol.alt = isInside ? 'In the coalition' : '';
+                }
+                stanceKeys.forEach(({ stance, set }) => set(stanceMove(ctx, group, standing, stance)));
+                details.refresh();
+            }
+        };
+    }
+
+    // Fills it all anew, for the bloc as it is now. The groups go by clout as the turn began, so
+    // no press moves a group from under the pointer. Their keys come and go with the player's
+    // controls, as the government falls, or a new game starts.
+    function update(now) {
+        part.nodes = now ? [node] : [];
+        if (!now) return;
+        if (now.controls !== ctx?.controls) rows.clear();
+        ctx = now;
+        ctx.note = note;
+        note.replaceChildren();
+        const { model, bloc, world } = ctx;
+        const shares = cloutShares(bloc, model);
+        if (order.turn !== world.turn) order = { turn: world.turn, ids: [...shares.keys()].sort((a, b) => shares.get(b) - shares.get(a)) };
+        placeNodes(list, order.ids.flatMap(id => {
+            const group = model.groupById.get(id);
+            const standing = groupStanding(ctx, group, shares.get(id));
+            if (!rows.has(id)) rows.set(id, groupRow(group, standing));
+            rows.get(id).update(standing);
+            return rows.get(id).nodes;
+        }));
+        if (!isTelling) showClout();
+    }
+
+    const part = { key: blocKey, nodes: [], update, destroy: () => {} };
+    return part;
 }
 
 // ----------------------------------------------------------------- policies
@@ -1789,9 +1933,9 @@ function marketPart(blocKey, view) {
 // ----------------------------------------------------------------- the sheet
 
 // The sections made anew on every render, from a bloc's context. view: what the sheet
-// keeps across renders: what has its details open (openDetails), the policy just enacted, or
-// the group's key just pressed, for the next render alone (enacted), and the side of the
-// budget whose lines show alone, if one does (budgetSide).
+// keeps across renders: what has its details open (openDetails), the policy just enacted, for
+// the next render alone (enacted), and the side of the budget whose lines show alone, if one
+// does (budgetSide).
 const MADE = {
     event: ctx => eventSection(ctx),
     government: ctx => governmentSection(ctx),
@@ -1799,7 +1943,6 @@ const MADE = {
     affinities: (ctx, view) => affinitiesSection(ctx, view.openDetails),
     situations: (ctx, view) => situationsSection(ctx, view.openDetails),
     events: (ctx, view) => eventsSection(ctx, view.openDetails),
-    groups: (ctx, view) => groupsSection(ctx, view),
     policies: (ctx, view) => policiesSection(ctx, view),
     budget: (ctx, view) => budgetSection(ctx, view)
 };
@@ -1807,10 +1950,10 @@ const MADE = {
 const FIXED = ['event', 'government'];
 
 // The live sections: each made once for a bloc or corp, by its key, then kept across the
-// sheet's renders, each of which it hears of, if it cares (update). Each returns { key,
-// nodes, update?, destroy }, or null while what it shows is still loading. They fold their
-// own (foldable).
-const LIVE_PARTS = { market: marketPart };
+// sheet's renders, each of which it hears of, with the bloc's context, if there is one, if it
+// cares (update). Each returns { key, nodes, update?, destroy }, or null while what it shows
+// is still loading. They fold their own (foldable).
+const LIVE_PARTS = { groups: groupsPart, market: marketPart };
 
 // Puts nodes in host, in order: what is not among them leaves, the live sections stay
 // where they are, and the rest goes in around them.
@@ -1842,6 +1985,10 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     let game = null;
     let queued = false;
     let stopped = false;
+    // While a move is made that a live section shows by itself, what shows it (makeMove); and
+    // the timer of the render that then waits.
+    let showMove = null;
+    let waiting = 0;
     // What is kept across renders: what the sections made anew keep (MADE), the live
     // sections of the bloc or corp on show (LIVE_PARTS), by section, the ones folded away,
     // and what folds each (foldable), by its id.
@@ -1854,6 +2001,16 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     host.classList.add('factsheet');
     // Its numbers are read closely, so the screen's text glitches leave them alone (glitch.js).
     host.dataset.noGlitch = '';
+
+    // The bloc or corp on show, by its key, and the bloc's context: the bloc played, or another
+    // as a game with it would start; none for a corp, or while the game loads.
+    const blocKeyNow = () => dataKey ?? game?.world.blocKey ?? null;
+    function contextNow() {
+        const blocKey = blocKeyNow();
+        return game && blocKey && (blocKey === game.world.blocKey || game.starts.has(blocKey))
+            ? blocContext(blocKey, game, { controls, isPreview })
+            : null;
+    }
 
     // A live section of the bloc or corp on show: made once what it shows has loaded,
     // then kept; made anew for another (the government window's bloc, once a new game
@@ -1887,15 +2044,13 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     // position and the focused control are kept across it.
     function render() {
         queued = false;
+        clearTimeout(waiting);
         if (stopped) return;
         const box = host.closest('.tooltip-text, .view-window-body');
         const top = box?.scrollTop ?? 0;
         const focused = host.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
-        const blocKey = dataKey ?? game?.world.blocKey ?? null;
-        // The bloc's context: the bloc played, or another as a game with it would start.
-        const ctx = game && blocKey && (blocKey === game.world.blocKey || game.starts.has(blocKey))
-            ? blocContext(blocKey, game, { controls, isPreview })
-            : null;
+        const blocKey = blocKeyNow();
+        const ctx = contextNow();
         // The first of a section's nodes carries its name, for what opens the sheet on it
         // (government.js).
         const nodes = SECTIONS.filter(id => sections.includes(id)).flatMap(id => {
@@ -1910,10 +2065,26 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
         if (focused) host.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
     }
     function requestRender() {
+        if (showMove) {
+            showMove(contextNow());
+            clearTimeout(waiting);
+            waiting = setTimeout(render, MOVE_MS);
+            return;
+        }
         if (queued) return;
         queued = true;
         queueMicrotask(render);
     }
+    // Makes a move that a live section shows by itself, at once (show, given the context): the
+    // rest of the sheet waits until all that sets moving is at rest (MOVE_MS), as making it
+    // anew takes longer than a frame, which the motion would skip. Returns the engine's error,
+    // if it refused.
+    view.makeMove = (make, show) => {
+        showMove = show;
+        const error = make();
+        showMove = null;
+        return error;
+    };
 
     const stops = [
         subscribeGame(current => {
@@ -1929,6 +2100,7 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     return {
         stop: () => {
             stopped = true;
+            clearTimeout(waiting);
             stops.forEach(stop => stop());
             view.live.forEach(part => part.destroy());
             view.live.clear();

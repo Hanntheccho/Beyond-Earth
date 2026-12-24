@@ -30,10 +30,9 @@ export function iconed(icon, content, className = '') {
 
 // A title bar (layout.css), the one every panel and popup has: its name, a heading, as text
 // or as a node that says it, after its icon, if it has one, and at its end what it has to say
-// at a glance (info), if anything: a text, or parts, each a text or { text, className } in the
-// color of what it means, with a dot between them; the parts with nothing to say (null) are
-// left out. start: a key at its start, such as a treemap's back key. title: the name's native
-// tooltip. isTitle: the name of all that follows, such as a bloc's.
+// at a glance (info), if anything, as titleInfo makes it. start: a key at its start, such as
+// a treemap's back key. title: the name's native tooltip. isTitle: the name of all that
+// follows, such as a bloc's.
 export function titleBar(name, { icon = '', info = null, start = null, title = '', isTitle = false } = {}) {
     const bar = element('div', `title-bar${isTitle ? ' is-title' : ''}`);
     const heading = icon ? iconed(icon, name, 'title-bar-name') : element('span', 'title-bar-name', name);
@@ -42,15 +41,21 @@ export function titleBar(name, { icon = '', info = null, start = null, title = '
     if (title) heading.title = plainText(title);
     if (start) bar.append(start);
     bar.append(heading);
-    const parts = [info].flat().filter(Boolean);
-    if (parts.length) {
-        const end = element('span', 'title-bar-info');
-        parts.forEach((part, index) => {
-            if (index) end.append(' · ');
-            end.append(typeof part === 'string' ? element('span', '', part) : element('span', part.className ?? '', part.text));
-        });
-        bar.append(end);
-    }
+    const end = titleInfo(info);
+    if (end.hasChildNodes()) bar.append(end);
     return bar;
+}
+
+// What a title bar says at its end: a text, or parts, each a text, { text, className } in the
+// color of what it means, or a node, with a dot between them; the parts with nothing to say
+// (null) are left out.
+export function titleInfo(info) {
+    const end = element('span', 'title-bar-info');
+    [info].flat().filter(Boolean).forEach((part, index) => {
+        if (index) end.append(element('span', 'title-bar-dot', ' · '));
+        if (part instanceof Node) end.append(part);
+        else end.append(typeof part === 'string' ? element('span', '', part) : element('span', part.className ?? '', part.text));
+    });
+    return end;
 }
 

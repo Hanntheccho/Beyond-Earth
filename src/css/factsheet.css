@@ -109,31 +109,53 @@
 .factsheet-gauges > .gauge:is(.is-open, [aria-pressed="true"]) { background-color: var(--factsheet-open); }
 
 /* ------------------------------------------------------------- strips */
-/* A whole split into its parts, in one line (factsheet.js stripPart): the bloc's people among
-   the affinities, or a law's vote among the groups. Each part is as wide as its share of the
-   whole (--share), by its icon, which small ones go without, over the color of what it means,
-   the deeper the more of that there is (--depth). One that opens something is a key. */
+/* A whole split into its parts, in one line (strip.js): the bloc's people among the
+   affinities, all the clout among the interest groups, or a law's vote among them. Each part
+   is as wide as its share of the whole (--share), by its icon, which small ones go without
+   (is-small), over the color of what it means, the deeper the more of that there is (--depth);
+   the color is drawn apart, so that it alone stretches as the part grows (easeStrip). One can
+   have a figure in place of its icon (has-figure). One that opens something is a key; it is
+   outlined while it is pointed at, or while what is pointed at is about it (is-aimed). */
 .factsheet-strip {
     position: relative;
     display: flex;
     gap: 2px;
+    height: 2.2em;
 }
+/* What moves in one never leaves it, nor changes its size, so nothing round it has to be laid
+   out or drawn anew. */
+.factsheet-strip:not(.has-middle) { contain: strict; }
 .factsheet-strip-part {
     display: grid;
     flex: var(--share) 1 0;
+    grid-template: 100% / 100%;
     place-items: center;
     min-width: 0;
-    height: 2.2em;
-    background-color: color-mix(in srgb, currentColor calc(18% + var(--depth) * 42%), transparent);
+}
+.factsheet-strip-part > * {
+    position: relative;
+    grid-area: 1 / 1;
+    transition: opacity var(--transition-time) ease;
+}
+.factsheet-strip-color {
+    place-self: stretch;
+    background-color: currentColor;
+    opacity: calc(.18 + var(--depth) * .42);
+    transform-origin: left;
+    transition-duration: var(--transition-time-mid);
 }
 .factsheet-strip-part > img {
     width: 1.4em;
     height: 1.4em;
     object-fit: contain;
 }
-button.factsheet-strip-part:is(:hover, :focus-visible, .is-open) {
-    outline: none;
-    box-shadow: inset 0 0 0 1px var(--clr-body);
+.factsheet-strip-figure { color: var(--clr-body); }
+.factsheet-strip-part:is(.is-small, .has-figure) > img,
+.factsheet-strip-part:not(.has-figure) > .factsheet-strip-figure { opacity: 0; }
+button.factsheet-strip-part:is(:hover, :focus-visible, .is-open),
+.factsheet-strip-part.is-aimed {
+    outline: 1px solid var(--clr-body);
+    outline-offset: -1px;
 }
 /* A vote's has a mark across it that always stands in the middle, on purpose, though the gaps
    between the parts can put half of the vote a touch to its side. */
@@ -221,12 +243,20 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
     text-align: right;
 }
 .factsheet-entry-spark { flex: none; }
+/* Its colors change at once, and so do its keys' (.factsheet-stance-key): a fade would have the
+   page painted all along the motion that a key sets off, pointed at or pressed. */
+.factsheet-entry.has-banner,
+.factsheet-entry.has-banner .factsheet-name { transition: none; }
 .factsheet-entry.has-banner { grid-template-columns: auto minmax(0, 1fr) auto; }
 .factsheet-entry.has-banner > .factsheet-entry-name { min-height: 1.4em; } /* as with an icon in it */
 .factsheet-entry.has-banner > .factsheet-entry-bar { grid-column: 2 / -1; }
+/* The icons that stand for a word in an entry, the approval's before its bar and the clout's
+   in its figure, are as quiet as the word would be. */
+.factsheet-entry-mark { flex: none; }
+.factsheet-entry-mark,
+.factsheet-entry-figure > .is-quiet > .inline-icon { opacity: .6; }
 /* A policy not in force, with no law on its way; a group out of the coalition. */
 .factsheet-entry.is-dimmed :is(.factsheet-name, .factsheet-entry-level) { color: var(--clr-data); }
-.factsheet-entry.is-danger .factsheet-entry-of { color: var(--clr-negative); }
 
 /* An entry's name, which opens its details: a plain button (.btn-plain, buttons.css) that
    reads as text, in the brighter color; it gives way to what is beside it. It is underlined
@@ -393,66 +423,85 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     100% { opacity: 0; outline-offset: 1.2em; }
 }
 
-/* A group's banner (factsheet.js groupBanner): its symbol on a cloth, as tall as both of its
-   entry's lines and cut at its foot as a regime's icon is (assets/regimes). The cloth is
-   faint, and once the group is in the coalition (is-raised), another has come down over it,
-   in the text color, with the symbol dark on it. */
+/* A group's banner (factsheet.js groupRow): its symbol on a cloth, as tall as both of its
+   entry's lines and cut at its foot as a regime's icon is (assets/regimes). That cloth is
+   faint. Another, in the text color with the symbol dark on it (.factsheet-cloth), hangs out
+   of sight over it (--cloth), and is down on it while the group is in the coalition: on a key
+   that is on, or in a preview, with is-raised. The symbol on it goes the other way as it moves
+   (--way), so it keeps its place, and only turns dark as the foot of the cloth goes by. */
 .factsheet-banner {
+    --cloth: -100%;
     position: relative;
-    isolation: isolate;
-    display: grid;
+    display: block;
     grid-row: span 2;
-    place-items: center;
-    box-sizing: border-box;
     width: 2.5em;
-    padding-bottom: .5em;
+    overflow: hidden;
+}
+.factsheet-banner:is(.is-raised, [aria-pressed="true"]) { --cloth: 0%; }
+.factsheet-banner::before,
+.factsheet-banner img,
+.factsheet-cloth {
+    position: absolute;
+    inset: 0;
 }
 .factsheet-banner::before,
-.factsheet-banner::after {
+.factsheet-cloth { clip-path: var(--factsheet-banner); }
+.factsheet-banner::before {
+    content: "";
+    background-color: var(--clr-body);
+    opacity: .14;
+    transition: opacity var(--transition-time-mid) ease;
+}
+.factsheet-banner img {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 0 .45em .5em;
+    object-fit: contain;
+}
+.factsheet-cloth {
+    --way: 1;
+    background-color: var(--clr-body);
+}
+/* The symbols are white, which only shows on the light theme's dark cloth as it is. */
+.factsheet-cloth > img {
+    --way: -1;
+    filter: invert(1);
+}
+.light-theme .factsheet-cloth > img { filter: none; }
+.factsheet-cloth,
+.factsheet-cloth > img {
+    translate: 0 calc(var(--way) * var(--cloth));
+    transition: translate var(--transition-time-mid) cubic-bezier(.2, .7, .2, 1);
+}
+/* As a key, its lit cloth comes a little into sight while it is pointed at (is-aimed,
+   factsheet.js), or lifts a little off its place, and once it is pressed (is-enacted), it goes
+   the rest of the way from there, slower, and a moment late, as the first frame after a press
+   takes a while to draw, and it would skip that part of its way. */
+.factsheet-banner.is-aimed { --cloth: -76%; }
+.factsheet-banner[aria-pressed="true"].is-aimed { --cloth: -14%; }
+.factsheet-banner.is-aimed::before { opacity: .26; }
+.factsheet-banner.is-enacted :is(.factsheet-cloth, .factsheet-cloth > img) { transition: translate var(--transition-time-emphasis) ease 50ms; }
+/* While the move cannot be made (aria-disabled), the faint cloth is fainter still, and the lit
+   one grey, under a veil, which comes late over one just pressed, as that settles. */
+.factsheet-banner[aria-disabled="true"] { cursor: default; }
+.factsheet-banner[aria-disabled="true"]::before { opacity: .06; }
+.factsheet-cloth::after {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: -1;
-    background-color: color-mix(in srgb, var(--clr-body), transparent 86%);
-    clip-path: var(--factsheet-banner);
-    transition: background-color var(--transition-time) ease;
+    background-color: var(--clr-body-background);
+    opacity: 0;
+    transition: opacity var(--transition-time-mid) ease;
 }
-.factsheet-banner::after {
-    background-color: var(--clr-body);
-    transform-origin: top;
-    scale: 1 0;
-    transition: scale var(--transition-time) ease;
-}
-.factsheet-banner.is-raised::after { scale: 1; }
-.factsheet-banner > img {
-    width: 1.6em;
-    height: 1.6em;
-    object-fit: contain;
-}
-/* The symbols are white, which only shows on the light theme's dark cloth as it is. */
-.factsheet-banner.is-raised > img { filter: invert(1); }
-.light-theme .factsheet-banner.is-raised > img { filter: none; }
-/* As a key, its cloth starts to come down, or to roll up, while it is pointed at (is-aimed,
-   factsheet.js), and goes all the way once it is pressed (is-enacted), from a gentle start,
-   as the first frame after a press comes late. While the move cannot be made
-   (aria-disabled), it stays as it is, fainter, or grey if it is raised. */
-.factsheet-banner.is-aimed::before { background-color: color-mix(in srgb, var(--clr-body), transparent 74%); }
-.factsheet-banner.is-aimed::after { scale: 1 .14; }
-.factsheet-banner.is-aimed.is-raised::after { scale: 1 .86; }
-.factsheet-banner.is-enacted::after { animation: factsheet-banner var(--transition-time-mid) ease-in-out; }
-.factsheet-banner.is-raised { --banner-from: 0; }
-@keyframes factsheet-banner {
-    from { scale: 1 var(--banner-from, 1); }
-}
-.factsheet-banner[aria-disabled="true"] { cursor: default; }
-.factsheet-banner[aria-disabled="true"]::before { background-color: color-mix(in srgb, var(--clr-body), transparent 94%); }
-.factsheet-banner[aria-disabled="true"]::after { background-color: var(--clr-data); }
+.factsheet-banner[aria-disabled="true"] > .factsheet-cloth::after { opacity: .4; }
+.factsheet-banner.is-enacted > .factsheet-cloth::after { transition-delay: calc(var(--transition-time-emphasis) - var(--transition-time-mid)); }
 .factsheet-banner:focus-visible {
     outline: 1px solid var(--clr-body);
     outline-offset: 2px;
 }
 
-/* The government's stance toward a group (factsheet.js stanceKeys): two keys in one frame, as
+/* The government's stance toward a group (factsheet.js stanceMove): two keys in one frame, as
    big as a policy's enact key, whose arrows go the way each takes the group (--stance-way),
    up to bolster it and down to suppress it. The one in force is lit in the color of that way,
    and its arrow comes in along it as it is pressed (is-enacted). */
@@ -470,6 +519,7 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     overflow: hidden;
     border: 2px solid currentColor;
     color: var(--clr-data);
+    transition: none;
 }
 .factsheet-stance-key + .factsheet-stance-key { margin-left: -2px; }
 .factsheet-stance-key.is-bolster { --stance-way: -1; --stance-color: var(--clr-positive); }
@@ -517,7 +567,14 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-positive { color: var(--clr-positive); }
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-negative { color: var(--clr-negative); }
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-neutrale { color: var(--clr-neutrale); }
-/* What the coalition comes to, in the title bar over the groups, after a raised banner. */
+/* The title bar over the groups has more to say while one of their keys is pointed at
+   (factsheet.js showClout), and in a narrow sheet, the least of it gives way (is-spare): a
+   title that wrapped would move the key from under the pointer. */
+@container (max-width: 68em) {
+    .title-bar-info .is-spare,
+    .title-bar-info > .is-spare + .title-bar-dot { display: none; }
+}
+/* What the coalition comes to there, after a lit banner. */
 .title-bar-info > .has-banner::before {
     content: "";
     display: inline-block;
@@ -528,9 +585,16 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     background-color: var(--clr-body);
     clip-path: var(--factsheet-banner);
 }
-/* A warning before a figure: a bad situation's status while it is in force, the warning
-   sign (warning.svg) as a mask over the red of bad news, so it is red in either theme. */
-.factsheet-entry-figure.has-warning::before {
+/* A warning before a figure, or a part of one: a bad situation's status while it is in force,
+   or the chance of a group's revolt, the warning sign (warning.svg) as a mask over the red of
+   bad news, so it is red in either theme. */
+.factsheet-entry-figure > .has-warning {
+    display: inline-flex;
+    align-items: center;
+    gap: .6ch;
+    margin-right: .6ch;
+}
+:is(.factsheet-entry-figure.has-warning, .factsheet-entry-figure > .has-warning)::before {
     content: "";
     flex: none;
     width: 1.4em;

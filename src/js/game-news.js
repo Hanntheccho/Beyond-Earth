@@ -4,9 +4,9 @@
 // (turn.js), and its money. Groups and affinities go by the names their bloc's profile
 // gives them (data/model/blocs.json names), or else by their shared names, and by their
 // icons; an affinity's name in a bloc is what its followers there are called. In the middle of a text, a name goes with its icon before it,
-// as it does everywhere else, and political capital by its icon alone, after its amount
-// (the marks, below). It also knows which section of the government window each news item
-// is about (NEWS_SECTIONS).
+// as it does everywhere else, and political capital by its icon alone, after its amount, as
+// do a group's clout and approval (the marks, below). It also knows which section of the
+// government window each news item is about (NEWS_SECTIONS).
 import { percent } from './numbers.js';
 import { stepOf, turnDate } from '../engine/world.js';
 
@@ -19,9 +19,9 @@ export function groupName(game, blocKey, groupId) {
 // The icon of an interest group (assets/groups), of a regime (assets/regimes), a banner with
 // the symbol of who holds power, and of an affinity, which its followers go by too
 // (assets/affy), each named after its id; of a number of the bloc's that has
-// one (assets/numbers): political capital, the reserves, legitimacy and popularity, named
-// after their keys; and of a kind of thing (assets/kinds), which every stat but the
-// affinities, every policy, every situation and every event go by, a dilemma's options
+// one (assets/numbers): political capital, the reserves, legitimacy and popularity, and a
+// group's approval and clout, named after their keys; and of a kind of thing
+// (assets/kinds), which every stat but the affinities, every policy, every situation and every event go by, a dilemma's options
 // with their event, and a group's revolt with the situations (revoltMark): "stat",
 // "policy", "situation" and "event". The market's blocs, corps
 // and goods go by theirs there too (bloc, corp and good), each named on its feed in
@@ -44,20 +44,26 @@ function movementName(game, blocKey, affinity) {
 }
 
 // Marks, which a text in the game's words can hold and iconText draws as icons in its line
-// (.inline-icon, base.css): CAPITAL, political capital's icon, which stands for the word,
-// so an amount of it reads as its number and the icon; and iconMark(path), any other
-// icon, which comes before the name it goes with (keyMark), as in the rows and the chips.
+// (.inline-icon, base.css): CAPITAL, APPROVAL and CLOUT, the icons of political capital, and
+// of a group's approval and clout, each of which stands for the word, so an amount of
+// capital reads as its number and the icon; and iconMark(path), any other icon, which comes
+// before the name it goes with (keyMark), as in the rows and the chips.
 // A text in the data files names a key as {key} (markKeys): a stat, a group, a policy, a
 // situation, an event or one of a dilemma's options, which reads as its icon, then its name
 // in the bloc. A native tooltip (title) and a screen reader's label hold text alone, so
 // plainText puts the marks back into words there.
 export const CAPITAL = '{capital}';
+export const APPROVAL = '{approval}';
+export const CLOUT = '{clout}';
 export const iconMark = path => `{icon:${path}}`;
-const ICON_MARKS = /\{(capital|icon:[^}]+)\}/g;
+// The icon that stands for each word.
+const WORD_ICONS = { capital: numberIcon('capital'), approval: numberIcon('approval'), clout: numberIcon('clout') };
+const WORD_MARKS = /\{(capital|approval|clout)\}/g;
+const ICON_MARKS = /\{(capital|approval|clout|icon:[^}]+)\}/g;
 const KEY_MARKS = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
-// A text's nodes: its words, and an image in the line for each mark, political capital's
-// reading out as the word and any other as nothing, as its name comes before it. No text
+// A text's nodes: its words, and an image in the line for each mark, one that stands for a
+// word reading out as the word and any other as nothing, as its name comes before it. No text
 // makes none.
 export function iconText(text) {
     const source = String(text ?? '');
@@ -70,9 +76,9 @@ export function iconText(text) {
         words(match.index);
         const image = document.createElement('img');
         image.className = 'inline-icon';
-        const isCapital = match[1] === 'capital';
-        image.src = isCapital ? numberIcon('capital') : match[1].slice('icon:'.length);
-        image.alt = isCapital ? 'capital' : '';
+        const word = match[1] in WORD_ICONS ? match[1] : '';
+        image.src = word ? WORD_ICONS[word] : match[1].slice('icon:'.length);
+        image.alt = word;
         nodes.push(image);
         from = match.index + match[0].length;
     }
@@ -80,10 +86,10 @@ export function iconText(text) {
     return nodes;
 }
 
-// A text with its marks in words: political capital's as the word, and any other icon
+// A text with its marks in words: one that stands for a word as the word, and any other icon
 // left out, with the space that held it to its name.
 export function plainText(text) {
-    return String(text ?? '').replace(/\{icon:[^}]+\}\u00a0?/g, '').replaceAll(CAPITAL, 'capital');
+    return String(text ?? '').replace(/\{icon:[^}]+\}\u00a0?/g, '').replace(WORD_MARKS, '$1');
 }
 
 // What a key is called in a bloc, and its icon (null for none): { name, icon }, or null for
@@ -125,10 +131,10 @@ export function revoltMark(model, groupId) {
     return `${iconMark(kindIcon('situation'))}\u00a0${model.groupById.get(groupId)?.revolt ?? 'Revolt'}`;
 }
 
-// A text from the data files with each {key} in it as the key's name and icon (keyMark);
-// political capital's mark, and any key the model does not have, stay as they are.
+// A text from the data files with each {key} in it as the key's name and icon (keyMark); a
+// mark that stands for a word, and any key the model does not have, stay as they are.
 export function markKeys(game, blocKey, text) {
-    return String(text ?? '').replace(KEY_MARKS, (whole, key) => (key !== 'capital' && keyName(game, blocKey, key) ? keyMark(game, blocKey, key) : whole));
+    return String(text ?? '').replace(KEY_MARKS, (whole, key) => (!(key in WORD_ICONS) && keyName(game, blocKey, key) ? keyMark(game, blocKey, key) : whole));
 }
 
 // What a policy's step at a level is called (data/model/policies.json steps); nothing for one

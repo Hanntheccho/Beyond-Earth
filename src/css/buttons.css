@@ -81,9 +81,11 @@
 }
 
 /* ------------------------------------------------------------- variants */
-/* Plain: no key look. Add the class, then style only what the component needs. */
+/* Plain: no key look. Add the class, then style only what the component needs. It has
+   no translate, as even one of nothing would run a transition each time it is pointed at. */
 .btn-plain {
     --btn-lift: 0;
+    translate: none;
     padding: 0;
     border: 0;
     background: none;

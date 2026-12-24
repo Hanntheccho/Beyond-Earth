@@ -39,7 +39,9 @@
 //                                                 waiting with one of its options
 //   policyChangeCost(bloc, model, id, level)      -> { capital, law }
 //   governmentChangeCost(bloc, model, ids)        -> the capital a new coalition costs
-//   coalitionLegitimacy(bloc, model, ids)         -> the legitimacy it would have
+//   supportOf(bloc, model)                        -> { legitimacy, popularity }, as a bloc's
+//                                                    coalition and stances make them, for a
+//                                                    move not made yet
 //   capitalIncomeOf(bloc, model)                  -> the capital a turn brings, the
 //                                                 stances' upkeep taken off
 //   capitalChangeOf(bloc, model)                  -> what a turn adds to the capital: its
@@ -365,9 +367,10 @@ export function turnsToDefault(bloc, model) {
     return Math.max(0, Math.ceil((debtLimitOf(bloc, model) + bloc.reserves) / -balance));
 }
 
-// The legitimacy a bloc's government would have with the groups ids as its coalition.
-export function coalitionLegitimacy(bloc, model, ids) {
-    return legitimacyOf({ ...bloc, government: ids }, model);
+// The legitimacy and the popularity a bloc's government would have at once, with its coalition
+// and its stances as they are in it.
+export function supportOf(bloc, model) {
+    return { legitimacy: legitimacyOf(bloc, model), popularity: popularityOf(bloc, model) };
 }
 
 // Debt: how far the reserves are below zero, as a share of the debt limit; all of it,
@@ -841,8 +844,9 @@ export function setGovernment(world, model, ids) {
     nextBloc.government.forEach(id => {
         if (nextBloc.stances[id] === 'suppress') delete nextBloc.stances[id];
     });
-    // The new coalition's legitimacy shows at once; approval follows over the turns.
-    nextBloc.values.legitimacy = legitimacyOf(nextBloc, model);
+    // The new coalition's legitimacy shows at once, and the popularity with the clout of a
+    // partner no longer suppressed; approval follows over the turns.
+    Object.assign(nextBloc.values, supportOf(nextBloc, model));
     return { world: next, error: null };
 }
 
@@ -867,8 +871,7 @@ export function setStance(world, model, groupId, stance) {
     if (stance) next.bloc.stances[groupId] = stance;
     else delete next.bloc.stances[groupId];
     // The new stance's clout shows at once; approval follows over the turns.
-    next.bloc.values.legitimacy = legitimacyOf(next.bloc, model);
-    next.bloc.values.popularity = popularityOf(next.bloc, model);
+    Object.assign(next.bloc.values, supportOf(next.bloc, model));
     return { world: next, error: null };
 }
 

@@ -715,17 +715,19 @@ function checkStanceKeys() {
     });
 }
 
-// Political capital goes by its icon in the middle of a text (game-news.js CAPITAL), and a
-// name by its own after it (keyMark, markKeys and regimeMark, and the fact sheets' ctx.mark
-// and ctx.marks), which only iconText's nodes draw: a mark put straight into a native tooltip
+// Political capital, and a group's approval and clout, go by their icons in the middle of a
+// text (game-news.js CAPITAL, APPROVAL and CLOUT), and a name by its own after it (keyMark,
+// markKeys and regimeMark, and the fact sheets' ctx.mark and ctx.marks), which only
+// iconText's nodes draw: a mark put straight into a native tooltip
 // (title) or a plain text (textContent, innerText) shows as it is, unless plainText puts
 // it into words first.
 function checkCapitalMarks() {
     for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
         read(abs(`src/js/${file}`)).split('\n').forEach((text, index) => {
             if (!/\.(title|textContent|innerText)\s*=[^=]/.test(text) || /\bplainText\(/.test(text)) return;
-            if (/\bCAPITAL\b/.test(text)) {
-                warn('modules', `src/js/${file}:${index + 1}: CAPITAL goes into a title or a plain text, which shows its mark rather than the capital's icon; pass the text through iconText, or name it in words there`);
+            const word = /\b(?:CAPITAL|APPROVAL|CLOUT)\b/.exec(text)?.[0];
+            if (word) {
+                warn('modules', `src/js/${file}:${index + 1}: ${word} goes into a title or a plain text, which shows its mark rather than its icon; pass the text through iconText, or name it in words there`);
             } else if (/\b(?:keyMark|markKeys|regimeMark)\(|\.marks?\(/.test(text)) {
                 warn('modules', `src/js/${file}:${index + 1}: a name's mark (keyMark, markKeys, regimeMark, ctx.mark or ctx.marks) goes into a title or a plain text, which shows the mark rather than the icon; pass the text through iconText, or through plainText there`);
             }
@@ -1769,13 +1771,15 @@ async function checkModel() {
 
     // The texts the game shows name keys as {key} (src/js/game-news.js markKeys), each read
     // as the key's icon, then its name in the bloc: a stat, policy, group,
-    // situation, event or option, or political capital as {capital}. A mark that names
-    // nothing shows as it is.
+    // situation, event or option; or as the icon that stands for a word, political capital
+    // as {capital}, a group's approval as {approval} and its clout as {clout}. A mark that
+    // names nothing shows as it is.
+    const WORD_MARKS = ['capital', 'approval', 'clout'];
     const checkMarks = (text, at) => {
         if (typeof text !== 'string') return;
         for (const match of text.matchAll(/\{([^}]*)\}/g)) {
             const key = match[1];
-            if (key === 'capital' || kinds.has(key)) continue;
+            if (WORD_MARKS.includes(key) || kinds.has(key)) continue;
             warn('model', `${at}: its desc names {${key}}, which is no key, so the mark shows as it is`);
         }
     };
@@ -2170,7 +2174,8 @@ async function checkModel() {
     if (!exists(abs('assets/affy/neutrality.svg'))) warn('model', 'the undecided have no icon, assets/affy/neutrality.svg, so their part of the affinities\' strip shows a broken image');
     // The bloc's numbers with an icon (game-news.js numberIcon, as the scripts call it):
     // political capital, the reserves, legitimacy and popularity, in the top bar and the
-    // fact sheets, and political capital's in the middle of a text too (iconText).
+    // fact sheets, and in the middle of a text (iconText), political capital's, and a group's
+    // approval's and clout's.
     const numberKeys = new Set();
     for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
         for (const match of read(abs(`src/js/${file}`)).matchAll(/\bnumberIcon\('([^']+)'\)/g)) numberKeys.add(match[1]);

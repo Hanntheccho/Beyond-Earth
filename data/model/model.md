@@ -15,7 +15,7 @@ Every bloc shares the same stats, policies, groups, effects and rules; a bloc's 
 
 ## Names in the texts
 
-A `desc` can name any key as `{key}`: a stat, a group, a policy, a situation, an event or an option. The page shows it as the key's icon, then its name in the bloc (a group's or an affinity's local name, from its profile's `names`), as it shows every name in the game's words and in its rows (`src/js/game-news.js`): "{syndicates} have shut the ports" reads "Strike Action" in the North American Union, "Syndicates" elsewhere, each after the syndicates' icon. `{capital}` is political capital's icon alone, which stands for the word after an amount. A native tooltip holds text alone, so there the names show without their icons. `tools/validate.mjs` warns about a mark that names no key.
+A `desc` can name any key as `{key}`: a stat, a group, a policy, a situation, an event or an option. The page shows it as the key's icon, then its name in the bloc (a group's or an affinity's local name, from its profile's `names`), as it shows every name in the game's words and in its rows (`src/js/game-news.js`): "{syndicates} have shut the ports" reads "Strike Action" in the North American Union, "Syndicates" elsewhere, each after the syndicates' icon. `{capital}` is political capital's icon alone, which stands for the word after an amount, and `{clout}` and `{approval}` are those of a group's clout and approval. A native tooltip holds text alone, so there the names show without their icons. `tools/validate.mjs` warns about a mark that names no key.
 
 ## Resting points
 
