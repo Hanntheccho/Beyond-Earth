@@ -3,8 +3,8 @@
    how big they are: --gauge-value-size, the size of the value, and --gauge-pad, the room
    on its sides, each on the gauges or on what holds them. A gauge has its icon, if any,
    beside its value, with its unit and how far it moves, then its sparkline, if it has one;
-   its name under them; and its meter along its foot. Each line is cut short with an
-   ellipsis where there is no room for it. Loaded before both. */
+   its name under them; and its meter along its foot, with a mark where it is heading. Each
+   line is cut short with an ellipsis where there is no room for it. Loaded before both. */
 .gauge {
     --size: var(--gauge-value-size, var(--fnt-size-h2));
     --pad: var(--gauge-pad, var(--space-s));
@@ -64,6 +64,29 @@
     bottom: var(--track-height);
     left: var(--pad);
 }
+/* Where it is heading (--heading, gauges.js): a mark standing on the meter, in the color of
+   what getting there means, and the way there from its level in a darker shade of it, past
+   what the meter fills on the way up, and over the end of it on the way down. */
+.gauge-meter.has-heading {
+    --low: calc(min(var(--level), var(--heading)) * 100%);
+    --high: calc(max(var(--level), var(--heading)) * 100%);
+    --heading-shade: color-mix(in srgb, var(--heading-color) 45%, var(--clr-body-background));
+    background:
+        linear-gradient(to right, transparent var(--low), var(--heading-shade) var(--low) var(--high), transparent var(--high)),
+        linear-gradient(var(--meter-color), var(--meter-color)) left / calc(var(--level) * 100%) 100% no-repeat,
+        var(--clr-border);
+}
+.gauge-heading {
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--pad) + (100% - 2 * var(--pad)) * var(--heading));
+    width: 2px;
+    height: calc(var(--track-height) * 3);
+    translate: -50% 0;
+    background-color: var(--clr-neutrale);
+}
+.gauge-heading.is-positive { background-color: var(--clr-positive); }
+.gauge-heading.is-negative { background-color: var(--clr-negative); }
 /* A gauge that is a key. Its focus ring is drawn inside it, as its box may cut off what lies
    past its edge. */
 button.gauge:hover,

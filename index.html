@@ -37,12 +37,13 @@
     <link rel="stylesheet" href="src/css/loading-screen.css">
     <link rel="stylesheet" href="src/css/reduced-motion.css">
 
-    <!-- Font: Source Code Pro. The second link adds characters the page shows that the
-         font's usual subsets lack (the glitches' █), each listed in text=, so they keep
-         the font's width and height on every device. validate.mjs warns about any other
-         such character; text= only helps for one the font has. -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;700&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;700&text=%E2%96%88&display=swap">
+    <!-- Font: Source Code Pro, upright and in its own italics, for the quotes and the
+         foreign words. The second link adds characters the page shows that the font's usual
+         subsets lack (the glitches' █), each listed in text=, so they keep the font's width
+         and height on every device, in the same faces as the first. validate.mjs warns about
+         any other such character; text= only helps for one the font has. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@0,400;0,700;1,400;1,700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@0,400;0,700;1,400;1,700&text=%E2%96%88&display=swap">
 </head>
 <body>
     <!-- Loading Screen: covers the page until it is ready (loading-screen.js) -->
@@ -52,8 +53,6 @@
         <div class="loading-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="loading-bar-fill"></div>
         </div>
-        <!-- Quote: a datalink under the bar; loc.js picks one once the text has loaded -->
-        <div class="loading-quote"></div>
     </div>
 
     <!-- Screen Effects: halftone, danger alert, turn sweep, glitch and scanline overlays (vfx.css);
@@ -250,7 +249,7 @@
     <main class="div-main" id="main-content">
 
         <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger, where a ledger row's tooltip lists the goods that push it; the MondayMarket key in the ticker opens and closes it (view-toggle.js). The treemaps declare the blocs and corps feeds (data-treemap and data-url), and the goods ledger its own (data-feed), which the ledger rows' tooltips read too. The blocs feed grows (data-growth): a bloc never swings at random as a whole, but grows by the rate the game gives it, the bloc played by its economy, and moves with its market links (simulation.js setGrowth). data-icon on a feed's declaration is the icon its items' names start with in the ledgers. The treemaps and ledgers only draw while they are on screen.
-             data-sort orders a ledger (ledger.js SORTS): the biggest first by "value", "change", or "magnitude", the change's size either way -->
+             data-sort orders a ledger (ledger.js SORTS): the biggest first, by "value" or by "change" -->
         <article class="view-window market-view" id="market-view" aria-label="Market" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close market"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">

@@ -1,15 +1,16 @@
 // pois.js - The POI popup. Clicking a globe marker (globe-markers-link.js) shows its POI's
 // description in a tooltip-like popup (tooltip.css, pois.css) in the middle of the
-// screen: the "<id>-desc" localization text, with the POI's name in front as its title
-// (loc.js) and its keywords highlighted once they are formatted. The {{id|text}} links in
-// it open the nested POIs as tooltips (tooltips.js). Adding a POI means adding its entry
-// to data/pois.json (read by poi-data.js) and its "<id>" and "<id>-desc" keys to a
-// localization JSON. A POI with a "background" there shows its icon behind the text at
-// that size (poi-data.js showPoiArt). A POI with a "dataKey" there has a second side, a
-// preview of that bloc, how a game with it starts, or that corp's fact sheet
-// (factsheet.js): two icon keys in its thick left border, under its close key, switch
-// between the briefing (menu.svg) and the data (data.svg), and the side last chosen is the
-// one the next popup opens on, between visits too, as are the sections folded away. At its
+// screen: the "<id>-desc" localization text, with its keywords highlighted once they are
+// formatted (loc.js), under the POI's name and what it is about, a title that stays put as
+// the text scrolls (poi-data.js poiTitle). The {{id|text}} links in it open the nested POIs
+// as tooltips (tooltips.js). Adding a POI means adding its entry to data/pois.json (read by
+// poi-data.js) and its "<id>" and "<id>-desc" keys to a localization JSON. A POI with a
+// "background" there shows its icon behind the text at that size (poi-data.js showPoiArt).
+// A POI with a "dataKey" there has a second side, a preview of that bloc, how a game with it
+// starts, or that corp's fact sheet (factsheet.js): two icon keys in its thick left border,
+// under its close key, switch between the briefing (menu.svg) and the data (data.svg), and
+// the side last chosen is the one the next popup opens on, between visits too, as are the
+// sections folded away. Both sides are under the one title, which has a bloc's regime. At its
 // foot, on either side, for a bloc that can be played, a play key starts a new game as it,
 // the bloc played included, which starts over; while a game is under way it is only an
 // outline, and asks to be pressed again before it ends it.
@@ -22,13 +23,13 @@
 // focus back to its marker. The popup is part of the content (#main-content), like the
 // view windows.
 import { formatLocalizationValue, localizationData } from './loc.js';
-import { getPois, showPoiArt } from './poi-data.js';
+import { getPois, poiTitle, showPoiArt } from './poi-data.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
 import { createCloseKey } from './tooltips.js';
 import { readStored, writeStored } from './storage.js';
 import { bringToFront, floatingBoxOf } from './front.js';
 import { closeBox } from './closing.js';
-import { POI_SECTIONS, renderFactsheet } from './factsheet.js';
+import { POI_SECTIONS, renderFactsheet, sheetTitle } from './factsheet.js';
 import { newGame, subscribeGame } from './game.js';
 import { playSound } from './audio.js';
 
@@ -119,11 +120,35 @@ function buildPlayFoot(blocKey) {
     };
 }
 
+// The title of the popup of a POI with a fact sheet, over both its sides: the POI's own on
+// its briefing, and on its data that of the bloc or corp the numbers are of, which the game
+// may call by another name. A bloc has its regime at the end on both, which can change while
+// the popup is open. Returns what shows a side's, and what stops it following the game.
+function buildTitle(id, dataKey, popup) {
+    let bar = null;
+    let game = null;
+    let shown = 'briefing';
+    const show = (side = shown) => {
+        shown = side;
+        const { name, kind, info } = sheetTitle(dataKey, game);
+        const next = poiTitle(id, side === 'data' ? { name, kind, info } : { info });
+        if (bar) bar.replaceWith(next);
+        else popup.prepend(next);
+        bar = next;
+    };
+    const stop = subscribeGame(current => {
+        game = current;
+        show();
+    });
+    return { show, stop };
+}
+
 // A POI's two sides in its text box: the description (story) and the fact sheet (sheet),
 // with an icon key for each, stacked in the popup's left border under its close key
 // (.side-keys, buttons.css). The fact sheet is only made, and kept up to date, once its
-// side is shown. Returns the keys' column and what stops the sheet's updates.
-function buildSides(dataKey, text, story) {
+// side is shown. onSide hears of each side shown. Returns the keys' column and what stops
+// the sheet's updates.
+function buildSides(dataKey, text, story, onSide) {
     const sheet = document.createElement('div');
     sheet.hidden = true;
     text.append(sheet);
@@ -150,6 +175,7 @@ function buildSides(dataKey, text, story) {
         story.hidden = side !== 'briefing';
         sheet.hidden = side !== 'data';
         keys.forEach(([keySide, key]) => key.setAttribute('aria-pressed', String(keySide === side)));
+        onSide(side);
         if (side === 'data') data ??= renderFactsheet(sheet, dataKey, { sections: POI_SECTIONS, isPreview: true, foldedKey: POI_FOLDED_STORAGE_KEY });
         text.scrollTop = 0;
         writeStored(POI_SIDE_STORAGE_KEY, side);
@@ -158,9 +184,9 @@ function buildSides(dataKey, text, story) {
     return { column, dispose: () => data?.stop() };
 }
 
-// The popup, and in it the box its description scrolls in (tooltip.css), which takes the
-// focus when it opens from the keyboard, so the arrow keys scroll the text, and its close
-// key. A POI with a dataKey gets its two sides and the play key at its foot (above).
+// The popup, and in it its title, the box its description scrolls in (tooltip.css), which
+// takes the focus when it opens from the keyboard, so the arrow keys scroll the text, and its
+// close key. A POI with a dataKey gets its two sides and the play key at its foot (above).
 function buildPopup(id, poi, description) {
     const popup = document.createElement('div');
     popup.id = 'poi-popup';
@@ -180,13 +206,17 @@ function buildPopup(id, poi, description) {
     let dispose = () => {};
     if (poi?.dataKey) {
         popup.classList.add('has-data');
-        const sides = buildSides(poi.dataKey, text, story);
+        const title = buildTitle(id, poi.dataKey, popup);
+        const sides = buildSides(poi.dataKey, text, story, title.show);
         const play = buildPlayFoot(poi.dataKey);
         popup.append(sides.column, play.foot);
         dispose = () => {
+            title.stop();
             sides.dispose();
             play.stop();
         };
+    } else {
+        popup.prepend(poiTitle(id));
     }
     showPoiArt(popup, poi);
     makeDraggable(popup, popup, {

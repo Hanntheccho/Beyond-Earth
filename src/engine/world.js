@@ -6,16 +6,17 @@
 // world it is given: the moves and turn() return a new one.
 //
 // The politics mix Democracy 4 and Victoria 3, adapted to the setting. From Democracy 4:
-// policies as levels with costs, a budget of taxes and spending with interest on the
-// debt, stats linked by effects with inertia, groups whose clout follows the stats like
-// voter groups' membership, popularity as the vote, political capital. From Victoria 3:
-// interest groups with clout tiers, approval and an ideology, a governing coalition,
-// legitimacy from the coalition's clout, laws that take turns and pass on the groups'
-// stances, the groups' approval swinging while a law is debated, ideologies along the Big
-// Six affinities, and revolts. From both: situations a bloc falls into as its stats and
-// its groups' approval cross their lines, some of which, an affinity's zealots above all,
-// can overthrow the government, as Democracy 4's extremists can; and events that happen
-// to it, among them dilemmas, whose options the government chooses from.
+// policies as levels with costs, whose effects level off or build up along the way, a
+// budget of taxes and spending with interest on the debt, stats linked by effects with
+// inertia, groups whose clout follows the stats like voter groups' membership, popularity
+// as the vote, political capital. From Victoria 3: interest groups with clout tiers,
+// approval and an ideology, a governing coalition, legitimacy from the coalition's clout,
+// laws that take turns and pass on the groups' stances, one for every step a policy climbs
+// or comes down, the groups' approval swinging while a law is debated, ideologies along the
+// Big Six affinities, and revolts. From both: situations a bloc falls into as its stats and
+// its groups' approval cross their lines, for better or worse, some of which, an affinity's
+// zealots above all, can overthrow the government, as Democracy 4's extremists can; and
+// events that happen to it, among them dilemmas, whose options the government chooses from.
 //
 // PUBLIC API (the model comes from createModel() in model.js; blocTree is the parsed
 // data/bloc-data.json)
@@ -55,8 +56,16 @@
 //   turnsToDefault(bloc, model)                   -> the turns before it gets there, at
 //                                                 this balance; null while its budget
 //                                                 loses nothing
+//   stepOf(level, model)                          -> the step of a policy a level is in,
+//                                                 from 1; 0 for one not in force
 //   lawPassChance(bloc, model, id, level)         -> the chance such a law passes now
-//   stancesOf(bloc, model, id, level)             -> each group's stance on such a law
+//   lawVote(bloc, model, id, level)               -> { support, votes }: how such a law
+//                                                 stands, and each group's vote on it,
+//                                                 { id, weight, stance }
+//   policyPush(bloc, model, id, toKey, level)     -> how far a policy at a level pushes a
+//                                                 stat, or a group's approval
+//   forecast(world, model, turns)                 -> the world so many turns on, with no
+//                                                 move made and luck even
 //   cloutOf(bloc, model, groupId)                 -> a group's clout in a bloc
 //   cloutShares(bloc, model)                      -> each group's share of all clout
 //   cloutTier(share, model)                       -> marginal, influential or powerful
@@ -93,7 +102,7 @@
 //   values      every key's value: policy levels, stats, group approval, the situations
 //               (1 while the bloc is in one, 0 otherwise), the events and the dilemmas'
 //               options (1 once one happens, or is chosen, fading back to 0 over its
-//               turns), and the derived legitimacy, popularity and debt (model.js)
+//               turns), and the keys the engine works out (model.js DERIVED_KEYS)
 //   bases       where each stat and group approval rests with nothing pushing it,
 //               worked out when the world is made so that every bloc starts at rest
 //   drift       each stat's and group approval's random drift (rules.json drift)
@@ -128,8 +137,6 @@ import { createRng } from './rng.js';
 
 const clamp01 = value => Math.min(1, Math.max(0, value));
 const finite = value => (Number.isFinite(value) ? value : 0);
-// The stance of a group that neither gains nor loses by a change.
-const NEUTRAL_STANCE = 0.5;
 
 // A rule's value: its formula applied to its fromKey's current value. A formula that
 // gives no finite number (a division by zero) counts as 0.
@@ -418,57 +425,98 @@ export function ideologyOf(bloc, model, groupId, affinity) {
     return Math.max(-1, Math.min(1, leaning + blend * (bloc.values[affinity] - mean)));
 }
 
-// The sum of the levels of an affinity's policies.
-function affinityLevel(values, model, affinity) {
-    return (model.affinityPolicies.get(affinity) || []).reduce((sum, policy) => sum + values[policy.id], 0);
+// What an affinity's policy, at a level, pushes a group's approval by for its ideology
+// alone (rules.json ideology): its leaning toward the affinity, along the curve of what
+// pleases it, or against it, along the one of what angers it.
+function ideologyPush(bloc, model, groupId, affinity, level) {
+    const { weight, pleases, angers } = model.rules.ideology;
+    const leaning = ideologyOf(bloc, model, groupId, affinity);
+    return weight * leaning * finite((leaning > 0 ? pleases : angers)(level));
 }
 
-// How each group stands on moving a policy to a level, from 0 (against) to 1 (for), by
-// id: by how much the change would raise its approval, through the policy's own effects
-// on it and through its ideology, as sharply as rules.json laws sensitivity says.
-export function stancesOf(bloc, model, policyId, level) {
+// What a policy at a level pushes a stat by, or a group's approval: through its effects on
+// it, and for an affinity's policy, through the group's ideology.
+export function policyPush(bloc, model, policyId, toKey, level) {
+    const { affinity } = model.policyById.get(policyId);
+    const push = (model.outgoing.get(policyId) || [])
+        .filter(effect => effect.toKey === toKey)
+        .reduce((sum, effect) => sum + finite(effect.formula(level)), 0);
+    return affinity && model.groupById.has(toKey) ? push + ideologyPush(bloc, model, toKey, affinity, level) : push;
+}
+
+// The step of a policy that a level is in (rules.json laws steps), from 1 for the first; 0
+// for a policy not in force. A government moves a policy as it likes within its step, and
+// needs a law to bring it into another, or to end it (policyChangeCost).
+export function stepOf(level, model) {
+    return level > 0 ? model.rules.laws.steps.findIndex(top => level <= top) + 1 : 0;
+}
+
+// The level a law is weighed at: the far end of the step it would bring the policy into, its
+// top on the way up and its foot on the way down, as the government could then go that far
+// with no other law. So a law's vote is the same wherever in the step it would set the
+// policy, and no law can be passed as a small one and made a big one later.
+function weighedLevel(model, current, level) {
+    const { steps } = model.rules.laws;
+    const step = stepOf(level, model);
+    if (!step) return 0;
+    return level > current ? steps[step - 1] : steps[step - 2] ?? 0;
+}
+
+// What a law moving a policy to a level would do for each group, by id: how far it would
+// push the group's approval from where the policy pushes it now, as sharply as rules.json
+// laws sensitivity says.
+function gainsOf(bloc, model, policyId, level) {
     const current = bloc.values[policyId];
-    const policy = model.policyById.get(policyId);
-    const effects = model.outgoing.get(policyId) || [];
-    const { sensitivity } = model.rules.laws;
-    const stances = new Map();
-    model.groups.forEach(group => {
-        let change = effects
-            .filter(effect => effect.toKey === group.id)
-            .reduce((sum, effect) => sum + finite(effect.formula(level)) - finite(effect.formula(current)), 0);
-        if (policy.affinity) change += model.rules.ideology.weight * ideologyOf(bloc, model, group.id, policy.affinity) * (level - current);
-        stances.set(group.id, clamp01(NEUTRAL_STANCE + change * sensitivity));
-    });
-    return stances;
+    const weighed = weighedLevel(model, current, level);
+    return new Map(model.groups.map(({ id }) => {
+        const change = policyPush(bloc, model, policyId, id, weighed) - policyPush(bloc, model, policyId, id, current);
+        return [id, change * model.rules.laws.sensitivity];
+    }));
 }
 
 // What pushes each stat and group approval this turn: every effect, read through its
-// inertia; its drift; and for a group, being in the government or out of it, its
-// ideology toward the policies in force, and its stance on any law being debated.
+// inertia; its drift; and for a group, being in the government or out of it, its ideology
+// toward the policies in force, and what any law being debated would do for it.
 function pushesOf(bloc, model) {
     const { values, history } = bloc;
     const pushes = new Map();
     const add = (key, push) => pushes.set(key, (pushes.get(key) || 0) + push);
     model.effects.forEach(effect => {
         const input = effect.inertia ? average(history[effect.fromKey], effect.inertia + 1) : values[effect.fromKey];
-        add(effect.toKey, finite(effect.formula(input)));
+        if (input || !effect.restsAtZero) add(effect.toKey, finite(effect.formula(input)));
     });
     const { inside, outside } = model.rules.government;
     model.groups.forEach(group => {
         add(group.id, bloc.government.includes(group.id) ? inside : outside);
         add(group.id, stanceOf(bloc, model, group.id)?.approval ?? 0);
-        model.affinities.forEach(affinity => {
-            const level = affinityLevel(values, model, affinity);
-            if (level) add(group.id, model.rules.ideology.weight * ideologyOf(bloc, model, group.id, affinity) * level);
+        model.policies.forEach(policy => {
+            const level = values[policy.id];
+            if (policy.affinity && level) add(group.id, ideologyPush(bloc, model, group.id, policy.affinity, level));
         });
     });
     bloc.laws.forEach(law => {
-        stancesOf(bloc, model, law.policyId, law.level).forEach((stance, groupId) => {
-            add(groupId, model.rules.laws.debate * (stance - NEUTRAL_STANCE) * 2);
+        gainsOf(bloc, model, law.policyId, law.level).forEach((gain, groupId) => {
+            add(groupId, model.rules.laws.debate * Math.max(-1, Math.min(1, gain)));
         });
     });
     [...model.stats, ...model.groups].forEach(node => add(node.id, bloc.drift[node.id] || 0));
     return pushes;
+}
+
+// The share of the bloc's people no affinity has won over (the derived key neutrality): all
+// that the affinities' support leaves of them.
+const undecidedOf = (values, model) => clamp01(1 - model.affinities.reduce((sum, id) => sum + values[id], 0));
+
+// Where each stat and group approval heads this turn, by id: its base plus every push, from 0
+// to 1. The affinities have one people to share: each wins over the undecided while there are
+// any, and once together they would win more people than there are, each heads for its part
+// of them all, so from there on one grows only at the others' expense.
+function targetsOf(bloc, model) {
+    const pushes = pushesOf(bloc, model);
+    const targets = new Map([...model.stats, ...model.groups].map(({ id }) => [id, clamp01(bloc.bases[id] + (pushes.get(id) || 0))]));
+    const won = model.affinities.reduce((sum, id) => sum + targets.get(id), 0);
+    if (won > 1) model.affinities.forEach(id => targets.set(id, targets.get(id) / won));
+    return targets;
 }
 
 // The chance a group revolts this turn: nothing while its approval stays at or above
@@ -477,10 +525,10 @@ function pushesOf(bloc, model) {
 // group cannot revolt.
 export function revoltChance(bloc, model, groupId) {
     const { below, chance } = model.rules.revolt;
+    if (!below || bloc.values[groupId] >= below) return 0;
+    const anger = (below - bloc.values[groupId]) / below;
     const share = cloutShares(bloc, model).get(groupId) || 0;
-    if (!below || cloutTier(share, model) === 'marginal') return 0;
-    const anger = Math.max(0, below - bloc.values[groupId]) / below;
-    return anger > 0 ? clamp01(finite(chance(share * anger))) : 0;
+    return cloutTier(share, model) === 'marginal' ? 0 : clamp01(finite(chance(share * anger)));
 }
 
 // A coalition for a bloc whose profile names none: the groups that are not marginal, by
@@ -580,6 +628,7 @@ function createBloc(profile, model, measure) {
     Object.entries(profile.start || {}).forEach(([key, value]) => {
         if (model.kinds.get(key) === 'stat') values[key] = value;
     });
+    values.neutrality = undecidedOf(values, model);
 
     // The coalition needs the clout of the groups, which only needs the stats.
     model.groups.forEach(group => { values[group.id] = group.start; });
@@ -688,42 +737,48 @@ export function startingBlocs(model, blocTree) {
     return new Map(model.blocs.map(profile => [profile.blocKey, createBloc(profile, model, measures.get(profile.blocKey))]));
 }
 
-// A law's support: how much of the bloc's weight backs moving a policy to a level, from
-// 0 (all against) to 1 (all for). Each group weighs its clout, more if it is in
-// government, and an affinity's policy gets its stance from its ideology too (stancesOf).
-function lawSupport(bloc, model, policyId, level) {
+// The vote on a law moving a policy to a level, as it would go now: { support, votes }, with
+// support the share of the weight that is for it, from 0 (none) to 1 (all), and votes one
+// for each group, { id, weight, stance }. weight is its share of all the weight: its clout,
+// more if it is in the government. stance is how it stands, from 0 (against) to 1 (for): from
+// its approval of the government, as far either way as the law would do it good or harm
+// (gainsOf). So a government its groups trust passes more, and a group that does not trust
+// it only backs what it gains by.
+export function lawVote(bloc, model, policyId, level) {
     const shares = cloutShares(bloc, model);
-    const { weight } = model.rules.government;
-    let total = 0;
-    let support = 0;
-    stancesOf(bloc, model, policyId, level).forEach((stance, groupId) => {
-        const groupWeight = (shares.get(groupId) || 0) * (bloc.government.includes(groupId) ? weight : 1);
-        total += groupWeight;
-        support += groupWeight * stance;
-    });
-    return total > 0 ? support / total : NEUTRAL_STANCE;
+    const gains = gainsOf(bloc, model, policyId, level);
+    const votes = model.groups.map(({ id }) => ({
+        id,
+        weight: (shares.get(id) || 0) * (bloc.government.includes(id) ? model.rules.government.weight : 1),
+        stance: clamp01(bloc.values[id] + gains.get(id))
+    }));
+    const total = votes.reduce((sum, vote) => sum + vote.weight, 0) || 1;
+    votes.forEach(vote => { vote.weight /= total; });
+    return { support: votes.reduce((sum, vote) => sum + vote.weight * vote.stance, 0), votes };
 }
 
-// The chance a law moving a policy to a level passes now: its support through the
+// The chance a law moving a policy to a level passes now: its support (lawVote) through the
 // rules' pass formula, times the government's legitimacy through theirs.
 export function lawPassChance(bloc, model, policyId, level) {
     const { pass, legitimacy } = model.rules.laws;
-    return clamp01(finite(pass(lawSupport(bloc, model, policyId, level))) * finite(legitimacy(bloc.values.legitimacy)));
+    return clamp01(finite(pass(lawVote(bloc, model, policyId, level).support)) * finite(legitimacy(bloc.values.legitimacy)));
 }
 
-// What moving a policy to a level costs: { capital, law }. Bringing a policy in (from 0)
-// or ending it (to 0) costs its full capital, and is a law (law: true) that takes its
-// turns and can fail, unless it takes no turns. Moving a policy that stays in force
-// costs its capital in proportion to the move, and is immediate. Authority scales every
-// cost (costFactorOf).
+// What moving a policy to a level costs: { capital, law }. Within its step (stepOf), it
+// costs its capital in proportion to the move, and is immediate. Into another step, it is a
+// law (law: true), which takes the policy's turns and can fail, unless it takes no turns, and
+// costs no less than a step's share of its capital for every step it moves; bringing it in
+// (from 0) or ending it (to 0) costs all of it. Authority scales every cost (costFactorOf).
 export function policyChangeCost(bloc, model, id, level) {
     const policy = model.policyById.get(id);
     const current = bloc.values[id];
-    const bigChange = (current === 0) !== (level === 0);
-    const capital = bigChange ? policy.capital : policy.capital * Math.abs(level - current);
+    const moved = Math.abs(stepOf(level, model) - stepOf(current, model));
+    const share = (current === 0) !== (level === 0)
+        ? 1
+        : Math.max(Math.abs(level - current), moved / model.rules.laws.steps.length);
     return {
-        capital: capital * costFactorOf(bloc, model),
-        law: bigChange && policy.turns > 0
+        capital: policy.capital * share * costFactorOf(bloc, model),
+        law: moved > 0 && policy.turns > 0
     };
 }
 
@@ -901,13 +956,14 @@ function playTurn(world, model, rng, market) {
         if (stat.creep) bloc.bases[stat.id] += stat.creep;
     });
 
-    // Each stat and group approval moves toward its target (its base plus every push,
-    // clamped to the 0-1 range) by its speed: the share of the gap it closes per turn.
-    const pushes = pushesOf(bloc, model);
+    // Each stat and group approval moves toward its target (targetsOf) by its speed: the
+    // share of the gap it closes per turn. The affinities all have the same one, so their
+    // shares of the people never add up to more than all of them.
+    const targets = targetsOf(bloc, model);
     [...model.stats, ...model.groups].forEach(node => {
-        const target = clamp01(bloc.bases[node.id] + (pushes.get(node.id) || 0));
-        values[node.id] += (target - values[node.id]) * node.speed;
+        values[node.id] += (targets.get(node.id) - values[node.id]) * node.speed;
     });
+    values.neutrality = undecidedOf(values, model);
 
     bloc.reserves += budgetOf(bloc, model).balance;
     values.debt = debtOf(bloc, model);
@@ -983,6 +1039,26 @@ function playTurn(world, model, rng, market) {
         if (event.options.length) bloc.dilemma = event.id;
         report('event', { key: event.id });
     }
+}
+
+// A random sequence with no luck in it: every roll lands in the middle, so nothing is added
+// to the drift, a law passes if it is likelier to than not, and the government falls to
+// nothing unlikely.
+const EVEN_LUCK = { next: () => 0.5 };
+
+// The world so many turns on, if the government made no move, luck were even (EVEN_LUCK) and
+// no new event came: where the bloc is heading as things stand, with all that its stats do to
+// each other on the way. Its output stays as far from its trend as the market has it now. A
+// fall on the way, such as a lost election, stops it there.
+export function forecast(world, model, turns) {
+    const ahead = structuredClone(world);
+    const quiet = { ...model, events: [] };
+    for (let i = 0; i < turns && !ahead.over; i++) {
+        const { bloc } = ahead;
+        playTurn(ahead, quiet, EVEN_LUCK, { output: bloc.values.output * (1 + growthOf(bloc, model)) });
+        ahead.turn += 1;
+    }
+    return ahead;
 }
 
 // The bloc's next turn. rng is the game's random sequence (rng.js), advanced by every

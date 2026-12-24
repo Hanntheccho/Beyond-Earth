@@ -100,7 +100,13 @@ const pageLoaded = new Promise(resolve => {
 // Stylesheets, scripts, images and background art all hold up the load event.
 holdLoadingScreen('pages', pageLoaded);
 // A font only starts loading once text that uses it is laid out, so ask after the load event.
-holdLoadingScreen('fonts', pageLoaded.then(() => document.fonts?.ready));
+// No text is in italics until a window or a popup opens, so those faces are asked for by
+// name, or the first quote would show in another font for a moment.
+const ITALICS = ['italic 1em "Source Code Pro"', 'italic bold 1em "Source Code Pro"'];
+holdLoadingScreen('fonts', pageLoaded.then(() => Promise.allSettled([
+    ...ITALICS.map(font => document.fonts?.load(font)),
+    document.fonts?.ready
+])));
 
 Promise.race([
     allTasksSettled().then(() => false),

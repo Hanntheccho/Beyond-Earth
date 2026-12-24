@@ -47,8 +47,8 @@
     {
       "id": "faithful",
       "name": "Faithful",
-      "desc": "The churches, the sects and their congregations. Their clout grows with the support for {divinity}.",
-      "clout": { "fromKey": "divinity", "formula": "0.03+0.4*x" },
+      "desc": "The churches, the sects and their congregations. Their clout grows with the support for the {divinity}.",
+      "clout": { "fromKey": "divinity", "formula": "0.06+0.4*x" },
       "ideology": { "divinity": 0.8, "purity": 0.3 },
       "start": 0.5,
       "speed": 0.2,
@@ -58,8 +58,8 @@
     {
       "id": "technocrats",
       "name": "Technocrats",
-      "desc": "Scientists, engineers and planners who would run the bloc by expertise, from the research institutes to the grid control rooms. Their clout grows with the support for {supremacy}.",
-      "clout": { "fromKey": "supremacy", "formula": "0.03+0.35*x" },
+      "desc": "Scientists, engineers and planners who would run the bloc by expertise, from the research institutes to the grid control rooms. Their clout grows with the support for the {supremacy}.",
+      "clout": { "fromKey": "supremacy", "formula": "0.055+0.35*x" },
       "ideology": { "supremacy": 0.5, "harmony": 0.3, "synergy": 0.2 },
       "start": 0.5,
       "speed": 0.2,

@@ -108,57 +108,57 @@
     },
     {
       "id": "purityCrusade",
-      "name": "Purity Crusade",
-      "desc": "The {movement:purity} march through the camps and the markets, hunting the spliced, the foreign and the impure, and they no longer ask the police for leave.",
+      "name": "Heritage Crusade",
+      "desc": "The {purity} march through the camps and the markets, hunting the spliced, the foreign and the impure, and they no longer ask the police for leave.",
       "key": "purity",
-      "above": 0.45,
-      "ends": 0.4,
-      "revolution": { "fromKey": "purity", "formula": "0.15*max(0,x-0.42)" }
+      "above": 0.4,
+      "ends": 0.35,
+      "revolution": { "fromKey": "purity", "formula": "0.15*max(0,x-0.37)" }
     },
     {
       "id": "greenInsurgency",
       "name": "Green Insurgency",
-      "desc": "Saboteurs of the {movement:harmony} blow up pipelines and terraforming rigs, and the forests hide them.",
+      "desc": "Saboteurs of the {harmony} blow up pipelines and terraforming rigs, and the forests hide them.",
       "key": "harmony",
-      "above": 0.45,
-      "ends": 0.4,
-      "revolution": { "fromKey": "harmony", "formula": "0.15*max(0,x-0.42)" }
+      "above": 0.4,
+      "ends": 0.35,
+      "revolution": { "fromKey": "harmony", "formula": "0.15*max(0,x-0.37)" }
     },
     {
       "id": "machineZeal",
       "name": "Machine Zeal",
-      "desc": "The {movement:supremacy} smash shrines and seize data centres, preaching that the flesh is a phase humanity must outgrow.",
+      "desc": "The {supremacy} smash shrines and seize data centres, preaching that the flesh is a phase humanity must outgrow.",
       "key": "supremacy",
-      "above": 0.45,
-      "ends": 0.4,
-      "revolution": { "fromKey": "supremacy", "formula": "0.15*max(0,x-0.42)" }
+      "above": 0.4,
+      "ends": 0.35,
+      "revolution": { "fromKey": "supremacy", "formula": "0.15*max(0,x-0.37)" }
     },
     {
       "id": "splicerRiots",
       "name": "Splicer Riots",
-      "desc": "The {movement:synergy} riot outside the licensing offices, the bodies they have remade on show, and burn the permits they were refused.",
+      "desc": "The {synergy} riot outside the licensing offices, the bodies they have remade on show, and burn the permits they were refused.",
       "key": "synergy",
-      "above": 0.45,
-      "ends": 0.4,
-      "revolution": { "fromKey": "synergy", "formula": "0.15*max(0,x-0.42)" }
+      "above": 0.4,
+      "ends": 0.35,
+      "revolution": { "fromKey": "synergy", "formula": "0.15*max(0,x-0.37)" }
     },
     {
       "id": "terraformerZeal",
       "name": "Terraformer Zeal",
-      "desc": "The {movement:mastery} start projects of their own, damming rivers and seeding soils with no permit and no thought for who lives downstream.",
+      "desc": "The {mastery} start projects of their own, damming rivers and seeding soils with no permit and no thought for who lives downstream.",
       "key": "mastery",
-      "above": 0.45,
-      "ends": 0.4,
-      "revolution": { "fromKey": "mastery", "formula": "0.15*max(0,x-0.42)" }
+      "above": 0.4,
+      "ends": 0.35,
+      "revolution": { "fromKey": "mastery", "formula": "0.15*max(0,x-0.37)" }
     },
     {
       "id": "holyFervor",
       "name": "Holy Fervor",
-      "desc": "Revival meetings fill the stadiums, and the {movement:divinity} call the laboratories and the clinics houses of sin.",
+      "desc": "Revival meetings fill the stadiums, and the {divinity} call the laboratories and the clinics houses of sin.",
       "key": "divinity",
-      "above": 0.45,
-      "ends": 0.4,
-      "revolution": { "fromKey": "divinity", "formula": "0.15*max(0,x-0.42)" }
+      "above": 0.4,
+      "ends": 0.35,
+      "revolution": { "fromKey": "divinity", "formula": "0.15*max(0,x-0.37)" }
     },
     {
       "id": "officersPlot",
@@ -215,6 +215,78 @@
       "key": "displaced",
       "below": 0.25,
       "ends": 0.32
+    },
+    {
+      "id": "standingGuard",
+      "name": "Standing Guard",
+      "desc": "Officers of the {military} drink to the government's health and mean it: the patrols run on time, and the roads behind them stay open.",
+      "key": "military",
+      "above": 0.75,
+      "ends": 0.68,
+      "good": true
+    },
+    {
+      "id": "openPurses",
+      "name": "Open Purses",
+      "desc": "{corporations} sign on for every project the government names, and the money arrives before the ink is dry.",
+      "key": "corporations",
+      "above": 0.75,
+      "ends": 0.68,
+      "good": true
+    },
+    {
+      "id": "pledgedRegions",
+      "name": "Pledged Regions",
+      "desc": "The {elites} forward their taxes on time, send their militias home, and fly the bloc's flag over their own.",
+      "key": "elites",
+      "above": 0.75,
+      "ends": 0.68,
+      "good": true
+    },
+    {
+      "id": "fullShifts",
+      "name": "Full Shifts",
+      "desc": "{syndicates} work the night shifts without being asked, and keep the peace on the docks themselves.",
+      "key": "syndicates",
+      "above": 0.75,
+      "ends": 0.68,
+      "good": true
+    },
+    {
+      "id": "openKitchens",
+      "name": "Open Kitchens",
+      "desc": "The {faithful} feed the camps from their own kitchens, and pray for the government by name.",
+      "key": "faithful",
+      "above": 0.75,
+      "ends": 0.68,
+      "good": true
+    },
+    {
+      "id": "openLaboratories",
+      "name": "Open Laboratories",
+      "desc": "The {technocrats} publish what they find and stay to see it built, and other blocs' recruiters go home empty-handed.",
+      "key": "technocrats",
+      "above": 0.75,
+      "ends": 0.68,
+      "good": true
+    },
+    {
+      "id": "cleanLedgers",
+      "name": "Clean Ledgers",
+      "desc": "The {bureaucrats} keep honest books: what is owed comes in, what is sent arrives, and nobody asks for anything under the desk.",
+      "key": "bureaucrats",
+      "above": 0.75,
+      "ends": 0.68,
+      "good": true
+    },
+    {
+      "id": "newRoots",
+      "name": "New Roots",
+      "desc": "The {displaced} build where they stand: walls where the tents were, gardens along the wire, and schools with the paint still wet.",
+      "key": "displaced",
+      "above": 0.75,
+      "ends": 0.68,
+      "good": true
     }
   ]
 }

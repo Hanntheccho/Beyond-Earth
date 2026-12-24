@@ -115,9 +115,10 @@ function checkLocalization() {
         });
     });
 
-    // JSON files in data/loc/ that the manifest does not load (keyword lists are loaded separately).
+    // JSON files in data/loc/ that the manifest does not load (the quotes and the keyword
+    // lists are loaded separately).
     fs.readdirSync(abs('data/loc'))
-        .filter(f => f.endsWith('.json') && f !== 'manifest.json' && !f.startsWith('keywords-'))
+        .filter(f => f.endsWith('.json') && f !== 'manifest.json' && f !== 'quotes.json' && !f.startsWith('keywords-'))
         .filter(f => !manifest.includes(f))
         .forEach(f => warn('loc', `data/loc/${f} is not listed in manifest.json, so it is never loaded`));
 
@@ -150,16 +151,77 @@ function checkLocalization() {
         });
     });
 
-    // Loading-tip headers should carry the same number as their key.
-    Object.keys(merged).forEach(key => {
-        const keyMatch = /^LOADING_TIP_(\d+)$/.exec(key);
-        const headerMatch = typeof merged[key] === 'string' && /\[DATALINK\.(\d+)\]/.exec(merged[key]);
-        if (keyMatch && headerMatch && Number(keyMatch[1]) !== Number(headerMatch[1])) {
-            warn('loc', `${key} is labelled DATALINK.${headerMatch[1]}`);
-        }
-    });
-
     return merged;
+}
+
+// The quotes (src/js/loc.js): each has its words, in plain text, who said them, and the ids
+// of the events and the POIs it opens, if any, one quote each. A popup that already has the
+// words in its text would say them twice.
+const QUOTE_FIELDS = new Set(['text', 'by', 'on']);
+
+function checkQuotes(loc) {
+    const rel = 'data/loc/quotes.json';
+    const list = readJson(rel);
+    if (!list) return;
+    if (!Array.isArray(list)) {
+        error('quotes', `${rel} must contain an array, so no quote shows`);
+        return;
+    }
+    const events = readJson('data/model/events.json')?.events;
+    const eventIds = new Set((Array.isArray(events) ? events : []).map(event => event?.id));
+    const isText = value => typeof value === 'string' && value.trim() !== '';
+    const wordsOf = text => text.replace(/<[^>]*>/g, ' ').toLowerCase().match(/[\p{L}\p{N}']+/gu)?.join(' ') ?? '';
+
+    const said = new Map(); // words -> the quote that has them
+    const shown = new Map(); // id -> the quote it shows
+    let waiting = 0;
+    list.forEach((quote, index) => {
+        const at = `${rel} quote #${index + 1}`;
+        if (!quote || typeof quote !== 'object' || Array.isArray(quote)) {
+            error('quotes', `${at} must be an object with a text and a by`);
+            return;
+        }
+        ['text', 'by'].forEach(field => {
+            if (!isText(quote[field])) error('quotes', `${at} has no "${field}", ${field === 'text' ? 'what was said' : 'who said it'}`);
+            else if (/<[a-z/!]|&#?\w+;/i.test(quote[field])) warn('quotes', `${at}: its ${field} has markup, which shows as it is written`);
+        });
+        const unknown = Object.keys(quote).filter(field => !QUOTE_FIELDS.has(field));
+        if (unknown.length) warn('quotes', `${at}: unknown field(s) ${unknown.join(', ')} are ignored`);
+
+        const words = isText(quote.text) ? wordsOf(quote.text) : '';
+        if (words && said.has(words)) warn('quotes', `${at} says the same as #${said.get(words)}`);
+        else if (words) said.set(words, index + 1);
+
+        if (quote.on === undefined) {
+            waiting++;
+            return;
+        }
+        if (!Array.isArray(quote.on)) {
+            error('quotes', `${at}: "on" must be a list of event and POI ids`);
+            return;
+        }
+        quote.on.forEach(id => {
+            const description = loc[`${id}-desc`];
+            if (!eventIds.has(id) && typeof description !== 'string') {
+                error('quotes', `${at}: "${id}" is neither an event (data/model/events.json) nor a POI with a description, so the quote does not show there`);
+                return;
+            }
+            if (typeof description === 'string' && words && wordsOf(description).includes(words)) {
+                warn('quotes', `${at}: the description of "${id}" already has its words, so the popup says them twice`);
+            }
+            if (shown.has(id)) warn('quotes', `"${id}" is given both quote #${shown.get(id)} and #${index + 1}; only the later one shows`);
+            shown.set(id, index + 1);
+        });
+    });
+    // The quotes inside the descriptions, which are signed too.
+    Object.keys(loc).forEach(key => {
+        const inside = typeof loc[key] === 'string' ? loc[key].match(/<blockquote>.*?<\/blockquote>/gs) ?? [] : [];
+        if (inside.some(text => !/<cite>[^<]/.test(text))) warn('quotes', `"${key}" has a quote with no <cite>, so it does not say whose words they are`);
+    });
+    eventIds.forEach(id => {
+        if (id && !shown.has(id)) info('quotes', `event "${id}" has no quote, so its window opens without one`);
+    });
+    if (waiting) info('quotes', `${waiting} of the ${list.length} quotes are on nothing yet, so they never show`);
 }
 
 // ------------------------------------------------------------------------ POIs
@@ -167,7 +229,14 @@ function checkLocalization() {
 // Same rules as src/js/poi-data.js, which logs and drops a bad field (or the whole entry,
 // for a bad id), so a problem that loses a marker or a popup's background is an error
 // here. A globe marker opens its POI's popup (src/js/pois.js).
-const POI_FIELDS = new Set(['id', 'icon', 'background', 'children', 'globe', 'dataKey']);
+const POI_FIELDS = new Set(['id', 'kind', 'icon', 'background', 'children', 'globe', 'dataKey']);
+
+// The kinds of things a POI can be about (poi-data.js KIND_NAMES), or null if not found.
+function poiKinds() {
+    const file = abs('src/js/poi-data.js');
+    const block = exists(file) && /^const KIND_NAMES = \{([\s\S]*?)^\};/m.exec(read(file));
+    return block ? [...block[1].matchAll(/^\s*([A-Za-z_$][\w$]*)\s*:/gm)].map(match => match[1]) : null;
+}
 
 function checkPois(loc) {
     const rel = 'data/pois.json';
@@ -185,6 +254,16 @@ function checkPois(loc) {
             (Array.isArray(node.children) ? node.children : []).forEach(walk);
         })(readJson(file));
     });
+
+    // What each POI is about gives its title its icon, assets/kinds/<kind>.svg.
+    const poiKindNames = poiKinds();
+    if (!poiKindNames) warn('modules', 'src/js/poi-data.js: KIND_NAMES was not found, so the kinds in data/pois.json were not checked');
+    (poiKindNames ?? []).forEach(kind => {
+        if (!exists(abs(`assets/kinds/${kind}.svg`))) error('assets', `the kind "${kind}" has no icon, assets/kinds/${kind}.svg, so the titles of the POIs about one show a broken image`);
+    });
+    const checkKind = (where, kind) => {
+        if (poiKindNames && !poiKindNames.includes(kind)) error('pois', `${where}: its kind, ${JSON.stringify(kind) ?? 'which is missing'}, must be one of ${poiKindNames.join(', ')}, so its title has no icon`);
+    };
 
     const ids = new Set();
     const shown = [];
@@ -206,6 +285,7 @@ function checkPois(loc) {
 
         const unknown = Object.keys(entry).filter(field => !POI_FIELDS.has(field));
         if (unknown.length) warn('pois', `${where}: unknown field(s) ${unknown.join(', ')} are ignored`);
+        checkKind(where, entry.kind);
 
         if (!hasText(id)) {
             warn('pois', `${where} has no "${id}" localization, so its popup has no title${entry.globe !== undefined ? ' and its globe marker is labeled with its id' : ''}`);
@@ -235,14 +315,11 @@ function checkPois(loc) {
         }
 
         if (entry.children !== undefined) {
-            if (!Array.isArray(entry.children)) {
-                error('pois', `${where}: "children" must be an array of ids, so it has no nested POIs`);
+            if (!entry.children || typeof entry.children !== 'object' || Array.isArray(entry.children)) {
+                error('pois', `${where}: "children" must be an object, { id: kind }, so the titles of its nested POIs have no icons`);
             } else {
-                entry.children.forEach(child => {
-                    if (typeof child !== 'string' || !child) {
-                        error('pois', `${where}: a child id is not a non-empty string and is skipped`);
-                        return;
-                    }
+                Object.entries(entry.children).forEach(([child, kind]) => {
+                    checkKind(`${where}: child "${child}"`, kind);
                     if (parentOf.has(child)) warn('pois', `"${child}" is a child of both "${parentOf.get(child)}" and "${id}"`);
                     else parentOf.set(child, id);
                     if (!hasText(`${child}-desc`)) {
@@ -302,7 +379,7 @@ function checkPois(loc) {
         if (ids.has(key) || parentOf.has(key)) return;
         const parent = [...ids].find(id => isNestedId(key, id));
         if (parent) {
-            warn('pois', `"${key}" is localized but not in the "children" of "${parent}" in ${rel}, so it never appears`);
+            warn('pois', `"${key}" is localized but not in the "children" of "${parent}" in ${rel}, so its title has no icon`);
         } else {
             warn('pois', `"${key}" is localized but not in ${rel}, so it never appears`);
         }
@@ -315,6 +392,14 @@ function checkPois(loc) {
         const isPoiKey = ids.has(base) || parentOf.has(base) || base.startsWith('poi');
         if (isPoiKey && typeof loc[base] !== 'string') {
             error('pois', `"${descKey}" has no matching title key "${base}"`);
+        }
+    });
+
+    // The images in the texts, such as a heading's icon (src/css/typography.css), which
+    // resolve against the page.
+    Object.entries(loc).forEach(([key, text]) => {
+        for (const [, src] of String(text).matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["']/g)) {
+            if (!isExternal(src) && !exists(abs(stripQuery(src)))) error('assets', `"${key}" shows the image "${src}", which does not exist`);
         }
     });
 
@@ -603,6 +688,29 @@ function checkEnactParts() {
     [...list[1].matchAll(/'([^']+)'/g)].map(match => match[1]).forEach(part => {
         if (!new RegExp(`\\.factsheet-enact > \\.is-${part}\\s*\\{[^}]*\\bclip-path\\s*:`).test(css)) {
             warn('css', `${sheet}: .factsheet-enact > .is-${part} has no clip-path, so that part of the enact key shows its whole icon`);
+        }
+    });
+}
+
+// The stance keys have no words (factsheet.js stanceKeys): each stance the engine knows
+// (model.js STANCES) needs a label there for a screen reader (STANCES), and a way and a color
+// in factsheet.css (.factsheet-stance-key.is-<stance>), which tell it from the other.
+function checkStanceKeys() {
+    const [engine, script, sheet] = ['src/engine/model.js', 'src/js/factsheet.js', 'src/css/factsheet.css'];
+    if (![engine, script, sheet].every(rel => exists(abs(rel)))) return;
+    const stances = /\bconst STANCES = \[([^\]]*)\]/.exec(read(abs(engine)));
+    const labels = /^const STANCES = \{([^}]*)\}/m.exec(read(abs(script)));
+    if (!stances || !labels) {
+        warn('modules', `${stances ? script : engine}: STANCES was not found, so the stance keys were not checked`);
+        return;
+    }
+    const css = read(abs(sheet)).replace(/\/\*[\s\S]*?\*\//g, '');
+    [...stances[1].matchAll(/'([^']+)'/g)].map(match => match[1]).forEach(stance => {
+        if (!new RegExp(`\\b${stance}\\s*:`).test(labels[1])) {
+            warn('modules', `${script}: STANCES has no label for "${stance}", so a screen reader cannot name its key`);
+        }
+        if (!new RegExp(`\\.factsheet-stance-key\\.is-${stance}\\s*\\{[^}]*--stance-way\\s*:[^}]*--stance-color\\s*:`).test(css)) {
+            warn('css', `${sheet}: .factsheet-stance-key.is-${stance} has no --stance-way and --stance-color, so its key looks like no stance of its own`);
         }
     });
 }
@@ -1364,9 +1472,18 @@ async function checkModel() {
         }
     });
 
+    // How many steps every policy has (rules.json laws steps), each a law of its own to enter.
+    const stepCount = Array.isArray(rules?.laws?.steps) ? rules.laws.steps.length : 1;
     policies.forEach((policy, index) => {
         if (!isObject(policy)) return;
         const at = label('policies', index, policy);
+        if (policy.steps === undefined) {
+            warn('model', `${at}: has no steps, what each of its steps is called, so the page only shows its level`);
+        } else if (!Array.isArray(policy.steps) || !policy.steps.every(name => typeof name === 'string' && name.trim() !== '')) {
+            error('model', `${at}: steps must be a list of names, the lowest step's first`);
+        } else if (policy.steps.length !== stepCount) {
+            warn('model', `${at}: names ${policy.steps.length} step(s), but rules.json laws.steps has ${stepCount}, so ${policy.steps.length < stepCount ? 'the last ones go without a name' : 'the last names never show'}`);
+        }
         if (!isUnit(policy.level)) error('model', `${at}: level must be a number from 0 to 1`);
         if (!(isNumber(policy.capital) && policy.capital >= 0)) error('model', `${at}: capital must be a number, 0 or more`);
         if (!(Number.isInteger(policy.turns) && policy.turns >= 0)) error('model', `${at}: turns must be a whole number, 0 or more`);
@@ -1440,6 +1557,16 @@ async function checkModel() {
         } else if (results && Math.max(...results.map(value => Math.abs(value))) > 1) {
             warn('model', `${at}: formula "${effect.formula}" pushes by more than the whole 0 to 1 range for some x`);
         }
+        // A policy's effect starts from nothing, as the policy does, and curves along its level,
+        // or its slider has no reason to stop short of an end; its push on an affinity, which
+        // is neither good nor bad, can go in a straight line.
+        if (results && fromKind === 'policy') {
+            const [none, , half, , all] = results;
+            if (none !== 0) warn('model', `${at}: formula "${effect.formula}" pushes by ${none} even with the policy not in force`);
+            if (all !== none && Math.abs(half - (none + all) / 2) < 1e-9 && !isAffinity(effect.toKey)) {
+                warn('model', `${at}: formula "${effect.formula}" is a straight line, so half of the policy does half of it; a power of x below 1 levels off, for what the policy helps, and one above 1 builds up, for what it harms`);
+            }
+        }
         if (!fromKind || !pushable) return;
         const pair = `${effect.fromKey} -> ${effect.toKey}`;
         if (seenPairs.has(pair)) warn('model', `${at}: repeats effects[${seenPairs.get(pair)}]; both apply, so merge them`);
@@ -1506,7 +1633,26 @@ async function checkModel() {
         } else if (revoltLine !== null && isNumber(situation.below) && situation.below < revoltLine) {
             warn('model', `situation "${situation.id}" begins below ${situation.below}, under the approval where its group can revolt (rules.json revolt below), so a revolt can come before it`);
         }
+        // And one that is good news for when it grows loyal, what its loyalty is worth.
+        if (!situations.some(item => isObject(item) && item.key === group.id && item.good === true && item.above !== undefined)) {
+            warn('model', `group "${group.id}" has no good situation for when its approval rises far (one with its key, above and good), so its loyalty is worth no more than its share of popularity and legitimacy`);
+        }
     });
+    // An affinity's support is worth something to a bloc, and costs it something, before its
+    // zealots go too far; and so are the undecided.
+    const affinityStats = stats.filter(stat => isAffinity(stat?.id));
+    affinityStats.forEach(stat => {
+        if (readKeys.has(stat.id)) return;
+        warn('model', `affinity "${stat.id}" pushes nothing (effects.json), so its support brings a bloc its zealots and nothing else`);
+    });
+    if (affinityStats.length && !readKeys.has('neutrality')) {
+        warn('model', 'the undecided push nothing (effects.json has no effect from "neutrality"), so it makes no difference to a bloc how many of its people no affinity has won over');
+    }
+    // The affinities share out one people (world.js targetsOf), so they all move at one speed.
+    const affinitySpeeds = [...new Set(affinityStats.map(stat => stat.speed))];
+    if (affinitySpeeds.length > 1) {
+        error('model', `${dir}/stats.json: the affinities move at different speeds (${affinitySpeeds.join(', ')}), so their shares of a bloc's people can come to more than all of them`);
+    }
 
     // Events (src/engine/model.js): each happens at its chance a turn, a number or a rule,
     // while each of its conditions (when) holds and its regime is among its regimes, if it
@@ -1570,6 +1716,12 @@ async function checkModel() {
                 else if (!isNumber(line)) error('model', `${where}: ${rises ? 'above' : 'below'} must be a number`);
             });
         }
+        // An event that tells of a policy needs it in force, so its chance or its when reads it.
+        const asked = new Set([event.chance?.fromKey, ...(Array.isArray(event.when) ? event.when : []).map(condition => condition?.key)]);
+        const told = [...String(event.desc ?? '').matchAll(/\{(\w+)\}/g)].map(match => match[1]);
+        told.filter(key => kinds.get(key) === 'policy' && !asked.has(key)).forEach(key => {
+            warn('model', `${at}: its desc tells of the policy "${key}", but neither its chance nor its when reads it, so it can happen with that policy not in force`);
+        });
         if (event.regimes !== undefined && !Array.isArray(event.regimes)) {
             error('model', `${at}: regimes must be a list of regime ids`);
         } else {
@@ -1597,16 +1749,33 @@ async function checkModel() {
             error('model', `${at}: its default option "${fallback.id}" takes capital, which an undecided government may not have`);
         }
     });
+    // Every policy has an event of its own, whose chance or when reads its level, so pushing
+    // one far comes back to the government.
+    const eventKeys = new Set(events.filter(isObject).flatMap(event => [
+        event.chance?.fromKey,
+        ...(Array.isArray(event.when) ? event.when : []).map(condition => condition?.key)
+    ]));
+    policies.forEach(policy => {
+        if (kinds.get(policy?.id) !== 'policy' || eventKeys.has(policy.id)) return;
+        warn('model', `policy "${policy.id}" has no event of its own (one whose chance or when reads it), so pushing it far never comes back to the government`);
+    });
+    // And every affinity's zealots, who can overthrow the government while they are out, bring
+    // a dilemma that reads their situation, so it has an answer to them.
+    situations.forEach(situation => {
+        if (!isObject(situation) || !isAffinity(situation.key) || situation.revolution === undefined) return;
+        if (events.some(event => isObject(event) && optionsOf(event).length && [event.chance, ...(Array.isArray(event.when) ? event.when : [])].some(rule => (rule?.fromKey ?? rule?.key) === situation.id))) return;
+        warn('model', `situation "${situation.id}" has no dilemma of its own (one whose chance or when reads it), so a government has no answer to the zealots of "${situation.key}"`);
+    });
 
     // The texts the game shows name keys as {key} (src/js/game-news.js markKeys), each read
     // as the key's icon, then its name in the bloc: a stat, policy, group,
-    // situation, event or option, an affinity's movement as {movement:<affinity>}, or
-    // political capital as {capital}. A mark that names nothing shows as it is.
+    // situation, event or option, or political capital as {capital}. A mark that names
+    // nothing shows as it is.
     const checkMarks = (text, at) => {
         if (typeof text !== 'string') return;
         for (const match of text.matchAll(/\{([^}]*)\}/g)) {
             const key = match[1];
-            if (key === 'capital' || kinds.has(key) || (key.startsWith('movement:') && isAffinity(key.slice('movement:'.length)))) continue;
+            if (key === 'capital' || kinds.has(key)) continue;
             warn('model', `${at}: its desc names {${key}}, which is no key, so the mark shows as it is`);
         }
     };
@@ -1790,8 +1959,24 @@ async function checkModel() {
             ['sensitivity', 'debate'].forEach(field => {
                 if (!(isNumber(laws[field]) && laws[field] >= 0)) error('model', `${rulesAt}: laws.${field} must be a number, 0 or more`);
             });
-            checkFormula(laws.pass, `${rulesAt} laws.pass`);
-            checkFormula(laws.legitimacy, `${rulesAt} laws.legitimacy`);
+            // The levels a policy's steps end at (world.js stepOf).
+            if (laws.steps === undefined) {
+                warn('model', `${rulesAt}: laws has no steps, so every policy is a single one, and only bringing it in or ending it takes a vote`);
+            } else if (!Array.isArray(laws.steps) || laws.steps.at(-1) !== 1 || !laws.steps.every((top, index) => isNumber(top) && top > (laws.steps[index - 1] ?? 0))) {
+                error('model', `${rulesAt}: laws.steps must be levels above 0, each higher than the one before it, the last one 1`);
+            }
+            // The vote: the more of the weight is for a law, the likelier it passes, from next to
+            // never with none of it to next to always with all.
+            const chances = checkFormula(laws.pass, `${rulesAt} laws.pass`);
+            if (chances?.some((chance, index) => index > 0 && chance < chances[index - 1])) {
+                warn('model', `${rulesAt}: laws.pass "${laws.pass}" falls as a law's support grows, so some laws pass less often with more groups for them`);
+            } else if (chances && (chances[0] > 0.1 || chances.at(-1) < 0.9)) {
+                warn('model', `${rulesAt}: laws.pass "${laws.pass}" gives a law with no support a chance of ${chances[0]} and one with all of it ${chances.at(-1)}, so a vote is partly luck, whatever the groups want`);
+            }
+            const legitimacies = checkFormula(laws.legitimacy, `${rulesAt} laws.legitimacy`);
+            if (legitimacies && legitimacies.at(-1) < 0.9) {
+                warn('model', `${rulesAt}: laws.legitimacy "${laws.legitimacy}" leaves even the most legitimate government ${legitimacies.at(-1)} of a law's chance, so a law every group backs can still fail`);
+            }
         }
         const revolt = section('revolt');
         if (revolt) {
@@ -1804,6 +1989,19 @@ async function checkModel() {
                 if (!(isNumber(ideology[field]) && ideology[field] >= 0)) error('model', `${rulesAt}: ideology.${field} must be a number, 0 or more`);
             });
             if (!isUnit(ideology.opposite)) error('model', `${rulesAt}: ideology.opposite must be a share from 0 to 1`);
+            // How an affinity's policy pleases the groups that lean toward it and angers those
+            // against it, along its level (world.js ideologyPush): from none of it to all of it,
+            // which weight gives.
+            ['pleases', 'angers'].forEach(field => {
+                if (ideology[field] === undefined) {
+                    warn('model', `${rulesAt}: ideology has no ${field}, so an affinity's policy ${field} the groups in a straight line along its level`);
+                    return;
+                }
+                const curve = checkFormula(ideology[field], `${rulesAt} ideology.${field}`);
+                if (curve && (curve[0] !== 0 || Math.abs(curve.at(-1) - 1) > 1e-9)) {
+                    warn('model', `${rulesAt}: ideology.${field} "${ideology[field]}" goes from ${curve[0]} to ${curve.at(-1)}; it should go from 0 to 1, as ideology.weight says how far it pushes at the policy's full level`);
+                }
+            });
             const paired = new Set();
             (Array.isArray(ideology.pairs) ? ideology.pairs : []).forEach((pair, index) => {
                 if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(isAffinity) || pair[0] === pair[1]) {
@@ -1816,6 +2014,10 @@ async function checkModel() {
                 });
             });
             if (!Array.isArray(ideology.pairs)) error('model', `${rulesAt}: ideology.pairs must be a list of affinity pairs`);
+            // The fact sheets draw each affinity across from its opposite, pair by pair (factsheet.js splitOrder).
+            stats.filter(stat => isAffinity(stat?.id) && !paired.has(stat.id)).forEach(stat => {
+                warn('model', `${rulesAt} ideology.pairs: "${stat.id}" has no opposite, so the affinities' strip leaves it out`);
+            });
         }
         // The affinities' zealots are situations now (situations.json revolution).
         if (rules.movements !== undefined) warn('model', `${rulesAt}: the "movements" section is left over; an affinity's zealots are a situation of its own, which can overthrow the government (situations.json revolution)`);
@@ -1899,13 +2101,39 @@ async function checkModel() {
                 return;
             }
             Object.entries(profile[field]).forEach(([key, value]) => {
-                // A name can go to a group or, by its affinity, to its followers, as the
-                // texts name them ({movement:<affinity>}).
-                const kind = isAffinity(key) ? 'affinity' : kinds.get(key);
+                // A name can go to a group, or to an affinity, as what its followers there are
+                // called.
+                const kind = isAffinity(key) && field === 'names' ? 'affinity' : kinds.get(key);
                 if (!allowed.includes(kind)) error('model', `${at}: ${field} names "${key}", which is not a ${allowed.join(' or ')}`);
                 else if (!ok(value)) error('model', `${at}: ${field}.${key} ${rule}`);
             });
         });
+        // The texts put an article before most of its names themselves, and a name says one
+        // thing alone.
+        const named = isObject(profile.names) ? Object.entries(profile.names) : [];
+        named.forEach(([key, name], place) => {
+            if (/^(the|an?)\s/i.test(name)) warn('model', `${at}: names.${key} "${name}" starts with an article, which the texts have already`);
+            const first = named.findIndex(([, other]) => other === name);
+            if (first < place) warn('model', `${at}: names.${key} and names.${named[first][0]} are both "${name}", so the texts do not tell them apart`);
+        });
+        // Its affinities' shares of its people as a game starts (world.js createBloc): the
+        // shared start, and more for its leanings, or what the profile itself sets.
+        const leanings = Array.isArray(profile.leanings) ? profile.leanings : [];
+        const shares = new Map(affinityStats
+            .map(stat => [stat.id, profile.start?.[stat.id] ?? stat.start + (rules?.leanings?.[leanings.indexOf(stat.id)] ?? 0)])
+            .filter(([, share]) => isNumber(share)));
+        const won = [...shares.values()].reduce((sum, share) => sum + share, 0);
+        // Its leanings put policies in force, the first one's furthest, so they are the
+        // affinities the most of its people start out for, in that order.
+        leanings.forEach((id, place) => {
+            const [ahead, share] = [...shares].filter(([other]) => !leanings.slice(0, place).includes(other)).sort((a, b) => b[1] - a[1])[0] ?? [];
+            if (share > shares.get(id) + 1e-9) {
+                warn('model', `${at}: leans toward "${id}" before "${ahead}", which more of its people start out for (${Math.round(share * 100)}% against ${Math.round(shares.get(id) * 100)}%), so the policies it starts with are not those of its leading affinities (leanings, rules.json leaningPolicies)`);
+            }
+        });
+        if (won > 1 + 1e-9) {
+            error('model', `${at}: its affinities start with ${Math.round(won * 100)}% of its people between them, more than there are, so none are undecided and all of them fall from the first turn (stats.json start, rules.json leanings)`);
+        }
     });
     blocTags.forEach(tag => {
         if (!profiled.has(tag)) info('model', `bloc "${tag}" has no profile in ${dir}/blocs.json, so it cannot be played`);
@@ -1936,8 +2164,10 @@ async function checkModel() {
     });
     stats.forEach(stat => {
         if (stat?.category !== 'affinity' || exists(abs(`assets/affy/${stat.id}.svg`))) return;
-        warn('model', `affinity "${stat.id}" has no icon, assets/affy/${stat.id}.svg, so its ledger row and the texts that name it show a broken image`);
+        warn('model', `affinity "${stat.id}" has no icon, assets/affy/${stat.id}.svg, so its part of the affinities' strip and the texts that name it show a broken image`);
     });
+    // And the undecided by theirs (game-news.js DERIVED_ICONS).
+    if (!exists(abs('assets/affy/neutrality.svg'))) warn('model', 'the undecided have no icon, assets/affy/neutrality.svg, so their part of the affinities\' strip shows a broken image');
     // The bloc's numbers with an icon (game-news.js numberIcon, as the scripts call it):
     // political capital, the reserves, legitimacy and popularity, in the top bar and the
     // fact sheets, and political capital's in the middle of a text too (iconText).
@@ -2201,6 +2431,12 @@ function listJsonDeep(dir) {
 
 function checkFontCoverage(html) {
     if (!html) return;
+    // The characters requested on their own must come in every face the page loads, or in a
+    // face without them (the italics, say) they are drawn in the fallback font all the same.
+    const faces = [...html.matchAll(/fonts\.googleapis\.com\/css2\?family=Source\+Code\+Pro:([^&"']+)/g)].map(match => match[1]);
+    if (new Set(faces).size > 1) {
+        warn('font', `index.html: the Google Fonts links ask for different faces of Source Code Pro (${[...new Set(faces)].join(' and ')}), so a character requested in text= is missing from some of them`);
+    }
     const requested = new Set();
     for (const match of html.replace(/&amp;/g, '&').matchAll(/fonts\.googleapis\.com\/[^"']*?[?&]text=([^"'&]+)/g)) {
         try {
@@ -2311,6 +2547,7 @@ function checkModules() {
 // ------------------------------------------------------------------------ main
 
 const loc = checkLocalization();
+checkQuotes(loc);
 checkPois(loc);
 const html = checkHtmlAndAssets(loc);
 checkStylesheets(html);
@@ -2327,6 +2564,7 @@ checkTitleBars(html);
 checkTreemapRatio();
 checkFactsheetMakers();
 checkEnactParts();
+checkStanceKeys();
 checkSounds();
 checkSavedParts();
 checkCapitalMarks();

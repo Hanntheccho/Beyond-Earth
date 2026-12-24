@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!-- back.svg - The key that goes up a level in a treemap (src/js/treemap.js): a triangle that
-     points back, drawn on the frame of the other keys' icons (data.svg, menu.svg,
-     play.svg). -->
+     points back, drawn on the frame of the other keys' icons (data.svg, menu.svg). -->
 
 <svg
    version="1.1"

@@ -8,12 +8,20 @@
 // Inline POI links: "{{poiFRA005|Padania}}" in any text becomes a tooltip button that
 // opens poiFRA005's description, and "{{poiFRA005}}" uses its localized name as the text.
 // Keywords are not highlighted inside links.
-// It also fills the loading screen's quote (.loading-quote in index.html) with a
-// datalink: a LOADING_TIP_ text picked at random.
+//
+// The quotes, what people of the setting and of ours have said, are in quotes.json, a list
+// of { text, by, on? }: the words, in plain text, who said them, and the ids of what shows
+// them, an event's (data/model/events.json) or a POI's, one quote each. A POI's opens its
+// description (applyQuotes), and an event's opens its window (factsheet.js). One with no "on"
+// shows nowhere yet. A description can have quotes of its own as well, as
+// <blockquote>words<cite>who</cite></blockquote>, which look the same, and headings, as <h2>,
+// with an icon in it first, if it has one, as an <img> (typography.css). Its own title is
+// not in it, but over it (poi-data.js poiTitle).
 //
 // Exports for other modules:
 //   getLocalization()            the merged localization data (fetched once)
 //   formatLocalizationValue(key) one string with its keywords highlighted
+//   quoteOf(id)                  the quote that opens an event or a POI, as HTML
 //   localizationData             that data once the page is localized, null before
 //
 // The loading screen waits until the page is localized, so no text changes after it
@@ -21,6 +29,7 @@
 import { holdLoadingScreen } from './loading-screen.js';
 
 const MANIFEST_PATH = 'data/loc/manifest.json';
+const QUOTES_PATH = 'data/loc/quotes.json';
 // All lists are matched in one pass and the longest keyword wins where two overlap;
 // this order only settles keywords of the same length (the earlier list wins).
 const KEYWORD_LISTS = [
@@ -75,13 +84,38 @@ function applyPoiLinks(localization) {
     return localization;
 }
 
-// Put each description's localized title in front of it as a heading.
-function applyDescriptionTitles(localization) {
-    for (const [key, description] of Object.entries(localization)) {
-        if (!key.endsWith('-desc') || typeof description !== 'string') continue;
-        const title = localization[key.slice(0, -5)];
-        if (typeof title !== 'string') continue;
-        localization[key] = `<h2>[${escapeHtml(title)}]</h2>${description}`;
+// The quotes by the id of each event and POI that shows one.
+const quotes = new Map();
+
+// Without them, the texts show all the same, and a quote that lacks something is skipped.
+async function fetchQuotes() {
+    try {
+        for (const quote of await fetchJson(QUOTES_PATH, 'quotes')) {
+            const { text, by, on = [] } = quote ?? {};
+            if (typeof text !== 'string' || typeof by !== 'string' || !Array.isArray(on)) {
+                console.error(`A quote in ${QUOTES_PATH} needs a "text", a "by" and, if it has an "on", a list there; it is skipped:`, quote);
+                continue;
+            }
+            on.forEach(id => quotes.set(id, quote));
+        }
+    } catch (error) {
+        console.error('Error loading the quotes, so none show:', error);
+    }
+}
+
+// The quote that opens the event or the POI id, as HTML, or '' for none: what was said, then
+// who said it.
+export function quoteOf(id) {
+    const quote = quotes.get(id);
+    return quote ? `<blockquote>${escapeHtml(quote.text)}<cite>${escapeHtml(quote.by)}</cite></blockquote>` : '';
+}
+
+// Put each POI's quote in front of its description. Its title is over both (poi-data.js
+// poiTitle), out of the text.
+function applyQuotes(localization) {
+    for (const id of quotes.keys()) {
+        const key = `${id}-desc`;
+        if (typeof localization[key] === 'string') localization[key] = quoteOf(id) + localization[key];
     }
     return localization;
 }
@@ -91,9 +125,8 @@ let localizationPromise = null;
 // The first call starts the request; later calls share it, whether it is still
 // loading or already done. A failed request is retried on the next call.
 export function getLocalization() {
-    localizationPromise ??= fetchLocalizationFiles()
-        .then(applyPoiLinks)
-        .then(applyDescriptionTitles)
+    localizationPromise ??= Promise.all([fetchLocalizationFiles(), fetchQuotes()])
+        .then(([localization]) => applyQuotes(applyPoiLinks(localization)))
         .catch(error => {
             localizationPromise = null;
             throw error;
@@ -251,16 +284,6 @@ function buildLocalizationElementLookup() {
     return elementsByClass;
 }
 
-// The loading screen's quote: a random datalink (the LOADING_TIP_ texts).
-function bindQuote(data) {
-    const quote = document.querySelector('.loading-quote');
-    const tips = Object.entries(data)
-        .filter(([key, value]) => key.startsWith('LOADING_TIP_') && typeof value === 'string' && value.length > 0)
-        .map(([, value]) => value);
-    if (!quote || !tips.length) return;
-    quote.innerHTML = tips[Math.floor(Math.random() * tips.length)];
-}
-
 async function loadLocalization() {
     try {
         const data = await getLocalization();
@@ -272,8 +295,6 @@ async function loadLocalization() {
                 element.innerHTML = value;
             });
         });
-
-        bindQuote(data);
     } catch (error) {
         console.error('Error loading localization:', error);
     }

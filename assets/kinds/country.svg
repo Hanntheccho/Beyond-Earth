@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- country.svg - A country's mark, before its name in the title of the popup or the tooltip
+     about it (data/pois.json, src/js/poi-data.js): the four diamonds of a bloc's (bloc.svg),
+     one of them full and the others empty, as a country is one of those that make a bloc. -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <g
+     id="grid"
+     transform="rotate(45,38.691131,13.97365)">
+    <path
+       id="diamonds"
+       style="fill:#ffffff;fill-rule:evenodd"
+       d="M 16.451508,16.451548 H 28.951508 V 28.951548 H 16.451508 Z M 33.951508,16.451548 H 46.451508 V 28.951548 H 33.951508 Z M 36.951508,19.451548 H 43.451508 V 25.951548 H 36.951508 Z M 16.451508,33.951548 H 28.951508 V 46.451548 H 16.451508 Z M 19.451508,36.951548 H 25.951508 V 43.451548 H 19.451508 Z M 33.951508,33.951548 H 46.451508 V 46.451548 H 33.951508 Z M 36.951508,36.951548 H 43.451508 V 43.451548 H 36.951508 Z" />
+  </g>
+</svg>
+

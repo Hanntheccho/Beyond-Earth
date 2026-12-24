@@ -14,7 +14,9 @@
    content (.div-main, layout.css) but takes its place in the same stack. The popup
    itself does not scroll, so its close key (.close-key, buttons.css), at the top of its
    thick left border, is not cut off: only its text does, in a box of its own
-   (.tooltip-text) that takes the padding, so its scrollbar runs down the popup's edge. */
+   (.tooltip-text) that takes the padding, so its scrollbar runs down the popup's edge. That
+   box keeps the scrollbar's room when all of it fits too, so nothing in it moves aside as it
+   grows or shrinks, and the title over it leaves the same room, so both end in line. */
 .tooltip-popup {
     --tooltip-padding: var(--space-s);
     position: absolute;
@@ -37,6 +39,7 @@
     padding: var(--tooltip-padding);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-gutter: stable;
 }
 /* The POI popup's text takes the focus when it opens from the keyboard (pois.js): its
    ring inside its edge, which the scroll would cut otherwise. */
@@ -48,13 +51,19 @@
     cursor: grabbing;
     user-select: none;
 }
-.tooltip-popup h2 {
+/* The title over a POI's text (poi-data.js poiTitle), a title bar (layout.css), which stays
+   put as the text scrolls under it. */
+.tooltip-popup > .title-bar {
+    flex: none;
+    min-height: 0;
+    margin: var(--tooltip-padding) var(--tooltip-padding) 0;
+    overflow: hidden;
+    scrollbar-gutter: stable;
+}
+.tooltip-popup :is(p, blockquote) {
     margin: 0 0 var(--space-s);
 }
-.tooltip-popup p {
-    margin: 0 0 var(--space-s);
-}
-.tooltip-popup p:last-child {
+.tooltip-popup :is(p, blockquote):last-child {
     margin-bottom: 0;
 }
 .has-tooltip:hover,

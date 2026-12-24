@@ -37,13 +37,21 @@
     { "name": "Happy", "below": 0.75 },
     { "name": "Loyal" }
   ],
-  "laws": { "sensitivity": 5, "pass": "0.2+0.75*x", "legitimacy": "0.4+0.6*x", "debate": 0.08 },
+  "laws": {
+    "steps": [0.35, 0.7, 1],
+    "sensitivity": 5,
+    "pass": "x^6/(x^6+(1-x)^6)",
+    "legitimacy": "min(1,0.7+0.6*x)",
+    "debate": 0.08
+  },
   "revolt": { "below": 0.25, "chance": "0.25*x" },
   "ideology": {
     "weight": 0.3,
+    "pleases": "x^0.6",
+    "angers": "x^2",
     "blend": 1,
     "opposite": 0.5,
-    "pairs": [["purity", "synergy"], ["harmony", "mastery"], ["supremacy", "divinity"]]
+    "pairs": [["mastery", "harmony"], ["purity", "synergy"], ["divinity", "supremacy"]]
   },
   "leanings": [0.25, 0.15, 0.08],
   "leaningPolicies": [0.4, 0.3, 0.2],

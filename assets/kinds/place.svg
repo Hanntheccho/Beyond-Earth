@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- place.svg - A place's mark, before its name in the title of the popup or the tooltip
+     about it (data/pois.json, src/js/poi-data.js): a marker, a diamond outline, set down on
+     the ground, a corner under it, along the diagonals of the other kinds' icons
+     (situation.svg). -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="place"
+     style="fill:#ffffff;fill-rule:evenodd"
+     d="M 21.213203,1 35.613203,15.4 21.213203,29.8 6.813203,15.4 Z M 21.213203,9.8 26.813203,15.4 21.213203,21 15.613203,15.4 Z M 3.213203,23.9 21.213203,41.9 39.213203,23.9 35.713203,20.4 21.213203,34.9 6.713203,20.4 Z" />
+</svg>
+

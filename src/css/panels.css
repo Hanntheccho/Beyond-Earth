@@ -75,12 +75,15 @@
     }
     /* Where the content scrolls in a box of its own, that box takes the top right cut too,
        so neither its rows nor the ring it shows when it has the focus (tooltip.css) stick
-       out past the corner, and its scrollbar starts below it. */
-    :is(.view-window-body, .tooltip-text) {
+       out past the corner, and its scrollbar starts below it. A text under a title (.title-bar,
+       tooltip.css) starts below the cut. */
+    .view-window-body,
+    .tooltip-text:first-child {
         border-top-right-radius: inherit;
         corner-shape: inherit;
     }
-    :is(.view-window-body, .tooltip-text)::-webkit-scrollbar-track {
+    .view-window-body::-webkit-scrollbar-track,
+    .tooltip-text:first-child::-webkit-scrollbar-track {
         margin-top: var(--panel-cut);
     }
 }

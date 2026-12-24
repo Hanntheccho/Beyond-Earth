@@ -1,14 +1,14 @@
 // game-news.js - What the game says in words: a turn's news (world.news,
 // src/engine/world.js) for the ticker (ticker.js) and the fact sheets (factsheet.js), how
 // the government fell, for the fact sheets, the top bar (top-bar.js) and the turn panel
-// (turn.js), and its money. Groups, and the followers of an affinity, go by the names
-// their bloc's profile gives them (data/model/blocs.json names), or else by their shared
-// names, and by their icons. In the middle of a text, a name goes with its icon before it,
+// (turn.js), and its money. Groups and affinities go by the names their bloc's profile
+// gives them (data/model/blocs.json names), or else by their shared names, and by their
+// icons; an affinity's name in a bloc is what its followers there are called. In the middle of a text, a name goes with its icon before it,
 // as it does everywhere else, and political capital by its icon alone, after its amount
 // (the marks, below). It also knows which section of the government window each news item
 // is about (NEWS_SECTIONS).
 import { percent } from './numbers.js';
-import { turnDate } from '../engine/world.js';
+import { stepOf, turnDate } from '../engine/world.js';
 
 // A group's name in a bloc.
 export function groupName(game, blocKey, groupId) {
@@ -22,21 +22,23 @@ export function groupName(game, blocKey, groupId) {
 // one (assets/numbers): political capital, the reserves, legitimacy and popularity, named
 // after their keys; and of a kind of thing (assets/kinds), which every stat but the
 // affinities, every policy, every situation and every event go by, a dilemma's options
-// with their event: "stat", "policy", "situation" and "event". The market's blocs, corps
+// with their event, and a group's revolt with the situations (revoltMark): "stat",
+// "policy", "situation" and "event". The market's blocs, corps
 // and goods go by theirs there too (bloc, corp and good), each named on its feed in
-// index.html (data-icon).
+// index.html (data-icon), and so does what a POI is about, in the title of its popup
+// (poi-data.js KIND_NAMES).
 export const groupIcon = id => `assets/groups/${id}.svg`;
 export const regimeIcon = id => `assets/regimes/${id}.svg`;
 export const affinityIcon = id => `assets/affy/${id}.svg`;
 export const numberIcon = key => `assets/numbers/${key}.svg`;
 export const kindIcon = kind => `assets/kinds/${kind}.svg`;
-// The derived keys (model.js DERIVED_KEYS) that are one of those numbers, by its icon: the
-// debt is the reserves below zero. The output has none.
-const DERIVED_ICONS = { legitimacy: 'legitimacy', popularity: 'popularity', debt: 'reserves' };
+// The icons of the derived keys (model.js DERIVED_KEYS): the ones that are one of those
+// numbers go by its own, the debt being the reserves below zero, and neutrality by its own
+// among the affinities'. The output has none.
+const DERIVED_ICONS = { legitimacy: numberIcon('legitimacy'), popularity: numberIcon('popularity'), debt: numberIcon('reserves'), neutrality: affinityIcon('neutrality') };
 
-// What a bloc calls the followers of an affinity, its movement, as the texts name them
-// ({movement:<affinity>}, below): the profile's name for it, or else the affinity's.
-export function movementName(game, blocKey, affinity) {
+// An affinity's name in a bloc: what its followers there, its movement, are called.
+function movementName(game, blocKey, affinity) {
     const profile = game.model.blocs.find(entry => entry.blocKey === blocKey);
     return profile?.names?.[affinity] ?? `${game.model.statById.get(affinity)?.name ?? affinity} Movement`;
 }
@@ -46,14 +48,13 @@ export function movementName(game, blocKey, affinity) {
 // so an amount of it reads as its number and the icon; and iconMark(path), any other
 // icon, which comes before the name it goes with (keyMark), as in the rows and the chips.
 // A text in the data files names a key as {key} (markKeys): a stat, a group, a policy, a
-// situation, an event or one of a dilemma's options, or an affinity's followers as
-// {movement:<affinity>}, which reads as its icon, then its name in the bloc. A native
-// tooltip (title) and a screen reader's label hold text alone, so plainText puts the marks
-// back into words there.
+// situation, an event or one of a dilemma's options, which reads as its icon, then its name
+// in the bloc. A native tooltip (title) and a screen reader's label hold text alone, so
+// plainText puts the marks back into words there.
 export const CAPITAL = '{capital}';
 export const iconMark = path => `{icon:${path}}`;
 const ICON_MARKS = /\{(capital|icon:[^}]+)\}/g;
-const KEY_MARKS = /\{((?:movement:)?[A-Za-z][A-Za-z0-9]*)\}/g;
+const KEY_MARKS = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
 // A text's nodes: its words, and an image in the line for each mark, political capital's
 // reading out as the word and any other as nothing, as its name comes before it. No text
@@ -87,21 +88,18 @@ export function plainText(text) {
 
 // What a key is called in a bloc, and its icon (null for none): { name, icon }, or null for
 // a key the model does not have. Every model key has a kind (model.js kinds); a derived
-// key goes by its own name, with the icon of the number it is, if any (DERIVED_ICONS).
+// key goes by its own name, with its icon, if any (DERIVED_ICONS).
 export function keyName(game, blocKey, key) {
     const { model } = game;
-    if (key.startsWith('movement:')) {
-        const affinity = key.slice('movement:'.length);
-        return model.affinities.includes(affinity) ? { name: movementName(game, blocKey, affinity), icon: affinityIcon(affinity) } : null;
-    }
+    if (model.affinities.includes(key)) return { name: movementName(game, blocKey, key), icon: affinityIcon(key) };
     switch (model.kinds.get(key)) {
-        case 'stat': return { name: model.statById.get(key).name, icon: model.affinities.includes(key) ? affinityIcon(key) : kindIcon('stat') };
+        case 'stat': return { name: model.statById.get(key).name, icon: kindIcon('stat') };
         case 'group': return { name: groupName(game, blocKey, key), icon: groupIcon(key) };
         case 'policy': return { name: model.policyById.get(key).name, icon: kindIcon('policy') };
         case 'situation': return { name: model.situationById.get(key).name, icon: kindIcon('situation') };
         case 'event': return { name: model.eventById.get(key).name, icon: kindIcon('event') };
         case 'choice': return { name: model.choiceById.get(key).name, icon: kindIcon('event') };
-        case 'derived': return { name: key[0].toUpperCase() + key.slice(1), icon: DERIVED_ICONS[key] ? numberIcon(DERIVED_ICONS[key]) : null };
+        case 'derived': return { name: key[0].toUpperCase() + key.slice(1), icon: DERIVED_ICONS[key] ?? null };
         default: return null;
     }
 }
@@ -121,10 +119,29 @@ export function regimeMark(model, id) {
     return regime ? `${iconMark(regimeIcon(id))}\u00a0${regime.name}` : id;
 }
 
+// A group's revolt, by its name (groups.json revolt), after its icon, as a key's (keyMark): the
+// situations', as an affinity's zealots are one too.
+export function revoltMark(model, groupId) {
+    return `${iconMark(kindIcon('situation'))}\u00a0${model.groupById.get(groupId)?.revolt ?? 'Revolt'}`;
+}
+
 // A text from the data files with each {key} in it as the key's name and icon (keyMark);
 // political capital's mark, and any key the model does not have, stay as they are.
 export function markKeys(game, blocKey, text) {
     return String(text ?? '').replace(KEY_MARKS, (whole, key) => (key !== 'capital' && keyName(game, blocKey, key) ? keyMark(game, blocKey, key) : whole));
+}
+
+// What a policy's step at a level is called (data/model/policies.json steps); nothing for one
+// not in force.
+export function stepName(model, policyId, level) {
+    return model.policyById.get(policyId)?.steps[stepOf(level, model) - 1] ?? '';
+}
+
+// A law on its way (world.js laws), in words: what it would do to its policy.
+export function lawText(model, { policyId, level }) {
+    if (!level) return 'A law to end it';
+    const step = stepName(model, policyId, level);
+    return `A law to bring it to ${percent(level)}${step ? `, ${step},` : ''}`;
 }
 
 // A vote, or the popularity that will be one: to a tenth of a percent, rounded down, so
@@ -171,9 +188,11 @@ export function formatTurnDate(model, turnNumber) {
 export function describeNews(game, item) {
     const { model, world } = game;
     const mark = key => keyMark(game, world.blocKey, key);
+    // A law, by its policy and the step it was to bring it into, or its level without one.
+    const law = () => `${mark(item.key)} to ${stepName(model, item.key, item.level) || percent(item.level)}`;
     switch (item.type) {
-        case 'law-passed': return ['Law passed', `${mark(item.key)} to ${percent(item.level)}`];
-        case 'law-failed': return ['Law failed', `${mark(item.key)} to ${percent(item.level)}`];
+        case 'law-passed': return ['Law passed', law()];
+        case 'law-failed': return ['Law failed', law()];
         case 'election-won': return ['Election won', `${formatVote(item.share)} of the vote`];
         case 'election-lost': return ['Election lost', `${formatVote(item.share)} of the vote`];
         case 'stances-lapsed': return ['Stances lapsed', `no ${CAPITAL} left to keep them`];
@@ -181,7 +200,7 @@ export function describeNews(game, item) {
         case 'situation-ended': return ['Situation ends', mark(item.key)];
         case 'event': return [model.eventById.get(item.key)?.options.length ? 'Dilemma' : 'Event', mark(item.key)];
         case 'choice': return [item.ignored ? 'Undecided' : 'Decided', mark(item.key)];
-        case 'revolt': return [model.groupById.get(item.key)?.revolt ?? 'Revolt', mark(item.key)];
+        case 'revolt': return ['Revolt', `${revoltMark(model, item.key)} by ${mark(item.key)}`];
         case 'revolution': return ['Revolution', mark(item.key)];
         case 'default': return ['Default', 'the debt reached its limit'];
         default: return [item.type, ''];
@@ -217,6 +236,6 @@ export function describeFall(game) {
     if (kind === 'revolution') return `Overthrown in the ${keyMark(game, world.blocKey, reason)}, ${date}`;
     const group = model.groupById.get(reason);
     const regime = group?.seizes && group.seizes !== world.bloc.regime ? `, who bring in a ${regimeMark(model, group.seizes)}` : '';
-    return `${group?.revolt ?? 'Revolt'} by the ${keyMark(game, world.blocKey, reason)}${regime}, ${date}`;
+    return `${revoltMark(model, reason)} by ${keyMark(game, world.blocKey, reason)}${regime}, ${date}`;
 }
 

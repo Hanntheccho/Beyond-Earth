@@ -22,7 +22,9 @@ export const MODEL_FILES = ['rules', 'stats', 'policies', 'groups', 'situations'
 //               started: as the market moves it on the page (simulation.js), or without
 //               one, its trend alone (world.js growthOf). The revenue and the
 //               taxes read it, so the money follows the market
-export const DERIVED_KEYS = ['legitimacy', 'popularity', 'debt', 'output'];
+//   neutrality  the share of the bloc's people no affinity has won over, the undecided: all
+//               that the affinities' support, a share of the same people each, leaves of them
+export const DERIVED_KEYS = ['legitimacy', 'popularity', 'debt', 'output', 'neutrality'];
 
 // What the engine measures on each bloc of data/bloc-data.json when a game starts, for
 // the rules' derive section (world.js):
@@ -34,6 +36,7 @@ export const MEASURES = ['size', 'fragmentation'];
 
 // The stat category of the Big Six affinities: each is an axis of every group's ideology,
 // with policies of its own, and a situation for its zealots once its support goes too far.
+// Their support is their share of the bloc's people, who back one of them or none.
 export const AFFINITY_CATEGORY = 'affinity';
 
 function compile(text, where) {
@@ -107,11 +110,13 @@ export function createModel(files) {
             level: policy.level ?? 0,
             capital: policy.capital ?? 0,
             turns: policy.turns ?? 0,
+            // What each of its steps is called, the lowest first (rules.json laws steps).
+            steps: Array.isArray(policy.steps) ? policy.steps : [],
             scale: policy.scale ?? null,
             cost: policy.cost === undefined ? () => 0 : compile(policy.cost, `policy "${policy.id}" cost`)
         };
     });
-    // Every affinity's policies, for the groups' ideologies (world.js).
+    // Every affinity's policies, for what a bloc's leanings put in force (world.js).
     const affinityPolicies = new Map(affinities.map(id => [id, policies.filter(policy => policy.affinity === id)]));
 
     const groups = rawGroups.map(group => {
@@ -169,7 +174,11 @@ export function createModel(files) {
         optionsOf(event).forEach(option => effects.push(...inlineEffects(option, `event "${event.id}" option "${option.id}"`)));
     });
 
-    // Every effect by the key it reads, for a law's stances (world.js).
+    // Whether each effect pushes nothing while its key reads 0, as an event's does until it
+    // happens, so a turn can pass it over (world.js pushesOf).
+    effects.forEach(effect => { effect.restsAtZero = effect.formula(0) === 0; });
+
+    // Every effect by the key it reads, for what a policy pushes (world.js policyPush).
     const outgoing = new Map();
     effects.forEach(effect => {
         if (!outgoing.has(effect.fromKey)) outgoing.set(effect.fromKey, []);
@@ -328,6 +337,14 @@ export function createModel(files) {
     });
 
     const { capital, budget, drift, government, legitimacy, clout, laws, revolt, ideology } = rules;
+
+    // The levels a policy's steps end at (world.js stepOf), the last at its full level; a
+    // single step without them, so only bringing a policy in or ending it is a law.
+    const steps = laws.steps ?? [1];
+    if (!Array.isArray(steps) || steps.at(-1) !== 1 || !steps.every((top, index) => Number.isFinite(top) && top > (steps[index - 1] ?? 0))) {
+        throw new Error('rules.json laws.steps must be levels above 0, each higher than the one before it, the last one 1');
+    }
+
     return {
         rules: {
             start: rules.start,
@@ -378,13 +395,26 @@ export function createModel(files) {
             clout: { marginal: clout.marginal ?? 0, powerful: clout.powerful ?? 1 },
             moods: Array.isArray(rules.moods) ? rules.moods : [],
             laws: {
+                steps,
                 sensitivity: laws.sensitivity ?? 0,
                 pass: compile(laws.pass, 'rules.json laws.pass'),
                 legitimacy: compile(laws.legitimacy, 'rules.json laws.legitimacy'),
                 debate: laws.debate ?? 0
             },
             revolt: { below: revolt.below ?? 0, chance: compile(revolt.chance, 'rules.json revolt.chance') },
-            ideology: { weight: ideology.weight ?? 0, blend: ideology.blend ?? 0, opposite: ideology.opposite ?? 0 },
+            ideology: {
+                weight: ideology.weight ?? 0,
+                blend: ideology.blend ?? 0,
+                opposite: ideology.opposite ?? 0,
+                // How an affinity's policy pleases the groups that lean toward it, and angers
+                // those against it, along its level (world.js ideologyPush); a straight line
+                // without them.
+                pleases: compile(ideology.pleases ?? 'x', 'rules.json ideology.pleases'),
+                angers: compile(ideology.angers ?? 'x', 'rules.json ideology.angers'),
+                // The opposed affinities, two by two (opposites, below), in the order their
+                // strip has them, from its ends to its middle (factsheet.js splitOrder).
+                pairs: ideology.pairs || []
+            },
             leanings: rules.leanings || [],
             leaningPolicies: rules.leaningPolicies || [],
             derive,

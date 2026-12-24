@@ -108,7 +108,7 @@ const PRESS_SOUNDS = [
     // The player's moves.
     ['.factsheet-enact', 'enact'],
     ['.factsheet-choice-key', 'decide'],
-    ['.factsheet-key', 'commit'],
+    ['button.factsheet-banner, .factsheet-stance-key', 'commit'],
     // The play key, while it only asks to be pressed again.
     ['.poi-foot .btn-main', 'warn'],
     ['#turn-key, .globe-marker, #sfx-toggle', null],
@@ -121,7 +121,7 @@ const PRESS_SOUNDS = [
     ['.treemap-tile.has-children', 'unfold'],
     ['.btn-nav', 'fold'],
     ['.title-bar.is-foldable', key => (key.classList.contains('is-folded') ? 'fold' : 'unfold')],
-    ['button.gauge, .factsheet-clout-group, .factsheet-entry', key => (key.classList.contains('is-open') ? 'unfold' : 'fold')],
+    ['button.gauge, .factsheet-entry', key => (key.classList.contains('is-open') ? 'unfold' : 'fold')],
     ['button', 'click']
 ];
 

@@ -33,6 +33,9 @@
     min-height: var(--row-height);
     border-bottom: var(--border);
 }
+/* The row pointed at, here or at its tile in the treemap beside it (treemap.js
+   linkPointing). */
+.ledger-row.is-pointed { background-color: color-mix(in srgb, var(--clr-body), transparent 91%); }
 /* A name's words are never broken inside, not even in a popup that breaks words anywhere
    (tooltip.css). */
 .ledger-name { overflow-wrap: normal; }

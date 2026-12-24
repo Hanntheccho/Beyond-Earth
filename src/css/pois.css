@@ -23,18 +23,14 @@
    its fact sheet (factsheet.css) with a key for each, stacked in its thick left border
    right under its close key (side keys, buttons.css), over the play key at its foot, for a
    bloc that can be played. It is wider and taller than a plain popup, and the same size on
-   both sides, so switching does not resize it; and it keeps the room of its scrollbar, so
-   nothing moves aside as sections of the sheet fold away and all of it fits. */
+   both sides, so switching does not resize it. */
 .poi-popup.has-data {
     width: var(--poi-popup-data-width);
     max-width: none;
     height: min(570px, 100vh - 2 * var(--space-s));
     max-height: none;
 }
-.poi-popup.has-data > .tooltip-text {
-    flex: 1;
-    scrollbar-gutter: stable;
-}
+.poi-popup.has-data > .tooltip-text { flex: 1; }
 .poi-foot {
     flex: none;
     padding: var(--space-s);

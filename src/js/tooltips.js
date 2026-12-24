@@ -1,6 +1,7 @@
 // tooltips.js - Tooltips for elements with class "has-tooltip". data-tooltip holds a
-// localization key (or the text itself). Tooltips nest: a trigger inside an open
-// tooltip opens a child tooltip, and a tooltip stays open while one of its children is.
+// localization key (or the text itself); a POI's description goes under its title, which
+// stays put as the text scrolls (poi-data.js poiTitle). Tooltips nest: a trigger inside an
+// open tooltip opens a child tooltip, and a tooltip stays open while one of its children is.
 // Uses event delegation, so triggers added later (the POI popup, tooltip content) work
 // without being bound one by one.
 // A tooltip stays open while the pointer is on it or its trigger, or the focus is in
@@ -16,6 +17,7 @@ import { formatLocalizationValue, localizationData } from './loc.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
 import { bringToFront, floatingBoxOf } from './front.js';
 import { closeBox } from './closing.js';
+import { poiTitle } from './poi-data.js';
 
 const TRIGGER_SELECTOR = '.has-tooltip';
 // The close key's icon, from the page's folder.
@@ -162,7 +164,8 @@ function showTooltip(trigger) {
         tooltipEntries.slice().reverse().forEach(entry => removeTooltipEntry(entry, false));
     }
 
-    // The popup, and in it the box its text scrolls in (tooltip.css) and its close key.
+    // The popup, and in it its title, for a POI, the box its text scrolls in (tooltip.css) and
+    // its close key.
     const popup = document.createElement('div');
     popup.id = `tooltip-popup-${++tooltipEntryId}`;
     popup.className = 'tooltip-popup';
@@ -175,6 +178,8 @@ function showTooltip(trigger) {
     text.innerHTML = localizationKey ? localizationData[localizationKey] : tooltipValue;
     const closeKey = createCloseKey('Close tooltip');
     popup.append(text, closeKey);
+    const poiId = localizationKey?.endsWith('-desc') ? localizationKey.slice(0, -'-desc'.length) : null;
+    if (poiId && Object.hasOwn(localizationData, poiId)) popup.prepend(poiTitle(poiId));
     popup.setAttribute('role', 'tooltip');
     // Focusable, but not with the Tab key: pressing it takes the focus off its trigger and
     // into it, rather than onto the page, which would close it.

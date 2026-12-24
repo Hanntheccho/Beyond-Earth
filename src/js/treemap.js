@@ -1,6 +1,10 @@
 // treemap.js - Shared treemap layout, labels, colors, and optional hierarchical navigation.
 // Tiles are persistent (keyed by tag/name) and tweened between feed ticks, so
 // geometry and change numbers animate instead of being rebuilt each tick.
+// A tile with more in it shows what that is: its own items, laid out inside it as its parts,
+// each in its own color. Opening the tile zooms in on it until it is the whole board, and
+// going back zooms out of it again (showLevel). The ledger beside a board and its tiles point
+// each other out (linkPointing).
 // The market window's treemaps (index.html, each a [data-treemap] that also declares its
 // feed) mount once their feed loads, here; a fact sheet (factsheet.js) mounts its own
 // with mountTreemap, from a node of a feed's tree.
@@ -19,30 +23,40 @@ export const mountTreemap = (function () {
     const TWEEN_PROPS = ['x', 'y', 'w', 'h', 'pct'];
     const ease = t => 1 - Math.pow(1 - t, 3);
     const lerp = (a, b, t) => a + (b - a) * t;
+    // The zoom between levels (showLevel). It sets off gently, as the new level is still being
+    // drawn then, and what a late frame would skip shows less.
+    const ZOOM = { duration: 600, easing: 'cubic-bezier(.4, 0, .2, 1)' };
 
     // Tile layout, in pixels. Each tile's surface is inset by TILE_INSET on every side,
-    // which makes the gaps between tiles. Labels keep LABEL_PADDING, a fraction of the
-    // tile's size, from each edge: of its width on the left and right, of its height on
-    // the top and bottom.
+    // which makes the gaps between tiles, and its parts, inside it, by PART_INSET. Labels
+    // keep LABEL_PADDING, a fraction of the tile's size, from each edge: of its width on the
+    // left and right, of its height on the top and bottom.
     const TILE_INSET = 2;
+    const PART_INSET = 0.5;
     const LABEL_PADDING = 0.08;
 
     // Label sizing (see fitLabel). The font size starts at LABEL_SIZE times the square
     // root of the tile's label area, so text grows with the tile's value whatever its
     // shape, and is tried from there downwards in LABEL_SIZE_STEP pixel steps until the
-    // label fits. A tile whose label only fits below MIN_LABEL_SIZE pixels shows no label.
+    // label fits, but never below MIN_LABEL_SIZE pixels, the smallest that can be read. A
+    // tile with no room for its name at that size goes by its tag, if it has one, and with
+    // none for that either, by nothing: its row and its tooltip still name it.
     // Treemaps labelled with tags (data-use-tags="true") start at TAG_LABEL_SIZE instead,
     // as tags are shorter than names and would otherwise leave wide margins.
     const LABEL_SIZE = 0.14;
     const TAG_LABEL_SIZE = 0.2;
     const LABEL_SIZE_STEP = 0.25;
-    const MIN_LABEL_SIZE = 2;
-    // Spacing between wrapped label lines, as a fraction of the font size.
-    const LABEL_LINE_HEIGHT = 0.8;
+    const MIN_LABEL_SIZE = 8;
+    // Spacing between wrapped label lines, and the height of the capitals and digits they
+    // are written in, as fractions of the font size.
+    const LABEL_LINE_HEIGHT = 1;
+    const CAP_HEIGHT = 0.66;
 
     // A tile's fill grows with the size of its change, reaching full strength (see
-    // src/css/treemap.css) at FULL_STRENGTH_CHANGE percent either way.
-    const FULL_STRENGTH_CHANGE = 5;
+    // src/css/treemap.css) at the biggest change of any tile on the board, so the biggest
+    // mover stands out; but at least at QUIET_CHANGE percent either way, so none does while
+    // nothing much moves.
+    const QUIET_CHANGE = 1;
 
     const splitWords = name => String(name).trim().split(/\s+/);
     // Tiles show and color by the trend change (trendPercent in simulation.js).
@@ -116,22 +130,22 @@ export const mountTreemap = (function () {
     }
 
     // Largest font size at which the label (the wrapped name, then the change on its own
-    // line) fits the tile, with the line width the name wraps at, or null when it only
-    // fits below MIN_LABEL_SIZE. labelSize is LABEL_SIZE or TAG_LABEL_SIZE.
+    // line) fits the tile, with its words and the line width they wrap at, or null when it
+    // only fits below MIN_LABEL_SIZE. labelSize is LABEL_SIZE or TAG_LABEL_SIZE.
     function fitLabel(words, changeText, w, h, labelSize) {
         const availableWidth = w * (1 - 2 * LABEL_PADDING);
         const availableHeight = h * (1 - 2 * LABEL_PADDING);
         // No line can be narrower than the longest word, as wrapping only breaks at spaces.
         const longestWordLength = words.reduce((longest, word) => Math.max(longest, word.length), changeText.length);
         const maxSizeByLabelWidth = availableWidth / (longestWordLength * CHAR_WIDTH);
-        const largestSize = Math.min(Math.sqrt(availableWidth * availableHeight) * labelSize, maxSizeByLabelWidth);
+        const largestSize = Math.min(Math.max(MIN_LABEL_SIZE, Math.sqrt(availableWidth * availableHeight) * labelSize), maxSizeByLabelWidth);
         for (let size = largestSize; size >= MIN_LABEL_SIZE; size -= LABEL_SIZE_STEP) {
             const maxChars = Math.max(1, Math.floor(availableWidth / (size * CHAR_WIDTH)));
             // The name's lines plus the change's.
             const lineCount = wrapWords(words, maxChars).length + 1;
             const lineHeight = size * LABEL_LINE_HEIGHT;
-            const requiredHeight = (lineCount - 1) * lineHeight + size;
-            if (requiredHeight <= availableHeight) return { maxChars, size, lineHeight, requiredHeight };
+            const requiredHeight = (lineCount - 1) * lineHeight + size * CAP_HEIGHT;
+            if (requiredHeight <= availableHeight) return { words, maxChars, size, lineHeight, requiredHeight };
         }
         return null;
     }
@@ -150,10 +164,10 @@ export const mountTreemap = (function () {
     // options: root, the node whose children the board starts with, and title, what it is
     // called; backButton and nameElement, its title bar's back key and level name;
     // onLevel(node), told after each draw the node whose children are on the board;
-    // useTags, accessible.
-    // Returns { update, destroy }.
+    // useTags, accessible. Returns { update, destroy }.
     function mount(host, options) {
-        let path = [];
+        // The nodes opened, from the first down to the one whose children are on the board.
+        const path = [];
         const getChildren = node => Array.isArray(node.children) ? node.children : [];
         const getValue = node => Number(node.value) || 0;
         const getLabel = node => node.label || getName(node);
@@ -162,12 +176,12 @@ export const mountTreemap = (function () {
         const backButton = options.backButton || null;
         const nameElement = options.nameElement || null;
         const labelSize = options.useTags ? TAG_LABEL_SIZE : LABEL_SIZE;
-        const goBack = () => { path.pop(); render(); };
         backButton?.addEventListener('click', goBack);
 
-        // Persistent render state: tiles survive between ticks and only get new targets.
+        // Persistent render state: the level on the board, its box and the svg in it, and its
+        // tiles, by key, which survive between ticks and only get new targets.
         const tiles = new Map();
-        let pathSignature = null;
+        let level = null;
         let svg = null;
         let raf = 0;
 
@@ -192,9 +206,9 @@ export const mountTreemap = (function () {
             if (!nextWidth || nextWidth === width) return;
             width = nextWidth;
             height = Math.round(width * ratio);
-            if (svg) { setBoardSize(); render(); }
+            setBoardSize();
+            render();
         });
-        resizer.observe(host);
 
         // A tile's tooltip: its name (with its label when that differs), value and change.
         function tooltipText(item) {
@@ -206,32 +220,33 @@ export const mountTreemap = (function () {
 
         function createTile(item) {
             const canDrill = getChildren(item).length > 0;
+            // The parts go under the tile, not in it, so its colors, which its own content
+            // inherits as they fade, do not reach them on every frame.
+            const partsEl = canDrill ? add(svg, 'g') : null;
             const group = add(svg, 'g', {
                 class: `treemap-tile${canDrill ? ' has-children' : ''}`,
+                'data-item-key': keyOf(item),
                 tabindex: canDrill ? '0' : null,
                 role: canDrill ? 'button' : null
             });
-            const name = getLabel(item);
             const tile = {
                 item,
-                canDrill,
                 group,
-                name,
-                words: splitWords(name),
+                words: splitWords(getLabel(item)),
+                partsEl,
+                parts: new Map(),
+                rect: add(group, 'rect', { class: 'treemap-surface' }),
+                labelEl: add(group, 'text', { class: 'treemap-label', 'text-anchor': 'middle' }),
+                titleEl: add(group, 'title'),
                 lastLineHeight: null,
                 lastSize: null,
-                lastVisibility: null,
-                lastStrength: null
+                lastVisibility: null
             };
-            tile.rect = add(group, 'rect', { class: 'treemap-surface' });
-            tile.labelEl = add(group, 'text', { class: 'treemap-label', 'text-anchor': 'middle' });
-            tile.titleEl = add(group, 'title');
             // The browser closes a tooltip whose text changes, so the title is a snapshot
             // taken on entering the tile instead of being rewritten every tick.
             group.addEventListener('pointerenter', () => { tile.titleEl.textContent = tooltipText(tile.item); });
             if (canDrill) {
-                // Reads tile.item at click time so it never goes stale across ticks.
-                group.addEventListener('click', () => { path.push({ node: tile.item, depth: path.length }); render(); });
+                group.addEventListener('click', () => open(tile));
                 // A tile is no button, so a key press on it is made a click here.
                 group.addEventListener('keydown', event => {
                     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -242,13 +257,19 @@ export const mountTreemap = (function () {
             return tile;
         }
 
+        function place(rect, x, y, w, h, inset) {
+            rect.setAttribute('x', x + inset);
+            rect.setAttribute('y', y + inset);
+            rect.setAttribute('width', Math.max(0, w - 2 * inset));
+            rect.setAttribute('height', Math.max(0, h - 2 * inset));
+        }
+
         function paint(tile) {
             const { x, y, w, h, pct } = tile.cur;
-
-            tile.rect.setAttribute('x', x + TILE_INSET);
-            tile.rect.setAttribute('y', y + TILE_INSET);
-            tile.rect.setAttribute('width', Math.max(0, w - 2 * TILE_INSET));
-            tile.rect.setAttribute('height', Math.max(0, h - 2 * TILE_INSET));
+            place(tile.rect, x, y, w, h, TILE_INSET);
+            // The parts are laid out for the size the tile is heading for (placeParts), so
+            // they stretch with it until it has it.
+            tile.partsEl?.setAttribute('transform', `translate(${x} ${y}) scale(${w / tile.to.w} ${h / tile.to.h})`);
 
             // The fit is fixed for the whole tween, so the label size and visibility
             // only need writing when a new tick changes them. No fit hides the label.
@@ -266,13 +287,13 @@ export const mountTreemap = (function () {
 
             const centerX = x + w / 2;
             tile.labelEl.setAttribute('x', centerX);
-            tile.labelEl.setAttribute('y', y + (h - fit.requiredHeight) / 2 + fit.size);
+            tile.labelEl.setAttribute('y', y + (h - fit.requiredHeight) / 2 + fit.size * CAP_HEIGHT);
 
             // One label: the name wrapped at the fit's line width, then the tweened change
-            // as the last line (shaded by src/css/treemap.css). The tspans are only
+            // as the last line (colored by src/css/treemap.css). The tspans are only
             // rebuilt when the line count changes; otherwise each line's text is written
             // only when it changes.
-            const lines = [...wrapWords(tile.words, fit.maxChars), percentFormat.format(pct)];
+            const lines = [...wrapWords(fit.words, fit.maxChars), percentFormat.format(pct)];
             const spans = tile.labelEl.childNodes;
             if (spans.length !== lines.length) {
                 tile.labelEl.replaceChildren();
@@ -287,15 +308,13 @@ export const mountTreemap = (function () {
             tile.lastLineHeight = fit.lineHeight;
         }
 
-        function setDirection(tile, item) {
-            const change = trendOf(item);
-            const direction = Number.isFinite(change) ? (change > 0 ? 'positive' : (change < 0 ? 'negative' : 'neutrale')) : 'neutrale';
-            if (tile.group.dataset.direction !== direction) tile.group.dataset.direction = direction;
-            const strength = Number.isFinite(change) ? Math.min(1, Math.abs(change) / FULL_STRENGTH_CHANGE).toFixed(2) : '0';
-            if (tile.lastStrength !== strength) {
-                tile.lastStrength = strength;
-                tile.group.style.setProperty('--treemap-strength', strength);
-            }
+        // Colors a tile, or a part of one, by the way its change goes and by how far, against
+        // the change drawn at full strength.
+        function color(node, change, full) {
+            const direction = change > 0 ? 'positive' : (change < 0 ? 'negative' : 'neutrale');
+            if (node.dataset.direction !== direction) node.dataset.direction = direction;
+            const strength = Math.min(1, Math.abs(change) / full).toFixed(2);
+            if (node.style.getPropertyValue('--treemap-strength') !== strength) node.style.setProperty('--treemap-strength', strength);
         }
 
         function step(now) {
@@ -320,50 +339,35 @@ export const mountTreemap = (function () {
         };
         document.addEventListener('visibilitychange', resume);
 
-        // The title bar only depends on the path, so it is updated when the path changes:
-        // the name of the level on screen, and the back key, shown below the root level,
-        // which says the level it goes up to.
-        function updateNavBar(current) {
-            if (nameElement) nameElement.textContent = levelName(current.node);
-            if (!backButton) return;
-            backButton.hidden = path.length === 0;
-            const parent = path.length > 1 ? path[path.length - 2].node : options.root;
-            backButton.title = `Back to ${levelName(parent)}`;
-            backButton.setAttribute('aria-label', backButton.title);
+        // Lays a tile's parts out in it, for the size it is heading for. They take their new
+        // places at once: only their colors fade, and the tile takes them along as it moves.
+        function placeParts({ item, partsEl, parts, to }, full) {
+            const inset = 2 * TILE_INSET;
+            squarify(getChildren(item), TILE_INSET, TILE_INSET, to.w - inset, to.h - inset, getValue).forEach(({ item: child, x, y, w, h }) => {
+                const key = keyOf(child);
+                if (!parts.has(key)) parts.set(key, add(partsEl, 'rect', { class: 'treemap-part' }));
+                place(parts.get(key), x, y, w, h, PART_INSET);
+                color(parts.get(key), trendOf(child), full);
+            });
         }
 
+        // Lays out the level on the board with the numbers as they are now.
         function render() {
-            const current = path.length ? path[path.length - 1] : { node: options.root, depth: -1 };
-            const children = getChildren(current.node);
-            const items = children.length ? children : [current.node];
-            options.onLevel?.(current.node);
+            const node = path.at(-1) ?? options.root;
+            const children = getChildren(node);
+            const items = children.length ? children : [node];
+            options.onLevel?.(node);
 
-            // Drilling in or out changes which tiles exist, so rebuild from scratch.
-            // Normal feed ticks keep the same path and only update tile targets.
-            const signature = path.map(entry => getName(entry.node)).join('>');
-            if (signature !== pathSignature || !svg) {
-                pathSignature = signature;
-                cancelAnimationFrame(raf);
-                raf = 0;
-                host.replaceChildren();
-                tiles.clear();
-                svg = add(host, 'svg', {
-                    role: options.accessible ? 'img' : 'presentation',
-                    'aria-hidden': options.accessible ? 'false' : 'true',
-                    'aria-label': options.accessible ? `${levelName(current.node)} treemap` : null
-                });
-                setBoardSize();
-                updateNavBar(current);
-            }
-
+            const full = Math.max(QUIET_CHANGE, ...items.map(item => Math.abs(trendOf(item))));
             const now = performance.now();
+            let moves = false;
             squarify(items, 0, 0, width, height, getValue).forEach(({ item, x, y, w, h }) => {
                 const key = keyOf(item);
-                const value = getValue(item);
                 const change = trendOf(item);
                 const target = { x, y, w, h, pct: change };
                 let tile = tiles.get(key);
-                if (!tile) {
+                const isNew = !tile;
+                if (isNew) {
                     tile = createTile(item);
                     tile.cur = { ...target };
                     tiles.set(key, tile);
@@ -372,18 +376,80 @@ export const mountTreemap = (function () {
                 tile.from = { ...tile.cur };
                 tile.to = target;
                 tile.t0 = now;
-                tile.fit = fitLabel(tile.words, percentFormat.format(change), w, h, labelSize);
+                const changeText = percentFormat.format(change);
+                tile.fit = fitLabel(tile.words, changeText, w, h, labelSize)
+                    ?? (item.tag ? fitLabel([item.tag], changeText, w, h, labelSize) : null);
+                if (tile.partsEl) placeParts(tile, full);
 
-                const name = getName(item);
-                tile.group.setAttribute('aria-label', `${name}: ${numberFormat.format(value)}${tile.canDrill ? ', open details' : ''}`);
-                setDirection(tile, item);
-                if (!tile.painted) { tile.painted = true; paint(tile); } // avoid an empty first frame
+                tile.group.setAttribute('aria-label', `${getName(item)}: ${numberFormat.format(getValue(item))}${tile.partsEl ? ', open details' : ''}`);
+                color(tile.group, change, full);
+                // A new tile is where it belongs already.
+                if (isNew) paint(tile);
+                else moves = true;
             });
-            startLoop();
+            if (moves) startLoop();
         }
-        render();
+
+        // Puts the level at the end of the path on the board, and its name and back key in the
+        // title bar: the back key, below the root level, says the level it goes up to. Coming
+        // from another level, the board zooms in on the tile opened, or out of the one closed,
+        // whose key it is: that tile, on the level above, and all of the level under it cover
+        // the same part of the board all the way, while one fades into the other. Each level
+        // has a box of its own, so the browser draws both once, and then only moves and fades
+        // the two pictures; it would draw an svg moved by itself anew on every frame.
+        function showLevel({ opened = null, closed = null } = {}) {
+            const node = path.at(-1) ?? options.root;
+            const left = level;
+            level = document.createElement('div');
+            level.className = 'treemap-level';
+            host.append(level);
+            svg = add(level, 'svg', {
+                role: options.accessible ? 'img' : 'presentation',
+                'aria-hidden': options.accessible ? 'false' : 'true',
+                'aria-label': options.accessible ? `${levelName(node)} treemap` : null
+            });
+            setBoardSize();
+            tiles.clear();
+            render();
+
+            if (nameElement) nameElement.textContent = levelName(node);
+            if (backButton) {
+                backButton.hidden = path.length === 0;
+                backButton.title = `Back to ${levelName(path.at(-2) ?? options.root)}`;
+                backButton.setAttribute('aria-label', backButton.title);
+            }
+
+            if (!left) return;
+            if (motionPreference.matches) {
+                left.remove();
+                return;
+            }
+            const { x, y, w, h } = (opened ?? tiles.get(closed)).cur;
+            const inTile = `translate(${x}px, ${y}px) scale(${w / width}, ${h / height})`;
+            const pastBoard = `translate(${-x * width / w}px, ${-y * height / h}px) scale(${width / w}, ${height / h})`;
+            left.classList.add('is-leaving');
+            left.setAttribute('aria-hidden', 'true');
+            left.animate({ transform: ['none', opened ? pastBoard : inTile], opacity: [1, 0] }, { ...ZOOM, fill: 'forwards' }).onfinish = () => left.remove();
+            level.animate({ transform: [opened ? inTile : pastBoard, 'none'], opacity: [0, 1] }, ZOOM);
+        }
+
+        // Opens a tile of the level on the board. One on a level on its way out still has the
+        // focus, so a key held down, or pressed again, keeps pressing it.
+        function open(tile) {
+            if (tiles.get(keyOf(tile.item)) !== tile) return;
+            path.push(tile.item);
+            showLevel({ opened: tile });
+        }
+
+        function goBack() {
+            showLevel({ closed: keyOf(path.pop()) });
+        }
+
+        host.replaceChildren();
+        showLevel();
+        resizer.observe(host);
         return {
-            update: render,
+            update: () => render(),
             destroy() {
                 resizer.disconnect();
                 document.removeEventListener('visibilitychange', resume);
@@ -392,6 +458,32 @@ export const mountTreemap = (function () {
                 raf = 0;
             }
         };
+    }
+
+    // Has the tiles of a board and the rows of the ledger beside it, in the same panel, point
+    // each other out: what is pointed at lights both (is-pointed, treemap.css and
+    // ledger.css), found by the item they share (data-item-key). A ledger that scrolls brings
+    // the row of the tile pointed at into sight.
+    function linkPointing(panel) {
+        let pointed = null;
+        const point = target => {
+            const key = target?.dataset.itemKey ?? null;
+            if (key === pointed) return;
+            pointed = key;
+            let row = null;
+            panel.querySelectorAll('[data-item-key]').forEach(node => {
+                const isPointed = node.dataset.itemKey === key;
+                node.classList.toggle('is-pointed', isPointed);
+                if (isPointed && node.matches('.ledger-row')) row = node;
+            });
+            if (!row || !target.matches('.treemap-tile')) return;
+            const list = row.parentElement;
+            const [at, sight] = [row, list].map(node => node.getBoundingClientRect());
+            if (list.scrollHeight <= list.clientHeight || (at.top >= sight.top && at.bottom <= sight.bottom)) return;
+            list.scrollBy({ top: (at.top + at.bottom - sight.top - sight.bottom) / 2, behavior: motionPreference.matches ? 'auto' : 'smooth' });
+        };
+        panel.addEventListener('pointerover', event => point(event.target.closest('.treemap-tile, .ledger:not(.is-total) > .ledger-row')));
+        panel.addEventListener('pointerleave', () => point(null));
     }
 
     function findHost(id) {
@@ -416,6 +508,7 @@ export const mountTreemap = (function () {
     function mountTree(host, root, { feedId, backButton = null, nameElement = null, onLevel = null }) {
         const title = nameElement?.textContent.trim() || getName(root);
         if (nameElement) nameElement.textContent = title;
+        linkPointing(host.parentElement);
         let chart = null;
         let inViewport = false;
 

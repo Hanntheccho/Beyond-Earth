@@ -130,7 +130,7 @@
       "id": "faithHealers",
       "name": "Faith Healers",
       "desc": "Preachers of the {faithful} lay hands on the sick in the camps, and crowds follow them from town to town. The doctors call it a danger; the congregations call it a sign.",
-      "chance": { "fromKey": "divinity", "formula": "0.15*max(0,x-0.1)" },
+      "chance": { "fromKey": "divinity", "formula": "0.15*max(0,x-0.03)" },
       "options": [
         {
           "id": "blessMissions",
@@ -175,6 +175,7 @@
       "name": "Missing Rations",
       "desc": "Half of the {reliefAid} that leaves the depots never reaches the camps, and the trail leads into the offices of the {bureaucrats}.",
       "chance": { "fromKey": "authority", "formula": "0.1*max(0,0.45-x)" },
+      "when": [{ "key": "reliefAid", "above": 0.05 }],
       "options": [
         {
           "id": "purgeOffices",
@@ -267,7 +268,7 @@
       "id": "boughtYears",
       "name": "Bought Years",
       "desc": "A corporate clinic sells decades of extra life to those who can pay for them, and its queue is all executives and generals.",
-      "chance": { "fromKey": "synergy", "formula": "0.12*max(0,x-0.12)" },
+      "chance": { "fromKey": "synergy", "formula": "0.12*max(0,x-0.05)" },
       "options": [
         {
           "id": "taxTreatments",
@@ -313,6 +314,486 @@
           "desc": "The count stands, and the courts can argue about the rest.",
           "default": true,
           "effects": { "bureaucrats": -0.05, "syndicates": -0.04, "displaced": -0.04, "order": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "shotsAfterCurfew",
+      "name": "Shots After Curfew",
+      "desc": "A patrol of the {military} has shot eleven people for breaking the curfew of {martialLaw}. They were walking home from the night shift, and the trams had stopped at dusk by order.",
+      "chance": { "fromKey": "martialLaw", "formula": "0.1*max(0,x-0.5)" },
+      "lasts": 6,
+      "effects": { "order": -0.03, "syndicates": -0.04 },
+      "options": [
+        {
+          "id": "tryPatrol",
+          "name": "Court-Martial the Patrol",
+          "desc": "An open trial, with the families in the front row.",
+          "capital": -3,
+          "lasts": 12,
+          "effects": { "military": -0.12, "syndicates": 0.08, "displaced": 0.05, "authority": 0.02 }
+        },
+        {
+          "id": "praisePatrol",
+          "name": "Decorate the Patrol",
+          "desc": "They kept the law they were given, and the medals say so.",
+          "default": true,
+          "lasts": 12,
+          "effects": { "military": 0.08, "syndicates": -0.1, "displaced": -0.06, "separatism": 0.03 }
+        }
+      ]
+    },
+    {
+      "id": "unwantedNeighbours",
+      "name": "Unwanted Neighbours",
+      "desc": "The old residents of a city have barricaded the road to the quarter that {resettlement} is building for the {displaced}. There are children on both sides of the barricade.",
+      "chance": { "fromKey": "resettlement", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "clearRoad",
+          "name": "Clear the Road",
+          "desc": "Police in front, trucks behind, and the keys handed over by nightfall.",
+          "effects": { "displaced": 0.1, "displacement": -0.03, "elites": -0.08, "order": -0.04 }
+        },
+        {
+          "id": "buildElsewhere",
+          "name": "Build Somewhere Else",
+          "desc": "Further out, where nobody has complained yet, and nobody has laid a pipe.",
+          "default": true,
+          "money": -15,
+          "effects": { "displaced": -0.08, "displacement": 0.03, "elites": 0.06 }
+        }
+      ]
+    },
+    {
+      "id": "companyTown",
+      "name": "Company Town",
+      "desc": "{corporations} have fenced off a district they rebuilt under {reclamationContracts}: their own police on the gates, their own coin in the shops, and the rent due in nothing else.",
+      "chance": { "fromKey": "reclamationContracts", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "openFences",
+          "name": "Take Down the Fences",
+          "desc": "The contract was for houses, not for a country.",
+          "capital": -3,
+          "lasts": 24,
+          "effects": { "corporations": -0.12, "corporatePower": -0.03, "syndicates": 0.06, "authority": 0.03 }
+        },
+        {
+          "id": "keepFences",
+          "name": "Let Them Run It",
+          "desc": "The lights are on and the streets are swept, which is more than the ministry managed.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "corporations": 0.08, "corporatePower": 0.04, "reconstruction": 0.03, "syndicates": -0.06 }
+        }
+      ]
+    },
+    {
+      "id": "movingAbroad",
+      "name": "Moving Abroad",
+      "desc": "The lawyers of {corporations} have found that their headquarters were in another bloc all along, and that nothing earned here is owed to the {corporateLevy}.",
+      "chance": { "fromKey": "corporateLevy", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "sealVaults",
+          "name": "Seal the Vaults",
+          "desc": "Freeze every account before the lawyers land.",
+          "money": 20,
+          "effects": { "corporations": -0.14, "economy": -0.04, "syndicates": 0.06, "authority": 0.02 }
+        },
+        {
+          "id": "cutDeal",
+          "name": "Cut Them a Deal",
+          "desc": "A quiet rebate, if the brass plate stays on the door.",
+          "default": true,
+          "money": -15,
+          "effects": { "corporations": 0.1, "corporatePower": 0.02, "syndicates": -0.06, "bureaucrats": -0.04 }
+        }
+      ]
+    },
+    {
+      "id": "taxStrike",
+      "name": "Tax Strike",
+      "desc": "Whole districts have stopped paying the {incomeTax}. The forms come back blank, or burned, or with an empty ration card pinned to them.",
+      "chance": { "fromKey": "incomeTax", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "sendBailiffs",
+          "name": "Send the Bailiffs",
+          "desc": "Door by door, starting with the loudest.",
+          "default": true,
+          "money": 15,
+          "effects": { "bureaucrats": -0.08, "syndicates": -0.1, "order": -0.04, "authority": 0.03 }
+        },
+        {
+          "id": "forgiveArrears",
+          "name": "Forgive the Arrears",
+          "desc": "Write the year off, and call it mercy.",
+          "money": -20,
+          "effects": { "bureaucrats": 0.08, "syndicates": 0.08, "authority": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "ownTreaty",
+      "name": "A Treaty of Their Own",
+      "desc": "One of the bloc's members has signed a treaty with a foreign power by itself. The {elites} point to the {memberCharters}, and to a clause that nobody in the capital remembers reading.",
+      "chance": { "fromKey": "memberCharters", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "tearTreaty",
+          "name": "Tear It Up",
+          "desc": "One bloc, one foreign ministry.",
+          "capital": -3,
+          "lasts": 24,
+          "effects": { "elites": -0.14, "authority": 0.04, "separatism": -0.02, "military": 0.06 }
+        },
+        {
+          "id": "honourTreaty",
+          "name": "Honour the Treaty",
+          "desc": "The ink is dry, and the clause is there.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "elites": 0.1, "separatism": 0.04, "authority": -0.04, "military": -0.06 }
+        }
+      ]
+    },
+    {
+      "id": "burningLibrary",
+      "name": "The Burning Library",
+      "desc": "Teachers of the {heritageSchools} have emptied a university library into the square and sorted it into ours and theirs. The second pile is already alight.",
+      "chance": { "fromKey": "heritageSchools", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "saveLibrary",
+          "name": "Put Out the Fire",
+          "desc": "Water first, questions later, and a guard on the door.",
+          "lasts": 24,
+          "effects": { "technocrats": 0.1, "purity": -0.02, "elites": -0.04, "faithful": -0.04 }
+        },
+        {
+          "id": "burnLibrary",
+          "name": "Let It Burn",
+          "desc": "A people may choose what it remembers.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "purity": 0.03, "technocrats": -0.14, "military": 0.04, "order": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "lastVillage",
+      "name": "The Last Village",
+      "desc": "One village will not leave the lands closed for {biosphereRegeneration}. Its wells are capped and its road has gone to grass, and its people have chained themselves to their doors.",
+      "chance": { "fromKey": "biosphereRegeneration", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "emptyVillage",
+          "name": "Carry Them Out",
+          "desc": "The forest has waited a century. They have had three letters.",
+          "default": true,
+          "effects": { "biosphere": 0.03, "harmony": 0.02, "displacement": 0.02, "displaced": -0.08, "elites": -0.06 }
+        },
+        {
+          "id": "spareVillage",
+          "name": "Fence Them In",
+          "desc": "A fence around the village, and the forest around the fence.",
+          "effects": { "displaced": 0.06, "elites": 0.05, "faithful": 0.03, "biosphere": -0.03, "harmony": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "leasedLimbs",
+      "name": "Leased Limbs",
+      "desc": "A foundry used the {augmentationGrants} to convert its whole night shift: arms, eyes and lungs, all on lease. Now the foundry is bankrupt, and its creditors want the limbs back.",
+      "chance": { "fromKey": "augmentationGrants", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "buyLeases",
+          "name": "Buy Out the Leases",
+          "desc": "Nobody in this bloc loses an arm to a bank.",
+          "money": -25,
+          "effects": { "syndicates": 0.12, "technocrats": 0.05, "supremacy": 0.02, "corporations": -0.04 }
+        },
+        {
+          "id": "enforceLeases",
+          "name": "Let the Courts Decide",
+          "desc": "A contract is a contract, whatever it is bolted to.",
+          "default": true,
+          "effects": { "syndicates": -0.14, "corporations": 0.06, "supremacy": -0.02, "order": -0.03, "faithful": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "backroomClinics",
+      "name": "Backroom Clinics",
+      "desc": "Backroom clinics in the camps sell cut-price youth to everyone the {rejuvenationLicences} price out. Some of the patients wake up younger. Some do not wake up.",
+      "chance": { "fromKey": "rejuvenationLicences", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "raidClinics",
+          "name": "Raid the Clinics",
+          "desc": "Shut them all, and let the queues go home as old as they came.",
+          "default": true,
+          "effects": { "order": 0.03, "displaced": -0.1, "corporations": 0.06, "synergy": -0.02 }
+        },
+        {
+          "id": "openClinics",
+          "name": "Bring Them Inside the Law",
+          "desc": "Cheap permits, and a doctor in every back room.",
+          "money": -20,
+          "effects": { "displaced": 0.08, "welfare": 0.03, "synergy": 0.03, "corporations": -0.05, "faithful": -0.06 }
+        }
+      ]
+    },
+    {
+      "id": "turnedRiver",
+      "name": "The Turned River",
+      "desc": "The engineers of {terraforming} turned a river to save a city, and the valley it used to water is dying. Its people have walked to the dam, and brought their dead cattle with them.",
+      "chance": { "fromKey": "terraforming", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "turnRiverBack",
+          "name": "Turn It Back",
+          "desc": "The city can build a higher wall.",
+          "money": -20,
+          "lasts": 24,
+          "effects": { "biosphere": 0.03, "elites": 0.08, "displaced": 0.04, "reconstruction": -0.04, "mastery": -0.02 }
+        },
+        {
+          "id": "keepRiver",
+          "name": "Leave It Where It Is",
+          "desc": "The city has more people, and rivers do not vote.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "reconstruction": 0.03, "mastery": 0.02, "displacement": 0.03, "elites": -0.1, "biosphere": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "pulpitVerdict",
+      "name": "Verdict from the Pulpit",
+      "desc": "A court of the {faithCouncils} has condemned a surgeon of the {technocrats} for remaking what God made. The sentence is to be carried out in public, tomorrow at noon.",
+      "chance": { "fromKey": "faithCouncils", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "overruleCourt",
+          "name": "Overrule the Court",
+          "desc": "There is one law in this bloc, and nobody carried it down a mountain.",
+          "capital": -3,
+          "effects": { "technocrats": 0.1, "faithful": -0.15, "authority": 0.03, "divinity": -0.02 }
+        },
+        {
+          "id": "upholdCourt",
+          "name": "Let the Sentence Stand",
+          "desc": "The councils were given a gavel. This is what it is for.",
+          "default": true,
+          "effects": { "faithful": 0.08, "divinity": 0.03, "technocrats": -0.15, "authority": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "doorToDoor",
+      "name": "Door to Door",
+      "desc": "The {purity} go from door to door with lists of their own, asking every household for its grandparents. In some districts, the police have lent them the addresses.",
+      "chance": 1,
+      "when": [{ "key": "purityCrusade", "above": 1 }],
+      "options": [
+        {
+          "id": "banLists",
+          "name": "Outlaw Them",
+          "desc": "Their banners come down tonight, and their leaders with them.",
+          "capital": -6,
+          "lasts": 36,
+          "effects": { "purity": -0.2, "military": -0.18, "elites": -0.1, "faithful": -0.06, "order": -0.05, "separatism": 0.03 }
+        },
+        {
+          "id": "badgesForLists",
+          "name": "Give Them Badges",
+          "desc": "A badge, a wage and a commanding officer. Most of them only ever wanted the first.",
+          "money": -20,
+          "lasts": 36,
+          "effects": { "purity": -0.13, "military": 0.06, "displaced": -0.08, "technocrats": -0.04, "order": 0.03 }
+        },
+        {
+          "id": "letThemKnock",
+          "name": "Let Them Knock",
+          "desc": "Nobody whose papers are in order has anything to fear.",
+          "default": true,
+          "capital": 4,
+          "lasts": 24,
+          "effects": { "purity": 0.04, "military": 0.15, "elites": 0.08, "faithful": 0.05, "displaced": -0.1, "technocrats": -0.05, "order": -0.04 }
+        }
+      ]
+    },
+    {
+      "id": "forestCourt",
+      "name": "The Forest Court",
+      "desc": "The {harmony} have put a mining foreman on trial in the forest, with a river for a plaintiff. The verdict reached the ministries this morning, with an invitation to the next hearing.",
+      "chance": 1,
+      "when": [{ "key": "greenInsurgency", "above": 1 }],
+      "options": [
+        {
+          "id": "sweepForest",
+          "name": "Send In the Army",
+          "desc": "Soldiers under the trees, and the foreman home by supper.",
+          "capital": -6,
+          "lasts": 36,
+          "effects": { "harmony": -0.2, "displaced": -0.18, "technocrats": -0.1, "syndicates": -0.06, "order": -0.05, "separatism": 0.03 }
+        },
+        {
+          "id": "riverLawyer",
+          "name": "Give the River a Lawyer",
+          "desc": "A real court, real judges, and a seat in it for the trees.",
+          "money": -20,
+          "lasts": 36,
+          "effects": { "harmony": -0.13, "displaced": 0.06, "corporations": -0.08, "military": -0.04, "biosphere": 0.03 }
+        },
+        {
+          "id": "leaveForest",
+          "name": "Stay Out of the Woods",
+          "desc": "What happens under the trees is between the trees and the company.",
+          "default": true,
+          "capital": 4,
+          "lasts": 24,
+          "effects": { "harmony": 0.04, "displaced": 0.15, "technocrats": 0.08, "syndicates": 0.05, "corporations": -0.1, "military": -0.05, "order": -0.04 }
+        }
+      ]
+    },
+    {
+      "id": "emptiedTemple",
+      "name": "The Emptied Temple",
+      "desc": "The {supremacy} have emptied a temple and filled it with operating tables. Every patient signed for it, they say. The doctors point out that some signed with the new hand.",
+      "chance": 1,
+      "when": [{ "key": "machineZeal", "above": 1 }],
+      "options": [
+        {
+          "id": "emptyAgain",
+          "name": "Empty It Again",
+          "desc": "Cut the power, count the patients, and arrest the surgeons.",
+          "capital": -6,
+          "lasts": 36,
+          "effects": { "supremacy": -0.2, "technocrats": -0.18, "corporations": -0.1, "order": -0.05, "separatism": 0.03 }
+        },
+        {
+          "id": "licenseTemple",
+          "name": "Give Them a Hospital",
+          "desc": "A licence, an ethics board, and a building that was never holy.",
+          "money": -20,
+          "lasts": 36,
+          "effects": { "supremacy": -0.13, "technocrats": 0.06, "faithful": -0.08, "displaced": -0.04, "economy": 0.03 }
+        },
+        {
+          "id": "letThemOperate",
+          "name": "Let Them Operate",
+          "desc": "Nobody was ever promised the body they were born in.",
+          "default": true,
+          "capital": 4,
+          "lasts": 24,
+          "effects": { "supremacy": 0.04, "technocrats": 0.15, "corporations": 0.08, "faithful": -0.1, "displaced": -0.05, "order": -0.04 }
+        }
+      ]
+    },
+    {
+      "id": "sweetWater",
+      "name": "Sweet Water",
+      "desc": "The {synergy} have tipped their serum into the water of a whole quarter, so that nobody there need ever ask for a permit again. The first gills were reported this morning.",
+      "chance": 1,
+      "when": [{ "key": "splicerRiots", "above": 1 }],
+      "options": [
+        {
+          "id": "shutMains",
+          "name": "Shut the Mains",
+          "desc": "Burn the vats, and arrest whoever glows in the dark.",
+          "capital": -6,
+          "lasts": 36,
+          "effects": { "synergy": -0.2, "corporations": -0.18, "technocrats": -0.1, "syndicates": -0.06, "order": -0.05, "separatism": 0.03 }
+        },
+        {
+          "id": "permitsForAll",
+          "name": "Permits for Everyone",
+          "desc": "A licence for all who want one, and clean water for everyone else.",
+          "money": -20,
+          "lasts": 36,
+          "effects": { "synergy": -0.13, "corporations": 0.06, "faithful": -0.08, "bureaucrats": -0.04, "welfare": 0.03 }
+        },
+        {
+          "id": "letItRun",
+          "name": "Let It Run",
+          "desc": "The ministers drank theirs at noon, in front of the cameras.",
+          "default": true,
+          "capital": 4,
+          "lasts": 24,
+          "effects": { "synergy": 0.04, "corporations": 0.15, "technocrats": 0.08, "syndicates": 0.05, "faithful": -0.1, "bureaucrats": -0.05, "order": -0.04 }
+        }
+      ]
+    },
+    {
+      "id": "midnightDam",
+      "name": "The Midnight Dam",
+      "desc": "The {mastery} closed a dam of their own at midnight, and by morning a valley that was on every map lay under a lake that was on none. They have sent the government the bill.",
+      "chance": 1,
+      "when": [{ "key": "terraformerZeal", "above": 1 }],
+      "options": [
+        {
+          "id": "blowDam",
+          "name": "Blow It Up",
+          "desc": "Engineers against engineers, and ours have the explosives.",
+          "capital": -6,
+          "lasts": 36,
+          "effects": { "mastery": -0.2, "corporations": -0.18, "military": -0.1, "bureaucrats": -0.06, "order": -0.05, "separatism": 0.03 }
+        },
+        {
+          "id": "buildersPayroll",
+          "name": "Put Them on the Payroll",
+          "desc": "Permits, inspectors and a budget line. They may build whatever survives the paperwork.",
+          "money": -20,
+          "lasts": 36,
+          "effects": { "mastery": -0.13, "corporations": 0.06, "displaced": -0.08, "elites": -0.04, "reconstruction": 0.03 }
+        },
+        {
+          "id": "mapTheLake",
+          "name": "Put It on the Map",
+          "desc": "It is, everyone agrees, a very good dam.",
+          "default": true,
+          "capital": 4,
+          "lasts": 24,
+          "effects": { "mastery": 0.04, "corporations": 0.15, "military": 0.08, "bureaucrats": 0.05, "displaced": -0.1, "elites": -0.05, "order": -0.04 }
+        }
+      ]
+    },
+    {
+      "id": "kneelingSquare",
+      "name": "The Kneeling Square",
+      "desc": "The {divinity} have filled the square outside the government's door, a hundred thousand of them, on their knees. They will get up, they say, when the last laboratory closes.",
+      "chance": 1,
+      "when": [{ "key": "holyFervor", "above": 1 }],
+      "options": [
+        {
+          "id": "clearSquare",
+          "name": "Clear the Square",
+          "desc": "Water cannon at dawn, and no candles after dark.",
+          "capital": -6,
+          "lasts": 36,
+          "effects": { "divinity": -0.2, "faithful": -0.18, "elites": -0.1, "displaced": -0.06, "order": -0.05, "separatism": 0.03 }
+        },
+        {
+          "id": "receiveElders",
+          "name": "Receive Their Elders",
+          "desc": "Tea, a photograph, and one laboratory closed for repairs.",
+          "money": -20,
+          "lasts": 36,
+          "effects": { "divinity": -0.13, "faithful": 0.06, "technocrats": -0.08, "corporations": -0.04, "order": 0.03 }
+        },
+        {
+          "id": "letThemPray",
+          "name": "Let Them Pray",
+          "desc": "No government ever fell to a prayer. Not in one night.",
+          "default": true,
+          "capital": 4,
+          "lasts": 24,
+          "effects": { "divinity": 0.04, "faithful": 0.15, "elites": 0.08, "displaced": 0.05, "technocrats": -0.1, "corporations": -0.05, "order": -0.04 }
         }
       ]
     },

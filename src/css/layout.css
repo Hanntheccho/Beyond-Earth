@@ -57,10 +57,9 @@
    own inside, and their close key (.close-key, buttons.css) sits at the top of that
    border, which the window, not scrolling itself, leaves uncut. Their size includes
    their border. A window is as tall as its content, up to --view-window-max-height or
-   the room between the top bar and the ticker, and when its content changes it grows or
-   shrinks to it smoothly (view-window.js, is-fitting). Each opens centered in that room,
-   its own spot, by its auto margins, or at its left edge when it is wider than the
-   screen, which cuts it off. Dragging a window from anywhere on it but its keys, links
+   the room between the top bar and the ticker, and when its content changes it takes its
+   new height at once. Each opens centered in that room, its own spot, by its auto margins,
+   or at its left edge when it is wider than the screen, which cuts it off. Dragging a window from anywhere on it but its keys, links
    and scrollbar moves it (view-window.js, inline insets), and the one touched last comes
    in front, over the other floating boxes too (front.js). view-toggle.js opens and
    closes the windows (the hidden attribute). Their cut corners and the texture of their
@@ -88,8 +87,6 @@
     cursor: grabbing;
     user-select: none;
 }
-/* While its height eases to its content's (view-window.js). */
-.view-window.is-fitting { transition: height var(--transition-time-mid) ease; }
 /* The government window (government.js) is as wide as the screen lets it be without going
    under the turn panel, and always as tall as it may be, so that it stays put as its
    sections fold away and unfold; and the event window (events.js) is narrower than the
@@ -115,7 +112,8 @@
 }
 
 /* Title bar over a panel's content, the one every panel has: the treemaps', the
-   ledgers', the fact sheets' sections' and the options menu's. It is a rail: its name
+   ledgers', the fact sheets' sections', the options menu's, and the POIs' over their
+   popups' and tooltips' text (tooltip.css). It is a rail: its name
    (.title-bar-name), after its icon if it has one (.icon-name, base.css), then a line
    that runs on to the bar's end, or to what more the bar has to say at a glance
    (.title-bar-info): a total (ledger.js), a count or a date (factsheet.js). While there is
@@ -123,8 +121,7 @@
    takes the place of the name's icon, so the name stays where it is. Where the room runs
    short, the line gives way first, then the name wraps. Variations:
      .is-title  the name of all that follows in its window or popup, such as a bloc's:
-                bigger, with no line, and what more it says, a bloc's regime, in capitals
-                like the name.
+                bigger, and what more it says, a bloc's regime, in capitals like the name.
    Kept last in this file, after the panel rules. */
 .title-bar {
     display: flex;
@@ -167,13 +164,23 @@
     margin-right: calc(.6ch - var(--space-s));
 }
 .title-bar > .btn-nav:not([hidden]) + .icon-name > img { display: none; }
-.title-bar.is-title::after { border-color: transparent; }
 .title-bar.is-title > .title-bar-name { font-size: var(--fnt-size-h2); }
+.title-bar.is-title > .icon-name > img {
+    width: 1.1em;
+    height: 1.1em;
+}
 .title-bar.is-title > .title-bar-info { text-transform: uppercase; }
 .title-bar.is-title .inline-icon {
     height: 1.6em;
     vertical-align: -.45em;
 }
-.view-window .title-bar.is-title { min-height: calc(var(--fnt-size-h1) * 2); }
+/* In a window, bigger still, with as much room around it as over a popup's text
+   (tooltip.css). The room above it is the window's own (.div-win), which it lies over, so it
+   keeps it while it is stuck at the top (factsheet.css). */
+.view-window .title-bar.is-title {
+    min-height: 0;
+    margin-top: calc(-1 * var(--space-s));
+    padding-block: var(--space-s);
+}
 .view-window .title-bar.is-title > .title-bar-name { font-size: var(--fnt-size-h1); }
 

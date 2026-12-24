@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!-- enact.svg - The key that enacts a policy change (src/js/factsheet.js): a stamp over the
-     line it leaves, drawn on the frame of the other keys' icons (data.svg, menu.svg,
-     play.svg). The key shows its frame, its line and its stamp apart, so the stamp can come
+     line it leaves, drawn on the frame of the other keys' icons (data.svg, menu.svg).
+     The key shows its frame, its line and its stamp apart, so the stamp can come
      down (src/css/factsheet.css cuts them out by where they lie, .factsheet-enact): a new
      drawing must leave each in its place, with room between them. -->
 

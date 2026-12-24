@@ -28,7 +28,9 @@
     body::before,
     body::after,
     .globe-ring::before,
-    .factsheet-enact::after {
+    .factsheet-enact::after,
+    .factsheet-banner::after,
+    .factsheet-stance-key::before {
         animation: none !important;
         transition: none !important;
         animation-delay: 0ms !important;
@@ -59,7 +61,9 @@ body.reduced-motion :is(
 body.reduced-motion::before,
 body.reduced-motion::after,
 body.reduced-motion .globe-ring::before,
-body.reduced-motion .factsheet-enact::after {
+body.reduced-motion .factsheet-enact::after,
+body.reduced-motion .factsheet-banner::after,
+body.reduced-motion .factsheet-stance-key::before {
     animation: none !important;
     transition: none !important;
     animation-delay: 0ms !important;

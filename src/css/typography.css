@@ -1,43 +1,82 @@
-/* typography.css - Links, paragraphs, heading levels and .ph* helpers. */
+/* typography.css - Links, paragraphs, quotes, the headings within a text and .ph* helpers. */
 
 a {
     text-decoration: none;
     color: inherit;
 }
 
-cite {
-    color: var(--clr-cite);
-}
-
-p {
+p,
+blockquote {
+    margin: 1em 0;
     font-size: var(--fnt-size-text);
     letter-spacing: calc(var(--letter-spacing) / 2);
     line-height: 1.5;
-    color: var(--clr-p);
-    margin-block: 1em;
 }
-/* Headings and keyword highlights. Their lines are only as tall as the font, which also
-   keeps a highlight within its paragraph's line height, so it never makes its line
-   taller. */
-h1, h2, .ph1, .ph2, .ph3 {
+p { color: var(--clr-p); }
+
+/* A quote, which opens a description or an event (loc.js quoteOf), or lies within a
+   description as a <blockquote>: the size of the text it goes with, set apart by its italics
+   and the text color alone. Who said it closes it (<cite>), after the dash that goes before
+   a name, drawn out into a line. A name too long for one line wraps, after a dash cut
+   short. */
+blockquote {
+    color: var(--clr-quote);
+    font-style: italic;
+}
+blockquote > p { color: inherit; }
+blockquote > cite {
+    display: flex;
+    gap: var(--space-s);
+    margin-top: .25em;
+    color: var(--clr-data);
+    font-style: normal;
+}
+blockquote > cite::before {
+    content: "";
+    flex: 1 0 3ch;
+    margin-top: calc(.5lh - 1px);
+    border-top: var(--border);
+}
+
+/* A heading within a description (data/loc), like a section's title bar in the windows
+   (.title-bar, layout.css): its name, after its icon, if it has one, then a line that runs
+   on to the end of the row. */
+h2 {
+    display: flex;
+    align-items: center;
+    gap: .6ch;
+    margin: var(--space-m) 0 var(--space-s);
+    color: var(--clr-body);
+    font-size: var(--fnt-size-text);
+    font-weight: bold;
+    letter-spacing: var(--letter-spacing);
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+h2:first-child { margin-top: 0; }
+h2::after {
+    content: "";
+    flex: 1;
+    margin-left: calc(var(--space-s) - .6ch);
+    border-top: var(--border);
+}
+h2 > img {
+    width: 1.4em;
+    height: 1.4em;
+}
+
+/* Keyword highlights (loc.js), strongest first. Their lines are only as tall as the font,
+   within their paragraph's line height, so they never make their line taller. */
+.ph1, .ph2, .ph3 {
     font-weight: bold;
     letter-spacing: var(--letter-spacing);
     text-transform: uppercase;
     line-height: 1;
 }
-
-h1 {
-    font-size: var(--fnt-size-h1);
-}
-h2 {
-    font-size: var(--fnt-size-h2);
-    color: var(--clr-h2);
-}
-
-/* Keyword highlights (loc.js), strongest first. .ph1 is shown in reverse: the base color
-   (--clr-ph1, tokens.css) on a bar in the text color, drawn as a gradient so it can be
-   shorter than the text and centered on it. Its left padding matches the letter spacing
-   that follows every letter, the last one too, so the word sits centered on the bar. */
+/* .ph1 is shown in reverse: the base color (--clr-ph1, tokens.css) on a bar in the text color,
+   drawn as a gradient so it can be shorter than the text and centered on it. Its left padding
+   matches the letter spacing that follows every letter, the last one too, so the word sits
+   centered on the bar. */
 .ph1 {
     font-size: var(--fnt-size-h2);
     color: var(--clr-ph1);
@@ -52,3 +91,4 @@ h2 {
 .ph3 {
     color: var(--clr-ph3);
 }
+

@@ -2,9 +2,9 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   width="100mm"
-   height="100mm"
-   viewBox="0 0 100 100"
+   width="18.708866mm"
+   height="18.708866mm"
+   viewBox="0 0 18.708866 18.708866"
    version="1.1"
    id="svg1"
    inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
@@ -23,9 +23,9 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#505050"
      inkscape:document-units="mm"
-     inkscape:zoom="0.68862935"
-     inkscape:cx="-29.0432"
-     inkscape:cy="434.92192"
+     inkscape:zoom="3.8954759"
+     inkscape:cx="20.279936"
+     inkscape:cy="98.447536"
      inkscape:window-width="1920"
      inkscape:window-height="991"
      inkscape:window-x="-9"
@@ -35,6 +35,22 @@
      showgrid="false" />
   <defs
      id="defs1">
+    <inkscape:path-effect
+       effect="mirror_symmetry"
+       start_point="6.4515183,6.4515613"
+       end_point="56.451516,56.451559"
+       center_point="31.451517,31.45156"
+       id="path-effect1"
+       is_visible="true"
+       lpeversion="1.2"
+       lpesatellites="#path1"
+       mode="vertical"
+       discard_orig_path="false"
+       fuse_paths="false"
+       oposite_fuse="false"
+       split_items="true"
+       split_open="false"
+       link_styles="false" />
     <inkscape:path-effect
        effect="mirror_symmetry"
        start_point="35.355339,-35.355339"
@@ -55,25 +71,17 @@
   <g
      inkscape:label="Layer 1"
      inkscape:groupmode="layer"
-     id="layer1">
+     id="layer1"
+     transform="translate(16.66875,-105.30417)">
     <path
-       id="rect1"
-       style="fill:#ffffff;stroke-width:1.60467;stroke-linejoin:round;stroke-opacity:0.920611"
-       d="M 0 0 L 0 100.0001 L 100.0001 100.0001 L 100.0001 0 L 0 0 z M 9.9999064 9.9999064 L 90.000191 9.9999064 L 90.000191 90.000191 L 9.9999064 90.000191 L 9.9999064 9.9999064 z " />
+       id="rect1-8"
+       style="fill:#ffffff;stroke-width:5.76598;stroke-linejoin:round;stroke-opacity:0.920611"
+       d="M 6.4515072,6.4515484 V 56.451548 H 56.451507 V 6.4515484 Z m 4.9999998,4.9999996 h 40 v 40 h -40 z"
+       transform="matrix(0.18708867,0.18708867,-0.18708867,0.18708867,-7.3143089,102.89015)" />
     <path
-       id="rect3"
-       style="display:none;fill:#ffffff;stroke-width:1.66844;stroke-linejoin:round;stroke-opacity:0.920611"
-       d="M 19.999813,19.999813 V 35.99987 H 79.999768 V 19.999813 Z m 0,22.000207 V 58.000077 H 79.999768 V 42.00002 Z m 0,22.000208 v 15.99954 h 59.999955 v -15.99954 z" />
-    <path
-       id="rect7"
-       style="display:none;fill:#ffffff;stroke-width:3.29936;stroke-linejoin:round;stroke-opacity:0.920611"
-       d="m 19.999813,19.999813 v 13.00024 h 59.999955 v -13.00024 z m 0,23.000146 v 13.00024 h 59.999955 v -13.00024 z m 0,23.000147 V 79.999768 H 79.999768 V 66.000106 Z" />
-    <path
-       id="rect9"
-       style="fill:#ffffff;stroke-width:1.16215;stroke-linejoin:round;stroke-opacity:0.920611"
-       d="m 56.568013,-21.21337 35.355739,35.355739 v -35.355374 z m -7.070705,7.070705 35.355739,35.355739 H 49.497673 Z"
-       transform="rotate(45)"
-       inkscape:path-effect="#path-effect10"
-       inkscape:original-d="M 56.568013,-21.21337 91.923752,14.142369 V -21.213005 Z" />
+       id="rect2"
+       style="display:inline;fill:#ffffff;stroke-width:5.50971;stroke-linejoin:round;stroke-opacity:0.920611"
+       d="m 16.451924,20.904344 v 25.546995 h 25.546994 z m 4.452563,-4.452563 25.546994,25.546995 V 16.451781 Z"
+       transform="matrix(0.18708867,0.18708867,-0.18708867,0.18708867,-7.3143089,102.89015)" />
   </g>
 </svg>

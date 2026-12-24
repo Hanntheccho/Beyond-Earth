@@ -1,8 +1,7 @@
 // ledger.js - Ledgers: live lists of items, all of one kind (ledger.css). Each row has
 // the item's name on the left, after its icon if it has one, and on the right its
 // figures, its value with its unit right after it and then its change, and after a gap
-// a sparkline of its history. What a row shows is its line's to say: a market link's,
-// in a fact sheet, shows the pushing item's change weighted by the link.
+// a sparkline of its history (feedLine).
 // The market window has one ledger per <div data-ledger="feed id"> in index.html (the
 // blocs, corps and goods), mounted here; a bloc's or a corp's fact sheet mounts its own
 // with mountLedger (factsheet.js), in its market section.
@@ -16,8 +15,7 @@
 // layout.css). Where they are the parts of one thing, such as a bloc's members, or all the
 // blocs, that is the thing itself, in a ledger of its own there, of one row (is-total,
 // ledger.css), so it shows how it moves as well; the goods, each with a unit of its own, do
-// not add up, so they have none. A fact sheet's market links have the total of their
-// changes there (hasTotal).
+// not add up, so they have none.
 // A row's browser tooltip can tell more: goodsTooltip lists the goods that push an item
 // or an entry above it (data/relations.json), each with its effect, how far the good's
 // move from its start shifts where the item rests, in percent. Tooltips are filled when
@@ -29,7 +27,7 @@ import { createSparkline, updateSparkline } from './sparkline.js';
 
 const valueFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const percentFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
-const percentText = value => `${percentFormat.format(value)}%`;
+export const percentText = value => `${percentFormat.format(value)}%`;
 
 // Number tween and row slide; a turn played mid-tween goes on from the numbers on screen.
 const DURATION = 700;
@@ -43,8 +41,7 @@ const keyOf = item => item.tag || item.name;
 export const shiftPercent = shift => (Math.exp(shift) - 1) * 100;
 
 // What a row shows of an item of a feed's tree: its name after its feed's icon
-// (data-icon in index.html), value, unit, trend change and history. A ledger's line() can
-// show something else, or more (see mountLedger).
+// (data-icon in index.html), value, unit, trend change and history.
 export function feedLine(item) {
     return {
         key: keyOf(item),
@@ -57,15 +54,11 @@ export function feedLine(item) {
     };
 }
 
-// Row orders: the biggest first, by value, by change, or by the change's size either way.
+// Row orders: the biggest first, by value, or by change.
 const SORTS = {
     value: (a, b) => b.value - a.value,
-    change: (a, b) => b.change - a.change,
-    magnitude: (a, b) => Math.abs(b.change) - Math.abs(a.change)
+    change: (a, b) => b.change - a.change
 };
-
-// What some changes, in percent, come to together: compounded, as shifts in log terms add up.
-const compounded = changes => (changes.reduce((product, change) => product * (1 + change / 100), 1) - 1) * 100;
 
 // Each node of a feed's tree with the node above it (null at the top), by the tree's
 // root: built once the tree is in, as trees never change shape.
@@ -110,37 +103,19 @@ export function goodsTooltip(feed, item) {
     ].join('\n');
 }
 
-// Mounts a ledger in host, which takes the base class, and keeps it up to date while it,
-// or what shares its panel if its title bar shows its total, is on screen. options:
-//   feed           the feed whose ticks redraw it (simulation.js), if any
+// Mounts a ledger in host, which takes the base class, and keeps it up to date while it is
+// on screen. options:
+//   feed           the feed whose ticks redraw it (simulation.js)
 //   items()        the items to show, read on every redraw
-//   line(item)     what an item's row shows (feedLine by default): { key, name, value,
-//                  unit, change, history }, and if it likes, its icon (an image's url)
 //   sort           one of SORTS, value by default
 //   tooltip(item)  a row's browser tooltip, if any
-//   hasTotal       whether its title bar shows at its end what the rows' changes come to
-//                  together (compounded), in the color of the way that goes
-//   bar            its title bar: by default, the one above it in its panel
-// Returns { refresh, destroy }: refresh() redraws it with the items as they are now (a
-// ledger without a feed draws only then), and destroy() stops it.
-export function mountLedger(host, { feed = null, items, line: lineOf = feedLine, sort = 'value', tooltip = null, hasTotal = false, bar = host.parentElement?.querySelector(':scope > .title-bar') }) {
+// Returns { refresh, destroy }: refresh() redraws it with the items as they are now, and
+// destroy() stops it.
+export function mountLedger(host, { feed, items, sort = 'value', tooltip = null }) {
     host.classList.add('ledger');
-    const label = host.dataset.ledger || bar?.querySelector(':scope > .title-bar-name')?.textContent || 'ledger';
-    if (!SORTS[sort]) console.warn(`Ledger "${label}": unknown sort "${sort}", so it sorts by value`);
-    if (hasTotal && !bar) console.warn(`Ledger "${label}": no title bar (.title-bar) above it, so its total shows nowhere`);
+    if (!SORTS[sort]) console.warn(`Ledger "${host.dataset.ledger ?? ''}": unknown sort "${sort}", so it sorts by value`);
     const compare = SORTS[sort] || SORTS.value;
-    // The total's place, at the end of the title bar (layout.css): paintTotal() keeps it up
-    // to date.
-    let totalEl = null;
-    if (hasTotal && bar) {
-        const info = document.createElement('span');
-        info.className = 'title-bar-info';
-        totalEl = document.createElement('span');
-        info.append(totalEl);
-        bar.append(info);
-    }
     const rows = new Map();
-    let lastTotal = null;
     let raf = 0;
     let inViewport = false;
     let renderQueued = false;
@@ -219,16 +194,6 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
         }
     }
 
-    function paintTotal() {
-        if (!totalEl || !rows.size) return;
-        const change = compounded([...rows.values()].map(entry => entry.cur.change));
-        const text = percentText(change);
-        if (text === lastTotal) return;
-        lastTotal = text;
-        totalEl.className = change < 0 ? 'is-negative' : 'is-positive';
-        totalEl.textContent = text;
-    }
-
     function step(now) {
         const reduced = motionPreference.matches;
         let active = false;
@@ -240,7 +205,6 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
             paint(entry);
             if (progress < 1) active = true;
         });
-        paintTotal();
         raf = active && !document.hidden && inViewport && !stopped ? requestAnimationFrame(step) : 0;
     }
 
@@ -249,7 +213,7 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
     }
 
     function render() {
-        const shown = items().map(item => ({ item, line: lineOf(item) }));
+        const shown = items().map(item => ({ item, line: feedLine(item) }));
         if (!shown.length) return;
         shown.sort((a, b) => compare(a.line, b.line));
         const keys = new Set(shown.map(({ line }) => line.key));
@@ -258,10 +222,12 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
         const orderChanged = host.children.length !== shown.length
             || shown.some(({ line }, index) => host.children[index].dataset.itemKey !== line.key);
 
-        // FLIP "first": remember where each existing row is before reordering.
+        // FLIP "first": remember where each row that stays is before reordering.
         const firstRects = new Map();
         if (!reduced && orderChanged) {
-            rows.forEach((entry, key) => firstRects.set(key, entry.row.getBoundingClientRect()));
+            rows.forEach((entry, key) => {
+                if (keys.has(key)) firstRects.set(key, entry.row.getBoundingClientRect());
+            });
         }
 
         // Drop rows whose items disappeared; create rows for new items.
@@ -342,7 +308,7 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
     }
 
     const stops = [
-        observeVisibility(totalEl ? bar.parentElement : host, isVisible => {
+        observeVisibility(host, isVisible => {
             const changed = inViewport !== isVisible;
             inViewport = isVisible;
             if (!inViewport) {
@@ -351,9 +317,9 @@ export function mountLedger(host, { feed = null, items, line: lineOf = feedLine,
             } else if (changed) {
                 requestRender();
             }
-        })
+        }),
+        feed.subscribe(requestRender)
     ];
-    if (feed) stops.push(feed.subscribe(requestRender));
     document.addEventListener('visibilitychange', requestRender);
 
     return {

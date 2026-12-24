@@ -11,7 +11,6 @@
 // size. view-toggle.js opens and closes the windows.
 import { readStored, writeStored } from './storage.js';
 import { makeDraggable, pressesControl, withinScreen } from './drag.js';
-import { motionPreference } from './motion.js';
 
 const windows = [...document.querySelectorAll('.view-window')];
 
@@ -39,37 +38,6 @@ function place(view) {
     spot.y = fitted.y - origin.top;
     // Placed by its left and top alone, which also lets go of the centering margins.
     view.style.inset = `${Math.round(spot.y)}px auto auto ${Math.round(spot.x)}px`;
-}
-
-// A window's height when last seen on screen, which a change of content eases from.
-const heights = new Map();
-
-// Eases a window's height from what it was to what its content now makes it: held at the
-// old height, then sent to the new one under the is-fitting transition (layout.css),
-// and let go once there, so it follows its content again. With reduced motion, or off
-// screen, it just takes the new height.
-function fitHeight(view) {
-    const height = view.offsetHeight;
-    const last = heights.get(view);
-    if (view.classList.contains('is-fitting')) return;
-    heights.set(view, height);
-    if (!last || !height || Math.abs(height - last) < 1 || motionPreference.matches) return;
-    view.style.height = `${last}px`;
-    view.getBoundingClientRect();
-    view.classList.add('is-fitting');
-    view.style.height = `${height}px`;
-    const done = event => {
-        if (event && (event.target !== view || event.propertyName !== 'height')) return;
-        view.removeEventListener('transitionend', done);
-        clearTimeout(fallback);
-        view.classList.remove('is-fitting');
-        view.style.removeProperty('height');
-        // The content may have changed again on the way: ease to it as well.
-        fitHeight(view);
-    };
-    // In case the transition never runs (no time to it, or the window hidden meanwhile).
-    const fallback = setTimeout(done, parseFloat(getComputedStyle(view).transitionDuration) * 1000 + 100);
-    view.addEventListener('transitionend', done);
 }
 
 function moveTo(view, x, y) {
@@ -118,12 +86,8 @@ function setUpMoving(view) {
 
 windows.forEach((view) => {
     restore(view);
-    // Placed again whenever its size changes, which includes coming on screen, and eased
-    // to the new height when its content made it change.
-    new ResizeObserver(() => {
-        place(view);
-        fitHeight(view);
-    }).observe(view);
+    // Placed again whenever its size changes, which includes coming on screen.
+    new ResizeObserver(() => place(view)).observe(view);
     setUpMoving(view);
 });
 

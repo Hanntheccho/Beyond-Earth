@@ -11,6 +11,7 @@
     position: relative;
     width: 100%;
     aspect-ratio: 1 / var(--treemap-ratio);
+    overflow: hidden; /* what a zoom between levels takes past the board */
 }
 /* Set off from the title bar above it, which names the level on screen, and from the ledger
    of the same items under it, in the market window. */
@@ -24,18 +25,15 @@
     font-size: var(--fnt-size-bttn);
     letter-spacing: var(--letter-spacing);
 }
-/* Background art (the shared rule is in base.css): a share of the board's width, or of
-   its height on a board shorter than it is wide, so it stays whole. */
-.treemap::before {
-    background-image: var(--img-url-alt);
-    background-size: calc(80% * min(1, var(--treemap-ratio)));
+/* A level of the tree: while the board zooms from one to another, both lie over each other.
+   treemap.js sizes the SVG in it to the host width in real pixels, so CSS does not scale it. */
+.treemap-level {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
 }
-/* treemap.js sizes the SVG to the host width in real pixels, so CSS does not scale it. */
-.treemap svg {
-    position: relative;
-    display: block;
-    overflow: visible;
-}
+.treemap-level.is-leaving { pointer-events: none; }
+.treemap-level > svg { display: block; }
 
 /* Each tile's color follows its direction, and its fill strength follows the size of
    its change (--treemap-strength, from 0 to 1, set by treemap.js): from the faint fill
@@ -64,7 +62,6 @@
     --treemap-fill-opacity-hover: calc(var(--fill-opacity-faint) * 2);
 }
 .treemap-tile {
-    color: var(--treemap-color, var(--clr-neutrale));
     transition:
         --treemap-color var(--transition-time-clr) ease,
         --treemap-strength var(--transition-time-clr) ease,
@@ -84,25 +81,43 @@
         + var(--treemap-strength) * (var(--treemap-fill-opacity-full) - var(--fill-opacity-faint))
         + var(--treemap-hover) * var(--treemap-fill-opacity-hover)
     );
+}
+/* The outline is quieter than the label: solid on a tile that opens (treemap.js adds
+   has-children), and dashed on one with nothing in it. It is in the text color on the tile
+   pointed at, here or at its row in the ledger beside the board (treemap.js linkPointing). */
+.treemap-surface {
     stroke: var(--treemap-color, var(--clr-neutrale));
+    stroke-opacity: .75;
     stroke-width: var(--stroke-width);
 }
-/* Leaf tiles (the last children, with nothing to drill into) get a dashed outline;
-   tiles that open into their children keep the solid one. treemap.js adds has-children. */
-.treemap-tile:not(.has-children) .treemap-surface {
-    stroke-dasharray: var(--stroke-dasharray);
+.treemap-tile:not(.has-children) > .treemap-surface { stroke-dasharray: var(--stroke-dasharray); }
+.treemap-tile:is(.is-pointed, :focus-visible) > .treemap-surface {
+    stroke: var(--clr-body);
+    stroke-opacity: 1;
+    stroke-width: calc(2 * var(--stroke-width));
 }
+/* A tile with more in it is filled by its parts, which lie under it: each in its own color,
+   as strong as a tile's would be. Theirs is the fill itself that fades, which costs less than
+   the tiles' way, as there are many of them, and nothing but the strength changes it. */
+.treemap-tile.has-children > .treemap-surface { fill-opacity: calc(var(--treemap-hover) * var(--treemap-fill-opacity-hover)); }
+.treemap-part {
+    fill: var(--clr-neutrale);
+    fill-opacity: calc(var(--fill-opacity-faint) + var(--treemap-strength) * (var(--treemap-fill-opacity-full) - var(--fill-opacity-faint)));
+    transition: fill var(--transition-time-clr) ease, fill-opacity var(--transition-time-clr) ease;
+}
+.treemap-part[data-direction="positive"] { fill: var(--clr-positive); }
+.treemap-part[data-direction="negative"] { fill: var(--clr-negative); }
 
-/* One label per tile: its name in the tile color, then its change on the last line
-   (treemap.js always puts it there), mixed toward the base color so it reads darker in
-   the dark theme and lighter in the light one. Mixed instead of using filter:
-   brightness(), which would put every label in its own filter layer and redraw it on
-   each frame of a tween. */
+/* One label per tile: its name in the text color, then its change on the last line
+   (treemap.js always puts it there) in the tile's. */
 .treemap-label {
     font-weight: bold;
-    fill: var(--treemap-color);
+    fill: var(--clr-body);
     text-transform: uppercase;
     pointer-events: none;
 }
-.treemap-label > tspan:last-child { fill: color-mix(in srgb, var(--treemap-color) 60%, var(--clr)); }
+.treemap-label > tspan:last-child {
+    fill: var(--treemap-color);
+    font-weight: normal;
+}
 

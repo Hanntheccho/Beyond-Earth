@@ -2,18 +2,20 @@
    government window and in the event window: sections, each a title bar (.title-bar,
    layout.css) over what it holds. The numbers at a glance are gauges (gauges.css), in a
    row or in a grid; the situations, the events, the groups and the policies all have one
-   shape, the entry (.factsheet-entry), in as many columns as fit; the budget's lines are a
-   list of their own, in columns too; and the market's are ledgers (ledger.css) beside a
-   treemap (treemap.css). A bloc's preview has less of each, and its groups in one strip
-   (.factsheet-clout). A section folds away under its title (.title-bar.is-foldable). What
-   opens shows its details in a box under its row, across all the columns, with what moves
-   it and what it moves drawn as a flow (.factsheet-flow).
+   shape, the entry (.factsheet-entry), in as many columns as fit; the affinities share one
+   strip (.factsheet-strip), as they do the bloc's people, and so do the groups in a vote;
+   the budget's lines are a list of their own, in columns too; and the market's are ledgers
+   (ledger.css) beside a treemap (treemap.css). A bloc's preview has less of each. A section
+   folds away under its title (.title-bar.is-foldable). What opens shows its details in a box
+   under its row, across all the columns, with what moves it and what it moves drawn as a flow
+   (.factsheet-flow).
    Widths are in characters, so a sheet lays itself out by its own type size and the room it
    has. Loaded after panels.css and gauges.css. */
 .factsheet {
     --factsheet-open: color-mix(in srgb, var(--clr-body), transparent 91%); /* an open row, and its details */
+    --factsheet-banner: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); /* a group's banner's outline */
     --factsheet-entry-width: 38ch;
-    --factsheet-gauge-width: 26ch;
+    --factsheet-gauge-width: 27ch;
     --gauge-pad: var(--gap-s);
     --gauge-value-size: var(--fnt-size-text);
     container-type: inline-size;
@@ -21,10 +23,8 @@
     font-size: var(--fnt-size-data);
 }
 /* In the government and the event windows, a size up from the POI popup's, so the controls
-   are easy to read and use, with the gauges a little closer together. The ledgers take the
-   sheet's size too. */
+   are easy to read and use. The ledgers take the sheet's size too. */
 .view-window .factsheet {
-    --factsheet-gauge-width: 24ch;
     --gauge-value-size: var(--fnt-size-h3);
     font-size: var(--fnt-size-bttn);
 }
@@ -108,6 +108,44 @@
 }
 .factsheet-gauges > .gauge:is(.is-open, [aria-pressed="true"]) { background-color: var(--factsheet-open); }
 
+/* ------------------------------------------------------------- strips */
+/* A whole split into its parts, in one line (factsheet.js stripPart): the bloc's people among
+   the affinities, or a law's vote among the groups. Each part is as wide as its share of the
+   whole (--share), by its icon, which small ones go without, over the color of what it means,
+   the deeper the more of that there is (--depth). One that opens something is a key. */
+.factsheet-strip {
+    position: relative;
+    display: flex;
+    gap: 2px;
+}
+.factsheet-strip-part {
+    display: grid;
+    flex: var(--share) 1 0;
+    place-items: center;
+    min-width: 0;
+    height: 2.2em;
+    background-color: color-mix(in srgb, currentColor calc(18% + var(--depth) * 42%), transparent);
+}
+.factsheet-strip-part > img {
+    width: 1.4em;
+    height: 1.4em;
+    object-fit: contain;
+}
+button.factsheet-strip-part:is(:hover, :focus-visible, .is-open) {
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--clr-body);
+}
+/* A vote's has a mark across it that always stands in the middle, on purpose, though the gaps
+   between the parts can put half of the vote a touch to its side. */
+.factsheet-strip.has-middle::after {
+    content: "";
+    position: absolute;
+    inset: -.25em auto -.25em 50%;
+    width: 2px;
+    translate: -50% 0;
+    background-color: var(--clr-body);
+}
+
 /* ------------------------------------------------------------- facts */
 /* Short facts on a line that wraps, each its name, then what it is. */
 .factsheet-facts {
@@ -140,8 +178,8 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
     gap: 0 var(--space-m);
 }
 /* An entry (factsheet.js entry): its name after its icon, with its figure at the end of the
-   line; a bar under them, after what it is of, if that needs saying, and before its level;
-   then its keys, if any. */
+   line, and a bar under them, after what it is of, if that needs saying, and before its
+   level. A group's has its banner before both lines, in place of the icon (has-banner). */
 .factsheet-entry {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -183,19 +221,16 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
     text-align: right;
 }
 .factsheet-entry-spark { flex: none; }
-.factsheet-entry-keys {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: 1fr 1fr;
-    gap: 1ch;
-    padding-top: .2em;
-}
+.factsheet-entry.has-banner { grid-template-columns: auto minmax(0, 1fr) auto; }
+.factsheet-entry.has-banner > .factsheet-entry-name { min-height: 1.4em; } /* as with an icon in it */
+.factsheet-entry.has-banner > .factsheet-entry-bar { grid-column: 2 / -1; }
 /* A policy not in force, with no law on its way; a group out of the coalition. */
 .factsheet-entry.is-dimmed :is(.factsheet-name, .factsheet-entry-level) { color: var(--clr-data); }
 .factsheet-entry.is-danger .factsheet-entry-of { color: var(--clr-negative); }
 
 /* An entry's name, which opens its details: a plain button (.btn-plain, buttons.css) that
-   reads as text, in the brighter color; it gives way to what is beside it. */
+   reads as text, in the brighter color; it gives way to what is beside it. It is underlined
+   wherever a press on the entry opens them, so not while one of its controls is pointed at. */
 .factsheet-name {
     min-width: 0;
     overflow: hidden;
@@ -204,14 +239,27 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.factsheet-entry:hover .factsheet-name,
-.factsheet-name:focus-visible,
+.factsheet-entry:hover:not(:has(:is(button, input):hover)) .factsheet-name,
+.factsheet-name:is(:hover, :focus-visible),
 .factsheet-name[aria-expanded="true"] {
     text-decoration: underline;
     text-underline-offset: .2em;
 }
 /* The affinity a group leans toward, by its icon alone, which its tooltip names. */
 .factsheet-leaning { opacity: .6; }
+/* The step a policy is in, after its name, in the room that leaves; in the color of how the
+   vote to enter it would go, while its slider is set to another one. */
+.factsheet-step {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: .6ch;
+    overflow: hidden;
+    color: var(--clr-data);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.factsheet-step.is-positive { color: var(--clr-positive); }
+.factsheet-step.is-negative { color: var(--clr-negative); }
 
 /* A bar: the shared meter (.meter, base.css), with a mark standing on it where there is a
    line to reach. */
@@ -230,22 +278,20 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
     background-color: var(--clr-body);
 }
 /* With controls, a policy's bar is a slider: the same track, filled to its level (--level,
-   factsheet.js), its thumb a slim mark standing on it. The quarter cuts are drawn in the
-   panel's color, so the mark is never cut with them. */
+   factsheet.js), its thumb a slim mark standing on it. It is cut at the policy's steps, not in
+   quarters (--factsheet-cuts), in the panel's color, so the mark is never cut with it, and
+   past its level each step has the color of how a vote to enter it would go
+   (--factsheet-votes). */
 input[type="range"].factsheet-slider {
-    --factsheet-quarters: linear-gradient(to right,
-        transparent 0 calc(25% - 1px), var(--clr-body-background) calc(25% - 1px) calc(25% + 1px),
-        transparent calc(25% + 1px) calc(50% - 1px), var(--clr-body-background) calc(50% - 1px) calc(50% + 1px),
-        transparent calc(50% + 1px) calc(75% - 1px), var(--clr-body-background) calc(75% - 1px) calc(75% + 1px),
-        transparent calc(75% + 1px));
     display: block;
     flex: 1;
     width: 100%;
     min-width: 0;
     height: var(--track-height);
     background:
-        var(--factsheet-quarters),
+        var(--factsheet-cuts, none),
         linear-gradient(var(--clr-body), var(--clr-body)) left / calc(var(--level, 0) * 100%) 100% no-repeat,
+        var(--factsheet-votes, none),
         var(--clr-border);
     cursor: pointer;
 }
@@ -347,15 +393,119 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     100% { opacity: 0; outline-offset: 1.2em; }
 }
 
-/* A small text key: join or leave the coalition, change the stance toward a group, with what
-   it costs in political capital after it (by its icon, .inline-icon in base.css). It fills
-   its column, in the sheet's own type size, on one line. */
-.factsheet-key {
-    width: 100%;
-    padding: .1em .5ch;
-    border-bottom-width: 2px;
-    font-size: inherit;
-    white-space: nowrap;
+/* A group's banner (factsheet.js groupBanner): its symbol on a cloth, as tall as both of its
+   entry's lines and cut at its foot as a regime's icon is (assets/regimes). The cloth is
+   faint, and once the group is in the coalition (is-raised), another has come down over it,
+   in the text color, with the symbol dark on it. */
+.factsheet-banner {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-row: span 2;
+    place-items: center;
+    box-sizing: border-box;
+    width: 2.5em;
+    padding-bottom: .5em;
+}
+.factsheet-banner::before,
+.factsheet-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: color-mix(in srgb, var(--clr-body), transparent 86%);
+    clip-path: var(--factsheet-banner);
+    transition: background-color var(--transition-time) ease;
+}
+.factsheet-banner::after {
+    background-color: var(--clr-body);
+    transform-origin: top;
+    scale: 1 0;
+    transition: scale var(--transition-time) ease;
+}
+.factsheet-banner.is-raised::after { scale: 1; }
+.factsheet-banner > img {
+    width: 1.6em;
+    height: 1.6em;
+    object-fit: contain;
+}
+/* The symbols are white, which only shows on the light theme's dark cloth as it is. */
+.factsheet-banner.is-raised > img { filter: invert(1); }
+.light-theme .factsheet-banner.is-raised > img { filter: none; }
+/* As a key, its cloth starts to come down, or to roll up, while it is pointed at (is-aimed,
+   factsheet.js), and goes all the way once it is pressed (is-enacted), from a gentle start,
+   as the first frame after a press comes late. While the move cannot be made
+   (aria-disabled), it stays as it is, fainter, or grey if it is raised. */
+.factsheet-banner.is-aimed::before { background-color: color-mix(in srgb, var(--clr-body), transparent 74%); }
+.factsheet-banner.is-aimed::after { scale: 1 .14; }
+.factsheet-banner.is-aimed.is-raised::after { scale: 1 .86; }
+.factsheet-banner.is-enacted::after { animation: factsheet-banner var(--transition-time-mid) ease-in-out; }
+.factsheet-banner.is-raised { --banner-from: 0; }
+@keyframes factsheet-banner {
+    from { scale: 1 var(--banner-from, 1); }
+}
+.factsheet-banner[aria-disabled="true"] { cursor: default; }
+.factsheet-banner[aria-disabled="true"]::before { background-color: color-mix(in srgb, var(--clr-body), transparent 94%); }
+.factsheet-banner[aria-disabled="true"]::after { background-color: var(--clr-data); }
+.factsheet-banner:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: 2px;
+}
+
+/* The government's stance toward a group (factsheet.js stanceKeys): two keys in one frame, as
+   big as a policy's enact key, whose arrows go the way each takes the group (--stance-way),
+   up to bolster it and down to suppress it. The one in force is lit in the color of that way,
+   and its arrow comes in along it as it is pressed (is-enacted). */
+.factsheet-stance {
+    display: flex;
+    flex: none;
+}
+.factsheet-stance-key {
+    position: relative;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 1.6em;
+    height: 1.6em;
+    overflow: hidden;
+    border: 2px solid currentColor;
+    color: var(--clr-data);
+}
+.factsheet-stance-key + .factsheet-stance-key { margin-left: -2px; }
+.factsheet-stance-key.is-bolster { --stance-way: -1; --stance-color: var(--clr-positive); }
+.factsheet-stance-key.is-suppress { --stance-way: 1; --stance-color: var(--clr-negative); }
+.factsheet-stance-key::before {
+    content: "";
+    width: .8em;
+    height: .8em;
+    background-color: currentColor;
+    clip-path: polygon(50% 0, 100% 50%, 70% 50%, 70% 100%, 30% 100%, 30% 50%, 0 50%);
+    transition: translate var(--transition-time) ease;
+}
+.factsheet-stance-key.is-suppress::before { rotate: 180deg; }
+.factsheet-stance-key.is-aimed {
+    z-index: 1;
+    color: var(--clr-body);
+}
+.factsheet-stance-key.is-aimed::before { translate: 0 calc(var(--stance-way) * 1px); }
+.factsheet-stance-key[aria-pressed="true"] {
+    z-index: 1;
+    background-color: currentColor;
+    color: var(--stance-color);
+}
+.factsheet-stance-key[aria-pressed="true"]::before { background-color: var(--clr); }
+.factsheet-stance-key[aria-pressed="true"].is-enacted::before { animation: factsheet-stance var(--transition-time-mid) ease-in-out; }
+@keyframes factsheet-stance {
+    from { translate: 0 calc(var(--stance-way) * -1.6em); }
+}
+.factsheet-stance-key[aria-disabled="true"] {
+    cursor: default;
+    opacity: .35;
+}
+.factsheet-stance-key:focus-visible {
+    z-index: 1;
+    outline: 1px solid var(--clr-body);
+    outline-offset: 2px;
 }
 
 /* ------------------------------------------------------------- colors */
@@ -364,9 +514,20 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-entry-figure.is-negative { color: var(--clr-negative); }
 .factsheet-entry-figure.is-neutrale { color: var(--clr-neutrale); }
 .factsheet-entry-figure.is-dimmed { color: var(--clr-data); }
-:is(.factsheet-line, .factsheet-details, .factsheet-event) .is-positive { color: var(--clr-positive); }
-:is(.factsheet-line, .factsheet-details, .factsheet-event) .is-negative { color: var(--clr-negative); }
-:is(.factsheet-line, .factsheet-details, .factsheet-event) .is-neutrale { color: var(--clr-neutrale); }
+:is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-positive { color: var(--clr-positive); }
+:is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-negative { color: var(--clr-negative); }
+:is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-neutrale { color: var(--clr-neutrale); }
+/* What the coalition comes to, in the title bar over the groups, after a raised banner. */
+.title-bar-info > .has-banner::before {
+    content: "";
+    display: inline-block;
+    width: .8em;
+    height: 1.1em;
+    margin-right: .8ch;
+    vertical-align: -.2em;
+    background-color: var(--clr-body);
+    clip-path: var(--factsheet-banner);
+}
 /* A warning before a figure: a bad situation's status while it is in force, the warning
    sign (warning.svg) as a mask over the red of bad news, so it is red in either theme. */
 .factsheet-entry-figure.has-warning::before {
@@ -401,20 +562,22 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     letter-spacing: inherit;
     line-height: inherit;
 }
-.factsheet-details-body > * + :is(p, .factsheet-flow),
+.factsheet-details-body > :not([hidden]) + :is(p, div),
+.factsheet-details-body > [hidden] + .factsheet-flow,
 .factsheet-effects-line + .factsheet-effects-line { margin-top: var(--gap-s); }
-.factsheet-details p.factsheet-details-name { color: var(--clr-body); }
 .factsheet-details-label { color: var(--clr-p); }
 /* What an event does, the money, the stats and the groups a line each with no name, as their
    icons tell them apart: each one's icon, name and arrow (factsheet.js effectChip), wrapping
-   closer than the lines stand. */
+   closer than the lines stand; and at the end of the last one, how long it takes to fade. */
 .factsheet-effects-line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: .2em 2ch;
 }
-.factsheet-chip { white-space: nowrap; }
+.factsheet-chip,
+.factsheet-effects-fade { white-space: nowrap; }
+.factsheet-effects-fade { margin-left: auto; }
 
 /* ------------------------------------------------------------- flows */
 /* What moves something, and what it moves (factsheet.js flow): its icon in the middle, the
@@ -497,56 +660,23 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-flow-arm.is-in.is-right .factsheet-flow-links::after { right: 100%; }
 .factsheet-flow-arm.is-in.is-right .factsheet-flow-links::after,
 .factsheet-flow-arm.is-out.is-left .factsheet-chip::before { scale: -1 1; }
-
-/* ------------------------------------------------------------- a preview's groups */
-/* All of the clout in one strip (factsheet.js groupsStrip): each group as wide as its share
-   of it (--share), its icon over its share and its name, a word a line, and its approval in
-   a meter along its foot. The coalition's stand out. */
-.factsheet-clout {
-    display: flex;
-    gap: 2px;
+/* The market links' (factsheet.js linksFlow), into the bloc or corp they push: their chips are
+   in columns, each with its figure and its sparkline at its far end, which a narrow sheet
+   does without. */
+.factsheet-flow.is-market {
+    --flow-row: 2em;
     padding-top: var(--gap-s);
 }
-.factsheet-clout-group {
-    position: relative;
-    display: flex;
-    flex: var(--share) 1 0;
-    flex-direction: column;
-    align-items: center;
-    gap: .2em;
-    min-width: 2.8em;
-    padding: .9em .3em 1.4em;
-    overflow: hidden;
-    background-color: color-mix(in srgb, var(--clr-body), transparent 95%);
-    color: var(--clr-data);
-    text-align: center;
-    transition: background-color var(--transition-time-quick) ease;
+.is-away .factsheet-pulse { animation-play-state: paused; }
+.is-market .factsheet-chip-name { flex: 1; }
+.is-market .is-left .factsheet-chip-name { text-align: right; }
+.factsheet-chip-figure {
+    flex: none;
+    width: 7ch;
+    text-align: right;
 }
-.factsheet-clout-group.is-inside {
-    background-color: color-mix(in srgb, var(--clr-body), transparent 80%);
-    color: var(--clr-body);
-}
-.factsheet-clout-group:is(:hover, .is-open) { background-color: color-mix(in srgb, var(--clr-body), transparent 88%); }
-.factsheet-clout-group.is-inside:is(:hover, .is-open) { background-color: color-mix(in srgb, var(--clr-body), transparent 70%); }
-.factsheet-clout-group:focus-visible {
-    outline: 1px solid var(--clr-body);
-    outline-offset: -3px;
-}
-.factsheet-clout-group > img {
-    width: 2em;
-    height: 2em;
-    object-fit: contain;
-}
-.factsheet-clout-name {
-    width: 100%;
-    line-height: 1.2;
-    overflow-wrap: normal;
-}
-.factsheet-clout-group > .meter {
-    position: absolute;
-    right: .4em;
-    bottom: .5em;
-    left: .4em;
+@container (max-width: 62em) {
+    .is-market .sparkline { display: none; }
 }
 
 /* ------------------------------------------------------------- the budget's lines */
@@ -603,18 +733,19 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 }
 
 /* ------------------------------------------------------------- the event window */
-/* The event window's section (factsheet.js eventSection), in lines rather than rows:
-   the event's name after its icon, a size up in the body color (green for good news),
-   what happened, and what it does; then each of a dilemma's options, set apart by a
-   border: the key that chooses it, across the window, with its cost in political
-   capital (by its icon), then what it is and what it does. Once chosen, the choice
-   stands out and the rest dim. Its lines are paragraphs, in the sheet's own type. */
+/* The event window's section (factsheet.js eventSection), in lines rather than rows: the
+   event's quote (typography.css); its name after its icon, a size up in the body color
+   (green for good news), what happened, and what it does; then each of a dilemma's
+   options, set apart by a border: the key that chooses it, across the window, with its
+   cost in political capital (by its icon), then what it is and what it does. Once chosen,
+   the choice stands out and the rest dim. Its lines are paragraphs, in the sheet's own
+   type. */
 .factsheet-event {
-    padding: var(--gap-s) 0;
+    padding-top: var(--gap-s);
     color: var(--clr-data);
     line-height: 1.6;
 }
-.factsheet-event p {
+.factsheet-event :is(p, blockquote) {
     margin: 0;
     font-size: inherit;
     letter-spacing: inherit;
@@ -622,6 +753,7 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 }
 .factsheet-event > * + *,
 .factsheet-choice > * + * { margin-top: var(--gap-s); }
+.factsheet-event > blockquote + p { margin-top: var(--gap-s); }
 .factsheet-event-name {
     color: var(--clr-body);
     font-size: var(--fnt-size-h3);
@@ -634,13 +766,15 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     padding-top: var(--gap-s);
     border-top: var(--border);
 }
-/* The key that chooses an option, or takes note of an event: a full key, its name wrapping
-   if it must. Its name alone, once the dilemma is decided. */
+/* The key that chooses an option, or takes note of an event: a full key, in the sheet's own
+   type size, with what it costs in political capital after its name (by its icon,
+   .inline-icon in base.css), which wraps if it must. Its name alone, once the dilemma is
+   decided. */
 .factsheet-choice-key {
+    width: 100%;
     padding: .3em 1ch;
-    border-bottom-width: 4px;
+    font-size: inherit;
     text-align: left;
-    white-space: normal;
 }
 .factsheet-choice-name {
     color: var(--clr-body);

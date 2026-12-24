@@ -19,7 +19,8 @@
         "corporations": 0.55,
         "elites": 0.32,
         "syndicates": 0.3,
-        "displaced": 0.32
+        "displaced": 0.32,
+        "purity": 0.28, "synergy": 0.17, "divinity": 0.15, "harmony": 0.09, "supremacy": 0.06, "mastery": 0.06
       },
       "policies": { "reliefAid": 0.3, "reclamationContracts": 0.6, "memberCharters": 0.3, "terraforming": 0.2 },
       "names": {
@@ -33,7 +34,10 @@
         "displaced": "Settlement Committee",
         "purity": "Patriots",
         "harmony": "Elysium",
-        "synergy": "Seekers"
+        "supremacy": "Firaxites",
+        "synergy": "Seekers",
+        "mastery": "Reclaimers",
+        "divinity": "Believers"
       }
     },
     {
@@ -43,8 +47,27 @@
       "capital": 9.3,
       "government": ["military"],
       "leanings": ["purity", "mastery"],
-      "start": { "authority": 0.55, "welfare": 0.3, "order": 0.5 },
-      "policies": { "martialLaw": 0.7, "reliefAid": 0.1 }
+      "start": {
+        "authority": 0.55, "welfare": 0.3, "order": 0.5,
+        "purity": 0.32, "mastery": 0.13, "harmony": 0.11, "synergy": 0.08, "divinity": 0.07, "supremacy": 0.03
+      },
+      "policies": { "martialLaw": 0.7, "reliefAid": 0.1 },
+      "names": {
+        "military": "High Command",
+        "corporations": "Captains of Industry",
+        "elites": "Sertão Bosses",
+        "syndicates": "Spaceport Unions",
+        "faithful": "Favela Parishes",
+        "technocrats": "Space Campaign",
+        "bureaucrats": "Brasilia Ministries",
+        "displaced": "Amazon Sea Refugees",
+        "purity": "Velhistas",
+        "harmony": "Lamentadores",
+        "supremacy": "Positivists",
+        "synergy": "Legião Sertão",
+        "mastery": "Bandeirantes",
+        "divinity": "Romeiros"
+      }
     },
     {
       "blocKey": "ANDEA",
@@ -53,9 +76,27 @@
       "capital": 15.6,
       "government": ["corporations", "elites", "syndicates"],
       "leanings": ["harmony", "mastery"],
-      "start": { "welfare": 0.6, "order": 0.6, "corporatePower": 0.55, "displacement": 0.3 },
+      "start": {
+        "welfare": 0.6, "order": 0.6, "corporatePower": 0.55, "displacement": 0.3,
+        "harmony": 0.21, "mastery": 0.18, "supremacy": 0.1, "divinity": 0.07, "purity": 0.06, "synergy": 0.04
+      },
       "policies": { "corporateLevy": 0.3, "reclamationContracts": 0.4 },
-      "names": { "corporations": "Mines and Cooperatives", "elites": "Indigenous Councils" }
+      "names": {
+        "military": "Compact Militias",
+        "corporations": "Mines and Cooperatives",
+        "elites": "Indigenous Councils",
+        "syndicates": "Casinos Obreros",
+        "faithful": "Highland Chapels",
+        "technocrats": "Quipu Society",
+        "bureaucrats": "Compact Officials",
+        "displaced": "Southern Outposts",
+        "purity": "Heirs of the Inca",
+        "harmony": "Children of Pachamama",
+        "supremacy": "Young Delegates",
+        "synergy": "Altiplano Splicers",
+        "mastery": "Roadbuilders",
+        "divinity": "Brotherhood of Miracles"
+      }
     },
     {
       "blocKey": "CONOSUR",
@@ -64,8 +105,26 @@
       "capital": 7.4,
       "government": ["elites"],
       "leanings": ["purity", "divinity"],
-      "start": { "order": 0.35, "welfare": 0.35, "displacement": 0.45 },
-      "names": { "elites": "Grand Council" }
+      "start": {
+        "order": 0.35, "welfare": 0.35, "displacement": 0.45,
+        "purity": 0.24, "divinity": 0.17, "harmony": 0.12, "supremacy": 0.09, "mastery": 0.07, "synergy": 0.03
+      },
+      "names": {
+        "military": "Argentinists",
+        "corporations": "Urbanites",
+        "elites": "Grand Council",
+        "syndicates": "Montoneros",
+        "faithful": "Old Papacy",
+        "technocrats": "Nuevos Aires Institutes",
+        "bureaucrats": "Federales",
+        "displaced": "Porteños",
+        "purity": "True Argentines",
+        "harmony": "Gauchos",
+        "supremacy": "Beacon Society",
+        "synergy": "Coldbloods",
+        "mastery": "Wall Builders",
+        "divinity": "Luján Pilgrims"
+      }
     },
     {
       "blocKey": "NSA",
@@ -74,7 +133,26 @@
       "capital": 10.2,
       "government": ["corporations", "elites"],
       "leanings": ["mastery", "supremacy"],
-      "start": { "corporatePower": 0.5, "welfare": 0.5 }
+      "start": {
+        "corporatePower": 0.5, "welfare": 0.5,
+        "mastery": 0.3, "supremacy": 0.13, "harmony": 0.12, "purity": 0.09, "divinity": 0.04, "synergy": 0.03
+      },
+      "names": {
+        "military": "Alliance Fleet",
+        "corporations": "North Sea Construction",
+        "elites": "Old Parliaments",
+        "syndicates": "ARK Dockers",
+        "faithful": "Scottish Kirk",
+        "technocrats": "Development Committee",
+        "bureaucrats": "Birmingham Clerks",
+        "displaced": "Londoners",
+        "purity": "English Front",
+        "harmony": "Spring Party",
+        "supremacy": "New Enlightenment",
+        "synergy": "Selkies",
+        "mastery": "Arkwrights",
+        "divinity": "Noahites"
+      }
     },
     {
       "blocKey": "MEDBLOC",
@@ -83,7 +161,26 @@
       "capital": 13.7,
       "government": ["syndicates", "bureaucrats"],
       "leanings": ["purity", "divinity", "supremacy"],
-      "start": { "welfare": 0.5, "displacement": 0.45 }
+      "start": {
+        "welfare": 0.5, "displacement": 0.45,
+        "purity": 0.29, "divinity": 0.17, "supremacy": 0.12, "mastery": 0.07, "harmony": 0.06, "synergy": 0.03
+      },
+      "names": {
+        "military": "Union Legions",
+        "corporations": "Padanian Firms",
+        "elites": "Patricians",
+        "syndicates": "Partido Populaire",
+        "faithful": "New Papacy",
+        "technocrats": "Athens Academies",
+        "bureaucrats": "Directorates",
+        "displaced": "Flooded Suburbs",
+        "purity": "Romans",
+        "harmony": "Olive Branch",
+        "supremacy": "Daedalians",
+        "synergy": "Chimeras",
+        "mastery": "Vitruvians",
+        "divinity": "Grey Penitents"
+      }
     },
     {
       "blocKey": "INTEGR",
@@ -92,9 +189,27 @@
       "capital": 17.9,
       "government": ["technocrats", "syndicates"],
       "leanings": ["harmony", "supremacy"],
-      "start": { "biosphere": 0.4, "welfare": 0.5, "reconstruction": 0.4 },
+      "start": {
+        "biosphere": 0.4, "welfare": 0.5, "reconstruction": 0.4,
+        "harmony": 0.32, "supremacy": 0.15, "divinity": 0.11, "purity": 0.06, "synergy": 0.06, "mastery": 0.03
+      },
       "policies": { "corporateLevy": 0.4, "reclamationContracts": 0.2 },
-      "names": { "harmony": "INTEGR" }
+      "names": {
+        "military": "Danube Watch",
+        "corporations": "Rhine Combines",
+        "elites": "National Directives",
+        "syndicates": "New Solidarity",
+        "faithful": "Polish Church",
+        "technocrats": "Müninstek",
+        "bureaucrats": "Allowance Boards",
+        "displaced": "Drowned Ports",
+        "purity": "Old Europeans",
+        "harmony": "Earth Guardians",
+        "supremacy": "Sophistocrats",
+        "synergy": "Transmodernists",
+        "mastery": "Dikegraves",
+        "divinity": "Nowa Polska"
+      }
     },
     {
       "blocKey": "SLAV",
@@ -103,8 +218,26 @@
       "capital": 8.1,
       "government": ["elites", "military"],
       "leanings": ["purity", "supremacy"],
-      "start": { "order": 0.35, "separatism": 0.6 },
-      "names": { "elites": "Oligarch Families", "technocrats": "University Cliques" }
+      "start": {
+        "order": 0.35, "separatism": 0.6,
+        "purity": 0.27, "supremacy": 0.16, "harmony": 0.07, "divinity": 0.06, "mastery": 0.06, "synergy": 0.02
+      },
+      "names": {
+        "military": "Verhuvnaya Commanda",
+        "corporations": "Pavlov Energy",
+        "elites": "Oligarch Families",
+        "syndicates": "Sword and Hammer",
+        "faithful": "Patriarchate",
+        "technocrats": "University Cliques",
+        "bureaucrats": "Moscow Ministries",
+        "displaced": "Luo Zhenxian",
+        "purity": "Eurasianists",
+        "harmony": "Communalists",
+        "supremacy": "Cosmists",
+        "synergy": "New People",
+        "mastery": "Thaw Engineers",
+        "divinity": "Old Believers"
+      }
     },
     {
       "blocKey": "BAMAKO",
@@ -113,8 +246,26 @@
       "capital": 7.9,
       "government": ["elites", "military"],
       "leanings": ["divinity", "purity"],
-      "start": { "welfare": 0.25, "displacement": 0.5, "corporatePower": 0.45 },
-      "names": { "corporations": "Morgan Industries" }
+      "start": {
+        "welfare": 0.25, "displacement": 0.5, "corporatePower": 0.45,
+        "divinity": 0.25, "purity": 0.15, "harmony": 0.11, "mastery": 0.08, "supremacy": 0.03, "synergy": 0.03
+      },
+      "names": {
+        "military": "Stranded Brigades",
+        "corporations": "Morgan Industries",
+        "elites": "Paramount Chiefs",
+        "syndicates": "Blockade Committees",
+        "faithful": "Sahel Brotherhoods",
+        "technocrats": "Timbuktu Scholars",
+        "bureaucrats": "Bamako Secretariat",
+        "displaced": "Dust Towns",
+        "purity": "Sons of the Soil",
+        "harmony": "Sokoto Communalists",
+        "supremacy": "Iron Griots",
+        "synergy": "Masquerades",
+        "mastery": "Green Wall Planters",
+        "divinity": "Marabouts"
+      }
     },
     {
       "blocKey": "PAU",
@@ -123,8 +274,27 @@
       "capital": 16.4,
       "government": ["syndicates", "military"],
       "leanings": ["harmony", "purity"],
-      "start": { "corporatePower": 0.25 },
-      "policies": { "corporateLevy": 0.5 }
+      "start": {
+        "corporatePower": 0.25,
+        "harmony": 0.23, "purity": 0.17, "mastery": 0.1, "supremacy": 0.09, "divinity": 0.08, "synergy": 0.02
+      },
+      "policies": { "corporateLevy": 0.5 },
+      "names": {
+        "military": "Federation Army",
+        "corporations": "ABTBIA",
+        "elites": "Continental Front",
+        "syndicates": "Ujamaa Cooperatives",
+        "faithful": "Tewahedo Church",
+        "technocrats": "Makerere Faculties",
+        "bureaucrats": "Oversight Boards",
+        "displaced": "Lake Settlers",
+        "purity": "Nativists",
+        "harmony": "Baobab League",
+        "supremacy": "Baadaye Mkali",
+        "synergy": "New Cradle",
+        "mastery": "Waresa Foundation",
+        "divinity": "Keepers of the Ark"
+      }
     },
     {
       "blocKey": "KIMP",
@@ -133,8 +303,26 @@
       "capital": 18.6,
       "government": ["military", "elites"],
       "leanings": ["purity", "supremacy"],
-      "start": { "corporatePower": 0.2, "order": 0.6 },
-      "names": { "military": "Security Forces" }
+      "start": {
+        "corporatePower": 0.2, "order": 0.6,
+        "purity": 0.21, "supremacy": 0.16, "synergy": 0.13, "divinity": 0.12, "harmony": 0.04, "mastery": 0.04
+      },
+      "names": {
+        "military": "Security Forces",
+        "corporations": "Cobalt Brokers",
+        "elites": "League Founders",
+        "syndicates": "Copperbelt Miners",
+        "faithful": "River Churches",
+        "technocrats": "Augment Clinics",
+        "bureaucrats": "Kinshasa Registry",
+        "displaced": "Rift Refugees",
+        "purity": "Freedom Guard",
+        "harmony": "Canopy Keepers",
+        "supremacy": "Augments",
+        "synergy": "Sapeurs",
+        "mastery": "Inga Builders",
+        "divinity": "River Prophets"
+      }
     },
     {
       "blocKey": "ALFALAH",
@@ -143,8 +331,26 @@
       "capital": 11.2,
       "government": ["elites", "military"],
       "leanings": ["divinity", "purity"],
-      "start": { "welfare": 0.35 },
-      "names": { "elites": "Emirs and Governors", "military": "Egyptian Army" }
+      "start": {
+        "welfare": 0.35,
+        "divinity": 0.32, "purity": 0.2, "mastery": 0.09, "supremacy": 0.06, "harmony": 0.04, "synergy": 0.02
+      },
+      "names": {
+        "military": "Egyptian Army",
+        "corporations": "Gulf Houses",
+        "elites": "Emirs and Governors",
+        "syndicates": "Suez Dockers",
+        "faithful": "Grand Mosque",
+        "technocrats": "Ankara Polytechnics",
+        "bureaucrats": "Nile Authority",
+        "displaced": "Khartoum Exodus",
+        "purity": "Greater Arabians",
+        "harmony": "Nile Wardens",
+        "supremacy": "House of Wisdom",
+        "synergy": "Sphinxes",
+        "mastery": "Pyramid Builders",
+        "divinity": "Minarets"
+      }
     },
     {
       "blocKey": "CAF",
@@ -152,8 +358,27 @@
       "reserves": 0.1443,
       "capital": 19.3,
       "government": ["syndicates", "bureaucrats"],
-      "leanings": ["supremacy", "purity"],
-      "start": { "order": 0.55, "military": 0.4 }
+      "leanings": ["supremacy", "divinity"],
+      "start": {
+        "order": 0.55, "military": 0.4,
+        "supremacy": 0.22, "divinity": 0.14, "harmony": 0.1, "mastery": 0.1, "purity": 0.04, "synergy": 0.02
+      },
+      "names": {
+        "military": "Tehran Command",
+        "corporations": "Sub-Orbital Contractors",
+        "elites": "Steppe Governors",
+        "syndicates": "Social Democrats",
+        "faithful": "Preservation Party",
+        "technocrats": "Baikonur Cosmodrome",
+        "bureaucrats": "Statisticians",
+        "displaced": "Outlying Villages",
+        "purity": "Old Khanate",
+        "harmony": "Steppe Alliance",
+        "supremacy": "Hushangists",
+        "synergy": "New Scythians",
+        "mastery": "Cohesionists",
+        "divinity": "Shrine Keepers"
+      }
     },
     {
       "blocKey": "HYDER",
@@ -162,8 +387,26 @@
       "capital": 9.6,
       "government": ["elites"],
       "leanings": ["divinity", "harmony"],
-      "start": { "welfare": 0.2, "displacement": 0.6, "order": 0.3, "biosphere": 0.2 },
-      "names": { "elites": "Warlords and Governors" }
+      "start": {
+        "welfare": 0.2, "displacement": 0.6, "order": 0.3, "biosphere": 0.2,
+        "divinity": 0.42, "harmony": 0.15, "supremacy": 0.1, "purity": 0.06, "mastery": 0.04, "synergy": 0.03
+      },
+      "names": {
+        "military": "Republican Armies",
+        "corporations": "Bharat Blackrock",
+        "elites": "Warlords and Governors",
+        "syndicates": "Keonjhar Miners",
+        "faithful": "Thakurists",
+        "technocrats": "Bangalore Academy",
+        "bureaucrats": "Bharat Administration",
+        "displaced": "Delhi Super Slum",
+        "purity": "Warriors of Shiva",
+        "harmony": "Earth's Caretakers",
+        "supremacy": "Steel Guard",
+        "synergy": "Avatars",
+        "mastery": "Megacity Dreamers",
+        "divinity": "Pilgrims of Thakur"
+      }
     },
     {
       "blocKey": "PAC",
@@ -172,7 +415,26 @@
       "capital": 10.8,
       "government": ["military", "corporations"],
       "leanings": ["supremacy", "mastery"],
-      "start": { "corporatePower": 0.5, "reconstruction": 0.4, "displacement": 0.45, "syndicates": 0.3 }
+      "start": {
+        "corporatePower": 0.5, "reconstruction": 0.4, "displacement": 0.45, "syndicates": 0.3,
+        "supremacy": 0.28, "mastery": 0.17, "purity": 0.14, "harmony": 0.07, "divinity": 0.04, "synergy": 0.03
+      },
+      "names": {
+        "military": "People's Corps",
+        "corporations": "Ayame Keiretsu",
+        "elites": "Federal Clique",
+        "syndicates": "Workers Party",
+        "faithful": "Temple Associations",
+        "technocrats": "Scientific Bureau",
+        "bureaucrats": "Unitary Clique",
+        "displaced": "Redundant Millions",
+        "purity": "Revitalisation Movement",
+        "harmony": "Innovationists",
+        "supremacy": "NKP",
+        "synergy": "Kitsune",
+        "mastery": "Heirs of Yu",
+        "divinity": "White Lotus"
+      }
     },
     {
       "blocKey": "POLYS",
@@ -181,7 +443,26 @@
       "capital": 12.7,
       "government": ["corporations", "elites"],
       "leanings": ["mastery", "supremacy"],
-      "start": { "corporatePower": 0.65, "displacement": 0.6 }
+      "start": {
+        "corporatePower": 0.65, "displacement": 0.6,
+        "mastery": 0.24, "supremacy": 0.12, "harmony": 0.11, "purity": 0.1, "divinity": 0.07, "synergy": 0.03
+      },
+      "names": {
+        "military": "Relief Corps",
+        "corporations": "Westralian Logistics",
+        "elites": "Federalists",
+        "syndicates": "Free Drones",
+        "faithful": "Island Congregations",
+        "technocrats": "Tasman Institutes",
+        "bureaucrats": "Canberra Departments",
+        "displaced": "Tide People",
+        "purity": "Old Mates",
+        "harmony": "Bushrangers",
+        "supremacy": "Iron Kellys",
+        "synergy": "Reefborn",
+        "mastery": "Inland Sea Society",
+        "divinity": "Island Prophets"
+      }
     }
   ]
 }

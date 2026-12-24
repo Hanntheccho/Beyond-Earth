@@ -27,7 +27,7 @@
 // and it glows at full strength.
 import { simulation } from './simulation.js';
 import { dilemmaWaiting, newGame, playedOutput, playGameTurn, subscribeGame } from './game.js';
-import { describeFall, formatTurnDate, formatVote, iconMark, iconText, keyMark, kindIcon, numberIcon, plainText } from './game-news.js';
+import { describeFall, formatTurnDate, formatVote, iconMark, iconText, keyMark, kindIcon, lawText, numberIcon, plainText } from './game-news.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
 import { amountFormat, percent } from './numbers.js';
@@ -176,7 +176,7 @@ function whatLiesAhead(danger) {
         const chance = percent(lawPassChance(bloc, model, law.policyId, law.level));
         rows.push({
             turns: law.turnsLeft, text: keyMark(game, blocKey, law.policyId), stands: chance, isBad: false,
-            about: `A law to bring it to ${percent(law.level)} comes to the vote ${inTurns(law.turnsLeft)}; its chance to pass, as things stand, is ${chance}`,
+            about: `${lawText(model, law)} comes to the vote ${inTurns(law.turnsLeft)}; its chance to pass, as things stand, is ${chance}`,
             open: () => showGovernmentSection('policies')
         });
     });
