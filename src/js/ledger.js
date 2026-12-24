@@ -1,33 +1,29 @@
 // ledger.js - Ledgers: live lists of items, all of one kind (ledger.css). Each row has
 // the item's name on the left, after its icon if it has one, and on the right its
 // figures, its value with its unit right after it and then its change, and after a gap
-// a sparkline of its history (feedLine).
+// a sparkline of its history (feedLine). A row can open something under it, across the
+// ledger, as an entry of a fact sheet opens its details (opens, detailsOf in elements.js),
+// and there can be the same kind of box on top of them all (above).
 // The market window has one ledger per <div data-ledger="feed id"> in index.html (the
-// blocs, corps and goods), mounted here; a bloc's or a corp's fact sheet mounts its own
-// with mountLedger (factsheet.js), in its market section.
+// blocs, corps and goods), which feed-panels.js mounts.
 // Rows are persistent (keyed by tag/name): the numbers are tweened between redraws, and
 // rows slide to their new place when the order changes (FLIP technique via the Web
-// Animations API). A ledger redraws on its feed's ticks, if it follows a feed, and
-// whenever its owner asks (refresh). The sort picks the order (SORTS); data-sort sets
-// it in index.html. The numbers are amounts and their change in percent, and the colors
+// Animations API). A ledger redraws on its feed's ticks, and whenever its owner asks. The
+// sort picks the order (SORTS); data-sort sets it in index.html. The numbers are amounts and their change in percent, and the colors
 // follow the way each row's change goes, none counting as up.
 // What a ledger's items come to is at the end of the title bar above them (.title-bar-info,
 // layout.css). Where they are the parts of one thing, such as a bloc's members, or all the
 // blocs, that is the thing itself, in a ledger of its own there, of one row (is-total,
 // ledger.css), so it shows how it moves as well; the goods, each with a unit of its own, do
 // not add up, so they have none.
-// A row's browser tooltip can tell more: goodsTooltip lists the goods that push an item
-// or an entry above it (data/relations.json), each with its effect, how far the good's
-// move from its start shifts where the item rests, in percent. Tooltips are filled when
-// the pointer enters the row, since the browser closes a tooltip whose text changes.
+// A row's browser tooltip is its item's (itemTooltip, numbers.js), filled when the pointer
+// enters the row, since the browser closes a tooltip whose text changes.
+import { detailsOf, element, placeNodes } from './elements.js';
 import { motionPreference } from './motion.js';
+import { amountFormat, itemTooltip, percentText, trendOf } from './numbers.js';
 import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
-
-const valueFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const percentFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
-export const percentText = value => `${percentFormat.format(value)}%`;
 
 // Number tween and row slide; a turn played mid-tween goes on from the numbers on screen.
 const DURATION = 700;
@@ -36,12 +32,8 @@ const ease = t => 1 - Math.pow(1 - t, 3);
 const lerp = (a, b, t) => a + (b - a) * t;
 const keyOf = item => item.tag || item.name;
 
-// A shift of where an item rests, in log terms (weight x log distance, as
-// restingShifts() in simulation.js sums it), as a percent.
-export const shiftPercent = shift => (Math.exp(shift) - 1) * 100;
-
 // What a row shows of an item of a feed's tree: its name after its feed's icon
-// (data-icon in index.html), value, unit, trend change and history.
+// (data-icon in index.html), value, unit, trend change and history, and its tooltip.
 export function feedLine(item) {
     return {
         key: keyOf(item),
@@ -49,8 +41,9 @@ export function feedLine(item) {
         icon: simulation.iconOf(item),
         value: item.value,
         unit: item.unit || '',
-        change: Number(item.trendPercent ?? item.changePercent) || 0,
-        history: item.history ?? [item.value]
+        change: trendOf(item),
+        history: item.history ?? [item.value],
+        tooltip: itemTooltip(item)
     };
 }
 
@@ -60,66 +53,31 @@ const SORTS = {
     change: (a, b) => b.change - a.change
 };
 
-// Each node of a feed's tree with the node above it (null at the top), by the tree's
-// root: built once the tree is in, as trees never change shape.
-const parentMaps = new WeakMap();
-function parentOf(feed, node) {
-    if (!feed.root) return null;
-    let parents = parentMaps.get(feed.root);
-    if (!parents) {
-        parents = new Map();
-        const visit = (child, parent) => {
-            parents.set(child, parent);
-            child.children.forEach(grandchild => visit(grandchild, child));
-        };
-        feed.root.children.forEach(child => visit(child, null));
-        parentMaps.set(feed.root, parents);
-    }
-    return parents.get(node) ?? null;
-}
-
-// A row's tooltip, for an item of a feed's tree: the combined effect of the goods that
-// push the item or an entry above it, then each good with its effect, the biggest first;
-// and none for the tree itself, which no good pushes.
-export function goodsTooltip(feed, item) {
-    if (item === feed.root) return '';
-    const goods = simulation.getFeed('goods').root;
-    if (!goods) return item.name;
-    const own = new Set(goods.children);
-    const weights = new Map();
-    for (let node = item; node; node = parentOf(feed, node)) {
-        simulation.getRelationsTo(node).forEach(({ from, weight }) => {
-            if (own.has(from)) weights.set(from, (weights.get(from) || 0) + weight);
-        });
-    }
-    if (!weights.size) return item.name;
-    const links = [...weights]
-        .map(([good, weight]) => ({ good, shift: weight * simulation.distanceFromStart(good) }))
-        .sort((a, b) => Math.abs(b.shift) - Math.abs(a.shift));
-    const total = links.reduce((sum, link) => sum + link.shift, 0);
-    return [
-        `${item.name} [${percentText(shiftPercent(total))}]`,
-        ...links.map(link => `${link.good.name} ${percentText(shiftPercent(link.shift))}`)
-    ].join('\n');
-}
-
 // Mounts a ledger in host, which takes the base class, and keeps it up to date while it is
 // on screen. options:
 //   feed           the feed whose ticks redraw it (simulation.js)
 //   items()        the items to show, read on every redraw
 //   sort           one of SORTS, value by default
-//   tooltip(item)  a row's browser tooltip, if any
-// Returns { refresh, destroy }: refresh() redraws it with the items as they are now, and
-// destroy() stops it.
-export function mountLedger(host, { feed, items, sort = 'value', tooltip = null }) {
+//   opens(item)    what makes the nodes that a press on a row opens under it, or null for a
+//                  row that opens nothing; they are made anew on every redraw while they show
+//   above()        the nodes that go on top of the rows, if any, made anew on every redraw
+// Returns what redraws it with the items as they are now.
+export function mountLedger(host, { feed, items, sort = 'value', opens = () => null, above = () => [] }) {
     host.classList.add('ledger');
     if (!SORTS[sort]) console.warn(`Ledger "${host.dataset.ledger ?? ''}": unknown sort "${sort}", so it sorts by value`);
     const compare = SORTS[sort] || SORTS.value;
     const rows = new Map();
+    // The keys of the rows shown, in order; and of the ones open, which come back so when
+    // their rows do, as a treemap's levels come and go.
+    let order = [];
+    const openRows = new Set();
+    // The box for what goes on top of them.
+    const lead = element('div', 'factsheet-details');
+    const leadBody = element('div', 'factsheet-details-body');
+    lead.append(leadBody);
     let raf = 0;
     let inViewport = false;
     let renderQueued = false;
-    let stopped = false;
 
     function createRow(line) {
         const row = document.createElement('div');
@@ -155,6 +113,7 @@ export function mountLedger(host, { feed, items, sort = 'value', tooltip = null 
         const spark = createSparkline(row);
         const entry = {
             row,
+            name,
             item: null,
             line,
             up: null,
@@ -168,21 +127,44 @@ export function mountLedger(host, { feed, items, sort = 'value', tooltip = null 
             lastValueText: null,
             lastChangeText: null
         };
-        // The tooltip is a snapshot taken on entering the row (entry.item is the latest
-        // item, set on every render).
-        if (tooltip) {
-            row.addEventListener('pointerenter', () => {
-                row.title = tooltip(entry.item);
-            });
-        }
+        // The tooltip is a snapshot taken on entering the row (entry.line is the latest, set on
+        // every render). All of a feed together, which has no name of its own, has none.
+        row.addEventListener('pointerenter', () => {
+            row.title = entry.item === feed.root ? '' : entry.line.tooltip;
+        });
         return entry;
     }
+
+    // Has what moves in a box rest while that is out of sight (is-away, factsheet.css). Returns
+    // what stops watching it.
+    const restAway = box => observeVisibility(box, isVisible => box.classList.toggle('is-away', !isVisible));
+    restAway(lead);
+
+    // Has a row open what its item does: its name becomes a key, and so does all of the row.
+    function letOpen(entry) {
+        const { row, name, line } = entry;
+        const nameKey = document.createElement('button');
+        nameKey.type = 'button';
+        nameKey.className = 'ledger-key btn-plain';
+        nameKey.textContent = line.name;
+        name.lastChild.replaceWith(nameKey);
+        row.classList.add('is-key');
+        const details = detailsOf(line.key, openRows, () => opens(entry.item)(), isOpen => {
+            row.classList.toggle('is-open', isOpen);
+            nameKey.setAttribute('aria-expanded', String(isOpen));
+        });
+        row.addEventListener('click', details.toggle);
+        entry.details = details;
+        entry.stopWatching = restAway(details.box);
+    }
+    // A row, then what it opens.
+    const nodesOf = ({ row, details }) => (details ? [row, details.box] : [row]);
 
     // The numbers a row tweens between: its value and its change.
     const figuresOf = line => ({ value: line.value, change: line.change });
 
     function paint(entry) {
-        const valueText = valueFormat.format(entry.cur.value);
+        const valueText = amountFormat.format(entry.cur.value);
         if (valueText !== entry.lastValueText) {
             entry.lastValueText = valueText;
             entry.valueEl.textContent = valueText;
@@ -205,7 +187,7 @@ export function mountLedger(host, { feed, items, sort = 'value', tooltip = null 
             paint(entry);
             if (progress < 1) active = true;
         });
-        raf = active && !document.hidden && inViewport && !stopped ? requestAnimationFrame(step) : 0;
+        raf = active && !document.hidden && inViewport ? requestAnimationFrame(step) : 0;
     }
 
     function startLoop() {
@@ -214,48 +196,53 @@ export function mountLedger(host, { feed, items, sort = 'value', tooltip = null 
 
     function render() {
         const shown = items().map(item => ({ item, line: feedLine(item) }));
-        if (!shown.length) return;
         shown.sort((a, b) => compare(a.line, b.line));
-        const keys = new Set(shown.map(({ line }) => line.key));
+        const before = order;
+        order = shown.map(({ line }) => line.key);
         const now = performance.now();
         const reduced = motionPreference.matches;
-        const orderChanged = host.children.length !== shown.length
-            || shown.some(({ line }, index) => host.children[index].dataset.itemKey !== line.key);
+        const orderChanged = before.length !== order.length || before.some((key, index) => key !== order[index]);
 
-        // FLIP "first": remember where each row that stays is before reordering.
+        // FLIP "first": remember where each row that stays is before reordering, with what it
+        // has open.
         const firstRects = new Map();
         if (!reduced && orderChanged) {
             rows.forEach((entry, key) => {
-                if (keys.has(key)) firstRects.set(key, entry.row.getBoundingClientRect());
+                if (!order.includes(key)) return;
+                nodesOf(entry).forEach(node => firstRects.set(node, node.getBoundingClientRect()));
             });
         }
 
         // Drop rows whose items disappeared; create rows for new items.
         rows.forEach((entry, key) => {
-            if (!keys.has(key)) { entry.row.remove(); rows.delete(key); }
+            if (order.includes(key)) return;
+            entry.stopWatching?.();
+            rows.delete(key);
         });
-        shown.forEach(({ line }) => {
-            if (rows.has(line.key)) return;
-            const entry = createRow(line);
-            entry.cur = figuresOf(line);
-            paint(entry);
-            rows.set(line.key, entry);
-            host.appendChild(entry.row);
+        shown.forEach(({ item, line }) => {
+            if (!rows.has(line.key)) {
+                const entry = createRow(line);
+                entry.cur = figuresOf(line);
+                paint(entry);
+                rows.set(line.key, entry);
+            }
+            const entry = rows.get(line.key);
+            entry.item = item;
+            entry.line = line;
+            if (entry.details) entry.details.refresh();
+            else if (opens(item)) letOpen(entry);
         });
 
         // Apply the new order, then set tween targets and the way each row goes.
+        const top = above();
+        leadBody.replaceChildren(...top);
+        placeNodes(host, [...(top.length ? [lead] : []), ...order.flatMap(key => nodesOf(rows.get(key)))]);
         const flashes = [];
-        shown.forEach(({ item, line }, index) => {
+        shown.forEach(({ line }) => {
             const entry = rows.get(line.key);
-            if (host.children[index] !== entry.row) {
-                host.insertBefore(entry.row, host.children[index] || null);
-            }
-
             entry.from = { ...entry.cur };
             entry.to = figuresOf(line);
             entry.t0 = now;
-            entry.item = item;
-            entry.line = line;
             // The way it goes colors the change, the sparkline and the row's flash, which
             // marks a turn from up to down or back.
             const up = line.change >= 0;
@@ -276,20 +263,16 @@ export function mountLedger(host, { feed, items, sort = 'value', tooltip = null 
         }
 
         // FLIP "last/invert/play": slide rows from their old position to the new one.
-        if (!reduced && orderChanged) {
-            rows.forEach((entry, key) => {
-                const first = firstRects.get(key);
-                if (!first) return;
-                const last = entry.row.getBoundingClientRect();
-                const dx = first.left - last.left;
-                const dy = first.top - last.top;
-                if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-                entry.row.animate(
-                    [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
-                    { duration: REORDER_DURATION, easing: 'cubic-bezier(.2, .7, .2, 1)' }
-                );
-            });
-        }
+        firstRects.forEach((first, node) => {
+            const last = node.getBoundingClientRect();
+            const dx = first.left - last.left;
+            const dy = first.top - last.top;
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            node.animate(
+                [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+                { duration: REORDER_DURATION, easing: 'cubic-bezier(.2, .7, .2, 1)' }
+            );
+        });
 
         startLoop();
     }
@@ -298,61 +281,26 @@ export function mountLedger(host, { feed, items, sort = 'value', tooltip = null 
     // and its owner's refresh, say once a treemap draws): those merge into one render
     // with the latest items.
     function requestRender() {
-        if (renderQueued || stopped) return;
+        if (renderQueued) return;
         renderQueued = true;
         queueMicrotask(() => {
             renderQueued = false;
-            if (stopped || document.hidden || !inViewport) return;
-            render();
+            if (!document.hidden && inViewport) render();
         });
     }
 
-    const stops = [
-        observeVisibility(host, isVisible => {
-            const changed = inViewport !== isVisible;
-            inViewport = isVisible;
-            if (!inViewport) {
-                cancelAnimationFrame(raf);
-                raf = 0;
-            } else if (changed) {
-                requestRender();
-            }
-        }),
-        feed.subscribe(requestRender)
-    ];
-    document.addEventListener('visibilitychange', requestRender);
-
-    return {
-        refresh: requestRender,
-        destroy() {
-            stopped = true;
-            stops.forEach(stop => stop());
-            document.removeEventListener('visibilitychange', requestRender);
+    observeVisibility(host, isVisible => {
+        const changed = inViewport !== isVisible;
+        inViewport = isVisible;
+        if (!inViewport) {
             cancelAnimationFrame(raf);
             raf = 0;
+        } else if (changed) {
+            requestRender();
         }
-    };
-}
-
-// The market window's ledgers: each shows its feed's top items, or once its treemap is
-// drilled into, those of the item opened (treemap.js tells the level on its board with a
-// treemap:level event), in the order data-sort names. What they come to, all of the feed or
-// the item opened, is at the end of their title bar, where it has a place for that
-// (data-ledger-total).
-document.querySelectorAll('[data-ledger]').forEach(host => {
-    const feedId = host.dataset.ledger;
-    if (!feedId) return;
-    const feed = simulation.getFeed(feedId);
-    const tooltip = item => goodsTooltip(feed, item);
-    let opened = null;
-    const level = () => opened ?? feed.root;
-    const ledgers = [mountLedger(host, { feed, items: () => level()?.children ?? [], sort: host.dataset.sort || 'value', tooltip })];
-    const total = host.parentElement.querySelector('[data-ledger-total]');
-    if (total) ledgers.push(mountLedger(total, { feed, items: () => [level()].filter(Boolean), tooltip }));
-    document.addEventListener('treemap:level', ({ detail }) => {
-        if (detail?.feedId !== feedId) return;
-        opened = detail.node;
-        ledgers.forEach(ledger => ledger.refresh());
     });
-});
+    feed.subscribe(requestRender);
+    document.addEventListener('visibilitychange', requestRender);
+    return requestRender;
+}
 

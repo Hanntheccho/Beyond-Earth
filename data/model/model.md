@@ -76,6 +76,8 @@ A rule is a `fromKey` and a `formula`: the formula applied to the current value 
 - `cost`: a formula in the level for what the policy costs each turn; a negative cost is income, a tax. A policy not in force costs nothing.
 - `scale`: a key whose value multiplies the cost each turn, if any. The taxes scale with `output`, so a bigger output brings more; a spending policy could scale with what it answers, such as relief with `displacement`.
 
+Every stat has more than one policy that improves it, each wanted by some iggys and hated by others, so mending it is also a choice of whom to side with, and every iggy has policies worth fighting for and against; `tools/validate.mjs` warns about a stat or an iggy left without. A new policy should have a price too: what it harms, what it costs each turn, and an event of its own.
+
 An iggy's stance on a law starts from its approval of the government, and goes up or down with what the law would do for it: how far it would push the iggy's approval, through the policy's own effects on it and, for an affy's policy, the iggy's ideology. So a government its iggys trust passes more, and one they do not only passes what they gain by. A law is weighed at the far end of the step it moves the policy into, its top on the way up and its foot on the way down, as the government could go that far with no other law: its vote is the same wherever in the step it sets the policy.
 
 ## iggys.json

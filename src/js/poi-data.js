@@ -13,9 +13,8 @@
 //   children    the nested POIs, { id: kind }, reached through {{id|text}} links in the text
 //               (see loc.js); tools/validate.mjs checks that each one is linked
 //   globe       { lat, lon, altitudeKm, size } of its globe marker; needs an icon
-//   dataKey     the tag of the bloc (data/bloc-data.json) or corp (data/corp-data.json)
-//               the POI is about; its popup then has a fact sheet of its numbers
-//               (factsheet.js) beside the description
+//   dataKey     the tag of the bloc (data/bloc-data.json) the POI is about; its popup then
+//               has a fact sheet of its numbers (factsheet.js) beside the description
 //
 // A bad field is logged and dropped (a bad id drops the whole entry), so one typo does
 // not take down the other POIs. tools/validate.mjs checks the same rules.

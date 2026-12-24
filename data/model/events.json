@@ -594,6 +594,181 @@
       ]
     },
     {
+      "id": "homeForHarvest",
+      "name": "Home for the Harvest",
+      "desc": "A regiment raised by {conscription} has walked home to bring in the harvest. The rifles are stacked and oiled, with a note on top that says when they will be back.",
+      "chance": { "fromKey": "conscription", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "harvestLeave",
+          "name": "Call It Leave",
+          "desc": "Backdate the papers, and ask them to bring some bread.",
+          "effects": { "displaced": 0.1, "welfare": 0.02, "military": -0.12, "order": -0.02 }
+        },
+        {
+          "id": "oneInTen",
+          "name": "One in Ten",
+          "desc": "Drawn by lot, in front of the other nine.",
+          "default": true,
+          "effects": { "military": 0.08, "displaced": -0.14, "syndicates": -0.06, "separatism": 0.03 }
+        }
+      ]
+    },
+    {
+      "id": "saltedFields",
+      "name": "Salted Fields",
+      "desc": "The night before the {landReform} reached it, an old family ploughed salt into every field it owned. The new tenants arrived in the morning, with their seed and a brass band.",
+      "chance": { "fromKey": "landReform", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "giveHouse",
+          "name": "Give Them the House",
+          "desc": "The cellar is full, and the lawn was never salted.",
+          "effects": { "displaced": 0.1, "syndicates": 0.04, "elites": -0.14, "order": -0.03 }
+        },
+        {
+          "id": "newSoil",
+          "name": "Truck In New Soil",
+          "desc": "By the ton, and with no questions about the old.",
+          "default": true,
+          "effects": { "elites": 0.08, "displaced": 0.03 },
+          "money": -20
+        }
+      ]
+    },
+    {
+      "id": "leftBoots",
+      "name": "Left Boots",
+      "desc": "A bootworks run under {nationalisation} has doubled its quota and won every medal there is. This morning the {military} opened the crates. They are all left boots.",
+      "chance": { "fromKey": "nationalisation", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "printNumbers",
+          "name": "Print the Real Numbers",
+          "desc": "Every factory's true count, on the front page, with its director's name under it.",
+          "effects": { "technocrats": 0.08, "economy": 0.03, "authority": 0.02, "syndicates": -0.1 },
+          "capital": -3
+        },
+        {
+          "id": "awardMedal",
+          "name": "Award the Medal",
+          "desc": "The plan said boots. It never said which.",
+          "default": true,
+          "effects": { "syndicates": 0.08, "military": -0.1, "technocrats": -0.04, "economy": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "cheaperHands",
+      "name": "Cheaper Hands",
+      "desc": "With no gates left under the {customsUnion}, every mill in the bloc has moved to the member that pays its workers least. {syndicates} have parked a crane across the road, and thrown away the key.",
+      "chance": { "fromKey": "customsUnion", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "oneWage",
+          "name": "One Wage Everywhere",
+          "desc": "The same hour, the same pay, from one end of the bloc to the other.",
+          "effects": { "syndicates": 0.12, "separatism": -0.02, "corporations": -0.1, "economy": -0.03 },
+          "capital": -3
+        },
+        {
+          "id": "towCrane",
+          "name": "Tow the Crane",
+          "desc": "The road is for goods. The drivers are welcome to follow them.",
+          "default": true,
+          "effects": { "corporations": 0.08, "economy": 0.02, "syndicates": -0.14, "order": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "deadOnPaper",
+      "name": "Dead on Paper",
+      "desc": "The {civilService} has declared a widow dead, and only she can correct it, in person, which the dead may not do. There are four hundred more like her in the same cabinet.",
+      "chance": { "fromKey": "civilService", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "burnCabinet",
+          "name": "Burn the Cabinet",
+          "desc": "One match, and four hundred people walk home alive.",
+          "effects": { "displaced": 0.08, "syndicates": 0.05, "bureaucrats": -0.14, "authority": -0.02 }
+        },
+        {
+          "id": "followProcedure",
+          "name": "Follow Procedure",
+          "desc": "There is a form for the dead. They only have to sign it.",
+          "default": true,
+          "effects": { "bureaucrats": 0.08, "authority": 0.02, "displaced": -0.1, "syndicates": -0.04 }
+        }
+      ]
+    },
+    {
+      "id": "dryBridge",
+      "name": "The Dry Bridge",
+      "desc": "The {elites} of one of the bloc's members have spent a year's share of the {commonTreasury} on a bridge, with the governor's face on every pillar. No river runs under it. That, he explains, is next year's request.",
+      "chance": { "fromKey": "commonTreasury", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "reclaimBridge",
+          "name": "Ask for It Back",
+          "desc": "With interest, and the pillars for security.",
+          "effects": { "bureaucrats": 0.08, "authority": 0.03, "elites": -0.14, "separatism": 0.02 },
+          "money": 15,
+          "capital": -3
+        },
+        {
+          "id": "digRiver",
+          "name": "Dig the River",
+          "desc": "It is a good bridge. It deserves one.",
+          "default": true,
+          "effects": { "elites": 0.1, "reconstruction": 0.02, "bureaucrats": -0.1, "authority": -0.03 },
+          "money": -20
+        }
+      ]
+    },
+    {
+      "id": "stillWater",
+      "name": "Still Water",
+      "desc": "On the last of the {restDays}, the keeper of the pumps let the pumps rest as well. The lower town now lies under two metres of very still water.",
+      "chance": { "fromKey": "restDays", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "excusePumps",
+          "name": "Excuse the Pumps",
+          "desc": "Pumps, wards and lighthouses run on. Everyone else may kneel.",
+          "effects": { "technocrats": 0.1, "displacement": -0.02, "faithful": -0.12, "biosphere": -0.02 }
+        },
+        {
+          "id": "keepDay",
+          "name": "Keep the Day",
+          "desc": "A rule with one exception is a suggestion.",
+          "default": true,
+          "effects": { "faithful": 0.1, "divinity": 0.02, "technocrats": -0.14, "displacement": 0.03 }
+        }
+      ]
+    },
+    {
+      "id": "blackBricks",
+      "name": "Black Bricks",
+      "desc": "The first of the {scrubberTowers} has filled its valley with black bricks, two centuries of smoke pressed into blocks. The {displaced} have found out that the bricks burn.",
+      "chance": { "fromKey": "scrubberTowers", "formula": "0.1*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "buryBricks",
+          "name": "Bury the Bricks",
+          "desc": "Back underground, where all of this began.",
+          "effects": { "biosphere": 0.03, "technocrats": 0.06, "displaced": -0.08 },
+          "money": -20
+        },
+        {
+          "id": "burnBricks",
+          "name": "Let Them Burn",
+          "desc": "The winter is long, and the smoke knows its way home.",
+          "default": true,
+          "effects": { "displaced": 0.1, "economy": 0.02, "corporations": 0.04, "biosphere": -0.04, "technocrats": -0.12 }
+        }
+      ]
+    },
+    {
       "id": "doorToDoor",
       "name": "Door to Door",
       "desc": "The {purity} go from door to door with lists of their own, asking every household for its grandparents. In some districts, the police have lent them the addresses.",

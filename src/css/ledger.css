@@ -1,27 +1,24 @@
-/* ledger.css - Ledgers (src/js/ledger.js), all on one base, .ledger: the market window's,
-   and the fact sheets' market section (factsheet.js). It sets its own colors, so it looks
-   the same wherever it is, and the data type size, which a fact sheet trades for its own
-   (factsheet.css). Its rows run in lists side by side (--ledger-columns of them), in
+/* ledger.css - The market window's ledgers (src/js/ledger.js), all on one base, .ledger, in
+   the data type size. Its rows run in two lists side by side, in
    reading order, across and then down. Each row has the name on the left, after its icon
    if it has one (.icon-name, base.css), then on the right its figures, the value with its
    unit right after it and then the change, and after a gap its sparkline (the shared one,
    base.css). The change, the sparkline and the row's flash take the color of the way the
-   change goes: is-positive or is-negative. Variations:
-     .is-single  one list, as wide as the ledger: a ledger of one row, or one with little
-                 room, such as the members' with their treemap (factsheet.css)
+   change goes: is-positive or is-negative. A row that opens something (ledger.js opens) is
+   a key (is-key), and what it opens is under it, across the lists, in the box a fact sheet's
+   entries open (.factsheet-details, factsheet.css). Variations:
      .is-total   what the items under a title bar come to, at the bar's end
                  (.title-bar-info, layout.css): one row in the bar's own type, with no name,
                  as the title says it, and no line under it */
 
 .ledger {
-    --ledger-columns: 2;
     display: grid;
-    grid-template-columns: repeat(var(--ledger-columns), minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
     gap: 0 var(--space-m);
     color: var(--clr-body);
     font-size: var(--fnt-size-data);
 }
-.ledger.is-single { --ledger-columns: 1; }
 /* The figures take what they need while the name keeps room for its longest word, and
    the name wraps where it needs to; the sparkline has its own width. A row is at least
    --row-height tall, and only grows once its name or its figures outgrow that. */
@@ -36,6 +33,15 @@
 /* The row pointed at, here or at its tile in the treemap beside it (treemap.js
    linkPointing). */
 .ledger-row.is-pointed { background-color: color-mix(in srgb, var(--clr-body), transparent 91%); }
+/* A key is pressed anywhere on it, so its name is underlined wherever it is pointed at, as an
+   entry's is, and it keeps its highlight while it is open. */
+.ledger-row.is-key { cursor: pointer; }
+.ledger-row.is-key:hover .ledger-key,
+.ledger-key:is(:focus-visible, [aria-expanded="true"]) {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+.ledger-row.is-open { background-color: var(--factsheet-open); }
 /* A name's words are never broken inside, not even in a popup that breaks words anywhere
    (tooltip.css). */
 .ledger-name { overflow-wrap: normal; }

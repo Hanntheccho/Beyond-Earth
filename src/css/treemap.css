@@ -1,11 +1,11 @@
-/* treemap.css - Treemap tiles, labels and color animation (see src/js/treemap.js): the
-   market window's, and the members' in a fact sheet (factsheet.js). The title bar above
-   each treemap, with its back key, is the one every panel has (layout.css). */
+/* treemap.css - The market window's treemaps: their tiles, labels and color animation (see
+   src/js/treemap.js). The title bar above each, with its back key, is the one every panel has
+   (layout.css). */
 
 /* --treemap-ratio: each board's height over its width (treemap.js); the smaller, the
-   shorter the board. Set it on one treemap's host to change that one alone: a market
-   window's [data-treemap], or .factsheet .treemap for the fact sheets'. The host takes
-   that shape before its board is drawn, so nothing below it moves once it is. */
+   shorter the board. Set it on one treemap's host, a [data-treemap], to change that one
+   alone. The host takes that shape before its board is drawn, so nothing below it moves once
+   it is. */
 .treemap {
     --treemap-ratio: .5;
     position: relative;
@@ -14,7 +14,7 @@
     overflow: hidden; /* what a zoom between levels takes past the board */
 }
 /* Set off from the title bar above it, which names the level on screen, and from the ledger
-   of the same items under it, in the market window. */
+   under it. */
 .title-bar + .treemap { margin-top: var(--gap-s); }
 .treemap + .ledger { margin-top: var(--gap-s); }
 /* Loading message in index.html, replaced by the board on its first render; treemap.js
@@ -70,7 +70,9 @@
 .treemap-tile[data-direction="positive"] { --treemap-color: var(--clr-positive); }
 .treemap-tile[data-direction="negative"] { --treemap-color: var(--clr-negative); }
 .treemap-tile[data-direction="neutrale"] { --treemap-color: var(--clr-neutrale); }
-.treemap-tile.has-children { cursor: pointer; }
+/* A tile opens a level of its own, or, with nothing in it, what its row in the ledger does
+   (is-key, treemap.js linkPointing). */
+.treemap-tile:is(.has-children, .is-key) { cursor: pointer; }
 .treemap-tile:hover,
 .treemap-tile:focus-visible { --treemap-hover: 1; }
 .treemap-tile:focus { outline: none; }

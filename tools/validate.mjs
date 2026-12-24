@@ -244,16 +244,9 @@ function checkPois(loc) {
     const list = readJson(rel);
     if (list && !Array.isArray(list)) error('pois', `${rel} must contain an array`);
 
-    // The tags a POI's dataKey can name: any bloc or corp entry, at any depth, as
-    // src/js/factsheet.js looks them up.
-    const dataTags = new Set();
-    ['data/bloc-data.json', 'data/corp-data.json'].forEach(file => {
-        (function walk(node) {
-            if (!node || typeof node !== 'object') return;
-            if (typeof node.tag === 'string' && node.tag) dataTags.add(node.tag);
-            (Array.isArray(node.children) ? node.children : []).forEach(walk);
-        })(readJson(file));
-    });
+    // The tags a POI's dataKey can name: the blocs', whose numbers its popup then shows
+    // (src/js/factsheet.js).
+    const blocTags = new Set([readJson('data/bloc-data.json')?.children].flat().map(bloc => bloc?.tag).filter(Boolean));
 
     // What each POI is about gives its title its icon, assets/kinds/<kind>.svg.
     const poiKindNames = poiKinds();
@@ -334,8 +327,8 @@ function checkPois(loc) {
         if (entry.dataKey !== undefined) {
             if (typeof entry.dataKey !== 'string' || !entry.dataKey) {
                 error('pois', `${where}: "dataKey" must be a non-empty tag, so its popup has no fact sheet`);
-            } else if (!dataTags.has(entry.dataKey)) {
-                warn('pois', `${where}: dataKey "${entry.dataKey}" is not a tag in data/bloc-data.json or data/corp-data.json, so its fact sheet has no numbers`);
+            } else if (!blocTags.has(entry.dataKey)) {
+                warn('pois', `${where}: dataKey "${entry.dataKey}" is not the tag of a bloc in data/bloc-data.json, so the data side of its popup is empty; only a bloc's popup has one, as a corp's numbers and market links are in the market window (src/js/feed-panels.js)`);
             }
         }
 
@@ -810,7 +803,6 @@ function checkViewWindows(html) {
         if (lacking.length) {
             warn('modules', `src/js/factsheet.js: POI_SECTIONS has ${lacking.join(', ')}, which the government window (GOVERNMENT_SECTIONS) lacks, so a preview shows of a bloc what its own window does not`);
         }
-        if (!poi.includes('market')) warn('modules', 'src/js/factsheet.js: POI_SECTIONS lacks "market", the one section a corp has, so a corp\'s popup shows no data');
     }
     const sections = factsheetSections();
     if (sections) {
@@ -919,7 +911,7 @@ function checkGlobeRing(html) {
 }
 
 // treemap.js fills the title bar of each treemap panel: the level name (data-treemap-name)
-// and the back key (data-treemap-back); and ledger.js, what the level comes to
+// and the back key (data-treemap-back); and feed-panels.js, what the level comes to
 // (data-ledger-total).
 function checkTreemapPanels(html) {
     if (!html) return;
@@ -970,7 +962,7 @@ function checkTreemapRatio() {
         const css = read(abs(rel)).replace(/\/\*[\s\S]*?\*\//g, '');
         const values = [...css.matchAll(/--treemap-ratio\s*:\s*([^;}]*)/g)].map(match => match[1].trim());
         if (rel === base && !values.length) warn('css', `${rel} sets no --treemap-ratio, so every treemap is drawn square`);
-        values.filter(value => value !== 'inherit' && !(Number(value) > 0)).forEach(value => {
+        values.filter(value => !(Number(value) > 0)).forEach(value => {
             warn('css', `${rel}: --treemap-ratio "${value}" is not a positive number, so a treemap given it is drawn square`);
         });
     });
@@ -1769,6 +1761,33 @@ async function checkModel() {
         if (!isObject(situation) || !isAffy(situation.key) || situation.revolution === undefined) return;
         if (events.some(event => isObject(event) && optionsOf(event).length && [event.chance, ...(Array.isArray(event.when) ? event.when : [])].some(rule => (rule?.fromKey ?? rule?.key) === situation.id))) return;
         warn('model', `situation "${situation.id}" has no dilemma of its own (one whose chance or when reads it), so a government has no answer to the zealots of "${situation.key}"`);
+    });
+    // A stat that a single policy improves leaves a government no choice in how to mend it, and
+    // an iggy no policy pleases, or none angers, has nothing to fight for, or against. A policy
+    // counts for an iggy once its own effects, at its full level, push the iggy's approval this
+    // far.
+    const FOUGHT_OVER = 0.2;
+    const policyPushes = key => effects
+        .filter(effect => isObject(effect) && effect.toKey === key && kinds.get(effect.fromKey) === 'policy')
+        .map(effect => {
+            try {
+                const formula = compileFormula(effect.formula);
+                return formula(1) - formula(0);
+            } catch {
+                return 0;
+            }
+        });
+    stats.forEach(stat => {
+        if (kinds.get(stat?.id) !== 'stat' || isAffy(stat.id) || stat.trend === 'neutral') return;
+        const better = stat.trend === 'negative' ? -1 : 1;
+        const ways = policyPushes(stat.id).filter(push => push * better > 0).length;
+        if (ways < 2) warn('model', `stat "${stat.id}" has ${ways ? 'a single policy' : 'no policy'} that improves it, so a government has no choice in how to mend it`);
+    });
+    iggys.forEach(iggy => {
+        if (kinds.get(iggy?.id) !== 'iggy') return;
+        const pushes = policyPushes(iggy.id);
+        if (!pushes.some(push => push >= FOUGHT_OVER)) warn('model', `iggy "${iggy.id}" has no policy to fight for: none pushes its approval up by ${FOUGHT_OVER} at its full level`);
+        if (!pushes.some(push => push <= -FOUGHT_OVER)) warn('model', `iggy "${iggy.id}" has no policy to fight against: none pushes its approval down by ${FOUGHT_OVER} at its full level`);
     });
 
     // The texts the game shows name keys as {key} (src/js/game-news.js markKeys), each read

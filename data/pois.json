@@ -9,7 +9,6 @@
   {
     "id": "poiMIT",
     "kind": "corp",
-    "dataKey": "MIT",
     "icon": "assets/mit.svg",
     "background": { "size": 50 },
     "globe": { "lat": 49, "lon": 12, "altitudeKm": 100, "size": 20 }
@@ -38,7 +37,6 @@
   {
     "id": "poiGPGP",
     "kind": "place",
-    "dataKey": "PPM",
     "icon": "assets/GPGP.svg",
     "background": { "size": 60 },
     "children": {
@@ -124,7 +122,6 @@
   {
     "id": "poiARC",
     "kind": "corp",
-    "dataKey": "ARC",
     "icon": "assets/ARC.svg",
     "background": { "size": 70 },
     "children": {
@@ -259,7 +256,6 @@
   {
     "id": "poiANTT",
     "kind": "corp",
-    "dataKey": "ANTT",
     "icon": "assets/ANTT.svg",
     "background": { "size": 60 },
     "children": {
@@ -271,7 +267,6 @@
   {
     "id": "poiCOOP",
     "kind": "corp",
-    "dataKey": "COOP",
     "icon": "assets/COOP.svg",
     "background": { "size": 50 },
     "children": {

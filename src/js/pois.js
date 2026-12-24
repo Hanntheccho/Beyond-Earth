@@ -7,13 +7,13 @@
 // poi-data.js) and its "<id>" and "<id>-desc" keys to a localization JSON. A POI with a
 // "background" there shows its icon behind the text at that size (poi-data.js showPoiArt).
 // A POI with a "dataKey" there has a second side, a preview of that bloc, how a game with it
-// starts, or that corp's fact sheet (factsheet.js): two icon keys in its thick left border,
-// under its close key, switch between the briefing (menu.svg) and the data (data.svg), and
-// the side last chosen is the one the next popup opens on, between visits too, as are the
-// sections folded away. Both sides are under the one title, which has a bloc's regime. At its
-// foot, on either side, for a bloc that can be played, a play key starts a new game as it,
-// the bloc played included, which starts over; while a game is under way it is only an
-// outline, and asks to be pressed again before it ends it.
+// starts (factsheet.js): two icon keys in its thick left border, under its close key, switch
+// between the briefing (menu.svg) and the data (data.svg), and the side last chosen is the
+// one the next popup opens on, between visits too, as are the sections folded away. Both
+// sides are under the one title, which has the bloc's regime. At its foot, on either side,
+// for a bloc that can be played, a play key starts a new game as it, the bloc played
+// included, which starts over; while a game is under way it is only an outline, and asks to
+// be pressed again before it ends it.
 // The popup can be dragged (drag.js) while it is open; the next one opens in the middle
 // again. It closes with its close key, at the top of its thick left border, on Escape,
 // and when its own marker is clicked again; another marker replaces it. Unlike the
@@ -29,7 +29,8 @@ import { createCloseKey } from './tooltips.js';
 import { readStored, writeStored } from './storage.js';
 import { bringToFront, floatingBoxOf } from './front.js';
 import { closeBox } from './closing.js';
-import { POI_SECTIONS, renderFactsheet, sheetTitle } from './factsheet.js';
+import { POI_SECTIONS, renderFactsheet } from './factsheet.js';
+import { regimeMark } from './game-news.js';
 import { newGame, subscribeGame } from './game.js';
 import { playSound } from './audio.js';
 
@@ -121,17 +122,18 @@ function buildPlayFoot(blocKey) {
 }
 
 // The title of the popup of a POI with a fact sheet, over both its sides: the POI's own on
-// its briefing, and on its data that of the bloc or corp the numbers are of, which the game
-// may call by another name. A bloc has its regime at the end on both, which can change while
+// its briefing, and on its data that of the bloc the numbers are of (blocKey), which the game
+// may call by another name. Both have the bloc's regime at the end, which can change while
 // the popup is open. Returns what shows a side's, and what stops it following the game.
-function buildTitle(id, dataKey, popup) {
+function buildTitle(id, blocKey, popup) {
     let bar = null;
     let game = null;
     let shown = 'briefing';
     const show = (side = shown) => {
         shown = side;
-        const { name, kind, info } = sheetTitle(dataKey, game);
-        const next = poiTitle(id, side === 'data' ? { name, kind, info } : { info });
+        const bloc = blocKey === game?.world.blocKey ? game.world.bloc : game?.starts.get(blocKey);
+        const info = bloc ? regimeMark(game.model, bloc.regime) : null;
+        const next = poiTitle(id, side === 'data' ? { name: game?.blocNames.get(blocKey), kind: 'bloc', info } : { info });
         if (bar) bar.replaceWith(next);
         else popup.prepend(next);
         bar = next;

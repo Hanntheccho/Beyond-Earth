@@ -1,14 +1,14 @@
-// factsheet.js - Fact sheets: every number the page has on a bloc or a corp, in
-// sections. The government window (government.js) shows the bloc the player governs on one
-// page, every section of it, with the controls the player governs with: the policy levels,
-// the coalition and the stances (game.js makes the moves); the event window (events.js)
-// shows the event the bloc faces, with the keys that answer a dilemma; and the data side of
-// a POI popup (pois.js) shows a corp's sheet, or a preview of a bloc (below), read only.
-// Each section's first node carries its name (data-section), so a window can open scrolled
-// to it. The bloc played shows live; any other bloc shows as a game with it would start, so
-// without how its numbers move. In the sheets' words, every name goes with its icon
-// before it (keyMark and markKeys, game-news.js), as in the lists, and as the data files'
-// texts name the keys ({key}); a native tooltip says the names alone (plainText).
+// factsheet.js - Fact sheets: every number the page has on a bloc, in sections. The
+// government window (government.js) shows the bloc the player governs on one page, every
+// section of it, with the controls the player governs with: the policy levels, the
+// coalition and the stances (game.js makes the moves); the event window (events.js) shows
+// the event the bloc faces, with the keys that answer a dilemma; and the data side of a
+// bloc's POI popup (pois.js) shows a preview of it (below), read only. Each section's first
+// node carries its name (data-section), so a window can open scrolled to it. The bloc played
+// shows live; any other bloc shows as a game with it would start, so without how its numbers
+// move. In the sheets' words, every name goes with its icon before it (keyMark and markKeys,
+// game-news.js), as in the lists, and as the data files' texts name the keys ({key}); a
+// native tooltip says the names alone (plainText).
 //
 // SECTIONS
 //   event       the event of the last turn, or the dilemma waiting for a choice: its quote
@@ -51,13 +51,6 @@
 //               brings the money in and the share of it collected, in gauges; and for the
 //               bloc played, each line of income and spending, which a press on either's
 //               gauge narrows down to its own
-//   market      a bloc's members, or a corp's divisions (the feeds, simulation.js), with
-//               their treemap (treemap.js), and in their title bar what they come to, the
-//               bloc's output, or the corp's value, which a corp with no divisions has
-//               alone, in ledgers like the market window's; and what pushes it on the
-//               market (data/relations.json), its market links, as a flow into it: each with
-//               its change weighted by the link: how far that change moves where the bloc or
-//               corp settles (marketPart)
 //
 // PREVIEW
 //   A bloc's preview (POI_SECTIONS, isPreview) is for choosing one to play: how it stands,
@@ -65,7 +58,7 @@
 //   stats; how its people split between the affys; the situations it starts in or near,
 //   without their bars; and the iggys, with the strip of their clout, and without
 //   their keys and their past. A press on a stat, an affy, a situation or an iggy still
-//   opens the rest. Its policies, its budget and its market are left to the government window.
+//   opens the rest. Its policies and its budget are left to the government window.
 //
 // Each section's title bar goes by its icon, and says at its end what the section comes to
 // (titleBar); a press on it folds the section away under it, or unfolds it (foldable), which
@@ -73,44 +66,38 @@
 // glance are gauges (gauges.js), the top bar's own; the situations, the events, the iggys
 // and the policies all have one shape (entry). What moves what is drawn rather than told: a
 // flow has the thing's icon in the middle, with links that run into it from what moves it,
-// and out of it to what it moves (flow), and the market links run into the icon of a bloc or
-// a corp, whichever they push (linksFlow). The iggys' section and the market's are live
-// (LIVE_PARTS): made once and kept across the sheet's renders, so the strip of the clout, and
-// the market's numbers, move from turn to turn as the market window's do; the rest are made
-// anew on every render. A number's change is how far it moved last turn, as in the top bar,
-// or what the next one adds; its sparkline runs over the turns played so far, as far back as
-// the game keeps them (game.js TRAIL_LENGTH).
+// and out of it to what it moves (flow), as the market links of a bloc or a corp do in the
+// market window (feed-panels.js). The iggys' section is live (LIVE_PARTS): made once and kept
+// across the sheet's renders, so the strip of the clout moves from turn to turn; the rest are
+// made anew on every render. A number's change is how far it moved last turn, as in the top
+// bar, or what the next one adds; its sparkline runs over the turns played so far, as far
+// back as the game keeps them (game.js TRAIL_LENGTH).
 import { playSound } from './audio.js';
 import { applyChoice, applyGovernment, applyPolicy, applyStance, lastMove, subscribeGame } from './game.js';
 import {
     affyIcon, APPROVAL, CAPITAL, CLOUT, describeFall, formatMoney, formatTurnDate, formatVote, iggyIcon, iggyName,
     iconMark, iconText, keyMark, keyName, kindIcon, lawText, markKeys, moneyParts, numberIcon, plainText, regimeMark, revoltMark, stepName
 } from './game-news.js';
-import { element, iconed, iconImage, titleBar, titleInfo } from './elements.js';
+import { detailsOf, element, iconed, iconImage, placeNodes, titleBar, titleInfo } from './elements.js';
 import { createGauge } from './gauges.js';
-import { feedLine, goodsTooltip, mountLedger, percentText, shiftPercent } from './ledger.js';
 import { getLocalization, quoteOf } from './loc.js';
 import { amountFormat, natureOf, percent, points, signedFormat, STILL, toneOf } from './numbers.js';
-import { simulation } from './simulation.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { readStored, writeStored } from './storage.js';
 import { easeStrip, setPart, stripPart } from './strip.js';
 import { appendSvg } from './svg.js';
-import { mountTreemap } from './treemap.js';
 import { easeHeight, settle, unfold } from './unfold.js';
-import { observeVisibility } from './viewport-visibility.js';
 import {
     budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, cloutShares, cloutTier, collectionOf,
     costFactorOf, debtLimitOf, forecast, governmentChangeCost, growthOf, ideologyOf, lawPassChance, lawVote, moodOf,
     outputTargetOf, policyChangeCost, policyPush, revoltChance, situationsOf, stepOf, supportOf, turnsToDefault
 } from '../engine/world.js';
 
-export const SECTIONS = ['event', 'government', 'stats', 'affys', 'situations', 'events', 'iggys', 'policies', 'budget', 'market'];
+export const SECTIONS = ['event', 'government', 'stats', 'affys', 'situations', 'events', 'iggys', 'policies', 'budget'];
 // What a POI popup shows of a bloc, as a preview (isPreview): some of the government window's
 // sections (government.js GOVERNMENT_SECTIONS), in the same order, each brought down to how
-// the bloc stands. The market section is a corp's, the one section it has, whole; a bloc's
-// preview goes without its own (marketPart).
-export const POI_SECTIONS = ['government', 'stats', 'affys', 'situations', 'iggys', 'market'];
+// the bloc stands.
+export const POI_SECTIONS = ['government', 'stats', 'affys', 'situations', 'iggys'];
 
 // An iggy leans toward an affy once its ideology toward it reaches this.
 const LEANING = 0.15;
@@ -136,17 +123,13 @@ const LINK_WIDTH = 100;
 const LINK_ROW = 20;
 const LINK_GAP = 0.3;
 const HUB_ROWS = 1.4;
-// A market link that moves where the bloc or corp settles by this many percent is drawn as
-// strong as one gets, or the strongest of them is, once it moves it farther.
-const STRONG_LINK = 0.15;
 // How long the rest of the sheet waits for a move that a live section shows by itself
 // (makeMove), in ms: until all that sets moving there is at rest (factsheet.css, strip.js).
 const MOVE_MS = 700;
 // The icon of the key that enacts a policy move, and the parts of it that move on their own
-// (factsheet.css); and the icon of the key that goes back up a level in the members' treemap.
+// (factsheet.css).
 const ENACT_ICON = 'assets/btn/enact.svg';
 const ENACT_PARTS = ['frame', 'line', 'stamp'];
-const BACK_ICON = 'assets/btn/back.svg';
 
 // A growth a turn, in percent, which is small.
 const growthFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
@@ -285,33 +268,6 @@ function factLine(facts) {
 
 // ----------------------------------------------------------------- entries
 
-// What a press on an entry, or on a stat's gauge, opens under it: a box across the list,
-// filled the first time it opens, and kept open across renders while openDetails holds
-// its id. It eases open and shut (unfold.js). onToggle hears whether it is open. refresh()
-// fills it anew, for an entry that stays as what it is of changes.
-function detailsOf(id, openDetails, fill, onToggle) {
-    const box = element('div', 'factsheet-details');
-    const body = element('div', 'factsheet-details-body');
-    box.append(body);
-    let isOpen = openDetails.has(id);
-    const set = () => {
-        if (isOpen && !body.hasChildNodes()) body.append(...fill());
-        if (isOpen) openDetails.add(id);
-        else openDetails.delete(id);
-        onToggle(isOpen);
-    };
-    const turn = shown => {
-        if (shown === isOpen) return;
-        isOpen = shown;
-        set();
-        unfold(box, isOpen);
-    };
-    box.hidden = !isOpen;
-    set();
-    const refresh = () => body.replaceChildren(...(isOpen ? fill() : []));
-    return { box, open: () => turn(true), toggle: () => turn(!isOpen), refresh };
-}
-
 // A bar filled to a level from 0 to 1, the shared meter (.meter, base.css), in a tone or
 // the text color, with a mark standing on it, if any: the line a situation begins at.
 function bar(level, { tone = '', mark = null } = {}) {
@@ -385,9 +341,9 @@ function entry(openDetails, { id, icon, name, title, banner = null, beside = [],
 // ----------------------------------------------------------------- folding
 
 // Lets a section fold away under its title bar, which a press anywhere on it folds or
-// unfolds (unfold.js), but for a treemap's back key: what the bar says at a glance stays.
-// A key at the bar's end shows which way it stands, for the keyboard. id: what the sheet
-// remembers it by (view.folded). Returns the section.
+// unfolds (unfold.js): what the bar says at a glance stays. A key at the bar's end shows
+// which way it stands, for the keyboard. id: what the sheet remembers it by (view.folded).
+// Returns the section.
 function foldable(section, id, view) {
     const bar = section.querySelector(':scope > .title-bar');
     const body = element('div', 'factsheet-section-body');
@@ -409,8 +365,7 @@ function foldable(section, id, view) {
         settle(body, isOpen);
         show(isOpen);
     };
-    bar.addEventListener('click', event => {
-        if (event.target.closest('.btn-nav')) return;
+    bar.addEventListener('click', () => {
         const isOpen = view.folded.has(id);
         if (isOpen) view.folded.delete(id);
         else view.folded.add(id);
@@ -455,7 +410,7 @@ function shareOf({ model, bloc }, policyId, key, level) {
 // the bloc (keyName, game-news.js); push, how far all of it goes; its tone, what that means
 // for what it pushes, by that one's trend (toneOf); and level, how much of it there is now,
 // from 0 to 1, for one that pushes. The output, the one key with no icon, goes by the blocs',
-// as it does in the market section.
+// as it does in the market window.
 function pushOf(ctx, key, push, trend, level) {
     const { name, icon } = keyName(ctx.game, ctx.blocKey, key);
     return { key, name, icon: icon ?? kindIcon('bloc'), push, tone: toneOf(push, trend), level };
@@ -574,11 +529,12 @@ function flowArm(side, { pushes, into = false, label }, chipOf) {
 // What moves something, and what it moves, drawn as Democracy 4 draws its web of causes, so
 // no words need to say which is which: its icon in the middle, the hub, and an arm on each
 // side (flowArm). level: how much of it there is now, from 0 to 1. The market links' has chips
-// of its own (linksFlow).
-function flow(icon, level, left, right, { className = '', chipOf = effectChip } = {}) {
+// of its own, and can say under the icon what they come to together (feed-panels.js).
+export function flow(icon, level, left, right, { className = '', chipOf = effectChip, sum = null } = {}) {
     const node = element('div', `factsheet-flow ${className}`.trim());
     node.style.setProperty('--flow-level', String(level));
     node.append(flowArm('left', left, chipOf), iconImage(icon, 'factsheet-flow-hub'), flowArm('right', right, chipOf));
+    if (sum) node.append(sum);
     return node;
 }
 
@@ -639,7 +595,7 @@ function reservesGauge(ctx) {
 }
 
 // The government at a glance, under the bloc's name and its regime, which a preview leaves to
-// its popup's title (sheetTitle): its numbers in gauges, then its coalition and, where there
+// its popup's title (pois.js): its numbers in gauges, then its coalition and, where there
 // are elections, the next one, with the vote it would get now; and once it has fallen, how. A
 // new game starts from the turn key (turn.js), or from the play key of a bloc's POI popup
 // (pois.js).
@@ -1320,7 +1276,7 @@ function iggysPart(blocKey, view) {
         if (!isTelling) showClout();
     }
 
-    const part = { key: blocKey, nodes: [], update, destroy: () => {} };
+    const part = { key: blocKey, nodes: [], update };
     return part;
 }
 
@@ -1740,190 +1696,6 @@ function eventSection(ctx) {
     return [titled({ text: event.options.length ? 'Dilemma' : 'Event', icon: kindIcon('event'), info: [state, date] }, body)];
 }
 
-// ----------------------------------------------------------------- market
-
-// The node a key names in a feed's tree: its tag first, then its name, at any depth.
-function findNode(root, dataKey) {
-    const queue = root ? [...root.children] : [];
-    while (queue.length) {
-        const node = queue.shift();
-        if (node.tag === dataKey || node.name === dataKey) return node;
-        queue.push(...node.children);
-    }
-    return null;
-}
-
-// The bloc or corp a sheet is of (dataKey), as its feed has it: { feed, node, isBloc }, with
-// no node for a key that is neither's, or while the feeds load.
-function subjectOf(dataKey) {
-    const blocs = simulation.getFeed('blocs');
-    const bloc = findNode(blocs.root, dataKey);
-    const feed = bloc ? blocs : simulation.getFeed('corps');
-    return { feed, node: bloc ?? findNode(feed.root, dataKey), isBloc: Boolean(bloc) };
-}
-
-// What the title over the sheet of dataKey says, for the popup that shows it (pois.js): the
-// name of the bloc or corp, which of the two it is (kind), and a bloc's regime, for the bar's
-// end (info), as the government window's has it; nothing for what is not loaded. game: the one
-// on (game.js), or null.
-export function sheetTitle(dataKey, game) {
-    const { node, isBloc } = subjectOf(dataKey);
-    const bloc = dataKey === game?.world.blocKey ? game.world.bloc : game?.starts.get(dataKey);
-    return {
-        name: node?.name,
-        kind: node ? (isBloc ? 'bloc' : 'corp') : undefined,
-        info: bloc ? regimeMark(game.model, bloc.regime) : null
-    };
-}
-
-// A market link, as its flow shows it: what pushes, by its icon and its name, with its value
-// and its own change in its tooltip; and its change weighted by the link: how far that change
-// moves where the bloc or corp settles, in log terms (shift), as those add up. A link shifts
-// where its target rests by its weight times the log of its own move (restingShifts in
-// simulation.js), so over the change's turns, that is the change's growth factor to the power
-// of the weight. Its past is weighed the same way, so its sparkline runs the way the weighted
-// change goes: down for a rise that pushes the bloc or corp down.
-function linkOf({ from, weight }) {
-    const { name, icon, value, unit, change, history } = feedLine(from);
-    return {
-        name,
-        icon,
-        title: `${name}\n${amountFormat.format(value)} ${unit}\n${percentText(change)}`,
-        shift: weight * Math.log1p(change / 100),
-        past: history.map(value => weight * simulation.distanceFromStart({ value, baseValue: from.baseValue }))
-    };
-}
-
-// A market link's chip in its flow: what pushes, how far, and its past.
-function linkChip({ icon, name, title, shift, past, tone }) {
-    const chip = iconed(icon, element('span', 'factsheet-chip-name', name), `factsheet-chip is-${tone}`);
-    chip.title = title;
-    chip.append(element('span', 'factsheet-chip-figure', percentText(shiftPercent(shift))));
-    updateSparkline(createSparkline(chip), past, shift >= 0);
-    return chip;
-}
-
-// The market links (linkOf) as a flow into the bloc or corp they push, by its icon: what
-// raises its output, or its value, on the left, and what lowers it on the right, each as
-// thick as it is strong against the strongest (STRONG_LINK).
-function linksFlow(links, icon) {
-    const strongest = Math.max(STRONG_LINK, ...links.map(({ shift }) => Math.abs(shiftPercent(shift))));
-    const pushes = links.map(link => ({ ...link, push: shiftPercent(link.shift) / strongest, tone: link.shift < 0 ? 'negative' : 'positive' }));
-    return flow(
-        icon, 1,
-        { pushes: pushes.filter(({ tone }) => tone === 'positive'), into: true, label: 'Raised by' },
-        { pushes: pushes.filter(({ tone }) => tone === 'negative'), into: true, label: 'Lowered by' },
-        { className: 'is-market', chipOf: linkChip }
-    );
-}
-
-// The market sections of a bloc or a corp: ledgers like the market window's, a treemap, and
-// the market links' flow, each of which folds away (foldable). They are live: made once and
-// kept across the sheet's renders (renderFactsheet), while the ledgers and the treemap follow
-// the feed's ticks on their own. null while the feeds load, and for a bloc's preview, which
-// goes without them. Returns { key, nodes, update, destroy }.
-function marketPart(blocKey, view) {
-    const { feed, node, isBloc } = subjectOf(blocKey);
-    if (!node || (isBloc && view.isPreview)) return null;
-    const label = isBloc ? 'Output' : 'Value';
-    const nodes = [];
-    const parts = [];
-    const tooltip = item => goodsTooltip(feed, item);
-    const add = (id, title, content) => {
-        const sectionNode = foldable(titled(title, content), id, view);
-        nodes.push(sectionNode);
-        return sectionNode;
-    };
-    // The end of a section's title bar, for what it comes to.
-    const endOf = (sectionNode, className = '') => {
-        const info = element('div', `title-bar-info ${className}`.trim());
-        sectionNode.querySelector(':scope > .title-bar').append(info);
-        return info;
-    };
-    // A ledger of the feed in host.
-    const ledgerIn = (host, items) => {
-        const ledger = mountLedger(host, { feed, items, tooltip });
-        parts.push(ledger);
-        return ledger;
-    };
-
-    // Its sections go by its feed's icon (ledger.js).
-    const icon = simulation.iconOf(node);
-
-    // Its members, or divisions, by value, in a treemap and a ledger under one title, as in
-    // the market window, side by side where there is room (factsheet.css). A tile with more
-    // in it opens it, in both alike: the title says which, with a back key that goes up
-    // again, and has at its end what they come to: the bloc or corp itself, or the member
-    // opened, in a row of its own (is-total, ledger.css). A ledger longer than the treemap
-    // scrolls.
-    if (node.children.length) {
-        const title = isBloc ? 'Members' : 'Divisions';
-        const back = element('button', 'btn-nav');
-        back.append(iconImage(BACK_ICON));
-        back.type = 'button';
-        back.hidden = true;
-        const level = element('span', '', title);
-        level.setAttribute('aria-live', 'polite');
-        const board = element('div', 'treemap');
-        board.setAttribute('role', 'group');
-        board.setAttribute('aria-label', `${title} treemap`);
-        const list = element('div', 'ledger is-single');
-        const split = element('div', 'factsheet-split');
-        split.append(board, list);
-        const sectionNode = add('members', { text: level, icon, start: back }, split);
-        let opened = node;
-        const ledgers = [ledgerIn(endOf(sectionNode, 'is-total'), () => [opened]), ledgerIn(list, () => opened.children)];
-        parts.push(mountTreemap(board, node, {
-            feedId: feed.key,
-            backButton: back,
-            nameElement: level,
-            onLevel: now => {
-                opened = now;
-                ledgers.forEach(ledger => ledger.refresh());
-            }
-        }));
-    } else {
-        // With none, itself alone, one row.
-        const host = element('div', 'ledger is-single');
-        add('output', { text: label, icon }, host);
-        ledgerIn(host, () => [node]);
-    }
-
-    // Its market links, as a flow into it; the end of the title bar adds them up. The flow is
-    // drawn anew every time the sheet renders (update), which every turn has it do, and once a
-    // feed comes in (feeds:loaded): they come in one by one (feed-loader.js), and a link only
-    // resolves once the feed it comes from is in. The section hides while nothing pushes the
-    // bloc or corp.
-    const linksTitle = `What pushes the ${label.toLowerCase()}, each with its change weighted by the link: how far that change moves where the ${label.toLowerCase()} settles. At the end of this bar, all of them together`;
-    const linksHost = element('div');
-    const linksNode = add('links', { text: 'Market links', icon: kindIcon('good'), title: linksTitle }, linksHost);
-    const linksTotal = element('span');
-    endOf(linksNode).append(linksTotal);
-    // Its pulses only run while they are in sight (factsheet.css is-away).
-    const stopWatching = observeVisibility(linksHost, isVisible => linksHost.classList.toggle('is-away', !isVisible));
-    const showLinks = () => {
-        const links = simulation.getRelationsTo(node).map(linkOf);
-        linksNode.hidden = !links.length;
-        if (!links.length) return;
-        const shift = links.reduce((sum, link) => sum + link.shift, 0);
-        linksTotal.className = shift < 0 ? 'is-negative' : 'is-positive';
-        linksTotal.textContent = percentText(shiftPercent(shift));
-        linksHost.replaceChildren(linksFlow(links, icon));
-    };
-    showLinks();
-    window.addEventListener('feeds:loaded', showLinks);
-    return {
-        key: blocKey,
-        nodes,
-        update: showLinks,
-        destroy: () => {
-            window.removeEventListener('feeds:loaded', showLinks);
-            stopWatching();
-            parts.forEach(part => part.destroy());
-        }
-    };
-}
-
 // ----------------------------------------------------------------- the sheet
 
 // The sections made anew on every render, from a bloc's context. view: what the sheet
@@ -1943,31 +1715,13 @@ const MADE = {
 // Those that never fold away: what the sheet is of, and what has just happened to it.
 const FIXED = ['event', 'government'];
 
-// The live sections: each made once for a bloc or corp, by its key, then kept across the
-// sheet's renders, each of which it hears of, with the bloc's context, if there is one, if it
-// cares (update). Each returns { key, nodes, update?, destroy }, or null while what it shows
-// is still loading. They fold their own (foldable).
-const LIVE_PARTS = { iggys: iggysPart, market: marketPart };
+// The live sections: each made once for a bloc, by its key, then kept across the sheet's
+// renders, each of which it hears of, with the bloc's context, if there is one (update). Each
+// returns { key, nodes, update }, and folds its own (foldable).
+const LIVE_PARTS = { iggys: iggysPart };
 
-// Puts nodes in host, in order: what is not among them leaves, the live sections stay
-// where they are, and the rest goes in around them.
-function placeNodes(host, nodes) {
-    const keep = new Set(nodes);
-    [...host.children].forEach(child => {
-        if (!keep.has(child)) child.remove();
-    });
-    let next = host.firstElementChild;
-    nodes.forEach(node => {
-        if (node === next) {
-            next = next.nextElementSibling;
-            return;
-        }
-        host.insertBefore(node, next);
-    });
-}
-
-// Fills host with the fact sheet of dataKey (a bloc's or corp's tag; null for the
-// bloc played) and keeps it up to date. options:
+// Fills host with the fact sheet of a bloc, by its tag (dataKey; null for the bloc played),
+// and keeps it up to date. options:
 //   sections     the SECTIONS to show
 //   controls     true for the player's controls
 //   isPreview    true for a preview of a bloc: how it stands, at a glance, and no more
@@ -1984,10 +1738,10 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     let showMove = null;
     let waiting = 0;
     // What is kept across renders: what the sections made anew keep (MADE), the live
-    // sections of the bloc or corp on show (LIVE_PARTS), by section, the ones folded away,
-    // and what folds each (foldable), by its id.
+    // sections of the bloc on show (LIVE_PARTS), by section, the ones folded away, and what
+    // folds each (foldable), by its id.
     const view = {
-        openDetails: new Set(), enacted: null, budgetSide: null, isPreview,
+        openDetails: new Set(), enacted: null, budgetSide: null,
         live: new Map(), folds: new Map(),
         folded: new Set(foldedKey ? (readStored(foldedKey) ?? '').split(',').filter(Boolean) : []),
         remember: () => { if (foldedKey) writeStored(foldedKey, [...view.folded].join(',')); }
@@ -1996,8 +1750,8 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     // Its numbers are read closely, so the screen's text glitches leave them alone (glitch.js).
     host.dataset.noGlitch = '';
 
-    // The bloc or corp on show, by its key, and the bloc's context: the bloc played, or another
-    // as a game with it would start; none for a corp, or while the game loads.
+    // The bloc on show, by its key, and its context: the bloc played, or another as a game with
+    // it would start; none while the game loads.
     const blocKeyNow = () => dataKey ?? game?.world.blocKey ?? null;
     function contextNow() {
         const blocKey = blocKeyNow();
@@ -2006,17 +1760,11 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
             : null;
     }
 
-    // A live section of the bloc or corp on show: made once what it shows has loaded,
-    // then kept; made anew for another (the government window's bloc, once a new game
-    // starts with another).
+    // A live section of the bloc on show, made anew for another (the government window's, once
+    // a new game starts with another).
     function livePart(id, blocKey) {
-        const current = view.live.get(id);
-        if (current?.key === blocKey) return current;
-        current?.destroy();
-        view.live.delete(id);
-        const part = LIVE_PARTS[id](blocKey, view);
-        if (part) view.live.set(id, part);
-        return part;
+        if (view.live.get(id)?.key !== blocKey) view.live.set(id, LIVE_PARTS[id](blocKey, view));
+        return view.live.get(id);
     }
 
     // A section's nodes for this render: made anew, or live and fed the context.
@@ -2028,14 +1776,13 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
         }
         if (!LIVE_PARTS[id]) return [];
         const part = livePart(id, blocKey);
-        part?.update?.(ctx);
-        return part?.nodes ?? [];
+        part.update(ctx);
+        return part.nodes;
     }
 
-    // The game and the feeds publish in the same turn, so their updates merge into one
-    // render. The sections are made anew, but for the live ones, which stay where they
-    // are, so their ledgers and treemap keep their state (placeNodes). The scroll
-    // position and the focused control are kept across it.
+    // The sections are made anew, but for the live ones, which stay where they are, so what
+    // moves in them goes on (placeNodes). The scroll position and the focused control are kept
+    // across it.
     function render() {
         queued = false;
         clearTimeout(waiting);
@@ -2080,14 +1827,10 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
         return error;
     };
 
-    const stops = [
-        subscribeGame(current => {
-            game = current;
-            requestRender();
-        }),
-        simulation.getFeed('blocs').subscribe(requestRender, { immediate: false }),
-        simulation.getFeed('corps').subscribe(requestRender, { immediate: false })
-    ];
+    const stopGame = subscribeGame(current => {
+        game = current;
+        requestRender();
+    });
     // An event's quote comes with the texts, which can load after the game.
     if (sections.includes('event')) getLocalization().then(requestRender, () => { /* loc.js reports it */ });
     requestRender();
@@ -2095,9 +1838,7 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
         stop: () => {
             stopped = true;
             clearTimeout(waiting);
-            stops.forEach(stop => stop());
-            view.live.forEach(part => part.destroy());
-            view.live.clear();
+            stopGame();
         },
         open: id => {
             if (!view.folded.delete(id)) return;

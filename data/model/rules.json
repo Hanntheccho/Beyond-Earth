@@ -70,7 +70,7 @@
       "id": "junta",
       "name": "Military Junta",
       "clout": { "military": 2 },
-      "policies": { "martialLaw": 0.5 }
+      "policies": { "martialLaw": 0.5, "conscription": 0.3 }
     },
     {
       "id": "autocracy",
@@ -87,7 +87,7 @@
       "id": "party",
       "name": "Party State",
       "clout": { "syndicates": 1.5, "military": 1.5, "technocrats": 1.2 },
-      "policies": { "reliefAid": 0.4, "martialLaw": 0.2 }
+      "policies": { "reliefAid": 0.4, "martialLaw": 0.2, "nationalisation": 0.3 }
     },
     {
       "id": "confederation",
@@ -99,19 +99,19 @@
       "id": "corporate",
       "name": "Corporate State",
       "clout": { "corporations": 2 },
-      "policies": { "reclamationContracts": 0.6, "corporateLevy": 0 }
+      "policies": { "reclamationContracts": 0.6, "corporateLevy": 0, "customsUnion": 0.5 }
     },
     {
       "id": "theocracy",
       "name": "Theocracy",
       "clout": { "faithful": 2 },
-      "policies": { "faithCouncils": 0.6 }
+      "policies": { "faithCouncils": 0.6, "restDays": 0.5 }
     },
     {
       "id": "technocracy",
       "name": "Technocracy",
       "clout": { "technocrats": 2 },
-      "policies": { "augmentationGrants": 0.5 }
+      "policies": { "augmentationGrants": 0.5, "scrubberTowers": 0.4 }
     }
   ]
 }

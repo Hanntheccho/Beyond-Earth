@@ -12,6 +12,17 @@
       "cost": "14*x"
     },
     {
+      "id": "conscription",
+      "name": "Conscription",
+      "category": "security",
+      "desc": "The young of every member, called up to serve together, far from home.",
+      "steps": ["Volunteers", "Draft Lottery", "Everyone Serves"],
+      "level": 0,
+      "capital": 8,
+      "turns": 2,
+      "cost": "12*x"
+    },
+    {
       "id": "reliefAid",
       "name": "Relief Aid",
       "category": "welfare",
@@ -34,6 +45,17 @@
       "cost": "14*x"
     },
     {
+      "id": "landReform",
+      "name": "Land Reform",
+      "category": "land",
+      "desc": "The great estates, broken up among the people who work them.",
+      "steps": ["Idle Fields", "Broken Estates", "Common Land"],
+      "level": 0,
+      "capital": 12,
+      "turns": 6,
+      "cost": "6*x"
+    },
+    {
       "id": "reclamationContracts",
       "name": "Reclamation Contracts",
       "category": "economy",
@@ -43,6 +65,28 @@
       "capital": 6,
       "turns": 3,
       "cost": "16*x"
+    },
+    {
+      "id": "nationalisation",
+      "name": "Nationalisation",
+      "category": "economy",
+      "desc": "The government takes over what {corporations} own, one industry at a time.",
+      "steps": ["Golden Shares", "Key Industries", "Command Economy"],
+      "level": 0,
+      "capital": 12,
+      "turns": 6,
+      "cost": "12*x"
+    },
+    {
+      "id": "customsUnion",
+      "name": "Customs Union",
+      "category": "economy",
+      "desc": "No more tolls between the bloc's members: goods and hands go wherever they are cheapest.",
+      "steps": ["Cheaper Tolls", "Open Gates", "Single Currency"],
+      "level": 0,
+      "capital": 10,
+      "turns": 6,
+      "cost": "8*x"
     },
     {
       "id": "corporateLevy",
@@ -69,6 +113,17 @@
       "scale": "output"
     },
     {
+      "id": "civilService",
+      "name": "Civil Service",
+      "category": "government",
+      "desc": "Clerks and inspectors on the government's payroll, doing the work it used to leave to {corporations}.",
+      "steps": ["Entry Exams", "Field Offices", "Endless Forms"],
+      "level": 0.2,
+      "capital": 8,
+      "turns": 4,
+      "cost": "14*x"
+    },
+    {
       "id": "memberCharters",
       "name": "Member Charters",
       "category": "government",
@@ -77,6 +132,39 @@
       "level": 0.2,
       "capital": 12,
       "turns": 6
+    },
+    {
+      "id": "commonTreasury",
+      "name": "Common Treasury",
+      "category": "government",
+      "desc": "Taxes from the richer members, spent in the poorer ones.",
+      "steps": ["Road Money", "Pooled Taxes", "One Purse"],
+      "level": 0,
+      "capital": 8,
+      "turns": 4,
+      "cost": "18*x"
+    },
+    {
+      "id": "restDays",
+      "name": "Rest Days",
+      "category": "society",
+      "desc": "Days when every machine stops, for the good of the soil and of the soul.",
+      "steps": ["Quiet Days", "Dark Weeks", "Fallow Years"],
+      "level": 0,
+      "capital": 6,
+      "turns": 2,
+      "cost": "6*x"
+    },
+    {
+      "id": "scrubberTowers",
+      "name": "Scrubber Towers",
+      "category": "science",
+      "desc": "Towers that pull two centuries of smoke back out of the air.",
+      "steps": ["Test Towers", "City Rings", "Tower Forests"],
+      "level": 0,
+      "capital": 8,
+      "turns": 6,
+      "cost": "14*x"
     },
     {
       "id": "heritageSchools",

@@ -3,13 +3,12 @@
 // the bloc the player governs on one page, with the player's controls: the sections of
 // its fact sheet (factsheet.js) in GOVERNMENT_SECTIONS: its government, its stats, how its
 // people split between the affys, the situations it is in and the events still felt, its
-// iggys, policies and budget, then its market section (its members with their treemap, its
-// output in their title, and its market links), over the bloc's icon, faint, as its POI's
-// popup has it, whose preview of the bloc
-// has some of the same sections, in brief. Each folds away under its title. The top bar's
-// numbers (top-bar.js), the turn panel's rows (turn.js) and the ticker's stats and headlines
-// (ticker.js) each open it on the section that explains what they show, scrolled to it. When
-// the government falls, the window opens on its government section, which tells how it fell.
+// iggys, policies and budget, over the bloc's icon, faint, as its POI's popup has it, whose
+// preview of the bloc has some of the same sections, in brief. Each folds away under its
+// title. The top bar's numbers (top-bar.js), the turn panel's rows (turn.js) and the ticker's
+// stats and headlines (ticker.js) each open it on the section that explains what they show,
+// scrolled to it. When the government falls, the window opens on its government section, which
+// tells how it fell.
 import { renderFactsheet } from './factsheet.js';
 import { subscribeGame } from './game.js';
 import { getPois, showPoiArt } from './poi-data.js';
@@ -17,7 +16,7 @@ import { openView } from './view-toggle.js';
 
 // The fact sheet's sections the window shows; the sheet keeps them in its own order
 // (factsheet.js SECTIONS).
-export const GOVERNMENT_SECTIONS = ['government', 'stats', 'affys', 'situations', 'events', 'iggys', 'policies', 'budget', 'market'];
+export const GOVERNMENT_SECTIONS = ['government', 'stats', 'affys', 'situations', 'events', 'iggys', 'policies', 'budget'];
 
 const view = document.getElementById('government-view');
 const sheet = view?.querySelector('[data-government-sheet]');

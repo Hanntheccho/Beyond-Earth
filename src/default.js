@@ -17,7 +17,7 @@ import './js/treemap.js';
 import './js/globe-markers-link.js';
 
 // 3. UI Components & Logic
-import './js/ledger.js';
+import './js/feed-panels.js';
 import './js/pois.js';
 import './js/audio.js';
 import './js/theme-toggle.js';

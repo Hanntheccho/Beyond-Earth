@@ -3,16 +3,17 @@
    layout.css) over what it holds. The numbers at a glance are gauges (gauges.css), in a
    row or in a grid; the situations, the events, the iggys and the policies all have one
    shape, the entry (.factsheet-entry), in as many columns as fit; the affys share one
-   strip (.factsheet-strip), as they do the bloc's people, and so do the iggys in a vote;
-   the budget's lines are a list of their own, in columns too; and the market's are ledgers
-   (ledger.css) beside a treemap (treemap.css). A bloc's preview has less of each. A section
-   folds away under its title (.title-bar.is-foldable). What opens shows its details in a box
-   under its row, across all the columns, with what moves it and what it moves drawn as a flow
-   (.factsheet-flow).
+   strip (.factsheet-strip), as they do the bloc's people, and so do the iggys in a vote; and
+   the budget's lines are a list of their own, in columns too. A bloc's preview has less of
+   each. A section folds away under its title (.title-bar.is-foldable). What opens shows its
+   details in a box under its row, across all the columns, with what moves it and what it
+   moves drawn as a flow (.factsheet-flow); a ledger's rows open theirs in the same box
+   (ledger.css), where the market links are a flow too.
    Widths are in characters, so a sheet lays itself out by its own type size and the room it
    has. Loaded after panels.css and gauges.css. */
+.factsheet,
+.ledger { --factsheet-open: color-mix(in srgb, var(--clr-body), transparent 91%); } /* an open row, and its details */
 .factsheet {
-    --factsheet-open: color-mix(in srgb, var(--clr-body), transparent 91%); /* an open row, and its details */
     --factsheet-banner: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); /* an iggy's banner's outline */
     --factsheet-entry-width: 38ch;
     --factsheet-gauge-width: 27ch;
@@ -23,12 +24,11 @@
     font-size: var(--fnt-size-data);
 }
 /* In the government and the event windows, a size up from the POI popup's, so the controls
-   are easy to read and use. The ledgers take the sheet's size too. */
+   are easy to read and use. */
 .view-window .factsheet {
     --gauge-value-size: var(--fnt-size-h3);
     font-size: var(--fnt-size-bttn);
 }
-.factsheet .ledger { font-size: inherit; }
 .factsheet > * + * { margin-top: var(--space-m); }
 /* A section's title stays in sight while the sheet scrolls through it, as the page is long
    and has no other sign of where it stands. It has a backing only while it is stuck there,
@@ -655,14 +655,29 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     align-items: center;
 }
 .factsheet-flow-hub {
+    grid-area: 1 / 2;
+    justify-self: center;
     width: 2.6em;
     height: 2.6em;
     margin: 0 .4em;
     object-fit: contain;
 }
 .factsheet-flow-arm { display: grid; }
-.factsheet-flow-arm.is-left { grid-template-columns: minmax(0, auto) minmax(3ch, 1fr); }
-.factsheet-flow-arm.is-right { grid-template-columns: minmax(3ch, 1fr) minmax(0, auto); }
+.factsheet-flow-arm.is-left {
+    grid-area: 1 / 1;
+    grid-template-columns: minmax(0, auto) minmax(3ch, 1fr);
+}
+.factsheet-flow-arm.is-right {
+    grid-area: 1 / 3;
+    grid-template-columns: minmax(3ch, 1fr) minmax(0, auto);
+}
+/* What the links come to together, where the flow says it, under the hub they run into. */
+.factsheet-flow-sum {
+    grid-area: 1 / 2;
+    place-self: center;
+    translate: 0 2.2em;
+}
+.factsheet-flow:has(> .factsheet-flow-sum) { min-height: 7em; }
 .factsheet-flow-names { min-width: 0; }
 .factsheet-flow .factsheet-chip { height: var(--flow-row); }
 .factsheet-flow-arm.is-left .factsheet-chip { flex-direction: row-reverse; }
@@ -724,24 +739,19 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-flow-arm.is-in.is-right .factsheet-flow-links::after { right: 100%; }
 .factsheet-flow-arm.is-in.is-right .factsheet-flow-links::after,
 .factsheet-flow-arm.is-out.is-left .factsheet-chip::before { scale: -1 1; }
-/* The market links' (factsheet.js linksFlow), into the bloc or corp they push: their chips are
-   in columns, each with its figure and its sparkline at its far end, which a narrow sheet
-   does without. */
-.factsheet-flow.is-market {
-    --flow-row: 2em;
-    padding-top: var(--gap-s);
-}
-.is-away .factsheet-pulse { animation-play-state: paused; }
-.is-market .factsheet-chip-name { flex: 1; }
-.is-market .is-left .factsheet-chip-name { text-align: right; }
+/* The market links' (feed-panels.js linksFlow), into the bloc or corp they push: from its icon
+   out, each chip has its name, its figure and its sparkline, in columns, with the figure
+   against the sparkline on either side. The pulses rest while they are out of sight. */
+.factsheet-flow.is-links { --flow-row: 2em; }
+.is-links .factsheet-chip-name { flex: 1; }
+.is-links .is-left .factsheet-chip-name { text-align: right; }
 .factsheet-chip-figure {
     flex: none;
     width: 7ch;
     text-align: right;
 }
-@container (max-width: 62em) {
-    .is-market .sparkline { display: none; }
-}
+.is-links .is-left .factsheet-chip-figure { text-align: left; }
+.is-away .factsheet-pulse { animation-play-state: paused; }
 
 /* ------------------------------------------------------------- the budget's lines */
 /* Each: its name after its icon, what it brings or takes a turn, and its share. */
@@ -758,40 +768,6 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-line-share {
     color: var(--clr-data);
     text-align: right;
-}
-
-/* ------------------------------------------------------------- the market */
-/* The treemap over its members' ledger, as wide as the sheet, or beside it, starting level
-   with it, where that leaves each room enough: in the government window, unless the screen
-   is small, and never in a popup. That room is in px, unlike the rest of the sheet's, as a
-   treemap's labels follow the size of its tiles, not the sheet's type. The ledger is never
-   taller than the treemap: a longer one scrolls, with its scrollbar past its rows, in the
-   room beside the sheet. The treemap's height comes from its width, the sheet's or a column
-   of it (--split-width), by its ratio (treemap.css). */
-.factsheet-split {
-    --split-width: 100cqw;
-    --treemap-ratio: .7;
-    display: grid;
-    gap: var(--gap-s) var(--space-m);
-}
-@container (min-width: 640px) {
-    .factsheet-split {
-        --split-width: calc((100cqw - var(--space-m)) / 2);
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-.factsheet-split > .treemap { --treemap-ratio: inherit; }
-.factsheet-split > .treemap + .ledger {
-    margin-top: 0;
-    max-height: calc(var(--split-width) * var(--treemap-ratio));
-    margin-right: calc(-1 * var(--gap-s));
-    padding-right: calc(var(--gap-s) / 2);
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-}
-.factsheet-split .ledger:focus-visible {
-    outline: 1px solid var(--clr-body);
-    outline-offset: -1px;
 }
 
 /* ------------------------------------------------------------- the event window */

@@ -1,23 +1,19 @@
-// treemap.js - Shared treemap layout, labels, colors, and optional hierarchical navigation.
+// treemap.js - The market window's treemaps: their layout, labels, colors and levels.
 // Tiles are persistent (keyed by tag/name) and tweened between feed ticks, so
 // geometry and change numbers animate instead of being rebuilt each tick.
 // A tile with more in it shows what that is: its own items, laid out inside it as its parts,
 // each in its own color. Opening the tile zooms in on it until it is the whole board, and
 // going back zooms out of it again (showLevel). The ledger beside a board and its tiles point
 // each other out (linkPointing).
-// The market window's treemaps (index.html, each a [data-treemap] that also declares its
-// feed) mount once their feed loads, here; a fact sheet (factsheet.js) mounts its own
-// with mountTreemap, from a node of a feed's tree.
+// Each is a [data-treemap] in index.html that also declares its feed, and mounts once that
+// loads.
 import { motionPreference } from './motion.js';
+import { changeFormat, itemTooltip, trendOf } from './numbers.js';
 import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { CHAR_WIDTH, appendSvg as add } from './svg.js';
 
-export const mountTreemap = (function () {
-    const numberFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-    const tooltipNumberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
-    const percentFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
-
+(function () {
     // Tween settings.
     const DURATION = 700;
     const TWEEN_PROPS = ['x', 'y', 'w', 'h', 'pct'];
@@ -59,8 +55,6 @@ export const mountTreemap = (function () {
     const QUIET_CHANGE = 1;
 
     const splitWords = name => String(name).trim().split(/\s+/);
-    // Tiles show and color by the trend change (trendPercent in simulation.js).
-    const trendOf = item => Number(item.trendPercent ?? item.changePercent) || 0;
     // A node's name, for the title bar, the back key and the treemap's accessible name.
     const getName = node => node.name || node.label || '';
 
@@ -163,8 +157,8 @@ export const mountTreemap = (function () {
 
     // options: root, the node whose children the board starts with, and title, what it is
     // called; backButton and nameElement, its title bar's back key and level name;
-    // onLevel(node), told after each draw the node whose children are on the board;
-    // useTags, accessible. Returns { update, destroy }.
+    // onLevel(node), told after each draw the node whose children are on the board; and
+    // useTags. Returns what draws it anew.
     function mount(host, options) {
         // The nodes opened, from the first down to the one whose children are on the board.
         const path = [];
@@ -187,7 +181,7 @@ export const mountTreemap = (function () {
 
         // The board is as wide as the host and as tall as its ratio (boardRatio) makes it,
         // with one SVG unit per CSS pixel, so sizes, insets and font sizes are real pixels
-        // instead of being scaled by CSS. mountTree only mounts a visible host, so its
+        // instead of being scaled by CSS. A treemap only mounts once it is on screen, so its
         // width is known here.
         const ratio = boardRatio(host);
         let width = host.clientWidth;
@@ -209,14 +203,6 @@ export const mountTreemap = (function () {
             setBoardSize();
             render();
         });
-
-        // A tile's tooltip: its name (with its label when that differs), value and change.
-        function tooltipText(item) {
-            const name = getName(item);
-            const label = getLabel(item);
-            const change = trendOf(item);
-            return `${label === name ? name : `${name} (${label})`}\n${tooltipNumberFormat.format(getValue(item))}\n${change >= 0 ? '+' : ''}${tooltipNumberFormat.format(change)}%`;
-        }
 
         function createTile(item) {
             const canDrill = getChildren(item).length > 0;
@@ -244,7 +230,7 @@ export const mountTreemap = (function () {
             };
             // The browser closes a tooltip whose text changes, so the title is a snapshot
             // taken on entering the tile instead of being rewritten every tick.
-            group.addEventListener('pointerenter', () => { tile.titleEl.textContent = tooltipText(tile.item); });
+            group.addEventListener('pointerenter', () => { tile.titleEl.textContent = itemTooltip(tile.item); });
             if (canDrill) {
                 group.addEventListener('click', () => open(tile));
                 // A tile is no button, so a key press on it is made a click here.
@@ -293,7 +279,7 @@ export const mountTreemap = (function () {
             // as the last line (colored by src/css/treemap.css). The tspans are only
             // rebuilt when the line count changes; otherwise each line's text is written
             // only when it changes.
-            const lines = [...wrapWords(fit.words, fit.maxChars), percentFormat.format(pct)];
+            const lines = [...wrapWords(fit.words, fit.maxChars), changeFormat.format(pct)];
             const spans = tile.labelEl.childNodes;
             if (spans.length !== lines.length) {
                 tile.labelEl.replaceChildren();
@@ -376,12 +362,12 @@ export const mountTreemap = (function () {
                 tile.from = { ...tile.cur };
                 tile.to = target;
                 tile.t0 = now;
-                const changeText = percentFormat.format(change);
+                const changeText = changeFormat.format(change);
                 tile.fit = fitLabel(tile.words, changeText, w, h, labelSize)
                     ?? (item.tag ? fitLabel([item.tag], changeText, w, h, labelSize) : null);
                 if (tile.partsEl) placeParts(tile, full);
 
-                tile.group.setAttribute('aria-label', `${getName(item)}: ${numberFormat.format(getValue(item))}${tile.partsEl ? ', open details' : ''}`);
+                tile.group.setAttribute('aria-label', `${itemTooltip(item).replaceAll('\n', ', ')}${tile.partsEl ? ', open details' : ''}`);
                 color(tile.group, change, full);
                 // A new tile is where it belongs already.
                 if (isNew) paint(tile);
@@ -403,11 +389,7 @@ export const mountTreemap = (function () {
             level = document.createElement('div');
             level.className = 'treemap-level';
             host.append(level);
-            svg = add(level, 'svg', {
-                role: options.accessible ? 'img' : 'presentation',
-                'aria-hidden': options.accessible ? 'false' : 'true',
-                'aria-label': options.accessible ? `${levelName(node)} treemap` : null
-            });
+            svg = add(level, 'svg', { role: 'img', 'aria-label': `${levelName(node)} treemap` });
             setBoardSize();
             tiles.clear();
             render();
@@ -448,22 +430,14 @@ export const mountTreemap = (function () {
         host.replaceChildren();
         showLevel();
         resizer.observe(host);
-        return {
-            update: () => render(),
-            destroy() {
-                resizer.disconnect();
-                document.removeEventListener('visibilitychange', resume);
-                backButton?.removeEventListener('click', goBack);
-                cancelAnimationFrame(raf);
-                raf = 0;
-            }
-        };
+        return render;
     }
 
-    // Has the tiles of a board and the rows of the ledger beside it, in the same panel, point
+    // Has the tiles of a board and the rows of the ledger under it, in the same panel, point
     // each other out: what is pointed at lights both (is-pointed, treemap.css and
-    // ledger.css), found by the item they share (data-item-key). A ledger that scrolls brings
-    // the row of the tile pointed at into sight.
+    // ledger.css), found by the item they share (data-item-key). A press on a tile with nothing
+    // in it is one on its row, if that is a key (is-key, ledger.js opens), and what it opens
+    // comes into sight.
     function linkPointing(panel) {
         let pointed = null;
         const point = target => {
@@ -476,14 +450,19 @@ export const mountTreemap = (function () {
                 node.classList.toggle('is-pointed', isPointed);
                 if (isPointed && node.matches('.ledger-row')) row = node;
             });
-            if (!row || !target.matches('.treemap-tile')) return;
-            const list = row.parentElement;
-            const [at, sight] = [row, list].map(node => node.getBoundingClientRect());
-            if (list.scrollHeight <= list.clientHeight || (at.top >= sight.top && at.bottom <= sight.bottom)) return;
-            list.scrollBy({ top: (at.top + at.bottom - sight.top - sight.bottom) / 2, behavior: motionPreference.matches ? 'auto' : 'smooth' });
+            if (row && target.matches('.treemap-tile')) target.classList.toggle('is-key', row.matches('.is-key'));
         };
         panel.addEventListener('pointerover', event => point(event.target.closest('.treemap-tile, .ledger:not(.is-total) > .ledger-row')));
         panel.addEventListener('pointerleave', () => point(null));
+        panel.addEventListener('click', event => {
+            const tile = event.target.closest('.treemap-tile:not(.has-children)');
+            const row = tile && panel.querySelector(`.ledger-row.is-key[data-item-key="${CSS.escape(tile.dataset.itemKey)}"]`);
+            if (!row) return;
+            row.click();
+            if (!row.matches('.is-open')) return;
+            const box = row.closest('.view-window-body');
+            box.scrollBy({ top: row.getBoundingClientRect().top - box.getBoundingClientRect().top, behavior: motionPreference.matches ? 'auto' : 'smooth' });
+        });
     }
 
     function findHost(id) {
@@ -497,67 +476,43 @@ export const mountTreemap = (function () {
         return document.querySelector(`[data-url][data-treemap="${id}"], [data-url][data-feed="${id}"]`)?.dataset.useTags === 'true';
     }
 
-    // Draws the treemap of root, a node of the feedId feed's tree (its root, in the market
-    // window), in host the first time it is on screen, then follows the feed. The board's
-    // first render replaces whatever the host holds, such as a loading message. options:
-    // backButton and nameElement, the back key and level name of the title bar (layout.css)
-    // above the host, outside what each render replaces: the root goes by what the name
-    // already says, or by its own name if it says nothing yet; onLevel(node), told after
-    // each draw the node whose children are on the board. Returns { destroy }, which stops
-    // it.
-    function mountTree(host, root, { feedId, backButton = null, nameElement = null, onLevel = null }) {
-        const title = nameElement?.textContent.trim() || getName(root);
-        if (nameElement) nameElement.textContent = title;
-        linkPointing(host.parentElement);
-        let chart = null;
-        let inViewport = false;
-
-        function updateChart() {
-            if (!inViewport || document.hidden) return;
-            if (chart) {
-                chart.update();
-                return;
-            }
-            chart = mount(host, { root, title, backButton, nameElement, onLevel, useTags: usesTags(feedId), accessible: true });
-        }
-
-        const stops = [
-            observeVisibility(host, isVisible => {
-                const changed = inViewport !== isVisible;
-                inViewport = isVisible;
-                if (inViewport && changed) updateChart();
-            }),
-            simulation.getFeed(feedId).subscribe(updateChart, { immediate: false })
-        ];
-        return {
-            destroy() {
-                stops.forEach(stop => stop());
-                chart?.destroy();
-            }
-        };
-    }
-
-    // The market window's treemaps, each in its panel over the ledger of its feed, under the
-    // title bar they share. Each tells that ledger (ledger.js) the level on its board with a
-    // treemap:level event.
+    // Once a feed loads, its treemap, if it has one, is drawn in place of its loading message
+    // the first time it is on screen, then follows the feed. It is in a panel over the feed's
+    // ledger, under the title bar they share: what the bar says at first is what the whole feed
+    // is called, and its back key and its name follow the level on the board, which the ledger
+    // hears of too, from a treemap:level event (feed-panels.js).
     window.addEventListener('feeds:loaded', event => {
         const { id, root } = event.detail || {};
         const host = findHost(id);
         if (!host || !root) return;
         const panel = host.closest('[data-treemap-panel]');
-        mountTree(host, root, {
-            feedId: id,
-            backButton: panel?.querySelector('[data-treemap-back]') || null,
-            nameElement: panel?.querySelector('[data-treemap-name]') || null,
-            onLevel: node => host.dispatchEvent(new CustomEvent('treemap:level', { bubbles: true, detail: { feedId: id, node } }))
+        const nameElement = panel.querySelector('[data-treemap-name]');
+        linkPointing(panel);
+        let draw = null;
+        let inViewport = false;
+        function update() {
+            if (!inViewport || document.hidden) return;
+            if (draw) draw();
+            else draw = mount(host, {
+                root,
+                title: nameElement?.textContent.trim() || getName(root),
+                backButton: panel.querySelector('[data-treemap-back]'),
+                nameElement,
+                onLevel: node => host.dispatchEvent(new CustomEvent('treemap:level', { bubbles: true, detail: { feedId: id, node } })),
+                useTags: usesTags(id)
+            });
+        }
+        observeVisibility(host, isVisible => {
+            const changed = inViewport !== isVisible;
+            inViewport = isVisible;
+            if (inViewport && changed) update();
         });
+        simulation.getFeed(id).subscribe(update, { immediate: false });
     });
     window.addEventListener('feeds:error', event => {
         const { id, url } = event.detail || {};
         const message = findHost(id)?.querySelector('.treemap-message');
         if (message) message.textContent = `${id || 'Treemap'} data could not be loaded. Check ${url || 'the data url'}.`;
     });
-
-    return mountTree;
 })();
 

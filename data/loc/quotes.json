@@ -323,6 +323,46 @@
         "text": "He walked through the wastes of Punjab and came back unharmed. I do not ask you to believe it. I ask you to explain it.",
         "by": "Suresh Devpura",
         "on": ["kneelingSquare", "poiHYD010"]
+    },
+    {
+        "text": "They ask what gave us the right to take the factory. The same thing that gave them the right to lock it.",
+        "by": "Saltanov Balakin",
+        "on": ["leftBoots", "poiSLA013"]
+    },
+    {
+        "text": "My father died of a signature. I have nothing against signatures, only against who is handed the pen.",
+        "by": "Eugen Langer",
+        "on": ["deadOnPaper", "poiGER003"]
+    },
+    {
+        "text": "In a beehive, the drones are the ones who do no work. Come down the mine, and tell me which of us that is.",
+        "by": "Arthur Donaldson",
+        "on": ["cheaperHands", "poiPLY010"]
+    },
+    {
+        "text": "I cheated in every exam the army gave me, so they made me a general. My friends passed theirs.",
+        "by": "Liev Ganin",
+        "on": ["homeForHarvest", "poiSLA010"]
+    },
+    {
+        "text": "Politicians are the same all over. They promise to build a bridge even where there is no river.",
+        "by": "Nikita Khrushchev",
+        "on": ["dryBridge"]
+    },
+    {
+        "text": "Our grandfathers took these fields. I am still looking for the book that says what for.",
+        "by": "Kaushal Rajan",
+        "on": ["saltedFields", "poiHYD017"]
+    },
+    {
+        "text": "He maketh me to lie down in green pastures: he leadeth me beside the still waters.",
+        "by": "Psalm 23",
+        "on": ["stillWater"]
+    },
+    {
+        "text": "And they said one to another, Go to, let us make brick, and burn them throughly.",
+        "by": "Genesis",
+        "on": ["blackBricks"]
     }
 ]
 

@@ -1,8 +1,9 @@
 // numbers.js - How the page writes a bloc's numbers and colors them, the same wherever
 // they are: in the top bar (top-bar.js), the turn panel (turn.js), the ticker (ticker.js)
-// and the fact sheets (factsheet.js), and in their gauges (gauges.js). Money is written by
-// game-news.js, as it takes the bloc's currency, and so is a vote, which is never rounded
-// up to a majority.
+// and the fact sheets (factsheet.js), and in their gauges (gauges.js); and those of a feed's
+// items (simulation.js) in the market window: its treemaps (treemap.js), its ledgers
+// (ledger.js) and its market links (feed-panels.js). Money is written by game-news.js, as it
+// takes the bloc's currency, and so is a vote, which is never rounded up to a majority.
 export const amountFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 // With a + before a gain; nothing at all goes without a sign.
 export const signedFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
@@ -25,4 +26,12 @@ export function toneOf(change, trend = 'positive') {
 // What having more of a stat is (stats.json trend): good news ("positive"), bad
 // ("negative"), or neither ("neutrale"), the tone of its meter.
 export const natureOf = stat => (stat.trend === 'negative' ? 'negative' : stat.trend === 'neutral' ? 'neutrale' : 'positive');
+
+// How a feed's item changes, in percent, which always goes with its sign; and what the item
+// says when pointed at, on its tile, in its row or in a market link: its name, its value with
+// its unit, and its change, a line each.
+export const changeFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
+export const percentText = change => `${changeFormat.format(change)}%`;
+export const trendOf = item => Number(item.trendPercent ?? item.changePercent) || 0;
+export const itemTooltip = item => [item.name, `${amountFormat.format(item.value)} ${item.unit}`.trim(), percentText(trendOf(item))].join('\n');
 
