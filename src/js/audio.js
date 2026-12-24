@@ -117,7 +117,7 @@ const PRESS_SOUNDS = [
     ['input', null],
     ['.gauge[aria-pressed], .side-key', key => (isOn(key) ? 'on' : 'off')],
     // What opens and closes inside a box: a treemap's levels, a fact sheet's sections, and
-    // the details of its stats, its groups and its entries.
+    // the details of its stats, its iggys and its entries.
     ['.treemap-tile.has-children', 'unfold'],
     ['.btn-nav', 'fold'],
     ['.title-bar.is-foldable', key => (key.classList.contains('is-folded') ? 'fold' : 'unfold')],

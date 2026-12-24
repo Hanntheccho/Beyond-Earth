@@ -715,7 +715,7 @@ function checkStanceKeys() {
     });
 }
 
-// Political capital, and a group's approval and clout, go by their icons in the middle of a
+// Political capital, and an iggy's approval and clout, go by their icons in the middle of a
 // text (game-news.js CAPITAL, APPROVAL and CLOUT), and a name by its own after it (keyMark,
 // markKeys and regimeMark, and the fact sheets' ctx.mark and ctx.marks), which only
 // iconText's nodes draw: a mark put straight into a native tooltip
@@ -1298,7 +1298,7 @@ function checkRelations() {
 // ------------------------------------------------------------------ game model
 
 // data/model holds the political model that src/engine plays (data/model/model.md): the
-// shared rules, the stats, policies, groups and effects every bloc has, and each bloc's
+// shared rules, the stats, policies, iggys and effects every bloc has, and each bloc's
 // profile. The engine stops loading it at the first key it cannot resolve or formula it
 // cannot parse; this reports every problem at once, plus what loads but plays badly. It
 // uses the engine's own formula parser and key lists, so the two always agree.
@@ -1328,7 +1328,7 @@ async function checkModel() {
     };
     const stats = listOf('stats', 'stats');
     const policies = listOf('policies', 'policies');
-    const groups = listOf('groups', 'groups');
+    const iggys = listOf('iggys', 'iggys');
     const situations = listOf('situations', 'situations');
     const events = listOf('events', 'events');
     const effects = listOf('effects', 'effects');
@@ -1337,10 +1337,10 @@ async function checkModel() {
     const rulesAt = `${dir}/rules.json`;
     if (!rules) error('model', `${rulesAt} must be an object`);
 
-    // Stats, policies, groups, situations, events with their options (choices) and the
+    // Stats, policies, iggys, situations, events with their options (choices) and the
     // derived keys share one set of keys.
     const kinds = new Map(DERIVED_KEYS.map(key => [key, 'derived']));
-    const keyKinds = 'a stat, policy, group, situation, event, choice or derived key';
+    const keyKinds = 'a stat, policy, iggy, situation, event, choice or derived key';
     const label = (name, index, entry) => `${dir}/${name}.json ${name}[${index}]${typeof entry?.id === 'string' ? ` "${entry.id}"` : ''}`;
     const register = (entry, at, kind) => {
         if (!isObject(entry)) {
@@ -1350,13 +1350,13 @@ async function checkModel() {
         if (typeof entry.id !== 'string' || !/^[a-z][A-Za-z0-9]*$/.test(entry.id)) {
             error('model', `${at}: needs an id in camelCase`);
         } else if (kinds.has(entry.id)) {
-            error('model', `${at}: the key "${entry.id}" is already taken by a ${kinds.get(entry.id)} key`);
+            error('model', `${at}: the key "${entry.id}" is already taken by one of kind "${kinds.get(entry.id)}"`);
         } else {
             kinds.set(entry.id, kind);
         }
         if (typeof entry.name !== 'string' || !entry.name.trim()) warn('model', `${at}: has no name to show`);
     };
-    [['stats', stats, 'stat'], ['policies', policies, 'policy'], ['groups', groups, 'group'], ['situations', situations, 'situation']].forEach(([name, items, kind]) => {
+    [['stats', stats, 'stat'], ['policies', policies, 'policy'], ['iggys', iggys, 'iggy'], ['situations', situations, 'situation']].forEach(([name, items, kind]) => {
         items.forEach((entry, index) => register(entry, label(name, index, entry), kind));
     });
     const optionsOf = event => (isObject(event) && Array.isArray(event.options) ? event.options : []);
@@ -1399,7 +1399,7 @@ async function checkModel() {
         if (!kinds.has(rule.fromKey)) error('model', `${at}: fromKey "${rule.fromKey}" is not ${keyKinds}`);
         checkFormula(rule.formula, at);
     };
-    // Stats and group approval: a start and a speed. Each bloc's resting points are
+    // Stats and iggy approval: a start and a speed. Each bloc's resting points are
     // worked out from where it starts (src/engine/world.js), so a base is left over.
     const checkNode = (entry, at) => {
         if (!isUnit(entry.start)) error('model', `${at}: start must be a number from 0 to 1`);
@@ -1408,19 +1408,19 @@ async function checkModel() {
         }
         if (entry.base !== undefined) warn('model', `${at}: "base" is no longer read; every bloc rests where it starts`);
     };
-    // An affinity names one of the Big Six: a stat of the affinity category, which the
-    // engine requires, with an icon in assets/affy.
-    const isAffinity = id => stats.some(stat => stat?.id === id && stat.category === 'affinity');
-    const checkAffinity = (affinity, at) => {
-        if (affinity === undefined) return;
-        if (!isAffinity(affinity)) {
-            error('model', `${at}: affinity "${affinity}" is not a stat of the affinity category in stats.json`);
-        } else if (!exists(abs('assets', 'affy', `${affinity}.svg`))) {
-            warn('model', `${at}: affinity "${affinity}" has no icon in assets/affy`);
+    // An affy names one of the Big Six: a stat of the affy category, which the
+    // engine requires, with an icon in assets/affys.
+    const isAffy = id => stats.some(stat => stat?.id === id && stat.category === 'affy');
+    const checkAffy = (affy, at) => {
+        if (affy === undefined) return;
+        if (!isAffy(affy)) {
+            error('model', `${at}: affy "${affy}" is not a stat of the affy category in stats.json`);
+        } else if (!exists(abs('assets', 'affys', `${affy}.svg`))) {
+            warn('model', `${at}: affy "${affy}" has no icon in assets/affys`);
         }
     };
 
-    // Regimes: what each one gives the groups' clout, the policies it decrees, and how
+    // Regimes: what each one gives the iggys' clout, the policies it decrees, and how
     // often it holds elections.
     const regimeIds = new Set();
     const regimes = rules?.regimes;
@@ -1440,7 +1440,7 @@ async function checkModel() {
             if (regime.elections !== undefined && !(Number.isInteger(regime.elections) && regime.elections >= 0)) {
                 error('model', `${at}: elections must be a whole number of turns between them, 0 for none`);
             }
-            [['clout', 'group', value => isNumber(value) && value >= 0, 'must be a number, 0 or more'],
+            [['clout', 'iggy', value => isNumber(value) && value >= 0, 'must be a number, 0 or more'],
                 ['policies', 'policy', isUnit, 'must be a level from 0 to 1']].forEach(([field, kind, ok, rule]) => {
                 if (regime[field] === undefined) return;
                 if (!isObject(regime[field])) {
@@ -1448,7 +1448,7 @@ async function checkModel() {
                     return;
                 }
                 Object.entries(regime[field]).forEach(([key, value]) => {
-                    if (kinds.get(key) !== kind) error('model', `${at}: ${field} names "${key}", which is not a ${kind}`);
+                    if (kinds.get(key) !== kind) error('model', `${at}: ${field} names "${key}", which is no ${kind}`);
                     else if (!ok(value)) error('model', `${at}: ${field}.${key} ${rule}`);
                 });
             });
@@ -1459,6 +1459,7 @@ async function checkModel() {
         if (!isObject(stat)) return;
         const at = label('stats', index, stat);
         checkNode(stat, at);
+        if (stat.category === 'affinity') warn('model', `${at}: the category "affinity" is "affy" now, so this is a stat like any other, and no affy`);
         if (stat.trend !== undefined && !['positive', 'negative', 'neutral'].includes(stat.trend)) {
             warn('model', `${at}: trend "${stat.trend}" is not positive, negative or neutral`);
         }
@@ -1494,38 +1495,39 @@ async function checkModel() {
         if (policy.scale !== undefined) {
             const kind = kinds.get(policy.scale);
             if (!kind) error('model', `${at}: scale "${policy.scale}" is not a key`);
-            else if (kind !== 'stat' && kind !== 'derived') warn('model', `${at}: scale "${policy.scale}" is a ${kind}, so its cost follows a ${kind}'s level rather than a stat`);
+            else if (kind !== 'stat' && kind !== 'derived') warn('model', `${at}: scale "${policy.scale}" is of kind "${kind}", so its cost follows that rather than a stat`);
             if (policy.cost === undefined) warn('model', `${at}: has a scale but no cost, so the scale does nothing`);
         }
         if (typeof policy.category !== 'string' || !policy.category) warn('model', `${at}: has no category`);
-        checkAffinity(policy.affinity, at);
+        checkAffy(policy.affy, at);
+        if (policy.affinity !== undefined) warn('model', `${at}: "affinity" is no longer read; the affy it serves goes in "affy"`);
     });
 
-    groups.forEach((group, index) => {
-        if (!isObject(group)) return;
-        const at = label('groups', index, group);
-        checkNode(group, at);
-        if (group.clout === undefined) {
+    iggys.forEach((iggy, index) => {
+        if (!isObject(iggy)) return;
+        const at = label('iggys', index, iggy);
+        checkNode(iggy, at);
+        if (iggy.clout === undefined) {
             error('model', `${at}: needs a clout (a number, or a fromKey and a formula)`);
         } else {
-            checkRule(group.clout, `${at} clout`);
-            if (typeof group.clout === 'number' && group.clout < 0) warn('model', `${at}: a clout below 0 counts as 0`);
+            checkRule(iggy.clout, `${at} clout`);
+            if (typeof iggy.clout === 'number' && iggy.clout < 0) warn('model', `${at}: a clout below 0 counts as 0`);
         }
-        if (group.ideology !== undefined) {
-            if (!isObject(group.ideology)) {
-                error('model', `${at}: ideology must be an object of affinities`);
+        if (iggy.ideology !== undefined) {
+            if (!isObject(iggy.ideology)) {
+                error('model', `${at}: ideology must be an object of affys`);
             } else {
-                Object.entries(group.ideology).forEach(([affinity, leaning]) => {
-                    if (!isAffinity(affinity)) error('model', `${at}: ideology names "${affinity}", which is not an affinity stat`);
-                    else if (!(isNumber(leaning) && leaning >= -1 && leaning <= 1)) error('model', `${at}: ideology.${affinity} must be a leaning from -1 to 1`);
+                Object.entries(iggy.ideology).forEach(([affy, leaning]) => {
+                    if (!isAffy(affy)) error('model', `${at}: ideology names "${affy}", which is not an affy stat`);
+                    else if (!(isNumber(leaning) && leaning >= -1 && leaning <= 1)) error('model', `${at}: ideology.${affy} must be a leaning from -1 to 1`);
                 });
             }
         }
-        if (typeof group.revolt !== 'string' || !group.revolt.trim()) warn('model', `${at}: has no revolt name to show`);
-        if (group.seizes !== undefined && !regimeIds.has(group.seizes)) {
-            error('model', `${at}: seizes "${group.seizes}", which is not a regime in rules.json`);
+        if (typeof iggy.revolt !== 'string' || !iggy.revolt.trim()) warn('model', `${at}: has no revolt name to show`);
+        if (iggy.seizes !== undefined && !regimeIds.has(iggy.seizes)) {
+            error('model', `${at}: seizes "${iggy.seizes}", which is not a regime in rules.json`);
         }
-        checkAffinity(group.affinity, at);
+        checkAffy(iggy.affy, at);
     });
 
     // Effects. The links that act within the same turn (no inertia) are kept for the
@@ -1546,10 +1548,10 @@ async function checkModel() {
         }
         const fromKind = kinds.get(effect.fromKey);
         const toKind = kinds.get(effect.toKey);
-        const pushable = toKind === 'stat' || toKind === 'group';
+        const pushable = toKind === 'stat' || toKind === 'iggy';
         if (!fromKind) error('model', `${at}: fromKey "${effect.fromKey}" is not ${keyKinds}`);
-        if (!toKind) error('model', `${at}: toKey "${effect.toKey}" is not a stat or group`);
-        else if (!pushable) error('model', `${at}: toKey "${effect.toKey}" is a ${toKind} key; only stats and groups can be pushed`);
+        if (!toKind) error('model', `${at}: toKey "${effect.toKey}" is not a stat or iggy`);
+        else if (!pushable) error('model', `${at}: toKey "${effect.toKey}" is a ${toKind} key; only stats and iggys can be pushed`);
         const inertia = effect.inertia ?? 0;
         const inertiaOk = Number.isInteger(inertia) && inertia >= 0;
         if (!inertiaOk) error('model', `${at}: inertia must be a whole number of turns, 0 or more`);
@@ -1560,12 +1562,12 @@ async function checkModel() {
             warn('model', `${at}: formula "${effect.formula}" pushes by more than the whole 0 to 1 range for some x`);
         }
         // A policy's effect starts from nothing, as the policy does, and curves along its level,
-        // or its slider has no reason to stop short of an end; its push on an affinity, which
+        // or its slider has no reason to stop short of an end; its push on an affy, which
         // is neither good nor bad, can go in a straight line.
         if (results && fromKind === 'policy') {
             const [none, , half, , all] = results;
             if (none !== 0) warn('model', `${at}: formula "${effect.formula}" pushes by ${none} even with the policy not in force`);
-            if (all !== none && Math.abs(half - (none + all) / 2) < 1e-9 && !isAffinity(effect.toKey)) {
+            if (all !== none && Math.abs(half - (none + all) / 2) < 1e-9 && !isAffy(effect.toKey)) {
                 warn('model', `${at}: formula "${effect.formula}" is a straight line, so half of the policy does half of it; a power of x below 1 levels off, for what the policy helps, and one above 1 builds up, for what it harms`);
             }
         }
@@ -1611,11 +1613,11 @@ async function checkModel() {
         }
     });
 
-    // Every stat, group and affinity that can go too far the wrong way has a situation for
+    // Every stat, iggy and affy that can go too far the wrong way has a situation for
     // it, as Democracy 4 has one for each extreme: a stat where more is better below a
-    // line, one where more is worse above one, an affinity (neither) above one, its zealots
-    // once its support grows too far, and a group's approval below one, no lower than where
-    // the group can revolt (rules.json revolt below), so its revolt never comes unannounced.
+    // line, one where more is worse above one, an affy (neither) above one, its zealots
+    // once its support grows too far, and an iggy's approval below one, no lower than where
+    // the iggy can revolt (rules.json revolt below), so its revolt never comes unannounced.
     const wrongSide = (key, side) => situations.find(situation => isObject(situation) && situation.key === key && situation.good !== true
         && (side === 'above' ? situation.above !== undefined : situation.below !== undefined));
     stats.forEach(stat => {
@@ -1627,33 +1629,33 @@ async function checkModel() {
         }
     });
     const revoltLine = isNumber(rules?.revolt?.below) ? rules.revolt.below : null;
-    groups.forEach(group => {
-        if (kinds.get(group?.id) !== 'group') return;
-        const situation = wrongSide(group.id, 'below');
+    iggys.forEach(iggy => {
+        if (kinds.get(iggy?.id) !== 'iggy') return;
+        const situation = wrongSide(iggy.id, 'below');
         if (!situation) {
-            warn('model', `group "${group.id}" has no situation for when its approval falls too far (a situation with its key and below), so its revolt comes unannounced`);
+            warn('model', `iggy "${iggy.id}" has no situation for when its approval falls too far (a situation with its key and below), so its revolt comes unannounced`);
         } else if (revoltLine !== null && isNumber(situation.below) && situation.below < revoltLine) {
-            warn('model', `situation "${situation.id}" begins below ${situation.below}, under the approval where its group can revolt (rules.json revolt below), so a revolt can come before it`);
+            warn('model', `situation "${situation.id}" begins below ${situation.below}, under the approval where its iggy can revolt (rules.json revolt below), so a revolt can come before it`);
         }
         // And one that is good news for when it grows loyal, what its loyalty is worth.
-        if (!situations.some(item => isObject(item) && item.key === group.id && item.good === true && item.above !== undefined)) {
-            warn('model', `group "${group.id}" has no good situation for when its approval rises far (one with its key, above and good), so its loyalty is worth no more than its share of popularity and legitimacy`);
+        if (!situations.some(item => isObject(item) && item.key === iggy.id && item.good === true && item.above !== undefined)) {
+            warn('model', `iggy "${iggy.id}" has no good situation for when its approval rises far (one with its key, above and good), so its loyalty is worth no more than its share of popularity and legitimacy`);
         }
     });
-    // An affinity's support is worth something to a bloc, and costs it something, before its
+    // An affy's support is worth something to a bloc, and costs it something, before its
     // zealots go too far; and so are the undecided.
-    const affinityStats = stats.filter(stat => isAffinity(stat?.id));
-    affinityStats.forEach(stat => {
+    const affyStats = stats.filter(stat => isAffy(stat?.id));
+    affyStats.forEach(stat => {
         if (readKeys.has(stat.id)) return;
-        warn('model', `affinity "${stat.id}" pushes nothing (effects.json), so its support brings a bloc its zealots and nothing else`);
+        warn('model', `affy "${stat.id}" pushes nothing (effects.json), so its support brings a bloc its zealots and nothing else`);
     });
-    if (affinityStats.length && !readKeys.has('neutrality')) {
-        warn('model', 'the undecided push nothing (effects.json has no effect from "neutrality"), so it makes no difference to a bloc how many of its people no affinity has won over');
+    if (affyStats.length && !readKeys.has('neutrality')) {
+        warn('model', 'the undecided push nothing (effects.json has no effect from "neutrality"), so it makes no difference to a bloc how many of its people no affy has won over');
     }
-    // The affinities share out one people (world.js targetsOf), so they all move at one speed.
-    const affinitySpeeds = [...new Set(affinityStats.map(stat => stat.speed))];
-    if (affinitySpeeds.length > 1) {
-        error('model', `${dir}/stats.json: the affinities move at different speeds (${affinitySpeeds.join(', ')}), so their shares of a bloc's people can come to more than all of them`);
+    // The affys share out one people (world.js targetsOf), so they all move at one speed.
+    const affySpeeds = [...new Set(affyStats.map(stat => stat.speed))];
+    if (affySpeeds.length > 1) {
+        error('model', `${dir}/stats.json: the affys move at different speeds (${affySpeeds.join(', ')}), so their shares of a bloc's people can come to more than all of them`);
     }
 
     // Events (src/engine/model.js): each happens at its chance a turn, a number or a rule,
@@ -1662,7 +1664,7 @@ async function checkModel() {
     // and its money and capital come at once. A dilemma's options do the same once chosen,
     // and an undecided government takes its default option, which can take no capital. An
     // event's effects, and an option's, are pushes like effects.json's, so they count as
-    // what reads its key and what pushes a stat or group.
+    // what reads its key and what pushes a stat or iggy.
     const checkOutcome = (entry, at, quiet) => {
         if (entry.lasts !== undefined && !(Number.isInteger(entry.lasts) && entry.lasts >= 1)) {
             error('model', `${at}: lasts must be a whole number of turns, 1 or more`);
@@ -1672,12 +1674,12 @@ async function checkModel() {
         });
         let pushes = 0;
         if (entry.effects !== undefined && !isObject(entry.effects)) {
-            error('model', `${at}: effects must be an object of stats and groups, each with its push`);
+            error('model', `${at}: effects must be an object of stats and iggys, each with its push`);
         } else {
             Object.entries(entry.effects ?? {}).forEach(([toKey, push]) => {
                 const toKind = kinds.get(toKey);
-                if (toKind !== 'stat' && toKind !== 'group') {
-                    error('model', `${at}: effects names "${toKey}", which is not a stat or a group`);
+                if (toKind !== 'stat' && toKind !== 'iggy') {
+                    error('model', `${at}: effects names "${toKey}", which is not a stat or an iggy`);
                 } else if (!isNumber(push)) {
                     error('model', `${at}: effects.${toKey} must be a number, its push`);
                 } else if (push === 0) {
@@ -1761,18 +1763,18 @@ async function checkModel() {
         if (kinds.get(policy?.id) !== 'policy' || eventKeys.has(policy.id)) return;
         warn('model', `policy "${policy.id}" has no event of its own (one whose chance or when reads it), so pushing it far never comes back to the government`);
     });
-    // And every affinity's zealots, who can overthrow the government while they are out, bring
+    // And every affy's zealots, who can overthrow the government while they are out, bring
     // a dilemma that reads their situation, so it has an answer to them.
     situations.forEach(situation => {
-        if (!isObject(situation) || !isAffinity(situation.key) || situation.revolution === undefined) return;
+        if (!isObject(situation) || !isAffy(situation.key) || situation.revolution === undefined) return;
         if (events.some(event => isObject(event) && optionsOf(event).length && [event.chance, ...(Array.isArray(event.when) ? event.when : [])].some(rule => (rule?.fromKey ?? rule?.key) === situation.id))) return;
         warn('model', `situation "${situation.id}" has no dilemma of its own (one whose chance or when reads it), so a government has no answer to the zealots of "${situation.key}"`);
     });
 
     // The texts the game shows name keys as {key} (src/js/game-news.js markKeys), each read
-    // as the key's icon, then its name in the bloc: a stat, policy, group,
+    // as the key's icon, then its name in the bloc: a stat, policy, iggy,
     // situation, event or option; or as the icon that stands for a word, political capital
-    // as {capital}, a group's approval as {approval} and its clout as {clout}. A mark that
+    // as {capital}, an iggy's approval as {approval} and its clout as {clout}. A mark that
     // names nothing shows as it is.
     const WORD_MARKS = ['capital', 'approval', 'clout'];
     const checkMarks = (text, at) => {
@@ -1783,7 +1785,7 @@ async function checkModel() {
             warn('model', `${at}: its desc names {${key}}, which is no key, so the mark shows as it is`);
         }
     };
-    [['stats', stats], ['policies', policies], ['groups', groups], ['situations', situations], ['events', events]].forEach(([name, items]) => {
+    [['stats', stats], ['policies', policies], ['iggys', iggys], ['situations', situations], ['events', events]].forEach(([name, items]) => {
         items.forEach((entry, index) => {
             if (!isObject(entry)) return;
             const at = label(name, index, entry);
@@ -1880,7 +1882,7 @@ async function checkModel() {
         if (rules.output?.growth !== undefined) {
             warn('model', `${rulesAt}: output.growth is left over; the engine reads output.level and output.speed`);
         }
-        // The stances a government can take toward a group (world.js setStance): each a
+        // The stances a government can take toward an iggy (world.js setStance): each a
         // clout multiplier, an approval push and an upkeep in political capital a turn.
         if (rules.stances !== undefined && !isObject(rules.stances)) {
             error('model', `${rulesAt}: stances must be an object of bolster and suppress`);
@@ -1889,15 +1891,15 @@ async function checkModel() {
                 const at = `${rulesAt} stances.${name}`;
                 if (!['bolster', 'suppress'].includes(name)) error('model', `${at}: is not bolster or suppress`);
                 if (!(isNumber(stance?.clout) && stance.clout >= 0)) error('model', `${at}: clout must be a multiplier, 0 or more`);
-                if (!isNumber(stance?.approval)) error('model', `${at}: approval must be a number, the push on the group's approval`);
+                if (!isNumber(stance?.approval)) error('model', `${at}: approval must be a number, the push on the iggy's approval`);
                 if (!(isNumber(stance?.upkeep) && stance.upkeep >= 0)) error('model', `${at}: upkeep must be a number, 0 or more, the capital it takes a turn`);
                 if (isObject(stance) && isNumber(stance.upkeep) && stance.upkeep === 0) warn('model', `${at}: costs nothing a turn, so a government would keep it up for free`);
             });
             if (isObject(rules.stances?.bolster) && isNumber(rules.stances.bolster.clout) && rules.stances.bolster.clout < 1) {
-                warn('model', `${rulesAt}: stances.bolster.clout is below 1, so bolstering a group shrinks its clout`);
+                warn('model', `${rulesAt}: stances.bolster.clout is below 1, so bolstering an iggy shrinks its clout`);
             }
             if (isObject(rules.stances?.suppress) && isNumber(rules.stances.suppress.clout) && rules.stances.suppress.clout > 1) {
-                warn('model', `${rulesAt}: stances.suppress.clout is above 1, so suppressing a group grows its clout`);
+                warn('model', `${rulesAt}: stances.suppress.clout is above 1, so suppressing an iggy grows its clout`);
             }
         }
         // When events happen (world.js): gap turns at least between two, the same one again
@@ -1938,7 +1940,7 @@ async function checkModel() {
             ['clout', 'approval', 'crowding'].forEach(field => {
                 if (!(isNumber(legitimacy[field]) && legitimacy[field] >= 0)) error('model', `${rulesAt}: legitimacy.${field} must be a number, 0 or more`);
             });
-            if (!(Number.isInteger(legitimacy.size) && legitimacy.size >= 0)) error('model', `${rulesAt}: legitimacy.size must be a whole number of groups, 0 or more`);
+            if (!(Number.isInteger(legitimacy.size) && legitimacy.size >= 0)) error('model', `${rulesAt}: legitimacy.size must be a whole number of iggys, 0 or more`);
         }
         const clout = section('clout');
         if (clout && !(isUnit(clout.marginal) && isUnit(clout.powerful) && clout.marginal < clout.powerful)) {
@@ -1973,13 +1975,13 @@ async function checkModel() {
             // never with none of it to next to always with all.
             const chances = checkFormula(laws.pass, `${rulesAt} laws.pass`);
             if (chances?.some((chance, index) => index > 0 && chance < chances[index - 1])) {
-                warn('model', `${rulesAt}: laws.pass "${laws.pass}" falls as a law's support grows, so some laws pass less often with more groups for them`);
+                warn('model', `${rulesAt}: laws.pass "${laws.pass}" falls as a law's support grows, so some laws pass less often with more iggys for them`);
             } else if (chances && (chances[0] > 0.1 || chances.at(-1) < 0.9)) {
-                warn('model', `${rulesAt}: laws.pass "${laws.pass}" gives a law with no support a chance of ${chances[0]} and one with all of it ${chances.at(-1)}, so a vote is partly luck, whatever the groups want`);
+                warn('model', `${rulesAt}: laws.pass "${laws.pass}" gives a law with no support a chance of ${chances[0]} and one with all of it ${chances.at(-1)}, so a vote is partly luck, whatever the iggys want`);
             }
             const legitimacies = checkFormula(laws.legitimacy, `${rulesAt} laws.legitimacy`);
             if (legitimacies && legitimacies.at(-1) < 0.9) {
-                warn('model', `${rulesAt}: laws.legitimacy "${laws.legitimacy}" leaves even the most legitimate government ${legitimacies.at(-1)} of a law's chance, so a law every group backs can still fail`);
+                warn('model', `${rulesAt}: laws.legitimacy "${laws.legitimacy}" leaves even the most legitimate government ${legitimacies.at(-1)} of a law's chance, so a law every iggy backs can still fail`);
             }
         }
         const revolt = section('revolt');
@@ -1993,12 +1995,12 @@ async function checkModel() {
                 if (!(isNumber(ideology[field]) && ideology[field] >= 0)) error('model', `${rulesAt}: ideology.${field} must be a number, 0 or more`);
             });
             if (!isUnit(ideology.opposite)) error('model', `${rulesAt}: ideology.opposite must be a share from 0 to 1`);
-            // How an affinity's policy pleases the groups that lean toward it and angers those
+            // How an affy's policy pleases the iggys that lean toward it and angers those
             // against it, along its level (world.js ideologyPush): from none of it to all of it,
             // which weight gives.
             ['pleases', 'angers'].forEach(field => {
                 if (ideology[field] === undefined) {
-                    warn('model', `${rulesAt}: ideology has no ${field}, so an affinity's policy ${field} the groups in a straight line along its level`);
+                    warn('model', `${rulesAt}: ideology has no ${field}, so an affy's policy ${field} the iggys in a straight line along its level`);
                     return;
                 }
                 const curve = checkFormula(ideology[field], `${rulesAt} ideology.${field}`);
@@ -2008,23 +2010,23 @@ async function checkModel() {
             });
             const paired = new Set();
             (Array.isArray(ideology.pairs) ? ideology.pairs : []).forEach((pair, index) => {
-                if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(isAffinity) || pair[0] === pair[1]) {
-                    error('model', `${rulesAt} ideology.pairs[${index}]: needs two different affinity stats`);
+                if (!Array.isArray(pair) || pair.length !== 2 || !pair.every(isAffy) || pair[0] === pair[1]) {
+                    error('model', `${rulesAt} ideology.pairs[${index}]: needs two different affy stats`);
                     return;
                 }
-                pair.forEach(affinity => {
-                    if (paired.has(affinity)) error('model', `${rulesAt} ideology.pairs[${index}]: "${affinity}" is in another pair already`);
-                    paired.add(affinity);
+                pair.forEach(affy => {
+                    if (paired.has(affy)) error('model', `${rulesAt} ideology.pairs[${index}]: "${affy}" is in another pair already`);
+                    paired.add(affy);
                 });
             });
-            if (!Array.isArray(ideology.pairs)) error('model', `${rulesAt}: ideology.pairs must be a list of affinity pairs`);
-            // The fact sheets draw each affinity across from its opposite, pair by pair (factsheet.js splitOrder).
-            stats.filter(stat => isAffinity(stat?.id) && !paired.has(stat.id)).forEach(stat => {
-                warn('model', `${rulesAt} ideology.pairs: "${stat.id}" has no opposite, so the affinities' strip leaves it out`);
+            if (!Array.isArray(ideology.pairs)) error('model', `${rulesAt}: ideology.pairs must be a list of affy pairs`);
+            // The fact sheets draw each affy across from its opposite, pair by pair (factsheet.js splitOrder).
+            stats.filter(stat => isAffy(stat?.id) && !paired.has(stat.id)).forEach(stat => {
+                warn('model', `${rulesAt} ideology.pairs: "${stat.id}" has no opposite, so the affys' strip leaves it out`);
             });
         }
-        // The affinities' zealots are situations now (situations.json revolution).
-        if (rules.movements !== undefined) warn('model', `${rulesAt}: the "movements" section is left over; an affinity's zealots are a situation of its own, which can overthrow the government (situations.json revolution)`);
+        // The affys' zealots are situations now (situations.json revolution).
+        if (rules.movements !== undefined) warn('model', `${rulesAt}: the "movements" section is left over; an affy's zealots are a situation of its own, which can overthrow the government (situations.json revolution)`);
         if (rules.ai !== undefined) warn('model', `${rulesAt}: the "ai" section is left over; no bloc but the one played is governed any more`);
         ['leanings', 'leaningPolicies'].forEach(field => {
             const list = rules[field];
@@ -2076,19 +2078,19 @@ async function checkModel() {
         }
         if (profile.government !== undefined) {
             if (!Array.isArray(profile.government) || !profile.government.length) {
-                error('model', `${at}: government must be a list of group ids`);
+                error('model', `${at}: government must be a list of iggy ids`);
             } else {
                 profile.government.forEach(id => {
-                    if (kinds.get(id) !== 'group') error('model', `${at}: government names "${id}", which is not a group`);
+                    if (kinds.get(id) !== 'iggy') error('model', `${at}: government names "${id}", which is not an iggy`);
                 });
             }
         }
         if (profile.leanings !== undefined) {
             if (!Array.isArray(profile.leanings)) {
-                error('model', `${at}: leanings must be a list of affinity stats`);
+                error('model', `${at}: leanings must be a list of affy stats`);
             } else {
                 profile.leanings.forEach(id => {
-                    if (stats.find(stat => stat?.id === id)?.category !== 'affinity') error('model', `${at}: leaning "${id}" is not an affinity stat`);
+                    if (stats.find(stat => stat?.id === id)?.category !== 'affy') error('model', `${at}: leaning "${id}" is not an affy stat`);
                 });
                 if (new Set(profile.leanings).size !== profile.leanings.length) warn('model', `${at}: names a leaning twice`);
                 if (profile.leanings.length > leaningCount) {
@@ -2096,19 +2098,19 @@ async function checkModel() {
                 }
             }
         }
-        [['start', ['stat', 'group'], isUnit, 'must be a number from 0 to 1'],
+        [['start', ['stat', 'iggy'], isUnit, 'must be a number from 0 to 1'],
             ['policies', ['policy'], isUnit, 'must be a level from 0 to 1'],
-            ['names', ['group', 'affinity'], value => typeof value === 'string' && value.trim() !== '', 'must be a name to show']].forEach(([field, allowed, ok, rule]) => {
+            ['names', ['iggy', 'affy'], value => typeof value === 'string' && value.trim() !== '', 'must be a name to show']].forEach(([field, allowed, ok, rule]) => {
             if (profile[field] === undefined) return;
             if (!isObject(profile[field])) {
                 error('model', `${at}: ${field} must be an object`);
                 return;
             }
             Object.entries(profile[field]).forEach(([key, value]) => {
-                // A name can go to a group, or to an affinity, as what its followers there are
+                // A name can go to an iggy, or to an affy, as what its followers there are
                 // called.
-                const kind = isAffinity(key) && field === 'names' ? 'affinity' : kinds.get(key);
-                if (!allowed.includes(kind)) error('model', `${at}: ${field} names "${key}", which is not a ${allowed.join(' or ')}`);
+                const kind = isAffy(key) && field === 'names' ? 'affy' : kinds.get(key);
+                if (!allowed.includes(kind)) error('model', `${at}: ${field} names "${key}", which is no ${allowed.join(' or ')}`);
                 else if (!ok(value)) error('model', `${at}: ${field}.${key} ${rule}`);
             });
         });
@@ -2120,23 +2122,23 @@ async function checkModel() {
             const first = named.findIndex(([, other]) => other === name);
             if (first < place) warn('model', `${at}: names.${key} and names.${named[first][0]} are both "${name}", so the texts do not tell them apart`);
         });
-        // Its affinities' shares of its people as a game starts (world.js createBloc): the
+        // Its affys' shares of its people as a game starts (world.js createBloc): the
         // shared start, and more for its leanings, or what the profile itself sets.
         const leanings = Array.isArray(profile.leanings) ? profile.leanings : [];
-        const shares = new Map(affinityStats
+        const shares = new Map(affyStats
             .map(stat => [stat.id, profile.start?.[stat.id] ?? stat.start + (rules?.leanings?.[leanings.indexOf(stat.id)] ?? 0)])
             .filter(([, share]) => isNumber(share)));
         const won = [...shares.values()].reduce((sum, share) => sum + share, 0);
         // Its leanings put policies in force, the first one's furthest, so they are the
-        // affinities the most of its people start out for, in that order.
+        // affys the most of its people start out for, in that order.
         leanings.forEach((id, place) => {
             const [ahead, share] = [...shares].filter(([other]) => !leanings.slice(0, place).includes(other)).sort((a, b) => b[1] - a[1])[0] ?? [];
             if (share > shares.get(id) + 1e-9) {
-                warn('model', `${at}: leans toward "${id}" before "${ahead}", which more of its people start out for (${Math.round(share * 100)}% against ${Math.round(shares.get(id) * 100)}%), so the policies it starts with are not those of its leading affinities (leanings, rules.json leaningPolicies)`);
+                warn('model', `${at}: leans toward "${id}" before "${ahead}", which more of its people start out for (${Math.round(share * 100)}% against ${Math.round(shares.get(id) * 100)}%), so the policies it starts with are not those of its leading affys (leanings, rules.json leaningPolicies)`);
             }
         });
         if (won > 1 + 1e-9) {
-            error('model', `${at}: its affinities start with ${Math.round(won * 100)}% of its people between them, more than there are, so none are undecided and all of them fall from the first turn (stats.json start, rules.json leanings)`);
+            error('model', `${at}: its affys start with ${Math.round(won * 100)}% of its people between them, more than there are, so none are undecided and all of them fall from the first turn (stats.json start, rules.json leanings)`);
         }
     });
     blocTags.forEach(tag => {
@@ -2157,24 +2159,24 @@ async function checkModel() {
             else if (!poi.icon) warn('model', `bloc "${tag}": its POI "${poi.id}" has no icon, so the top bar shows none when it is played`);
         });
     }
-    // Every interest group, every regime and every affinity goes by an icon named after its
-    // id (game-news.js groupIcon, regimeIcon and affinityIcon).
-    groups.forEach(group => {
-        if (kinds.get(group?.id) !== 'group' || exists(abs(`assets/groups/${group.id}.svg`))) return;
-        warn('model', `group "${group.id}" has no icon, assets/groups/${group.id}.svg, so its rows and chart show a broken image`);
+    // Every iggy, every regime and every affy goes by an icon named after its
+    // id (game-news.js iggyIcon, regimeIcon and affyIcon).
+    iggys.forEach(iggy => {
+        if (kinds.get(iggy?.id) !== 'iggy' || exists(abs(`assets/iggys/${iggy.id}.svg`))) return;
+        warn('model', `iggy "${iggy.id}" has no icon, assets/iggys/${iggy.id}.svg, so its rows and chart show a broken image`);
     });
     regimeIds.forEach(id => {
         if (!exists(abs(`assets/regimes/${id}.svg`))) warn('model', `regime "${id}" has no icon, assets/regimes/${id}.svg, so the top bar and the titles of the blocs under it show a broken image`);
     });
     stats.forEach(stat => {
-        if (stat?.category !== 'affinity' || exists(abs(`assets/affy/${stat.id}.svg`))) return;
-        warn('model', `affinity "${stat.id}" has no icon, assets/affy/${stat.id}.svg, so its part of the affinities' strip and the texts that name it show a broken image`);
+        if (stat?.category !== 'affy' || exists(abs(`assets/affys/${stat.id}.svg`))) return;
+        warn('model', `affy "${stat.id}" has no icon, assets/affys/${stat.id}.svg, so its part of the affys' strip and the texts that name it show a broken image`);
     });
     // And the undecided by theirs (game-news.js DERIVED_ICONS).
-    if (!exists(abs('assets/affy/neutrality.svg'))) warn('model', 'the undecided have no icon, assets/affy/neutrality.svg, so their part of the affinities\' strip shows a broken image');
+    if (!exists(abs('assets/affys/neutrality.svg'))) warn('model', 'the undecided have no icon, assets/affys/neutrality.svg, so their part of the affys\' strip shows a broken image');
     // The bloc's numbers with an icon (game-news.js numberIcon, as the scripts call it):
     // political capital, the reserves, legitimacy and popularity, in the top bar and the
-    // fact sheets, and in the middle of a text (iconText), political capital's, and a group's
+    // fact sheets, and in the middle of a text (iconText), political capital's, and an iggy's
     // approval's and clout's.
     const numberKeys = new Set();
     for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
@@ -2184,7 +2186,7 @@ async function checkModel() {
         if (!exists(abs(`assets/numbers/${key}.svg`))) warn('assets', `the number "${key}" has no icon, assets/numbers/${key}.svg, so the top bar, its rows and any text that names it show a broken image`);
     });
     // The kinds of keys with an icon (game-news.js kindIcon, as the scripts call it): every
-    // stat but the affinities, and every policy, in the fact sheets.
+    // stat but the affys, and every policy, in the fact sheets.
     const kindKeys = new Set();
     for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
         for (const match of read(abs(`src/js/${file}`)).matchAll(/\bkindIcon\('([^']+)'\)/g)) kindKeys.add(match[1]);
@@ -2198,21 +2200,21 @@ async function checkModel() {
         if (kinds.get(policy?.id) !== 'policy' || readKeys.has(policy.id) || policy.cost !== undefined) return;
         warn('model', `policy "${policy.id}" has no effects and no cost, so changing it does nothing`);
     });
-    [...stats, ...groups].forEach(entry => {
+    [...stats, ...iggys].forEach(entry => {
         const kind = kinds.get(entry?.id);
-        if ((kind === 'stat' || kind === 'group') && !pushedKeys.has(entry.id)) {
+        if ((kind === 'stat' || kind === 'iggy') && !pushedKeys.has(entry.id)) {
             info('model', `${kind} "${entry.id}" is pushed by no effect, so it only moves with its drift and the government`);
         }
     });
 
     // A loop of effects with no inertia anywhere along it acts in full every turn, so it
     // can swing back and forth or run away. Legitimacy and popularity follow every
-    // group's approval and clout within the same turn, so those links count as well.
-    groups.forEach(group => {
-        if (kinds.get(group?.id) !== 'group') return;
+    // iggy's approval and clout within the same turn, so those links count as well.
+    iggys.forEach(iggy => {
+        if (kinds.get(iggy?.id) !== 'iggy') return;
         ['legitimacy', 'popularity'].forEach(derived => {
-            link(group.id, derived);
-            if (isObject(group.clout) && kinds.has(group.clout.fromKey)) link(group.clout.fromKey, derived);
+            link(iggy.id, derived);
+            if (isObject(iggy.clout) && kinds.has(iggy.clout.fromKey)) link(iggy.clout.fromKey, derived);
         });
     });
     const marks = new Map();

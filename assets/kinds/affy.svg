@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- affy.svg - The affys, together (src/js/factsheet.js, src/js/poi-data.js), as each
+     has an icon of its own (assets/affys): a hexagon, a corner for each of the Big Six, round
+     a full one, its core. Its border is as thick as the frames of the other kinds' icons
+     (situation.svg, event.svg), and so is the gap between the two. -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="affy"
+     style="fill:#ffffff;fill-rule:evenodd"
+     d="M 21.213203,0 39.584376,10.606602 V 31.819804 L 21.213203,42.426406 2.84203,31.819804 V 10.606602 Z M 21.213203,5.773503 34.584376,13.493353 V 28.933053 L 21.213203,36.652903 7.84203,28.933053 V 13.493353 Z M 21.213203,11.547005 29.584376,16.380104 V 26.046302 L 21.213203,30.879401 12.84203,26.046302 V 16.380104 Z" />
+</svg>
+

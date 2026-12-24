@@ -12,7 +12,7 @@ import { showGovernmentSection } from './government.js';
 
 // ----------------------------------------------------------------- the stats
 
-// The stats of the bloc the player governs, but its affinities (data/model/stats.json), in
+// The stats of the bloc the player governs, but its affys (data/model/stats.json), in
 // a key that opens the government window on them: each one's name after its icon, its
 // value, how far it moved last turn, in the color of what that means, and a sparkline of
 // its past (sparkline.js). Each turn puts the ones that moved the most first and starts the line
@@ -118,7 +118,7 @@ import { showGovernmentSection } from './government.js';
     subscribeGame(game => {
         const { model, world, trail } = game;
         const now = performance.now();
-        const stats = model.stats.filter(stat => !model.affinities.includes(stat.id));
+        const stats = model.stats.filter(stat => !model.affys.includes(stat.id));
         const moves = new Map(stats.map(stat => [stat.id, lastMove(stat.id)]));
         stats.forEach(stat => {
             if (!items.has(stat.id)) items.set(stat.id, createItem(keyMark(game, world.blocKey, stat.id)));

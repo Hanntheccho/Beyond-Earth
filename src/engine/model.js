@@ -1,29 +1,29 @@
 // model.js - Builds the engine's model from the files in data/model (explained in
-// data/model/model.md): the rules every bloc shares, the stats, policies and interest
-// groups every bloc has, the situations it can fall into, the events that can happen to
-// it (dilemmas among them), the effects between them, and each bloc's short profile.
-// createModel() compiles every formula once and indexes every key, and throws at the
-// first thing the engine could not play (a missing list, an unknown key, a malformed
+// data/model/model.md): the rules every bloc shares, the stats, policies and iggys
+// (interest groups) every bloc has, the situations it can fall into, the events that can
+// happen to it (dilemmas among them), the effects between them, and each bloc's short
+// profile. createModel() compiles every formula once and indexes every key, and throws at
+// the first thing the engine could not play (a missing list, an unknown key, a malformed
 // formula). tools/validate.mjs checks the same files more closely and reports every
 // problem at once.
 import { compileFormula, FormulaError } from './formula.js';
 
 // The files createModel() takes, by name: the parsed data/model/<name>.json.
-export const MODEL_FILES = ['rules', 'stats', 'policies', 'groups', 'situations', 'events', 'effects', 'blocs'];
+export const MODEL_FILES = ['rules', 'stats', 'policies', 'iggys', 'situations', 'events', 'effects', 'blocs'];
 
 // Keys the engine works out itself every turn. Effects and rules can read them as a
 // fromKey, but nothing can push them:
-//   legitimacy  how firmly the government stands on the groups that hold power: the
+//   legitimacy  how firmly the government stands on the iggys that hold power: the
 //               share of all clout in its coalition and their approval (Victoria 3)
-//   popularity  every group's approval, weighted by its clout: how the bloc feels about
+//   popularity  every iggy's approval, weighted by its clout: how the bloc feels about
 //               its government, and in a regime with elections, the vote (Democracy 4)
 //   debt        how far the reserves are below zero, as a share of the debt limit
 //   output      the bloc's output on the market, as a share of what it was when the game
 //               started: as the market moves it on the page (simulation.js), or without
 //               one, its trend alone (world.js growthOf). The revenue and the
 //               taxes read it, so the money follows the market
-//   neutrality  the share of the bloc's people no affinity has won over, the undecided: all
-//               that the affinities' support, a share of the same people each, leaves of them
+//   neutrality  the share of the bloc's people no affy has won over, the undecided: all
+//               that the affys' support, a share of the same people each, leaves of them
 export const DERIVED_KEYS = ['legitimacy', 'popularity', 'debt', 'output', 'neutrality'];
 
 // What the engine measures on each bloc of data/bloc-data.json when a game starts, for
@@ -34,10 +34,10 @@ export const DERIVED_KEYS = ['legitimacy', 'popularity', 'debt', 'output', 'neut
 //                  holds it all, toward 1 for many equal members
 export const MEASURES = ['size', 'fragmentation'];
 
-// The stat category of the Big Six affinities: each is an axis of every group's ideology,
-// with policies of its own, and a situation for its zealots once its support goes too far.
-// Their support is their share of the bloc's people, who back one of them or none.
-export const AFFINITY_CATEGORY = 'affinity';
+// The stat category of the Big Six affys (affinities): each is an axis of every iggy's
+// ideology, with policies of its own, and a situation for its zealots once its support goes
+// too far. Their support is their share of the bloc's people, who back one of them or none.
+export const AFFY_CATEGORY = 'affy';
 
 function compile(text, where) {
     try {
@@ -48,7 +48,7 @@ function compile(text, where) {
     }
 }
 
-// files: { rules, stats, policies, groups, situations, events, effects, blocs }, each the
+// files: { rules, stats, policies, iggys, situations, events, effects, blocs }, each the
 // parsed JSON of its file; without situations, a bloc falls into none, and without events,
 // nothing happens to it.
 export function createModel(files) {
@@ -65,7 +65,7 @@ export function createModel(files) {
         kinds.set(entry.id, kind);
     };
     const requireKey = (key, where) => {
-        if (!kinds.has(key)) throw new Error(`${where}: "${key}" is not a stat, policy, group, situation, event, choice or derived key`);
+        if (!kinds.has(key)) throw new Error(`${where}: "${key}" is not a stat, policy, iggy, situation, event, choice or derived key`);
     };
 
     // A rule is { fromKey, formula }: the formula applied to fromKey's current value.
@@ -80,13 +80,13 @@ export function createModel(files) {
     // Keys first, so every reference below can be resolved, whatever the file order.
     const rawStats = listOf('stats', 'stats');
     const rawPolicies = listOf('policies', 'policies');
-    const rawGroups = listOf('groups', 'groups');
+    const rawIggys = listOf('iggys', 'iggys');
     const rawSituations = files.situations ? listOf('situations', 'situations') : [];
     const rawEvents = files.events ? listOf('events', 'events') : [];
     const optionsOf = event => (Array.isArray(event?.options) ? event.options : []);
     rawStats.forEach(stat => addKey(stat, 'stat', 'stats'));
     rawPolicies.forEach(policy => addKey(policy, 'policy', 'policies'));
-    rawGroups.forEach(group => addKey(group, 'group', 'groups'));
+    rawIggys.forEach(iggy => addKey(iggy, 'iggy', 'iggys'));
     rawSituations.forEach(situation => addKey(situation, 'situation', 'situations'));
     // An event's key, and each of its options' (a choice), share the keys too.
     rawEvents.forEach(event => {
@@ -96,13 +96,13 @@ export function createModel(files) {
 
     // A stat's creep: how far its resting point moves every turn on its own (world.js).
     const stats = rawStats.map(stat => ({ ...stat, creep: Number.isFinite(stat.creep) ? stat.creep : 0 }));
-    const affinities = stats.filter(stat => stat.category === AFFINITY_CATEGORY).map(stat => stat.id);
-    const requireAffinity = (id, where) => {
-        if (!affinities.includes(id)) throw new Error(`${where}: "${id}" is not an affinity stat`);
+    const affys = stats.filter(stat => stat.category === AFFY_CATEGORY).map(stat => stat.id);
+    const requireAffy = (id, where) => {
+        if (!affys.includes(id)) throw new Error(`${where}: "${id}" is not an affy stat`);
     };
 
     const policies = rawPolicies.map(policy => {
-        if (policy.affinity !== undefined) requireAffinity(policy.affinity, `policy "${policy.id}" affinity`);
+        if (policy.affy !== undefined) requireAffy(policy.affy, `policy "${policy.id}" affy`);
         // A cost scaled by a key's value: a tax on the economy brings more from a bigger one.
         if (policy.scale !== undefined) requireKey(policy.scale, `policy "${policy.id}" scale`);
         return {
@@ -116,13 +116,13 @@ export function createModel(files) {
             cost: policy.cost === undefined ? () => 0 : compile(policy.cost, `policy "${policy.id}" cost`)
         };
     });
-    // Every affinity's policies, for what a bloc's leanings put in force (world.js).
-    const affinityPolicies = new Map(affinities.map(id => [id, policies.filter(policy => policy.affinity === id)]));
+    // Every affy's policies, for what a bloc's leanings put in force (world.js).
+    const affyPolicies = new Map(affys.map(id => [id, policies.filter(policy => policy.affy === id)]));
 
-    const groups = rawGroups.map(group => {
-        const ideology = group.ideology || {};
-        Object.keys(ideology).forEach(id => requireAffinity(id, `group "${group.id}" ideology`));
-        return { ...group, ideology, clout: makeRule(group.clout, `group "${group.id}" clout`) };
+    const iggys = rawIggys.map(iggy => {
+        const ideology = iggy.ideology || {};
+        Object.keys(ideology).forEach(id => requireAffy(id, `iggy "${iggy.id}" ideology`));
+        return { ...iggy, ideology, clout: makeRule(iggy.clout, `iggy "${iggy.id}" clout`) };
     });
 
     // A situation, as in Democracy 4: a state the bloc is in or not. It begins once its
@@ -131,7 +131,7 @@ export function createModel(files) {
     // off (world.js). While it lasts its own key reads 1, and 0 otherwise, so the effects
     // read it as any other key; good marks the ones that are good news. One with a
     // revolution can overthrow the government while it lasts, at that chance a turn (a
-    // number, or a rule read from a key), as an affinity's zealots can: Democracy 4's
+    // number, or a rule read from a key), as an affy's zealots can: Democracy 4's
     // extremists.
     const situations = rawSituations.map(situation => {
         const where = `situation "${situation.id}"`;
@@ -154,18 +154,18 @@ export function createModel(files) {
         const where = `effects[${index}] (${effect?.fromKey} -> ${effect?.toKey})`;
         requireKey(effect?.fromKey, where);
         const toKind = kinds.get(effect.toKey);
-        if (toKind !== 'stat' && toKind !== 'group') throw new Error(`${where}: the toKey must be a stat or a group`);
+        if (toKind !== 'stat' && toKind !== 'iggy') throw new Error(`${where}: the toKey must be a stat or an iggy`);
         const inertia = effect.inertia ?? 0;
         if (!Number.isInteger(inertia) || inertia < 0) throw new Error(`${where}: inertia must be a whole number of turns, 0 or more`);
         return { fromKey: effect.fromKey, toKey: effect.toKey, formula: compile(effect.formula, where), inertia };
     });
     // An event's effects, and each of its options', are written with it (events.json): a
-    // push for each stat or group, which acts in full while its key reads 1 and fades with
+    // push for each stat or iggy, which acts in full while its key reads 1 and fades with
     // it. Each is an effect like the rest, read with no inertia, so the turn and the fact
     // sheets treat it as they do any other.
     const inlineEffects = (entry, where) => Object.entries(entry.effects ?? {}).map(([toKey, push]) => {
         const toKind = kinds.get(toKey);
-        if (toKind !== 'stat' && toKind !== 'group') throw new Error(`${where} effects: "${toKey}" must be a stat or a group`);
+        if (toKind !== 'stat' && toKind !== 'iggy') throw new Error(`${where} effects: "${toKey}" must be a stat or an iggy`);
         if (!Number.isFinite(push)) throw new Error(`${where} effects.${toKey}: must be a number`);
         return { fromKey: entry.id, toKey, formula: x => push * x, inertia: 0 };
     });
@@ -209,11 +209,11 @@ export function createModel(files) {
         if (!rules[section] || typeof rules[section] !== 'object') throw new Error(`data/model/rules.json needs a "${section}" section`);
     });
 
-    // Opposed affinities (rules.json ideology pairs), each way.
+    // Opposed affys (rules.json ideology pairs), each way.
     const opposites = new Map();
     (rules.ideology.pairs || []).forEach(pair => {
-        if (!Array.isArray(pair) || pair.length !== 2) throw new Error('rules.json ideology pairs: each pair needs two affinities');
-        pair.forEach(id => requireAffinity(id, 'rules.json ideology pairs'));
+        if (!Array.isArray(pair) || pair.length !== 2) throw new Error('rules.json ideology pairs: each pair needs two affys');
+        pair.forEach(id => requireAffy(id, 'rules.json ideology pairs'));
         opposites.set(pair[0], pair[1]);
         opposites.set(pair[1], pair[0]);
     });
@@ -228,8 +228,8 @@ export function createModel(files) {
     const requireRegime = (id, where) => {
         if (!regimeById.has(id)) throw new Error(`${where}: "${id}" is not a regime in rules.json`);
     };
-    groups.forEach(group => {
-        if (group.seizes !== undefined) requireRegime(group.seizes, `group "${group.id}" seizes`);
+    iggys.forEach(iggy => {
+        if (iggy.seizes !== undefined) requireRegime(iggy.seizes, `iggy "${iggy.id}" seizes`);
     });
 
     // An event, as in Democracy 4: something that happens to the bloc, at its chance each
@@ -323,8 +323,8 @@ export function createModel(files) {
         throw new Error('rules.json budget.output must be a number above 0, a bloc\'s output a turn in the budget\'s units');
     }
 
-    // The stances a government can take toward a group (world.js setStance), by name:
-    // what it multiplies the group's clout by, the push on its approval, and its upkeep
+    // The stances a government can take toward an iggy (world.js setStance), by name:
+    // what it multiplies the iggy's clout by, the push on its approval, and its upkeep
     // in political capital a turn. None leaves the government no stance to take.
     const STANCES = ['bolster', 'suppress'];
     const stances = {};
@@ -406,12 +406,12 @@ export function createModel(files) {
                 weight: ideology.weight ?? 0,
                 blend: ideology.blend ?? 0,
                 opposite: ideology.opposite ?? 0,
-                // How an affinity's policy pleases the groups that lean toward it, and angers
+                // How an affy's policy pleases the iggys that lean toward it, and angers
                 // those against it, along its level (world.js ideologyPush); a straight line
                 // without them.
                 pleases: compile(ideology.pleases ?? 'x', 'rules.json ideology.pleases'),
                 angers: compile(ideology.angers ?? 'x', 'rules.json ideology.angers'),
-                // The opposed affinities, two by two (opposites, below), in the order their
+                // The opposed affys, two by two (opposites, below), in the order their
                 // strip has them, from its ends to its middle (factsheet.js splitOrder).
                 pairs: ideology.pairs || []
             },
@@ -431,11 +431,11 @@ export function createModel(files) {
         regimeById,
         blocs,
         stats,
-        affinities,
+        affys,
         opposites,
         policies,
-        affinityPolicies,
-        groups,
+        affyPolicies,
+        iggys,
         situations,
         events,
         fades,
@@ -445,7 +445,7 @@ export function createModel(files) {
         memory,
         statById: new Map(stats.map(stat => [stat.id, stat])),
         policyById: new Map(policies.map(policy => [policy.id, policy])),
-        groupById: new Map(groups.map(group => [group.id, group])),
+        iggyById: new Map(iggys.map(iggy => [iggy.id, iggy])),
         situationById: new Map(situations.map(situation => [situation.id, situation])),
         eventById: new Map(events.map(event => [event.id, event])),
         choiceById: new Map(choices.map(choice => [choice.id, choice]))

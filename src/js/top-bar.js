@@ -1,6 +1,6 @@
 // top-bar.js - The top bar (.top-bar in index.html, placed by top-bar.css): what the bloc
 // the player governs has, docked to the top left corner of the screen as in a strategy
-// game. First the bloc's name, and its regime and the coalition's leading group (the
+// game. First the bloc's name, and its regime and the coalition's leading iggy (the
 // whole coalition in its title), over the bloc's icon (its POI's, data/pois.json), faint:
 // the government window's key, which opens and closes it (view-toggle.js). Then its
 // numbers, each a gauge (gauges.js) that opens the government window scrolled to the
@@ -10,16 +10,16 @@
 //   reserves    money in hand, or the debt below zero, and  the budget
 //               the balance per turn; its meter is the
 //               debt's share of its limit
-//   legitimacy  how firmly the coalition holds power, and   the interest groups
+//   legitimacy  how firmly the coalition holds power, and   the iggys
 //               how far that moved last turn
-//   popularity  every group's approval, the vote, and how   the interest groups
+//   popularity  every iggy's approval, the vote, and how    the iggys
 //               far that moved last turn
 // What comes next (the date, the laws on their way, the election, a default, a revolt) is
 // in the turn panel (turn.js). Once the government has fallen, the bar says when, in red.
-// The regime and the group it names go with their icons before them (the marks,
+// The regime and the iggy it names go with their icons before them (the marks,
 // game-news.js), and its tooltips and what a screen reader hears say the names alone.
 import { lastMove, subscribeGame } from './game.js';
-import { describeFall, formatTurnDate, formatVote, groupName, iconText, keyMark, moneyParts, numberIcon, plainText, regimeMark } from './game-news.js';
+import { describeFall, formatTurnDate, formatVote, iggyName, iconText, keyMark, moneyParts, numberIcon, plainText, regimeMark } from './game-news.js';
 import { createGauge } from './gauges.js';
 import { amountFormat, percent, points, signedFormat } from './numbers.js';
 import { getPois } from './poi-data.js';
@@ -47,17 +47,17 @@ const gauges = {
     legitimacy: createGauge({
         label: 'Legitimacy', icon: numberIcon('legitimacy'),
         title: 'How firmly the coalition holds power, by its share of all clout and its own approval, and how far that moved last turn',
-        does: 'Opens the interest groups', press: () => showGovernmentSection('groups')
+        does: 'Opens the iggys', press: () => showGovernmentSection('iggys')
     }),
     popularity: createGauge({
         label: 'Popularity', icon: numberIcon('popularity'),
-        title: 'Every group\'s approval, weighted by clout, which is the vote where there are elections, and how far it moved last turn',
-        does: 'Opens the interest groups', press: () => showGovernmentSection('groups')
+        title: 'Every iggy\'s approval, weighted by clout, which is the vote where there are elections, and how far it moved last turn',
+        does: 'Opens the iggys', press: () => showGovernmentSection('iggys')
     })
 };
 bar?.querySelector('.top-bar-items')?.append(...Object.values(gauges).map(gauge => gauge.node));
 
-// The coalition's leading group: the one in it with the most clout.
+// The coalition's leading iggy: the one in it with the most clout.
 function leaderOf(bloc, model) {
     const shares = cloutShares(bloc, model);
     return bloc.government.reduce((best, id) => ((shares.get(id) ?? 0) > (shares.get(best) ?? 0) ? id : best), bloc.government[0]);
@@ -97,7 +97,7 @@ subscribeGame(game => {
     bar.classList.toggle('is-fallen', fallen);
     const about = fallen
         ? plainText(describeFall(game))
-        : `${regimeName} · ${bloc.government.map(id => groupName(game, blocKey, id)).join(', ')}`;
+        : `${regimeName} · ${bloc.government.map(id => iggyName(game, blocKey, id)).join(', ')}`;
     nameKey.setAttribute('aria-label', `${name}, ${about}. Government window`);
     nameKey.title = `${name}: ${about}`;
     showArt(blocKey);

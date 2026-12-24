@@ -3,7 +3,7 @@
 // (data/bloc-data.json), takes up the saved game (save.js), or starts one with the bloc
 // chosen last (the rules' playerBloc on a first visit; storage.js), plays one turn of it
 // each time the turn key plays one (turn.js), and makes the player's moves: policy changes, coalition changes, the
-// stances toward the groups (bolster or suppress), and the answer to a dilemma.
+// stances toward the iggys (bolster or suppress), and the answer to a dilemma.
 // newGame() starts again, with the same bloc or another. Views follow it with
 // subscribeGame(): the top bar (top-bar.js), the turn panel (turn.js), the government
 // window (government.js), the event window (events.js), the ticker's headlines
@@ -218,14 +218,14 @@ export function applyPolicy(id, level) {
     return move(world => setPolicy(world, game.model, id, level));
 }
 
-// Makes the groups ids the coalition.
+// Makes the iggys ids the coalition.
 export function applyGovernment(ids) {
     return move(world => setGovernment(world, game.model, ids));
 }
 
-// Bolsters the group groupId ("bolster"), suppresses it ("suppress"), or leaves it be (null).
-export function applyStance(groupId, stance) {
-    return move(world => setStance(world, game.model, groupId, stance));
+// Bolsters the iggy iggyId ("bolster"), suppresses it ("suppress"), or leaves it be (null).
+export function applyStance(iggyId, stance) {
+    return move(world => setStance(world, game.model, iggyId, stance));
 }
 
 // Answers the dilemma waiting with its option choiceId.

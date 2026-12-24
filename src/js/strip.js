@@ -1,6 +1,6 @@
 // strip.js - Strips (.factsheet-strip, factsheet.css): a whole split into its parts, in one
-// line, in the fact sheets (factsheet.js): the bloc's people among the affinities, all the
-// clout among the interest groups, and a law's vote among them. Each part is as wide as its
+// line, in the fact sheets (factsheet.js): the bloc's people among the affys, all the
+// clout among the iggys, and a law's vote among them. Each part is as wide as its
 // share of the whole, by its icon, unless it is too small for one, over the color of what it
 // means. A strip that stays on show as its parts change eases them from where they are to
 // their new places (easeStrip); with reduced motion, they are there at once.

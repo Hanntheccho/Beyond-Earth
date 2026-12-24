@@ -83,7 +83,7 @@
     {
       "id": "purity",
       "name": "Purity",
-      "category": "affinity",
+      "category": "affy",
       "desc": "Support for keeping humanity true to its heritage, in its genes and in its culture.",
       "trend": "neutral",
       "start": 0.05,
@@ -92,7 +92,7 @@
     {
       "id": "harmony",
       "name": "Harmony",
-      "category": "affinity",
+      "category": "affy",
       "desc": "Support for living in balance with nature, within limits on comfort and growth.",
       "trend": "neutral",
       "start": 0.05,
@@ -101,7 +101,7 @@
     {
       "id": "supremacy",
       "name": "Supremacy",
-      "category": "affinity",
+      "category": "affy",
       "desc": "Support for putting science and technology above all, and flesh after machinery.",
       "trend": "neutral",
       "start": 0.05,
@@ -110,7 +110,7 @@
     {
       "id": "synergy",
       "name": "Synergy",
-      "category": "affinity",
+      "category": "affy",
       "desc": "Support for changing body and culture to fit the new world, whatever the cost.",
       "trend": "neutral",
       "start": 0.05,
@@ -119,7 +119,7 @@
     {
       "id": "mastery",
       "name": "Mastery",
-      "category": "affinity",
+      "category": "affy",
       "desc": "Support for reshaping nature to make it more resilient to human life.",
       "trend": "neutral",
       "start": 0.05,
@@ -128,7 +128,7 @@
     {
       "id": "divinity",
       "name": "Divinity",
-      "category": "affinity",
+      "category": "affy",
       "desc": "Support for faith and moral authority over materialism.",
       "trend": "neutral",
       "start": 0.05,

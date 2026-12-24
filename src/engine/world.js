@@ -8,13 +8,13 @@
 // The politics mix Democracy 4 and Victoria 3, adapted to the setting. From Democracy 4:
 // policies as levels with costs, whose effects level off or build up along the way, a
 // budget of taxes and spending with interest on the debt, stats linked by effects with
-// inertia, groups whose clout follows the stats like voter groups' membership, popularity
-// as the vote, political capital. From Victoria 3: interest groups with clout tiers,
+// inertia, iggys whose clout follows the stats like voter groups' membership, popularity
+// as the vote, political capital. From Victoria 3: iggys (interest groups) with clout tiers,
 // approval and an ideology, a governing coalition, legitimacy from the coalition's clout,
-// laws that take turns and pass on the groups' stances, one for every step a policy climbs
-// or comes down, the groups' approval swinging while a law is debated, ideologies along the
-// Big Six affinities, and revolts. From both: situations a bloc falls into as its stats and
-// its groups' approval cross their lines, for better or worse, some of which, an affinity's
+// laws that take turns and pass on the iggys' stances, one for every step a policy climbs
+// or comes down, the iggys' approval swinging while a law is debated, ideologies along the
+// Big Six affys, and revolts. From both: situations a bloc falls into as its stats and
+// its iggys' approval cross their lines, for better or worse, some of which, an affy's
 // zealots above all, can overthrow the government, as Democracy 4's extremists can; and
 // events that happen to it, among them dilemmas, whose options the government chooses from.
 //
@@ -33,7 +33,7 @@
 //                                                 turn, on its way there
 //   setPolicy(world, model, id, level)            -> { world, error } a policy move
 //   setGovernment(world, model, ids)              -> { world, error } a new coalition
-//   setStance(world, model, groupId, stance)      -> { world, error } bolster a group,
+//   setStance(world, model, iggyId, stance)       -> { world, error } bolster an iggy,
 //                                                 suppress it, or neither (null)
 //   choose(world, model, choiceId)                -> { world, error } answer the dilemma
 //                                                 waiting with one of its options
@@ -62,18 +62,18 @@
 //                                                 from 1; 0 for one not in force
 //   lawPassChance(bloc, model, id, level)         -> the chance such a law passes now
 //   lawVote(bloc, model, id, level)               -> { support, votes }: how such a law
-//                                                 stands, and each group's vote on it,
+//                                                 stands, and each iggy's vote on it,
 //                                                 { id, weight, stance }
 //   policyPush(bloc, model, id, toKey, level)     -> how far a policy at a level pushes a
-//                                                 stat, or a group's approval
+//                                                 stat, or an iggy's approval
 //   forecast(world, model, turns)                 -> the world so many turns on, with no
 //                                                 move made and luck even
-//   cloutOf(bloc, model, groupId)                 -> a group's clout in a bloc
-//   cloutShares(bloc, model)                      -> each group's share of all clout
+//   cloutOf(bloc, model, iggyId)                  -> an iggy's clout in a bloc
+//   cloutShares(bloc, model)                      -> each iggy's share of all clout
 //   cloutTier(share, model)                       -> marginal, influential or powerful
 //   moodOf(approval, model)                       -> the name of an approval's mood
-//   ideologyOf(bloc, model, groupId, affinity)    -> a group's leaning, from -1 to 1
-//   revoltChance(bloc, model, groupId)            -> the chance it revolts this turn
+//   ideologyOf(bloc, model, iggyId, affy)         -> an iggy's leaning, from -1 to 1
+//   revoltChance(bloc, model, iggyId)             -> the chance it revolts this turn
 //   situationsOf(bloc, model)                     -> each situation, whether the bloc is
 //                                                 in it, whether it is near its line, and
 //                                                 the chance it overthrows the government
@@ -95,24 +95,24 @@
 //               choose() adds one too, after the turn), revolt, revolution (key: the
 //               situation) or default
 //   over        null while the government stands, then { kind, reason, turn }: kind
-//               "revolt" (reason: the group), "revolution" (the situation that
+//               "revolt" (reason: the iggy), "revolution" (the situation that
 //               overthrew it), "election", or "default" (the debt went past its limit)
 //
 // BLOC
 //   regime      its regime's id (the regimes in rules.json)
-//   government  the ids of the groups in its governing coalition, in the model's order
-//   values      every key's value: policy levels, stats, group approval, the situations
+//   government  the ids of the iggys in its governing coalition, in the model's order
+//   values      every key's value: policy levels, stats, iggy approval, the situations
 //               (1 while the bloc is in one, 0 otherwise), the events and the dilemmas'
 //               options (1 once one happens, or is chosen, fading back to 0 over its
 //               turns), and the keys the engine works out (model.js DERIVED_KEYS)
-//   bases       where each stat and group approval rests with nothing pushing it,
+//   bases       where each stat and iggy approval rests with nothing pushing it,
 //               worked out when the world is made so that every bloc starts at rest
-//   drift       each stat's and group approval's random drift (rules.json drift)
+//   drift       each stat's and iggy approval's random drift (rules.json drift)
 //   history     the recent values of every key an effect reads with inertia, oldest first
 //   laws        laws on their way: { policyId, level, turnsLeft }
 //   capital     political capital, spent on policy and coalition changes and on the
 //               stances' upkeep; a share of what is left unspent wanes every turn
-//   stances     the groups the government bolsters or suppresses (Victoria 3), by id:
+//   stances     the iggys the government bolsters or suppresses (Victoria 3), by id:
 //               "bolster" or "suppress" (rules.json stances)
 //   dilemma     the id of the dilemma waiting for the government's choice, or null
 //   events      the turn each event last happened, by id
@@ -242,29 +242,29 @@ function fadeEvents(bloc, model) {
     });
 }
 
-// What a stance does to a group (rules.json stances), or null for none.
-function stanceOf(bloc, model, groupId) {
-    const stance = bloc.stances?.[groupId];
+// What a stance does to an iggy (rules.json stances), or null for none.
+function stanceOf(bloc, model, iggyId) {
+    const stance = bloc.stances?.[iggyId];
     return stance ? model.rules.stances[stance] ?? null : null;
 }
 
-// A group's clout: its clout rule, times what the bloc's regime gives it, and what the
+// An iggy's clout: its clout rule, times what the bloc's regime gives it, and what the
 // government's stance toward it does (bolstered, it weighs more; suppressed, less).
-export function cloutOf(bloc, model, groupId) {
-    const group = model.groupById.get(groupId);
-    const multiplier = model.regimeById.get(bloc.regime)?.clout[groupId] ?? 1;
-    const stance = stanceOf(bloc, model, groupId)?.clout ?? 1;
-    return Math.max(0, evaluate(group.clout, bloc.values)) * multiplier * stance;
+export function cloutOf(bloc, model, iggyId) {
+    const iggy = model.iggyById.get(iggyId);
+    const multiplier = model.regimeById.get(bloc.regime)?.clout[iggyId] ?? 1;
+    const stance = stanceOf(bloc, model, iggyId)?.clout ?? 1;
+    return Math.max(0, evaluate(iggy.clout, bloc.values)) * multiplier * stance;
 }
 
-// Each group's share of all clout in a bloc, by id.
+// Each iggy's share of all clout in a bloc, by id.
 export function cloutShares(bloc, model) {
-    const clouts = model.groups.map(group => [group.id, cloutOf(bloc, model, group.id)]);
+    const clouts = model.iggys.map(iggy => [iggy.id, cloutOf(bloc, model, iggy.id)]);
     const total = clouts.reduce((sum, [, clout]) => sum + clout, 0);
     return new Map(clouts.map(([id, clout]) => [id, total > 0 ? clout / total : 0]));
 }
 
-// A group's clout tier (Victoria 3): marginal below the rules' marginal share, which
+// An iggy's clout tier (Victoria 3): marginal below the rules' marginal share, which
 // keeps it out of government, powerful from their powerful share, influential between.
 export function cloutTier(share, model) {
     const { marginal, powerful } = model.rules.clout;
@@ -279,32 +279,32 @@ export function moodOf(approval, model) {
     return (moods.find(mood => mood.below !== undefined && approval < mood.below) ?? moods[moods.length - 1])?.name ?? '';
 }
 
-// Popularity: every group's approval, weighted by its clout.
+// Popularity: every iggy's approval, weighted by its clout.
 function popularityOf(bloc, model) {
     let weight = 0;
     let sum = 0;
-    model.groups.forEach(group => {
-        const clout = cloutOf(bloc, model, group.id);
+    model.iggys.forEach(iggy => {
+        const clout = cloutOf(bloc, model, iggy.id);
         weight += clout;
-        sum += clout * bloc.values[group.id];
+        sum += clout * bloc.values[iggy.id];
     });
     return weight > 0 ? sum / weight : 0;
 }
 
 // Legitimacy: the coalition's share of all clout and the coalition's own approval
 // (weighted by clout), as rules.json legitimacy weighs them, less its crowding cost for
-// every group past the coalition size it allows.
+// every iggy past the coalition size it allows.
 function legitimacyOf(bloc, model) {
     const { clout, approval, size, crowding } = model.rules.legitimacy;
     let total = 0;
     let held = 0;
     let mood = 0;
-    model.groups.forEach(group => {
-        const groupClout = cloutOf(bloc, model, group.id);
-        total += groupClout;
-        if (!bloc.government.includes(group.id)) return;
-        held += groupClout;
-        mood += groupClout * bloc.values[group.id];
+    model.iggys.forEach(iggy => {
+        const iggyClout = cloutOf(bloc, model, iggy.id);
+        total += iggyClout;
+        if (!bloc.government.includes(iggy.id)) return;
+        held += iggyClout;
+        mood += iggyClout * bloc.values[iggy.id];
     });
     const share = total > 0 ? held / total : 0;
     const content = held > 0 ? mood / held : 0;
@@ -314,7 +314,7 @@ function legitimacyOf(bloc, model) {
 // What the government's stances take from its political capital each turn: each one's
 // upkeep (rules.json stances).
 export function capitalUpkeepOf(bloc, model) {
-    return model.groups.reduce((sum, group) => sum + (stanceOf(bloc, model, group.id)?.upkeep ?? 0), 0);
+    return model.iggys.reduce((sum, iggy) => sum + (stanceOf(bloc, model, iggy.id)?.upkeep ?? 0), 0);
 }
 
 // The political capital a bloc's government gains each turn (rules.json capital income),
@@ -415,36 +415,36 @@ export function turnDate(model, turnNumber) {
     return { year: start.year + Math.floor(months / 12), month: months % 12 + 1 };
 }
 
-// A group's ideology toward an affinity, from -1 (against) to 1 (for): its own leaning
-// (groups.json ideology), less a share of its leaning toward the opposite affinity
-// (rules.json ideology), shifted by how far that affinity's support in the bloc is from
-// the bloc's average, so every group takes some color from its society.
-export function ideologyOf(bloc, model, groupId, affinity) {
-    const { ideology } = model.groupById.get(groupId);
+// An iggy's ideology toward an affy, from -1 (against) to 1 (for): its own leaning
+// (iggys.json ideology), less a share of its leaning toward the opposite affy
+// (rules.json ideology), shifted by how far that affy's support in the bloc is from
+// the bloc's average, so every iggy takes some color from its society.
+export function ideologyOf(bloc, model, iggyId, affy) {
+    const { ideology } = model.iggyById.get(iggyId);
     const { blend, opposite } = model.rules.ideology;
-    const against = model.opposites.get(affinity);
-    const mean = model.affinities.reduce((sum, id) => sum + bloc.values[id], 0) / (model.affinities.length || 1);
-    const leaning = (ideology[affinity] || 0) - opposite * (against ? ideology[against] || 0 : 0);
-    return Math.max(-1, Math.min(1, leaning + blend * (bloc.values[affinity] - mean)));
+    const against = model.opposites.get(affy);
+    const mean = model.affys.reduce((sum, id) => sum + bloc.values[id], 0) / (model.affys.length || 1);
+    const leaning = (ideology[affy] || 0) - opposite * (against ? ideology[against] || 0 : 0);
+    return Math.max(-1, Math.min(1, leaning + blend * (bloc.values[affy] - mean)));
 }
 
-// What an affinity's policy, at a level, pushes a group's approval by for its ideology
-// alone (rules.json ideology): its leaning toward the affinity, along the curve of what
+// What an affy's policy, at a level, pushes an iggy's approval by for its ideology
+// alone (rules.json ideology): its leaning toward the affy, along the curve of what
 // pleases it, or against it, along the one of what angers it.
-function ideologyPush(bloc, model, groupId, affinity, level) {
+function ideologyPush(bloc, model, iggyId, affy, level) {
     const { weight, pleases, angers } = model.rules.ideology;
-    const leaning = ideologyOf(bloc, model, groupId, affinity);
+    const leaning = ideologyOf(bloc, model, iggyId, affy);
     return weight * leaning * finite((leaning > 0 ? pleases : angers)(level));
 }
 
-// What a policy at a level pushes a stat by, or a group's approval: through its effects on
-// it, and for an affinity's policy, through the group's ideology.
+// What a policy at a level pushes a stat by, or an iggy's approval: through its effects on
+// it, and for an affy's policy, through the iggy's ideology.
 export function policyPush(bloc, model, policyId, toKey, level) {
-    const { affinity } = model.policyById.get(policyId);
+    const { affy } = model.policyById.get(policyId);
     const push = (model.outgoing.get(policyId) || [])
         .filter(effect => effect.toKey === toKey)
         .reduce((sum, effect) => sum + finite(effect.formula(level)), 0);
-    return affinity && model.groupById.has(toKey) ? push + ideologyPush(bloc, model, toKey, affinity, level) : push;
+    return affy && model.iggyById.has(toKey) ? push + ideologyPush(bloc, model, toKey, affy, level) : push;
 }
 
 // The step of a policy that a level is in (rules.json laws steps), from 1 for the first; 0
@@ -465,20 +465,20 @@ function weighedLevel(model, current, level) {
     return level > current ? steps[step - 1] : steps[step - 2] ?? 0;
 }
 
-// What a law moving a policy to a level would do for each group, by id: how far it would
-// push the group's approval from where the policy pushes it now, as sharply as rules.json
+// What a law moving a policy to a level would do for each iggy, by id: how far it would
+// push the iggy's approval from where the policy pushes it now, as sharply as rules.json
 // laws sensitivity says.
 function gainsOf(bloc, model, policyId, level) {
     const current = bloc.values[policyId];
     const weighed = weighedLevel(model, current, level);
-    return new Map(model.groups.map(({ id }) => {
+    return new Map(model.iggys.map(({ id }) => {
         const change = policyPush(bloc, model, policyId, id, weighed) - policyPush(bloc, model, policyId, id, current);
         return [id, change * model.rules.laws.sensitivity];
     }));
 }
 
-// What pushes each stat and group approval this turn: every effect, read through its
-// inertia; its drift; and for a group, being in the government or out of it, its ideology
+// What pushes each stat and iggy approval this turn: every effect, read through its
+// inertia; its drift; and for an iggy, being in the government or out of it, its ideology
 // toward the policies in force, and what any law being debated would do for it.
 function pushesOf(bloc, model) {
     const { values, history } = bloc;
@@ -489,52 +489,52 @@ function pushesOf(bloc, model) {
         if (input || !effect.restsAtZero) add(effect.toKey, finite(effect.formula(input)));
     });
     const { inside, outside } = model.rules.government;
-    model.groups.forEach(group => {
-        add(group.id, bloc.government.includes(group.id) ? inside : outside);
-        add(group.id, stanceOf(bloc, model, group.id)?.approval ?? 0);
+    model.iggys.forEach(iggy => {
+        add(iggy.id, bloc.government.includes(iggy.id) ? inside : outside);
+        add(iggy.id, stanceOf(bloc, model, iggy.id)?.approval ?? 0);
         model.policies.forEach(policy => {
             const level = values[policy.id];
-            if (policy.affinity && level) add(group.id, ideologyPush(bloc, model, group.id, policy.affinity, level));
+            if (policy.affy && level) add(iggy.id, ideologyPush(bloc, model, iggy.id, policy.affy, level));
         });
     });
     bloc.laws.forEach(law => {
-        gainsOf(bloc, model, law.policyId, law.level).forEach((gain, groupId) => {
-            add(groupId, model.rules.laws.debate * Math.max(-1, Math.min(1, gain)));
+        gainsOf(bloc, model, law.policyId, law.level).forEach((gain, iggyId) => {
+            add(iggyId, model.rules.laws.debate * Math.max(-1, Math.min(1, gain)));
         });
     });
-    [...model.stats, ...model.groups].forEach(node => add(node.id, bloc.drift[node.id] || 0));
+    [...model.stats, ...model.iggys].forEach(node => add(node.id, bloc.drift[node.id] || 0));
     return pushes;
 }
 
-// The share of the bloc's people no affinity has won over (the derived key neutrality): all
-// that the affinities' support leaves of them.
-const undecidedOf = (values, model) => clamp01(1 - model.affinities.reduce((sum, id) => sum + values[id], 0));
+// The share of the bloc's people no affy has won over (the derived key neutrality): all
+// that the affys' support leaves of them.
+const undecidedOf = (values, model) => clamp01(1 - model.affys.reduce((sum, id) => sum + values[id], 0));
 
-// Where each stat and group approval heads this turn, by id: its base plus every push, from 0
-// to 1. The affinities have one people to share: each wins over the undecided while there are
+// Where each stat and iggy approval heads this turn, by id: its base plus every push, from 0
+// to 1. The affys have one people to share: each wins over the undecided while there are
 // any, and once together they would win more people than there are, each heads for its part
 // of them all, so from there on one grows only at the others' expense.
 function targetsOf(bloc, model) {
     const pushes = pushesOf(bloc, model);
-    const targets = new Map([...model.stats, ...model.groups].map(({ id }) => [id, clamp01(bloc.bases[id] + (pushes.get(id) || 0))]));
-    const won = model.affinities.reduce((sum, id) => sum + targets.get(id), 0);
-    if (won > 1) model.affinities.forEach(id => targets.set(id, targets.get(id) / won));
+    const targets = new Map([...model.stats, ...model.iggys].map(({ id }) => [id, clamp01(bloc.bases[id] + (pushes.get(id) || 0))]));
+    const won = model.affys.reduce((sum, id) => sum + targets.get(id), 0);
+    if (won > 1) model.affys.forEach(id => targets.set(id, targets.get(id) / won));
     return targets;
 }
 
-// The chance a group revolts this turn: nothing while its approval stays at or above
+// The chance an iggy revolts this turn: nothing while its approval stays at or above
 // the rules' threshold, then growing with how far below it the approval has fallen,
-// times the group's share of all clout, through the rules' revolt formula. A marginal
-// group cannot revolt.
-export function revoltChance(bloc, model, groupId) {
+// times the iggy's share of all clout, through the rules' revolt formula. A marginal
+// iggy cannot revolt.
+export function revoltChance(bloc, model, iggyId) {
     const { below, chance } = model.rules.revolt;
-    if (!below || bloc.values[groupId] >= below) return 0;
-    const anger = (below - bloc.values[groupId]) / below;
-    const share = cloutShares(bloc, model).get(groupId) || 0;
+    if (!below || bloc.values[iggyId] >= below) return 0;
+    const anger = (below - bloc.values[iggyId]) / below;
+    const share = cloutShares(bloc, model).get(iggyId) || 0;
     return cloutTier(share, model) === 'marginal' ? 0 : clamp01(finite(chance(share * anger)));
 }
 
-// A coalition for a bloc whose profile names none: the groups that are not marginal, by
+// A coalition for a bloc whose profile names none: the iggys that are not marginal, by
 // clout, biggest first, until the coalition holds the share of all clout that the rules
 // call a majority. Ids come back in the model's order.
 function formGovernment(bloc, model) {
@@ -549,7 +549,7 @@ function formGovernment(bloc, model) {
         chosen.add(id);
         held += share;
     });
-    return model.groups.map(group => group.id).filter(id => chosen.has(id));
+    return model.iggys.map(iggy => iggy.id).filter(id => chosen.has(id));
 }
 
 // Size and fragmentation (model.js MEASURES) of every top-level bloc in the bloc tree,
@@ -576,8 +576,8 @@ function measureBlocs(blocTree) {
 
 // A bloc as its profile describes it, on top of the shared rules. Each value comes from
 // the first of these that sets it: the profile; for a policy, the bloc's regime, then
-// the policies of its leading affinities; for a stat, what the bloc's data measures
-// (rules.json derive), with more support for its leading affinities; for a group's
+// the policies of its leading affys; for a stat, what the bloc's data measures
+// (rules.json derive), with more support for its leading affys; for an iggy's
 // approval, being in the government or out of it; and last the shared default. Its
 // reserves (or its debt) and its political capital are the profile's, or else the
 // rules' defaults.
@@ -594,18 +594,18 @@ function createBloc(profile, model, measure) {
             if (Number.isFinite(value)) values[key] = clamp01(value);
         });
     }
-    // A leading affinity has more support, the first one most.
-    leanings.forEach((affinity, index) => {
-        if (index < rules.leanings.length && model.affinities.includes(affinity)) {
-            values[affinity] = clamp01(values[affinity] + rules.leanings[index]);
+    // A leading affy has more support, the first one most.
+    leanings.forEach((affy, index) => {
+        if (index < rules.leanings.length && model.affys.includes(affy)) {
+            values[affy] = clamp01(values[affy] + rules.leanings[index]);
         }
     });
 
     model.policies.forEach(policy => { values[policy.id] = policy.level; });
-    // The policies of a leading affinity are in force, the first one's furthest.
-    leanings.forEach((affinity, index) => {
+    // The policies of a leading affy are in force, the first one's furthest.
+    leanings.forEach((affy, index) => {
         if (index >= rules.leaningPolicies.length) return;
-        (model.affinityPolicies.get(affinity) || []).forEach(policy => {
+        (model.affyPolicies.get(affy) || []).forEach(policy => {
             values[policy.id] = rules.leaningPolicies[index];
         });
     });
@@ -627,21 +627,21 @@ function createBloc(profile, model, measure) {
         revenueScale: 1,
         moneyScale: 1
     };
-    [...model.stats, ...model.groups].forEach(node => { bloc.drift[node.id] = 0; });
+    [...model.stats, ...model.iggys].forEach(node => { bloc.drift[node.id] = 0; });
     Object.entries(profile.start || {}).forEach(([key, value]) => {
         if (model.kinds.get(key) === 'stat') values[key] = value;
     });
     values.neutrality = undecidedOf(values, model);
 
-    // The coalition needs the clout of the groups, which only needs the stats.
-    model.groups.forEach(group => { values[group.id] = group.start; });
+    // The coalition needs the clout of the iggys, which only needs the stats.
+    model.iggys.forEach(iggy => { values[iggy.id] = iggy.start; });
     const named = new Set(profile.government || []);
-    bloc.government = named.size ? model.groups.map(group => group.id).filter(id => named.has(id)) : formGovernment(bloc, model);
-    // Groups in government start out happier than those outside, unless the profile says otherwise.
+    bloc.government = named.size ? model.iggys.map(iggy => iggy.id).filter(id => named.has(id)) : formGovernment(bloc, model);
+    // Iggys in government start out happier than those outside, unless the profile says otherwise.
     const { inside, outside } = rules.government;
-    model.groups.forEach(group => {
-        const start = profile.start?.[group.id];
-        values[group.id] = start ?? clamp01(group.start + (bloc.government.includes(group.id) ? inside : outside));
+    model.iggys.forEach(iggy => {
+        const start = profile.start?.[iggy.id];
+        values[iggy.id] = start ?? clamp01(iggy.start + (bloc.government.includes(iggy.id) ? inside : outside));
     });
 
     // The output is measured against where it starts. The reserves, or the debt, are a
@@ -686,10 +686,10 @@ function createBloc(profile, model, measure) {
     // The past is taken to be the present, so what is in force at the start is already
     // fully felt.
     model.memory.forEach((length, key) => { bloc.history[key] = new Array(length).fill(values[key]); });
-    // Every stat and group approval rests where it starts, given everything that pushes it,
+    // Every stat and iggy approval rests where it starts, given everything that pushes it,
     // and the output starts flat.
     const pushes = pushesOf(bloc, model);
-    [...model.stats, ...model.groups].forEach(node => {
+    [...model.stats, ...model.iggys].forEach(node => {
         bloc.bases[node.id] = values[node.id] - (pushes.get(node.id) || 0);
     });
     bloc.outputLevel = 1;
@@ -742,15 +742,15 @@ export function startingBlocs(model, blocTree) {
 
 // The vote on a law moving a policy to a level, as it would go now: { support, votes }, with
 // support the share of the weight that is for it, from 0 (none) to 1 (all), and votes one
-// for each group, { id, weight, stance }. weight is its share of all the weight: its clout,
+// for each iggy, { id, weight, stance }. weight is its share of all the weight: its clout,
 // more if it is in the government. stance is how it stands, from 0 (against) to 1 (for): from
 // its approval of the government, as far either way as the law would do it good or harm
-// (gainsOf). So a government its groups trust passes more, and a group that does not trust
+// (gainsOf). So a government its iggys trust passes more, and an iggy that does not trust
 // it only backs what it gains by.
 export function lawVote(bloc, model, policyId, level) {
     const shares = cloutShares(bloc, model);
     const gains = gainsOf(bloc, model, policyId, level);
-    const votes = model.groups.map(({ id }) => ({
+    const votes = model.iggys.map(({ id }) => ({
         id,
         weight: (shares.get(id) || 0) * (bloc.government.includes(id) ? model.rules.government.weight : 1),
         stance: clamp01(bloc.values[id] + gains.get(id))
@@ -785,7 +785,7 @@ export function policyChangeCost(bloc, model, id, level) {
     };
 }
 
-// What a new coalition of ids costs: the rules' government capital for each group that
+// What a new coalition of ids costs: the rules' government capital for each iggy that
 // joins or leaves, scaled by authority (costFactorOf).
 export function governmentChangeCost(bloc, model, ids) {
     const wanted = new Set(ids);
@@ -821,14 +821,14 @@ export function setPolicy(world, model, id, level) {
     return { world: next, error: null };
 }
 
-// A coalition move: the groups in the government become ids. Errors as setPolicy(),
-// plus 'groups' for an empty list or an unknown group, and 'marginal' for a group that
+// A coalition move: the iggys in the government become ids. Errors as setPolicy(),
+// plus 'iggys' for an empty list or an unknown iggy, and 'marginal' for an iggy that
 // would join with too little clout to govern.
 export function setGovernment(world, model, ids) {
     if (world.over) return { world, error: 'over' };
     const { bloc } = world;
     const wanted = new Set(ids);
-    if (!wanted.size || [...wanted].some(id => !model.groupById.has(id))) return { world, error: 'groups' };
+    if (!wanted.size || [...wanted].some(id => !model.iggyById.has(id))) return { world, error: 'iggys' };
     const shares = cloutShares(bloc, model);
     const joining = [...wanted].filter(id => !bloc.government.includes(id));
     if (joining.some(id => cloutTier(shares.get(id) || 0, model) === 'marginal')) return { world, error: 'marginal' };
@@ -839,7 +839,7 @@ export function setGovernment(world, model, ids) {
     const next = structuredClone(world);
     const nextBloc = next.bloc;
     nextBloc.capital -= cost;
-    nextBloc.government = model.groups.map(group => group.id).filter(id => wanted.has(id));
+    nextBloc.government = model.iggys.map(iggy => iggy.id).filter(id => wanted.has(id));
     // A government does not suppress its own partners.
     nextBloc.government.forEach(id => {
         if (nextBloc.stances[id] === 'suppress') delete nextBloc.stances[id];
@@ -850,26 +850,26 @@ export function setGovernment(world, model, ids) {
     return { world: next, error: null };
 }
 
-// A stance move (Victoria 3's bolster and suppress): the government bolsters a group
+// A stance move (Victoria 3's bolster and suppress): the government bolsters an iggy
 // (stance "bolster"), suppresses it ("suppress"), or leaves it be (null). A stance costs
 // nothing to take up, but takes its upkeep in political capital every turn
-// (rules.json stances). Errors as setPolicy(), plus 'groups' for an unknown group,
-// 'stance' for an unknown stance, 'coalition' to suppress a group in the coalition, and
+// (rules.json stances). Errors as setPolicy(), plus 'iggys' for an unknown iggy,
+// 'stance' for an unknown stance, 'coalition' to suppress an iggy in the coalition, and
 // 'capital' when the capital would not cover a turn of the upkeep.
-export function setStance(world, model, groupId, stance) {
+export function setStance(world, model, iggyId, stance) {
     if (world.over) return { world, error: 'over' };
     const { bloc } = world;
-    if (!model.groupById.has(groupId)) return { world, error: 'groups' };
+    if (!model.iggyById.has(iggyId)) return { world, error: 'iggys' };
     if (stance !== null && !model.rules.stances[stance]) return { world, error: 'stance' };
-    if ((bloc.stances[groupId] ?? null) === stance) return { world, error: null };
-    if (stance === 'suppress' && bloc.government.includes(groupId)) return { world, error: 'coalition' };
-    if (stance && bloc.capital < capitalUpkeepOf(bloc, model) - (stanceOf(bloc, model, groupId)?.upkeep ?? 0) + model.rules.stances[stance].upkeep) {
+    if ((bloc.stances[iggyId] ?? null) === stance) return { world, error: null };
+    if (stance === 'suppress' && bloc.government.includes(iggyId)) return { world, error: 'coalition' };
+    if (stance && bloc.capital < capitalUpkeepOf(bloc, model) - (stanceOf(bloc, model, iggyId)?.upkeep ?? 0) + model.rules.stances[stance].upkeep) {
         return { world, error: 'capital' };
     }
 
     const next = structuredClone(world);
-    if (stance) next.bloc.stances[groupId] = stance;
-    else delete next.bloc.stances[groupId];
+    if (stance) next.bloc.stances[iggyId] = stance;
+    else delete next.bloc.stances[iggyId];
     // The new stance's clout shows at once; approval follows over the turns.
     Object.assign(next.bloc.values, supportOf(next.bloc, model));
     return { world: next, error: null };
@@ -897,7 +897,7 @@ export function choose(world, model, choiceId) {
 // The bloc's turn, in place on the world's copy. A dilemma still waiting takes its default
 // option first, as a government that does not decide lets things take their course. Then
 // its output moves, as the market moved it, or without one, by its growth; the laws whose
-// turns are up pass or fail; every stat and group approval moves toward where its pushes
+// turns are up pass or fail; every stat and iggy approval moves toward where its pushes
 // take it; and the money (which the output brings in), the situations, the fading of what
 // events did and the capital follow. Then come the ways the government can fall, each of
 // which ends the game: a default, an election lost, a revolt and a revolution, a
@@ -943,10 +943,10 @@ function playTurn(world, model, rng, market) {
         history[key].shift();
     });
 
-    // Drift: a small random push on every stat and group approval that fades turn by
+    // Drift: a small random push on every stat and iggy approval that fades turn by
     // turn, so that no bloc ever stands quite still and a mood can last for years.
     const { volatility, decay } = rules.drift;
-    [...model.stats, ...model.groups].forEach(node => {
+    [...model.stats, ...model.iggys].forEach(node => {
         const size = node.volatility ?? volatility;
         bloc.drift[node.id] = bloc.drift[node.id] * decay + (rng.next() * 2 - 1) * size;
     });
@@ -959,11 +959,11 @@ function playTurn(world, model, rng, market) {
         if (stat.creep) bloc.bases[stat.id] += stat.creep;
     });
 
-    // Each stat and group approval moves toward its target (targetsOf) by its speed: the
-    // share of the gap it closes per turn. The affinities all have the same one, so their
+    // Each stat and iggy approval moves toward its target (targetsOf) by its speed: the
+    // share of the gap it closes per turn. The affys all have the same one, so their
     // shares of the people never add up to more than all of them.
     const targets = targetsOf(bloc, model);
-    [...model.stats, ...model.groups].forEach(node => {
+    [...model.stats, ...model.iggys].forEach(node => {
         values[node.id] += (targets.get(node.id) - values[node.id]) * node.speed;
     });
     values.neutrality = undecidedOf(values, model);
@@ -1016,16 +1016,16 @@ function playTurn(world, model, rng, market) {
         if (!won) return fall('election', 'election');
     }
 
-    // Revolts: an angry group with clout can bring the government down; the first one
+    // Revolts: an angry iggy with clout can bring the government down; the first one
     // whose chance hits does.
-    for (const group of model.groups) {
-        if (rng.next() >= revoltChance(bloc, model, group.id)) continue;
-        report('revolt', { key: group.id });
-        return fall('revolt', group.id);
+    for (const iggy of model.iggys) {
+        if (rng.next() >= revoltChance(bloc, model, iggy.id)) continue;
+        report('revolt', { key: iggy.id });
+        return fall('revolt', iggy.id);
     }
 
     // Revolutions: a situation with a revolution can overthrow the government while it
-    // lasts (situationsOf), as an affinity's zealots can; the first whose chance hits does.
+    // lasts (situationsOf), as an affy's zealots can; the first whose chance hits does.
     for (const { situation, chance } of situationsOf(bloc, model)) {
         if (!chance || rng.next() >= chance) continue;
         report('revolution', { key: situation.id });

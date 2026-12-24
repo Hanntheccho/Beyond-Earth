@@ -6,13 +6,13 @@ A concept to react to. Nothing here is built, and every number is a placeholder.
 
 Policies ask how much. Statutes ask who.
 
-A bloc has six things that somebody has to hold: its camps, its waterworks, its guns, its papers, its clinics and its archives. One interest group holds each, and a few others claim it. You decide who holds it. There is no slider and no cost in money, and none can be left empty: taking the camps from the corporations means handing them to another group that claims them.
+A bloc has six things that somebody has to hold: its camps, its waterworks, its guns, its papers, its clinics and its archives. One iggy holds each, and a few others claim it. You decide who holds it. There is no slider and no cost in money, and none can be left empty: taking the camps from the corporations means handing them to another iggy that claims them.
 
 This is the half of Victoria 3 that sliders cannot give. Its laws are choices between ways to run a country, and each choice makes some groups stronger than others.
 
 ## The six
 
-Each asks one question, and every group that claims it has its own answer. Every group claims three of them, except the Corporations, who claim four.
+Each asks one question, and every iggy that claims it has its own answer. Every iggy claims three of them, except the Corporations, who claim four.
 
 ### Camps
 
@@ -83,17 +83,17 @@ Who keeps what is left from before the Great Mistake.
 
 ## How they are named
 
-1. A statute is one word for a thing: something a group can hold, guard or lock. An idea does not pass, so citizenship is Papers, and who decides about a body is Clinics.
-2. A claim is what people meet once that group holds the statute, in the plural and in two words at most: Company Stores, Dog Tags, Street Doctors. It is never a rule ("By Work") or a verdict ("The Clinics Decide").
+1. A statute is one word for a thing: something an iggy can hold, guard or lock. An idea does not pass, so citizenship is Papers, and who decides about a body is Clinics.
+2. A claim is what people meet once that iggy holds the statute, in the plural and in two words at most: Company Stores, Dog Tags, Street Doctors. It is never a rule ("By Work") or a verdict ("The Clinics Decide").
 3. No "The". Of the names in the government window, only events have one, as headlines do: The Sealed Archive, The Last Village.
 4. Nothing is said twice. A claim never repeats its statute's word, as the two always stand side by side, and its line says what the name leaves out. No name is one the game already uses either: Water is a good on the market, so that statute is Waterworks.
 5. A statute's description starts with who, as Authority's starts with how far, and Corporate Power's with how much.
 
-The words around them: a group holds a statute, others claim it, and a law hands it over. A claim goes by its group's icon, so its name does not have to say whose it is.
+The words around them: an iggy holds a statute, others claim it, and a law hands it over. A claim goes by its iggy's icon, so its name does not have to say whose it is.
 
-A new name has two tests to pass. It reads well in the line the ticker already has for a law: "Law passed: Camps to Free Towns". And next to the group's other claims, it describes a place you would recognise, which should sound like the regime that group would bring in:
+A new name has two tests to pass. It reads well in the line the ticker already has for a law: "Law passed: Camps to Free Towns". And next to the iggy's other claims, it describes a place you would recognise, which should sound like the regime that iggy would bring in:
 
-| Group | Its claims, read together | The regime its revolt brings in |
+| Iggy | Its claims, read together | The regime its revolt brings in |
 | --- | --- | --- |
 | Armed Forces | Garrisons, Dog Tags, Classified Files | Military Junta |
 | Corporations | Company Stores, Metered Taps, Security Firms, Showrooms | Corporate State |
@@ -109,18 +109,18 @@ The Bureaucrats are the odd ones out: theirs sound more like an office than a De
 ## Why these six
 
 - The subjects: the game already argues about most of them, but only about how much. Corporate Power is "checkpoints, water and rations", Displacement counts the people in the camps, and the clinics and a sealed archive have dilemmas of their own. Nothing says yet who is in charge.
-- The number of claims: a statute starts with the heaviest group that claims it (below), so the number decides how widely they are shared. If all eight groups claimed every one, the strongest would start with all six in every bloc. With four claims each, about three groups share them, and the strongest holds about three.
+- The number of claims: a statute starts with the heaviest iggy that claims it (below), so the number decides how widely they are shared. If all eight iggys claimed every one, the strongest would start with all six in every bloc. With four claims each, about three iggys share them, and the strongest holds about three.
 - The fifth claim on Papers: the Displaced are the ones without any, so they had to be there. It changes no bloc's start.
 
 Three more pass the tests, and could come later:
 
 - Ruins, who may dig up the old cities. It is the strongest of the three, as none of the six is about Reconstruction. But it would be the same fight as Archives, with the Corporations added, who would then claim five.
 - Courts, who judges. Faith Councils already ends in Church Courts.
-- Airwaves, who runs the news. It would move the affinities, and little else.
+- Airwaves, who runs the news. It would move the affys, and little else.
 
 ## How one works
 
-- Handing a statute over is a law, like a policy's step: it takes turns and political capital, and the groups vote on it.
+- Handing a statute over is a law, like a policy's step: it takes turns and political capital, and the iggys vote on it.
 - The new holder gains approval and clout for as long as it holds it, and the old one loses as much. So every statute you hand over makes its holder stronger, and harder to take it back from.
 - Each claim does the bloc one good and one harm, through the stats. For Camps:
 
@@ -162,27 +162,27 @@ One law takes a coalition, a rival held down and allies kept content: years of p
 
 ## The far end: another regime
 
-A group that holds everything it claims is halfway to holding the state. Its regime could then be put to a vote, which would be a way from a junta to a democracy by law rather than by revolt. Every group but the Displaced already has the regime its revolt brings in (`groups.json` `seizes`).
+An iggy that holds everything it claims is halfway to holding the state. Its regime could then be put to a vote, which would be a way from a junta to a democracy by law rather than by revolt. Every iggy but the Displaced already has the regime its revolt brings in (`iggys.json` `seizes`).
 
-It needs a brake, such as years of holding them, because in each of the sixteen blocs one group holds everything it claims from the first turn.
+It needs a brake, such as years of holding them, because in each of the sixteen blocs one iggy holds everything it claims from the first turn.
 
 It could also settle the open win condition: leave the bloc under the regime you set out for.
 
 ## In the window
 
-A section between the interest groups and the policies. Each statute is a row: its name, then the name it is held as, where a policy has its step, and under them a cell for each group that claims it, by its icon: white for the holder, and green or red for how a vote to hand it over would go, as on the policies' sliders. A press on a cell shows that claim's name in the row, and opens its line, the vote, what it takes, and what it moves.
+A section between the iggys and the policies. Each statute is a row: its name, then the name it is held as, where a policy has its step, and under them a cell for each iggy that claims it, by its icon: white for the holder, and green or red for how a vote to hand it over would go, as on the policies' sliders. A press on a cell shows that claim's name in the row, and opens its line, the vote, what it takes, and what it moves.
 
 ## What it takes to build
 
-- Engine: each claim is a key that reads 1 while it is in force, so the effects, the votes, the heading marks and the links work as they are. New are the choice of only one claim, what holding one gives a group, and who starts with what.
+- Engine: each claim is a key that reads 1 while it is in force, so the effects, the votes, the heading marks and the links work as they are. New are the choice of only one claim, what holding one gives an iggy, and who starts with what.
 - Data: one file, `statutes.json`, with six statutes and twenty-five claims, each with a name, a line and two pushes. Their keys follow their names, as the policies' do: `camps`, `companyStores`.
 - Window: the section above, and an icon for statutes.
 - Later: dilemmas of their own, and claims that make a policy cheaper or keep it from going far.
 
 ## To decide
 
-1. All six at once, or Camps, Guns and Archives first? Every group claims one or two of those three, and no bloc starts with all three in one hand. With Waterworks in place of Archives, the Corporations would claim all three, and in three blocs one group would start with everything.
-2. Should holding a statute make a group stronger, as here, or only happier? Stronger means the first ones you win make the next ones easier, for you and for your rivals.
+1. All six at once, or Camps, Guns and Archives first? Every iggy claims one or two of those three, and no bloc starts with all three in one hand. With Waterworks in place of Archives, the Corporations would claim all three, and in three blocs one iggy would start with everything.
+2. Should holding a statute make an iggy stronger, as here, or only happier? Stronger means the first ones you win make the next ones easier, for you and for your rivals.
 3. Does the way to another regime come with the first version, or later?
 4. Should belief count beside weight in where a statute starts, so that a devout bloc can start with Church Missions or Sealed Crypts?
 5. Should Ruins come in, as a seventh statute or in the place of Archives?

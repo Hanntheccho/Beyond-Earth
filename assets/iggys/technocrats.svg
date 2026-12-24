@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
-  <!-- Technocrats: a laboratory flask, empty glass above what it holds. (data/model/groups.json "technocrats") -->
+  <!-- Technocrats: a laboratory flask, empty glass above what it holds. (data/model/iggys.json "technocrats") -->
   <path fill="#ffffff" fill-rule="evenodd" d="M25,8 H75 V18 H67 V37 L93,81 Q98,92 87,92 H13 Q2,92 7,81 L33,37 V18 H25 Z M43,18 V40 L31.8,59 H68.2 L57,40 V18 Z"/>
 </svg>
 

@@ -1,9 +1,9 @@
 /* factsheet.css - Fact sheets (src/js/factsheet.js), on the data side of a POI popup, in the
    government window and in the event window: sections, each a title bar (.title-bar,
    layout.css) over what it holds. The numbers at a glance are gauges (gauges.css), in a
-   row or in a grid; the situations, the events, the groups and the policies all have one
-   shape, the entry (.factsheet-entry), in as many columns as fit; the affinities share one
-   strip (.factsheet-strip), as they do the bloc's people, and so do the groups in a vote;
+   row or in a grid; the situations, the events, the iggys and the policies all have one
+   shape, the entry (.factsheet-entry), in as many columns as fit; the affys share one
+   strip (.factsheet-strip), as they do the bloc's people, and so do the iggys in a vote;
    the budget's lines are a list of their own, in columns too; and the market's are ledgers
    (ledger.css) beside a treemap (treemap.css). A bloc's preview has less of each. A section
    folds away under its title (.title-bar.is-foldable). What opens shows its details in a box
@@ -13,7 +13,7 @@
    has. Loaded after panels.css and gauges.css. */
 .factsheet {
     --factsheet-open: color-mix(in srgb, var(--clr-body), transparent 91%); /* an open row, and its details */
-    --factsheet-banner: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); /* a group's banner's outline */
+    --factsheet-banner: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); /* an iggy's banner's outline */
     --factsheet-entry-width: 38ch;
     --factsheet-gauge-width: 27ch;
     --gauge-pad: var(--gap-s);
@@ -110,7 +110,7 @@
 
 /* ------------------------------------------------------------- strips */
 /* A whole split into its parts, in one line (strip.js): the bloc's people among the
-   affinities, all the clout among the interest groups, or a law's vote among them. Each part
+   affys, all the clout among the iggys, or a law's vote among them. Each part
    is as wide as its share of the whole (--share), by its icon, which small ones go without
    (is-small), over the color of what it means, the deeper the more of that there is (--depth);
    the color is drawn apart, so that it alone stretches as the part grows (easeStrip). One can
@@ -201,7 +201,7 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
 }
 /* An entry (factsheet.js entry): its name after its icon, with its figure at the end of the
    line, and a bar under them, after what it is of, if that needs saying, and before its
-   level. A group's has its banner before both lines, in place of the icon (has-banner). */
+   level. An iggy's has its banner before both lines, in place of the icon (has-banner). */
 .factsheet-entry {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -255,7 +255,7 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
 .factsheet-entry-mark { flex: none; }
 .factsheet-entry-mark,
 .factsheet-entry-figure > .is-quiet > .inline-icon { opacity: .6; }
-/* A policy not in force, with no law on its way; a group out of the coalition. */
+/* A policy not in force, with no law on its way; an iggy out of the coalition. */
 .factsheet-entry.is-dimmed :is(.factsheet-name, .factsheet-entry-level) { color: var(--clr-data); }
 
 /* An entry's name, which opens its details: a plain button (.btn-plain, buttons.css) that
@@ -275,7 +275,7 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
     text-decoration: underline;
     text-underline-offset: .2em;
 }
-/* The affinity a group leans toward, by its icon alone, which its tooltip names. */
+/* The affy an iggy leans toward, by its icon alone, which its tooltip names. */
 .factsheet-leaning { opacity: .6; }
 /* The step a policy is in, after its name, in the room that leaves; in the color of how the
    vote to enter it would go, while its slider is set to another one. */
@@ -423,10 +423,10 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     100% { opacity: 0; outline-offset: 1.2em; }
 }
 
-/* A group's banner (factsheet.js groupRow): its symbol on a cloth, as tall as both of its
+/* An iggy's banner (factsheet.js iggyRow): its symbol on a cloth, as tall as both of its
    entry's lines and cut at its foot as a regime's icon is (assets/regimes). That cloth is
    faint. Another, in the text color with the symbol dark on it (.factsheet-cloth), hangs out
-   of sight over it (--cloth), and is down on it while the group is in the coalition: on a key
+   of sight over it (--cloth), and is down on it while the iggy is in the coalition: on a key
    that is on, or in a preview, with is-raised. The symbol on it goes the other way as it moves
    (--way), so it keeps its place, and only turns dark as the foot of the cloth goes by. */
 .factsheet-banner {
@@ -501,8 +501,8 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     outline-offset: 2px;
 }
 
-/* The government's stance toward a group (factsheet.js stanceMove): two keys in one frame, as
-   big as a policy's enact key, whose arrows go the way each takes the group (--stance-way),
+/* The government's stance toward an iggy (factsheet.js stanceMove): two keys in one frame, as
+   big as a policy's enact key, whose arrows go the way each takes the iggy (--stance-way),
    up to bolster it and down to suppress it. The one in force is lit in the color of that way,
    and its arrow comes in along it as it is pressed (is-enacted). */
 .factsheet-stance {
@@ -567,7 +567,7 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-positive { color: var(--clr-positive); }
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-negative { color: var(--clr-negative); }
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-neutrale { color: var(--clr-neutrale); }
-/* The title bar over the groups has more to say while one of their keys is pointed at
+/* The title bar over the iggys has more to say while one of their keys is pointed at
    (factsheet.js showClout), and in a narrow sheet, the least of it gives way (is-spare): a
    title that wrapped would move the key from under the pointer. */
 @container (max-width: 68em) {
@@ -586,7 +586,7 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     clip-path: var(--factsheet-banner);
 }
 /* A warning before a figure, or a part of one: a bad situation's status while it is in force,
-   or the chance of a group's revolt, the warning sign (warning.svg) as a mask over the red of
+   or the chance of an iggy's revolt, the warning sign (warning.svg) as a mask over the red of
    bad news, so it is red in either theme. */
 .factsheet-entry-figure > .has-warning {
     display: inline-flex;
@@ -630,7 +630,7 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-details-body > [hidden] + .factsheet-flow,
 .factsheet-effects-line + .factsheet-effects-line { margin-top: var(--gap-s); }
 .factsheet-details-label { color: var(--clr-p); }
-/* What an event does, the money, the stats and the groups a line each with no name, as their
+/* What an event does, the money, the stats and the iggys a line each with no name, as their
    icons tell them apart: each one's icon, name and arrow (factsheet.js effectChip), wrapping
    closer than the lines stand; and at the end of the last one, how long it takes to fade. */
 .factsheet-effects-line {
@@ -767,17 +767,15 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
    treemap's labels follow the size of its tiles, not the sheet's type. The ledger is never
    taller than the treemap: a longer one scrolls, with its scrollbar past its rows, in the
    room beside the sheet. The treemap's height comes from its width, the sheet's or a column
-   of it (--split-width), by its ratio (treemap.css). A bloc's preview has the treemap alone
-   (is-alone), a little shorter. */
+   of it (--split-width), by its ratio (treemap.css). */
 .factsheet-split {
     --split-width: 100cqw;
     --treemap-ratio: .7;
     display: grid;
     gap: var(--gap-s) var(--space-m);
 }
-.factsheet-split.is-alone { --treemap-ratio: .6; }
 @container (min-width: 640px) {
-    .factsheet-split:not(.is-alone) {
+    .factsheet-split {
         --split-width: calc((100cqw - var(--space-m)) / 2);
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }

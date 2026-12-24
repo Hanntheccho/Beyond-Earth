@@ -1,54 +1,54 @@
 // game-news.js - What the game says in words: a turn's news (world.news,
 // src/engine/world.js) for the ticker (ticker.js) and the fact sheets (factsheet.js), how
 // the government fell, for the fact sheets, the top bar (top-bar.js) and the turn panel
-// (turn.js), and its money. Groups and affinities go by the names their bloc's profile
+// (turn.js), and its money. Iggys and affys go by the names their bloc's profile
 // gives them (data/model/blocs.json names), or else by their shared names, and by their
-// icons; an affinity's name in a bloc is what its followers there are called. In the middle of a text, a name goes with its icon before it,
+// icons; an affy's name in a bloc is what its followers there are called. In the middle of a text, a name goes with its icon before it,
 // as it does everywhere else, and political capital by its icon alone, after its amount, as
-// do a group's clout and approval (the marks, below). It also knows which section of the
+// do an iggy's clout and approval (the marks, below). It also knows which section of the
 // government window each news item is about (NEWS_SECTIONS).
 import { percent } from './numbers.js';
 import { stepOf, turnDate } from '../engine/world.js';
 
-// A group's name in a bloc.
-export function groupName(game, blocKey, groupId) {
+// An iggy's name in a bloc.
+export function iggyName(game, blocKey, iggyId) {
     const profile = game.model.blocs.find(entry => entry.blocKey === blocKey);
-    return profile?.names?.[groupId] ?? game.model.groupById.get(groupId)?.name ?? groupId;
+    return profile?.names?.[iggyId] ?? game.model.iggyById.get(iggyId)?.name ?? iggyId;
 }
 
-// The icon of an interest group (assets/groups), of a regime (assets/regimes), a banner with
-// the symbol of who holds power, and of an affinity, which its followers go by too
-// (assets/affy), each named after its id; of a number of the bloc's that has
-// one (assets/numbers): political capital, the reserves, legitimacy and popularity, and a
-// group's approval and clout, named after their keys; and of a kind of thing
-// (assets/kinds), which every stat but the affinities, every policy, every situation and every event go by, a dilemma's options
-// with their event, and a group's revolt with the situations (revoltMark): "stat",
+// The icon of an iggy (assets/iggys), of a regime (assets/regimes), a banner with
+// the symbol of who holds power, and of an affy, which its followers go by too
+// (assets/affys), each named after its id; of a number of the bloc's that has
+// one (assets/numbers): political capital, the reserves, legitimacy and popularity, and an
+// iggy's approval and clout, named after their keys; and of a kind of thing
+// (assets/kinds), which every stat but the affys, every policy, every situation and every event go by, a dilemma's options
+// with their event, and an iggy's revolt with the situations (revoltMark): "stat",
 // "policy", "situation" and "event". The market's blocs, corps
 // and goods go by theirs there too (bloc, corp and good), each named on its feed in
 // index.html (data-icon), and so does what a POI is about, in the title of its popup
 // (poi-data.js KIND_NAMES).
-export const groupIcon = id => `assets/groups/${id}.svg`;
+export const iggyIcon = id => `assets/iggys/${id}.svg`;
 export const regimeIcon = id => `assets/regimes/${id}.svg`;
-export const affinityIcon = id => `assets/affy/${id}.svg`;
+export const affyIcon = id => `assets/affys/${id}.svg`;
 export const numberIcon = key => `assets/numbers/${key}.svg`;
 export const kindIcon = kind => `assets/kinds/${kind}.svg`;
 // The icons of the derived keys (model.js DERIVED_KEYS): the ones that are one of those
 // numbers go by its own, the debt being the reserves below zero, and neutrality by its own
-// among the affinities'. The output has none.
-const DERIVED_ICONS = { legitimacy: numberIcon('legitimacy'), popularity: numberIcon('popularity'), debt: numberIcon('reserves'), neutrality: affinityIcon('neutrality') };
+// among the affys'. The output has none.
+const DERIVED_ICONS = { legitimacy: numberIcon('legitimacy'), popularity: numberIcon('popularity'), debt: numberIcon('reserves'), neutrality: affyIcon('neutrality') };
 
-// An affinity's name in a bloc: what its followers there, its movement, are called.
-function movementName(game, blocKey, affinity) {
+// An affy's name in a bloc: what its followers there, its movement, are called.
+function movementName(game, blocKey, affy) {
     const profile = game.model.blocs.find(entry => entry.blocKey === blocKey);
-    return profile?.names?.[affinity] ?? `${game.model.statById.get(affinity)?.name ?? affinity} Movement`;
+    return profile?.names?.[affy] ?? `${game.model.statById.get(affy)?.name ?? affy} Movement`;
 }
 
 // Marks, which a text in the game's words can hold and iconText draws as icons in its line
 // (.inline-icon, base.css): CAPITAL, APPROVAL and CLOUT, the icons of political capital, and
-// of a group's approval and clout, each of which stands for the word, so an amount of
+// of an iggy's approval and clout, each of which stands for the word, so an amount of
 // capital reads as its number and the icon; and iconMark(path), any other icon, which comes
 // before the name it goes with (keyMark), as in the rows and the chips.
-// A text in the data files names a key as {key} (markKeys): a stat, a group, a policy, a
+// A text in the data files names a key as {key} (markKeys): a stat, an iggy, a policy, a
 // situation, an event or one of a dilemma's options, which reads as its icon, then its name
 // in the bloc. A native tooltip (title) and a screen reader's label hold text alone, so
 // plainText puts the marks back into words there.
@@ -97,10 +97,10 @@ export function plainText(text) {
 // key goes by its own name, with its icon, if any (DERIVED_ICONS).
 export function keyName(game, blocKey, key) {
     const { model } = game;
-    if (model.affinities.includes(key)) return { name: movementName(game, blocKey, key), icon: affinityIcon(key) };
+    if (model.affys.includes(key)) return { name: movementName(game, blocKey, key), icon: affyIcon(key) };
     switch (model.kinds.get(key)) {
         case 'stat': return { name: model.statById.get(key).name, icon: kindIcon('stat') };
-        case 'group': return { name: groupName(game, blocKey, key), icon: groupIcon(key) };
+        case 'iggy': return { name: iggyName(game, blocKey, key), icon: iggyIcon(key) };
         case 'policy': return { name: model.policyById.get(key).name, icon: kindIcon('policy') };
         case 'situation': return { name: model.situationById.get(key).name, icon: kindIcon('situation') };
         case 'event': return { name: model.eventById.get(key).name, icon: kindIcon('event') };
@@ -125,10 +125,10 @@ export function regimeMark(model, id) {
     return regime ? `${iconMark(regimeIcon(id))}\u00a0${regime.name}` : id;
 }
 
-// A group's revolt, by its name (groups.json revolt), after its icon, as a key's (keyMark): the
-// situations', as an affinity's zealots are one too.
-export function revoltMark(model, groupId) {
-    return `${iconMark(kindIcon('situation'))}\u00a0${model.groupById.get(groupId)?.revolt ?? 'Revolt'}`;
+// An iggy's revolt, by its name (iggys.json revolt), after its icon, as a key's (keyMark): the
+// situations', as an affy's zealots are one too.
+export function revoltMark(model, iggyId) {
+    return `${iconMark(kindIcon('situation'))}\u00a0${model.iggyById.get(iggyId)?.revolt ?? 'Revolt'}`;
 }
 
 // A text from the data files with each {key} in it as the key's name and icon (keyMark); a
@@ -220,7 +220,7 @@ export const NEWS_SECTIONS = {
     'law-failed': 'policies',
     'election-won': 'government',
     'election-lost': 'government',
-    'stances-lapsed': 'groups',
+    'stances-lapsed': 'iggys',
     'situation-started': 'situations',
     'situation-ended': 'situations',
     event: 'events',
@@ -230,9 +230,9 @@ export const NEWS_SECTIONS = {
     default: 'government'
 };
 
-// How the government fell (world.over), in a few words with the date, the group or the
+// How the government fell (world.over), in a few words with the date, the iggy or the
 // situation that brought it down with its icon (the marks, iconText); a revolt says which
-// regime the group brings in, if it seizes another one (data/model/groups.json seizes).
+// regime the iggy brings in, if it seizes another one (data/model/iggys.json seizes).
 export function describeFall(game) {
     const { model, world } = game;
     const { kind, reason, turn } = world.over;
@@ -240,8 +240,8 @@ export function describeFall(game) {
     if (kind === 'election') return `Lost the election, ${date}`;
     if (kind === 'default') return `Defaulted on the debt, ${date}`;
     if (kind === 'revolution') return `Overthrown in the ${keyMark(game, world.blocKey, reason)}, ${date}`;
-    const group = model.groupById.get(reason);
-    const regime = group?.seizes && group.seizes !== world.bloc.regime ? `, who bring in a ${regimeMark(model, group.seizes)}` : '';
+    const iggy = model.iggyById.get(reason);
+    const regime = iggy?.seizes && iggy.seizes !== world.bloc.regime ? `, who bring in a ${regimeMark(model, iggy.seizes)}` : '';
     return `${revoltMark(model, reason)} by ${keyMark(game, world.blocKey, reason)}${regime}, ${date}`;
 }
 

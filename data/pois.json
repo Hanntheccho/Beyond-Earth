@@ -294,8 +294,8 @@
   },
   {
     "id": "poiAFFY",
-    "kind": "affinity",
-    "icon": "assets/affy/purity.svg",
+    "kind": "affy",
+    "icon": "assets/affys/purity.svg",
     "background": { "size": 60 },
     "globe": { "lat": 90, "lon": 0, "altitudeKm": 400, "size": 60 }
   }

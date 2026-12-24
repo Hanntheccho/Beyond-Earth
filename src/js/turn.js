@@ -133,13 +133,13 @@ const inTurns = count => `in ${count} turn${count === 1 ? '' : 's'}`;
 const numberMark = (key, name) => `${iconMark(numberIcon(key))}\u00a0${name}`;
 
 // The likeliest revolt or revolution in the bloc this turn: { chance, what, key, section },
-// with key the group or the situation behind it, and section the government window's
+// with key the iggy or the situation behind it, and section the government window's
 // section that shows it.
 function gravestDanger(bloc, model) {
-    let worst = { chance: 0, what: '', key: '', section: 'groups' };
-    model.groups.forEach(group => {
-        const chance = revoltChance(bloc, model, group.id);
-        if (chance > worst.chance) worst = { chance, what: group.revolt, key: group.id, section: 'groups' };
+    let worst = { chance: 0, what: '', key: '', section: 'iggys' };
+    model.iggys.forEach(iggy => {
+        const chance = revoltChance(bloc, model, iggy.id);
+        if (chance > worst.chance) worst = { chance, what: iggy.revolt, key: iggy.id, section: 'iggys' };
     });
     situationsOf(bloc, model).forEach(({ situation, chance }) => {
         if (chance > worst.chance) worst = { chance, what: 'Revolution', key: situation.id, section: 'situations' };

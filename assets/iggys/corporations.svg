@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
-  <!-- Corporations: three towers, each taller than the last. (data/model/groups.json "corporations") -->
+  <!-- Corporations: three towers, each taller than the last. (data/model/iggys.json "corporations") -->
   <path fill="#ffffff" fill-rule="evenodd" d="M9,58 H31 V90 H9 Z M39,35 H61 V90 H39 Z M69,10 H91 V90 H69 Z"/>
 </svg>
 

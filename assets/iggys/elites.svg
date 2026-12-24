@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
-  <!-- Regional Elites: a crown over its band. (data/model/groups.json "elites") -->
+  <!-- Regional Elites: a crown over its band. (data/model/iggys.json "elites") -->
   <path fill="#ffffff" fill-rule="evenodd" d="M9,65 V20 L30,44 L50,10 L70,44 L91,20 V65 Z M9,75 H91 V90 H9 Z"/>
 </svg>
 

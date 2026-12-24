@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
-  <!-- Neutrality: a plain ring, none of the affinities' shapes. -->
+  <!-- Neutrality: a plain ring, none of the affys' shapes. -->
   <path fill="#ffffff" fill-rule="evenodd" d="M3,50 a47,47 0 1,0 94,0 a47,47 0 1,0 -94,0 Z M17,50 a33,33 0 1,0 66,0 a33,33 0 1,0 -66,0 Z"/>
 </svg>
 

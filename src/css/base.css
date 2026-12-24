@@ -123,8 +123,8 @@ body::after {
 
 /* ------------------------------------------------------------- names with icons */
 /* A name with its icon before it, a line high, in the icon's own white, which the light
-   theme inverts: an interest group's or a budget line's in the fact sheets (factsheet.js),
-   an affinity's in a ledger (ledger.js). */
+   theme inverts: an iggy's or a budget line's in the fact sheets (factsheet.js),
+   an affy's in a ledger (ledger.js). */
 .icon-name {
     display: flex;
     align-items: center;

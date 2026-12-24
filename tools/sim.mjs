@@ -21,13 +21,13 @@
 //                                                repeat it for more
 //   node tools/sim.mjs --government <a,b,...>    the coalition before the first turn, at
 //                                                no cost
-//   node tools/sim.mjs --stance <group>=<stance> bolster or suppress a group from the
+//   node tools/sim.mjs --stance <iggy>=<stance>  bolster or suppress an iggy from the
 //                                                first turn (its upkeep still comes off
 //                                                the capital every turn); repeat it for
 //                                                more
 //   node tools/sim.mjs --keys <a,b,...>          the columns: keys, stat categories,
-//                                                "groups" or "policies". By default, every
-//                                                stat outside the affinity category, then
+//                                                "iggys" or "policies". By default, every
+//                                                stat outside the affy category, then
 //                                                the derived keys.
 //
 // The reserves, the budget balance of the next turn and the political capital always
@@ -98,7 +98,7 @@ function readOptions(args) {
                 break;
             case '--stance': {
                 const match = /^([^=]+)=(.+)$/.exec(value);
-                if (!match) fail('--stance needs <group>=<stance>');
+                if (!match) fail('--stance needs <iggy>=<stance>');
                 options.stances.push([match[1].trim(), match[2].trim()]);
                 break;
             }
@@ -133,17 +133,17 @@ function loadModel() {
 }
 
 // The keys to print, from --keys: a key itself, a stat category (every stat in it),
-// "groups" or "policies".
+// "iggys" or "policies".
 function resolveColumns(model, keys) {
     if (!keys) {
-        return [...model.stats.filter(stat => stat.category !== 'affinity').map(stat => stat.id), ...DERIVED_KEYS];
+        return [...model.stats.filter(stat => stat.category !== 'affy').map(stat => stat.id), ...DERIVED_KEYS];
     }
     return keys.flatMap(key => {
-        if (key === 'groups') return model.groups.map(group => group.id);
+        if (key === 'iggys') return model.iggys.map(iggy => iggy.id);
         if (key === 'policies') return model.policies.map(policy => policy.id);
         if (model.kinds.has(key)) return [key];
         const category = model.stats.filter(stat => stat.category === key).map(stat => stat.id);
-        if (!category.length) fail(`--keys: "${key}" is not a key, a stat category, "groups" or "policies"`);
+        if (!category.length) fail(`--keys: "${key}" is not a key, a stat category, "iggys" or "policies"`);
         return category;
     });
 }
@@ -159,7 +159,7 @@ function describeNews(item, model) {
         case 'situation-ended': return `ended ${item.key}`;
         case 'event': return `${model.eventById.get(item.key)?.options.length ? 'DILEMMA' : 'EVENT'} ${item.key}`;
         case 'choice': return `${item.ignored ? 'undecided' : 'chose'} ${item.key}`;
-        case 'revolt': return `REVOLT ${item.key} (${model.groupById.get(item.key)?.revolt ?? 'revolt'})`;
+        case 'revolt': return `REVOLT ${item.key} (${model.iggyById.get(item.key)?.revolt ?? 'revolt'})`;
         case 'revolution': return `REVOLUTION ${item.key}`;
         case 'default': return 'DEFAULT';
         default: return item.type;
@@ -201,7 +201,7 @@ function describeEnd(world, model) {
     const how = kind === 'election' ? 'lost the election'
         : kind === 'default' ? 'defaulted'
             : kind === 'revolution' ? `overthrown in ${reason}`
-                : `${model.groupById.get(reason)?.revolt ?? 'revolt'} by ${reason}`;
+                : `${model.iggyById.get(reason)?.revolt ?? 'revolt'} by ${reason}`;
     return `fell ${formatDate(model, turn)}: ${how}`;
 }
 
@@ -214,12 +214,12 @@ function startGame(model, blocTree, blocKey, options) {
         world.bloc.values[id] = level;
     });
     if (options.government) {
-        const unknown = options.government.filter(id => !model.groupById.has(id));
-        if (unknown.length || !options.government.length) fail(`--government needs group ids; not groups: ${unknown.join(', ')}`);
-        world.bloc.government = model.groups.map(group => group.id).filter(id => options.government.includes(id));
+        const unknown = options.government.filter(id => !model.iggyById.has(id));
+        if (unknown.length || !options.government.length) fail(`--government needs iggy ids; not iggys: ${unknown.join(', ')}`);
+        world.bloc.government = model.iggys.map(iggy => iggy.id).filter(id => options.government.includes(id));
     }
     options.stances.forEach(([id, stance]) => {
-        if (!model.groupById.has(id)) fail(`--stance: "${id}" is not a group`);
+        if (!model.iggyById.has(id)) fail(`--stance: "${id}" is not an iggy`);
         if (!model.rules.stances[stance]) fail(`--stance: "${stance}" is not one of ${Object.keys(model.rules.stances).join(', ') || 'the rules\' stances (none)'}`);
         world.bloc.stances[id] = stance;
     });
