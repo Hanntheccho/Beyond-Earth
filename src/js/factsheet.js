@@ -49,12 +49,13 @@
 //
 // PREVIEW
 //   A bloc's preview (POI_SECTIONS, isPreview) is for choosing one to play: how it stands,
-//   at a glance, and not how it moves. It has the government's numbers and its coalition,
-//   with what the bloc's people lean toward in place of all the affinities; the stats; the
-//   situations it starts in or near, without their bars; the interest groups in one strip,
-//   as wide as their clout (groupsStrip); and its members' treemap, with what they come to.
-//   A press on a stat, a situation or a group still opens the rest. Its policies, its budget
-//   and what pushes its output are left to the government window.
+//   at a glance, and not how it moves, but on the market. It has the government's numbers
+//   and its coalition, with what the bloc's people lean toward in place of all the
+//   affinities; the stats; the situations it starts in or near, without their bars; the
+//   interest groups in one strip, as wide as their clout (groupsStrip); and its members'
+//   treemap, with its output in their title. A press on a stat, a situation or a group still
+//   opens the rest. Its policies, its budget and its market links are left to the government
+//   window.
 //
 // Each section's title bar goes by its icon, and says at its end what the section comes to
 // (titleBar); a press on it folds the section away under it, or unfolds it (foldable), which
@@ -74,7 +75,7 @@ import {
     iconText, keyMark, keyName, kindIcon, markKeys, moneyParts, numberIcon, plainText, regimeMark
 } from './game-news.js';
 import { createGauge } from './gauges.js';
-import { feedLine, goodsTooltip, mountLedger, shiftPercent, sumOf } from './ledger.js';
+import { feedLine, goodsTooltip, mountLedger, shiftPercent } from './ledger.js';
 import { amountFormat, natureOf, percent, points, signedFormat, STILL, toneOf } from './numbers.js';
 import { simulation } from './simulation.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
@@ -1402,8 +1403,8 @@ function linkLine({ from, weight }) {
 // The market sections of a bloc or a corp: ledgers like the market window's, and a
 // treemap, each of which folds away (foldable). They are live: made once and kept across the
 // sheet's renders (renderFactsheet), while the ledgers and the treemap follow the feed's
-// ticks on their own. A bloc's preview has the treemap of its members alone, with what they
-// come to. null while the feeds load. Returns { key, nodes, destroy }.
+// ticks on their own. A bloc's preview has the treemap of its members alone, under their
+// title. null while the feeds load. Returns { key, nodes, destroy }.
 function marketPart(blocKey, view) {
     const blocs = simulation.getFeed('blocs');
     const blocNode = findNode(blocs.root, blocKey);
@@ -1447,38 +1448,25 @@ function marketPart(blocKey, view) {
         const board = element('div', 'treemap');
         board.setAttribute('role', 'group');
         board.setAttribute('aria-label', `${title} treemap`);
-        const split = element('div', 'factsheet-split');
+        const split = element('div', `factsheet-split${isPreview ? ' is-alone' : ''}`);
         split.append(board);
         const sectionNode = add('members', { text: level, icon, start: back }, split);
-        const total = element('div', 'title-bar-info');
+        const total = element('div', 'title-bar-info is-total');
         sectionNode.querySelector(':scope > .title-bar').append(total);
-        let shown = node.children;
-        let whole = node;
-        let refresh = null;
-        if (isPreview) {
-            split.classList.add('is-alone');
-            refresh = () => {
-                const { figure, unit } = sumOf(shown) ?? { figure: '', unit: '' };
-                total.replaceChildren(element('span', 'title-bar-figure', figure), ` ${unit}`);
-            };
-        } else {
+        let opened = node;
+        const ledgers = [ledgerIn(sectionNode, total, { items: () => [opened], tooltip })];
+        if (!isPreview) {
             const host = element('div', 'ledger is-single');
             split.append(host);
-            total.classList.add('ledger', 'is-total');
-            const ledgers = [
-                ledgerIn(sectionNode, host, { items: () => shown, tooltip }),
-                ledgerIn(sectionNode, total, { items: () => [whole], tooltip })
-            ];
-            refresh = () => ledgers.forEach(ledger => ledger.refresh());
+            ledgers.push(ledgerIn(sectionNode, host, { items: () => opened.children, tooltip }));
         }
         parts.push(mountTreemap(board, node, {
             feedId: feed.key,
             backButton: back,
             nameElement: level,
-            onItems: (items, opened) => {
-                shown = items;
-                whole = opened;
-                refresh();
+            onLevel: now => {
+                opened = now;
+                ledgers.forEach(ledger => ledger.refresh());
             }
         }));
     } else if (!isPreview) {
@@ -1499,7 +1487,7 @@ function marketPart(blocKey, view) {
     const linksTitle = `What pushes the ${label.toLowerCase()}, each with its value, and its change weighted by the link: how far that change moves where the ${label.toLowerCase()} settles. At the end of this bar, all of them together`;
     const linksHost = element('div', 'ledger');
     const linksNode = add('links', { text: 'Market links', icon: kindIcon('good'), title: linksTitle }, linksHost);
-    const linksLedger = ledgerIn(linksNode, linksHost, { items: linksOf, line: linkLine, sort: 'magnitude', total: 'compound' });
+    const linksLedger = ledgerIn(linksNode, linksHost, { items: linksOf, line: linkLine, sort: 'magnitude', hasTotal: true });
     const showLinks = () => {
         linksNode.hidden = !linksOf().length;
         if (!linksNode.hidden) linksLedger.refresh();

@@ -254,12 +254,12 @@
         <article class="view-window market-view" id="market-view" aria-label="Market" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close market"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
-                <!-- Each panel's title bar (layout.css) names what it lists, with its total at its end (ledger.js); over a treemap and its ledger, it names the level on screen, the feed itself at first, and its back key goes up a level (treemap.js) -->
+                <!-- Each panel's title bar (layout.css) names what it lists; over a treemap and its ledger, it names the level on screen, the feed itself at first, its back key goes up a level (treemap.js), and its end shows what that level comes to and how it moves (data-ledger-total, ledger.js) -->
                 <div class="div-win" data-treemap-panel>
                     <div class="title-bar">
                         <button type="button" class="btn-nav" data-treemap-back hidden><img src="assets/btn/back.svg" alt=""></button>
                         <span class="title-bar-name icon-name" role="heading" aria-level="2"><img src="assets/kinds/bloc.svg" alt=""><span data-treemap-name aria-live="polite">MONDAYMARKET · blocs</span></span>
-                        <span class="title-bar-info"></span>
+                        <div class="title-bar-info is-total" data-ledger-total></div>
                     </div>
                     <div class="treemap" data-treemap="blocs" data-url="data/bloc-data.json" data-use-tags="false" data-growth="true" data-icon="assets/kinds/bloc.svg" role="group" aria-label="Blocs treemap"><div class="treemap-message" role="status">Loading data…</div></div>
                     <div class="ledger" data-ledger="blocs" data-sort="value"></div>
@@ -269,7 +269,7 @@
                     <div class="title-bar">
                         <button type="button" class="btn-nav" data-treemap-back hidden><img src="assets/btn/back.svg" alt=""></button>
                         <span class="title-bar-name icon-name" role="heading" aria-level="2"><img src="assets/kinds/corp.svg" alt=""><span data-treemap-name aria-live="polite">MONDAYMARKET · corps</span></span>
-                        <span class="title-bar-info"></span>
+                        <div class="title-bar-info is-total" data-ledger-total></div>
                     </div>
                     <div class="treemap" data-treemap="corps" data-url="data/corp-data.json" data-use-tags="true" data-icon="assets/kinds/corp.svg" role="group" aria-label="Corps treemap"><div class="treemap-message" role="status">Loading data…</div></div>
                     <div class="ledger" data-ledger="corps" data-sort="value"></div>

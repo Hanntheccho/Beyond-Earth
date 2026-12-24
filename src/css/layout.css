@@ -152,15 +152,13 @@
     text-transform: uppercase;
 }
 .title-bar-name:empty { display: none; }
-/* What more it says: its words in the bar's quieter color, its figures (.title-bar-figure)
-   in the brighter one, and either in the color of what they mean (is-positive,
-   is-negative). */
+/* What more it says, in the bar's quieter color, or in the color of what it means
+   (is-positive, is-negative). */
 .title-bar-info {
     flex: none;
     order: 2;
     white-space: nowrap;
 }
-.title-bar-figure { color: var(--clr-body); }
 .title-bar-info .is-positive { color: var(--clr-positive); }
 .title-bar-info .is-negative { color: var(--clr-negative); }
 /* As far from the name as its icon is (.icon-name, base.css). */

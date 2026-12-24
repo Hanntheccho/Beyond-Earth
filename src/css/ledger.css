@@ -45,7 +45,10 @@
 .ledger-change.is-positive { color: var(--clr-positive); }
 .ledger-change.is-negative { color: var(--clr-negative); }
 
-.ledger.is-total { display: block; }
+.ledger.is-total {
+    display: block;
+    font-size: inherit;
+}
 .ledger.is-total > .ledger-row {
     display: flex;
     min-height: 0;

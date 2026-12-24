@@ -809,7 +809,8 @@ function checkGlobeRing(html) {
 }
 
 // treemap.js fills the title bar of each treemap panel: the level name (data-treemap-name)
-// and the back key (data-treemap-back).
+// and the back key (data-treemap-back); and ledger.js, what the level comes to
+// (data-ledger-total).
 function checkTreemapPanels(html) {
     if (!html) return;
     const markup = withoutComments(html);
@@ -820,6 +821,9 @@ function checkTreemapPanels(html) {
     }
     if (count('data-treemap-back') < panels) {
         warn('html', 'index.html: a data-treemap-panel has no data-treemap-back, so there is no key back up from a level');
+    }
+    if (count('data-ledger-total') < panels) {
+        warn('html', 'index.html: a data-treemap-panel has no data-ledger-total, so its title bar does not show what the level on screen comes to');
     }
 }
 
