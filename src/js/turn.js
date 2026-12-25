@@ -20,14 +20,15 @@
 //
 // What lies ahead (whatLiesAhead) is listed soonest first, each a key that opens what
 // explains it, with how it stands now and the turns left to it: a dilemma that waits, the
-// likeliest revolt or revolution, the laws on their way, the next election, and as things
-// stand (heading.js), the situations on their way, and a default the debt is heading for.
+// likeliest revolt or revolution, the laws on their way, the regimes soon in reach of a vote,
+// the next election, and as things stand (heading.js), the situations on their way, and a
+// default the debt is heading for.
 // While a revolt or a revolution may break out, or the debt draws near its limit, a red glow
 // round the screen's edges warns of it too (.vfx-alert, vfx.css), the stronger the graver;
 // once the government has fallen, the panel says how, and it glows at full strength.
 import { simulation } from './simulation.js';
 import { dilemmaWaiting, newGame, playedOutput, playGameTurn, subscribeGame } from './game.js';
-import { describeFall, formatTurnDate, formatVote, iconMark, iconText, keyMark, kindIcon, lawText, numberIcon, plainText, watchedMark } from './game-news.js';
+import { describeFall, formatTurnDate, formatVote, iconMark, iconText, iggyName, keyMark, kindIcon, lawText, numberIcon, plainText, watchedMark } from './game-news.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
 import { countdown } from './countdown.js';
@@ -36,7 +37,8 @@ import { chanceText, percent } from './numbers.js';
 import { playSound } from './audio.js';
 import { glitchTurn } from './glitch.js';
 import { motionPreference } from './motion.js';
-import { lawPassChance, revoltChance, situationsOf } from '../engine/world.js';
+import { PALACE } from '../engine/model.js';
+import { claimWait, electionIn, lawPassChance, revoltChance, situationsOf } from '../engine/world.js';
 
 const panel = document.querySelector('.turn-panel');
 const dateLine = panel?.querySelector('.turn-date-value');
@@ -180,6 +182,17 @@ function whatLiesAhead(danger) {
             open: () => showGovernmentSection(model.statuteById.has(law.key) ? 'statutes' : 'policies')
         });
     });
+    // A regime whose iggy holds all else it claims, and only has to go on holding it for a while.
+    model.regimes.forEach(({ id, iggy }) => {
+        const { missing, turns } = claimWait(bloc, model, id);
+        if (!turns || missing.length || id === bloc.regime) return;
+        const chance = percent(lawPassChance(bloc, model, PALACE, id));
+        rows.push({
+            turns, text: keyMark(game, blocKey, id), stands: chance, isBad: false,
+            about: `${iggyName(game, blocKey, iggy)} hold all else they claim, so it can be put to the vote ${inTurns(turns)}; its chance to pass, as things stand, is ${chance}`,
+            open: () => showGovernmentSection('statutes')
+        });
+    });
     situationsOf(bloc, model).forEach(({ situation, active, level }) => {
         const turns = active ? null : turnsTo(game, situation.id);
         if (turns === null) return;
@@ -190,19 +203,18 @@ function whatLiesAhead(danger) {
             open: () => showGovernmentSection('situations')
         });
     });
-    const { elections } = model.regimeById.get(bloc.regime) ?? {};
-    if (elections) {
+    const election = electionIn(bloc, model, world.turn);
+    if (election !== null) {
         // The vote on the day, once that is in sight; until then, the one it would be now.
         const { majority } = model.rules.government;
-        const turns = elections - (world.turn % elections);
         const ahead = electionAhead(game);
         const [vote, now] = [ahead?.share ?? values.popularity, values.popularity].map(formatVote);
         rows.push({
-            turns, text: numberMark('popularity', 'Election'), stands: vote,
+            turns: election, text: numberMark('popularity', 'Election'), stands: vote,
             isBad: ahead ? !ahead.isWon : values.popularity < majority, tone: ahead?.isWon ? 'positive' : '',
             about: ahead
-                ? `The next election comes ${inTurns(turns)}. As things stand, you ${ahead.isWon ? 'win' : 'lose'} it, with ${vote} of the vote, from ${now} now; it takes ${percent(majority)}`
-                : `The next election comes ${inTurns(turns)}. You have ${now} of the vote now; it takes ${percent(majority)}, or your government falls`,
+                ? `The next election comes ${inTurns(election)}. As things stand, you ${ahead.isWon ? 'win' : 'lose'} it, with ${vote} of the vote, from ${now} now; it takes ${percent(majority)}`
+                : `The next election comes ${inTurns(election)}. You have ${now} of the vote now; it takes ${percent(majority)}, or your government falls`,
             open: () => showGovernmentSection('government')
         });
     }

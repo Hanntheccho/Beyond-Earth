@@ -15,11 +15,12 @@
 // or comes down, the iggys' approval swinging while a law is debated, ideologies along the
 // Big Six affys, revolts, and laws that are a choice rather than a level, here the statutes:
 // each something in the bloc that somebody has to hold, such as its camps, which one iggy
-// holds, others claim, and a law hands over. From both: situations a bloc falls into as its
-// stats and its iggys' approval cross their lines, for better or worse, some of which, an
-// affy's zealots above all, can overthrow the government, as Democracy 4's extremists can;
-// and events that happen to it, among them dilemmas, whose options the government chooses
-// from.
+// holds, others claim, and a law hands over. All of them lead to the palace, whose claims are
+// the regimes: an iggy that has held all else it claims for long enough can have its own put
+// to the vote. From both: situations a bloc falls into as its stats and its iggys' approval
+// cross their lines, for better or worse, some of which, an affy's zealots above all, can
+// overthrow the government, as Democracy 4's extremists can; and events that happen to it,
+// among them dilemmas, whose options the government chooses from.
 //
 // PUBLIC API (the model comes from createModel() in model.js; blocTree is the parsed
 // data/bloc-data.json)
@@ -36,7 +37,8 @@
 //                                                 turn, on its way there
 //   setPolicy(world, model, id, level)            -> { world, error } a policy move
 //   setStatute(world, model, id, claimId)         -> { world, error } hand a statute over to
-//                                                 another of its claims
+//                                                 another of its claims, or the palace to
+//                                                 another regime
 //   setGovernment(world, model, ids)              -> { world, error } a new coalition
 //   setStance(world, model, iggyId, stance)       -> { world, error } bolster an iggy,
 //                                                 suppress it, or neither (null)
@@ -45,7 +47,7 @@
 //   optionsFor(bloc, event)                       -> the options a dilemma leaves the bloc's
 //                                                 government, whoever holds its statutes
 //   policyChangeCost(bloc, model, id, level)      -> { capital, law }
-//   statuteChangeCost(bloc, model)                -> the capital it costs to hand one over
+//   statuteChangeCost(bloc, model, id)            -> the capital it costs to hand one over
 //   governmentChangeCost(bloc, model, ids)        -> the capital a new coalition costs
 //   supportOf(bloc, model)                        -> { legitimacy, popularity }, as a bloc's
 //                                                    coalition and stances make them, for a
@@ -69,6 +71,13 @@
 //   stepOf(level, model)                          -> the step of a policy a level is in,
 //                                                 from 1; 0 for one not in force
 //   claimOf(bloc, model, id)                      -> the claim in force of a statute
+//   claimWait(bloc, model, claimId)               -> { missing, turns, share }: what a claim
+//                                                 still takes before a law can bring it in
+//   decreePush(bloc, model, claimId, iggyId)      -> how far what a regime decrees would push
+//                                                 an iggy's approval
+//   carryOut(bloc, model, law, turnNumber)        puts a law in force, in place on the bloc
+//   electionIn(bloc, model, turnNumber)           -> the turns left to its next election;
+//                                                 null under a regime that holds none
 //   lawPassChance(bloc, model, key, to)           -> the chance a law passes now: a policy's
 //                                                 to a level, or a statute's to a claim
 //   lawVote(bloc, model, key, to)                 -> { support, votes }: how such a law
@@ -100,7 +109,8 @@
 //   bloc        its state (below)
 //   news        what happened during the last turn: { type, ... } with type law-passed,
 //               law-failed (key: the policy or the statute, to: the level or the claim it
-//               was to go to), election-won, election-lost, stances-lapsed,
+//               was to go to), regime-in-reach (key: the regime that can be put to the vote
+//               from now on), election-won, election-lost, stances-lapsed,
 //               situation-started, situation-ended (key: the situation), event (key: the
 //               event, a dilemma's too), choice (key: the option, event: its dilemma,
 //               ignored: true when the turn took the default for an undecided government;
@@ -111,7 +121,9 @@
 //               overthrew it), "election", or "default" (the debt went past its limit)
 //
 // BLOC
-//   regime      its regime's id (the regimes in rules.json)
+//   regime      its regime's id (the regimes in rules.json), the claim to the palace in force
+//   regimeSince the turn its regime came in, which its elections count from; the start of the
+//               game for the one it started under
 //   government  the ids of the iggys in its governing coalition, in the model's order
 //   values      every key's value: policy levels, stats, iggy approval, the claims (1 for
 //               the one in force of each statute, 0 for the others), the situations
@@ -121,7 +133,8 @@
 //   bases       where each stat and iggy approval rests with nothing pushing it,
 //               worked out when the world is made so that every bloc starts at rest
 //   drift       each stat's and iggy approval's random drift (rules.json drift)
-//   history     the recent values of every key an effect reads with inertia, oldest first
+//   history     the recent values of every key an effect reads with inertia, and of every
+//               claim but the regimes, oldest first
 //   laws        laws on their way: { key, to, turnsLeft }, a policy's id and the level it is
 //               to go to, or a statute's id and that of the claim
 //   capital     political capital, spent on policy and coalition changes and on the
@@ -149,6 +162,7 @@
 //
 // A turn reads every value as it stood when the turn began, so the order of the effects
 // never matters, and a change reaches the next link of the effect graph a turn later.
+import { PALACE } from './model.js';
 import { createRng } from './rng.js';
 
 const clamp01 = value => Math.min(1, Math.max(0, value));
@@ -484,6 +498,40 @@ export function claimOf(bloc, model, id) {
     return model.statuteById.get(id).claims.find(claim => bloc.values[claim.id] === 1);
 }
 
+// How many turns in a row a claim has been in force, as far back as the bloc's history of it
+// goes (model.js memory): what a bloc starts with counts as held for all of it.
+function turnsHeld(bloc, claimId) {
+    const past = bloc.history[claimId] ?? [];
+    let turns = 0;
+    while (past.at(-1 - turns) === 1) turns += 1;
+    return turns;
+}
+
+// What a claim still takes before a law can bring it in: { missing, turns, share }. Only the
+// palace's take anything: a regime can be put to the vote once its iggy has held all else it
+// claims for as many turns as the palace's hold. missing: the other statutes it claims and does
+// not hold, by id; turns: how many more turns it has to hold them all, none once it is ready;
+// and share: how far it has come, from 0 to 1, each of them counting by how long it has held it.
+export function claimWait(bloc, model, claimId) {
+    const { iggy, statute } = model.claimById.get(claimId);
+    const { hold } = model.statuteById.get(statute);
+    const others = !hold ? [] : model.statutes.flatMap(({ claims }) => claims).filter(claim => claim.iggy === iggy && claim.statute !== statute);
+    const held = others.map(({ id }) => Math.min(hold, turnsHeld(bloc, id)));
+    return {
+        missing: others.filter(({ id }) => bloc.values[id] !== 1).map(claim => claim.statute),
+        turns: held.length ? hold - Math.min(...held) : 0,
+        share: held.length ? held.reduce((sum, turns) => sum + turns, 0) / (hold * held.length) : 1
+    };
+}
+
+// How far the policies a regime decrees would push an iggy's approval, from where they push it
+// now; nothing for a claim to any other statute, which decrees none.
+export function decreePush(bloc, model, claimId, iggyId) {
+    return Object.entries(model.claimById.get(claimId).policies ?? {}).reduce((sum, [id, level]) => (
+        sum + policyPush(bloc, model, id, iggyId, level) - policyPush(bloc, model, id, iggyId, bloc.values[id])
+    ), 0);
+}
+
 // How far a law moving a policy to a level would push an iggy's approval, by its id, from
 // where the policy pushes it now.
 function policySwing(bloc, model, policyId, level) {
@@ -496,19 +544,21 @@ function policySwing(bloc, model, policyId, level) {
 // the one that gets it and down for the one that loses it; and for any of them, by what the
 // one claim in place of the other would do to the stats that move its approval, as much of
 // that as rules.json statutes lean says. So one that only stands by leans too, but more gently.
+// For the palace, up for those the new regime gives more clout, and down for those the old one
+// did; and for any of them, by what the policies it decrees would do to its approval.
 function statuteSwing(bloc, model, statuteId, claimId) {
     const moved = new Map();
     const swayed = new Map();
     const add = (pushes, key, push) => pushes.set(key, (pushes.get(key) || 0) + push);
     [[claimId, 1], [claimOf(bloc, model, statuteId).id, -1]].forEach(([id, way]) => {
-        model.outgoing.get(id).forEach(({ toKey, formula }) => add(moved, toKey, way * finite(formula(1))));
+        (model.outgoing.get(id) || []).forEach(({ toKey, formula }) => add(moved, toKey, way * finite(formula(1))));
     });
     moved.forEach((push, key) => {
         if (!model.statById.has(key)) return;
         const now = bloc.values[key];
         (model.outgoing.get(key) || []).forEach(({ toKey, formula }) => add(swayed, toKey, finite(formula(now + push)) - finite(formula(now))));
     });
-    return id => (moved.get(id) || 0) + model.rules.statutes.lean * (swayed.get(id) || 0);
+    return id => (moved.get(id) || 0) + model.rules.statutes.lean * (swayed.get(id) || 0) + decreePush(bloc, model, claimId, id);
 }
 
 // What a law would do for each iggy, by id: how far it would push the iggy's approval, as
@@ -518,12 +568,32 @@ function gainsOf(bloc, model, key, to) {
     return new Map(model.iggys.map(({ id }) => [id, swing(id) * model.rules.laws.sensitivity]));
 }
 
-// Puts a law in force, in place on the bloc: its policy goes to its level, or its statute to
-// its claim, and to no other.
-function carryOut(bloc, model, { key, to }) {
+// Puts a claim in force, in place on the bloc, and no other claim to its statute.
+function handOver(bloc, { claims }, claimId) {
+    claims.forEach(({ id }) => { bloc.values[id] = id === claimId ? 1 : 0; });
+}
+
+// Puts a law in force, in place on the bloc, on turn turnNumber: its policy goes to its level,
+// or its statute to its claim. With the palace, that is the bloc's new regime, whose elections
+// count from here on, and which decrees the policies that come with it.
+export function carryOut(bloc, model, { key, to }, turnNumber) {
     const statute = model.statuteById.get(key);
-    if (statute) statute.claims.forEach(({ id }) => { bloc.values[id] = id === to ? 1 : 0; });
-    else bloc.values[key] = to;
+    if (!statute) {
+        bloc.values[key] = to;
+        return;
+    }
+    handOver(bloc, statute, to);
+    if (key !== PALACE) return;
+    bloc.regime = to;
+    bloc.regimeSince = turnNumber;
+    Object.assign(bloc.values, model.regimeById.get(to).policies);
+}
+
+// The turns left to a bloc's next election on turn turnNumber, which its regime holds at its
+// interval, counted from the turn it came in; null under a regime that holds none.
+export function electionIn(bloc, model, turnNumber) {
+    const { elections } = model.regimeById.get(bloc.regime);
+    return elections ? elections - (turnNumber - bloc.regimeSince) % elections : null;
 }
 
 // What pushes each stat and iggy approval this turn: every effect, read through its
@@ -661,6 +731,7 @@ function foundBloc(profile, model, measure) {
 
     const bloc = {
         regime: profile.regime,
+        regimeSince: 0,
         government: [],
         values,
         bases: {},
@@ -709,13 +780,13 @@ function usualWeights(blocs, model) {
     return new Map(model.iggys.map(({ id }) => [id, weights.reduce((sum, shares) => sum + shares.get(id), 0) / weights.length]));
 }
 
-// The claim a statute starts with in a bloc: the one its profile names, or else that of the
-// iggy that stands out the most there: by its weight in the bloc's votes, and as much by how
-// that compares with what it usually weighs, so one that is strong for its kind can come
-// before a heavier one that is weak for its own.
+// The claim a statute starts with in a bloc: the one its profile names, as it does its regime,
+// or else that of the iggy that stands out the most there: by its weight in the bloc's votes,
+// and as much by how that compares with what it usually weighs, so one that is strong for its
+// kind can come before a heavier one that is weak for its own.
 function firstClaim(statute, profile, weights, usual) {
     const standsOut = ({ iggy }) => weights.get(iggy) / Math.sqrt(usual.get(iggy) || 1);
-    return statute.claims.find(({ id }) => id === profile.statutes?.[statute.id])
+    return statute.claims.find(({ id }) => id === profile.regime || id === profile.statutes?.[statute.id])
         ?? statute.claims.reduce((first, claim) => (standsOut(claim) > standsOut(first) ? claim : first));
 }
 
@@ -726,7 +797,7 @@ function startBloc(bloc, profile, model, measure, usual) {
     const { rules } = model;
     const { values } = bloc;
     const weights = voteWeights(bloc, model);
-    model.statutes.forEach(statute => carryOut(bloc, model, { key: statute.id, to: firstClaim(statute, profile, weights, usual).id }));
+    model.statutes.forEach(statute => handOver(bloc, statute, firstClaim(statute, profile, weights, usual).id));
 
     // The output is measured against where it starts. The reserves, or the debt, are a
     // share of the yearly output, and so is the debt limit, so the debt starts at the same
@@ -865,10 +936,10 @@ export function policyChangeCost(bloc, model, id, level) {
     };
 }
 
-// What handing a statute over costs: the rules' statutes capital, the same for each and for
-// any of its claims, scaled by authority (costFactorOf). It always takes a law.
-export function statuteChangeCost(bloc, model) {
-    return model.rules.statutes.capital * costFactorOf(bloc, model);
+// What handing a statute over costs: its capital (rules.json statutes, or the palace's own), the
+// same for any of its claims, scaled by authority (costFactorOf). It always takes a law.
+export function statuteChangeCost(bloc, model, id) {
+    return model.statuteById.get(id).capital * costFactorOf(bloc, model);
 }
 
 // What a new coalition of ids costs: the rules' government capital for each iggy that
@@ -907,20 +978,24 @@ export function setPolicy(world, model, id, level) {
     return { world: next, error: null };
 }
 
-// A statute move: a law to hand the statute id over to another of its claims, which takes the
-// rules' turns, and can fail. Errors as setPolicy(), with 'unknown' for what is no claim to it.
+// A statute move: a law to hand the statute id over to another of its claims, which takes its
+// turns, and can fail. Errors as setPolicy(), with 'unknown' for what is no claim to it, or a
+// regime that is no iggy's, and 'waiting' for one whose iggy has yet to hold all else it claims
+// for long enough (claimWait).
 export function setStatute(world, model, id, claimId) {
     if (world.over) return { world, error: 'over' };
     const { bloc } = world;
-    if (!model.statuteById.get(id)?.claims.some(claim => claim.id === claimId)) return { world, error: 'unknown' };
+    const statute = model.statuteById.get(id);
+    if (!statute?.claims.some(claim => claim.id === claimId && claim.iggy)) return { world, error: 'unknown' };
     if (bloc.laws.some(law => law.key === id)) return { world, error: 'pending' };
     if (claimOf(bloc, model, id).id === claimId) return { world, error: null };
-    const cost = statuteChangeCost(bloc, model);
+    if (claimWait(bloc, model, claimId).turns) return { world, error: 'waiting' };
+    const cost = statuteChangeCost(bloc, model, id);
     if (cost > bloc.capital) return { world, error: 'capital' };
 
     const next = structuredClone(world);
     next.bloc.capital -= cost;
-    next.bloc.laws.push({ key: id, to: claimId, turnsLeft: model.rules.statutes.turns });
+    next.bloc.laws.push({ key: id, to: claimId, turnsLeft: statute.turns });
     return { world: next, error: null };
 }
 
@@ -1042,16 +1117,20 @@ function playTurn(world, model, rng, market) {
         if (law.turnsLeft > 0) return true;
         const { key, to } = law;
         const passed = rng.next() < lawPassChance(bloc, model, key, to);
-        if (passed) carryOut(bloc, model, law);
+        if (passed) carryOut(bloc, model, law, world.turn + 1);
         report(passed ? 'law-passed' : 'law-failed', { key, to });
         return false;
     });
 
-    // Remember the values the turn starts from, for the effects that read with inertia.
-    Object.keys(history).forEach(key => {
-        history[key].push(values[key]);
-        history[key].shift();
+    // Remember the values the turn starts from, for the effects that read with inertia, and to
+    // tell how long each claim has been in force. An iggy that has now held all else it claims
+    // for long enough can have its regime put to the vote (claimWait).
+    const outOfReach = model.regimes.filter(({ id }) => id !== bloc.regime && claimWait(bloc, model, id).turns);
+    Object.entries(history).forEach(([key, past]) => {
+        past.push(values[key]);
+        if (past.length > (model.memory.get(key) ?? 0)) past.shift();
     });
+    outOfReach.filter(({ id }) => !claimWait(bloc, model, id).turns).forEach(({ id }) => report('regime-in-reach', { key: id }));
 
     // Drift: a small random push on every stat and iggy approval that fades turn by
     // turn, so that no bloc ever stands quite still and a mood can last for years.
@@ -1119,8 +1198,7 @@ function playTurn(world, model, rng, market) {
 
     // Elections, in a regime that holds them: popularity is the vote, and below a
     // majority the government is out.
-    const regime = model.regimeById.get(bloc.regime);
-    if (regime.elections && (world.turn + 1) % regime.elections === 0) {
+    if (electionIn(bloc, model, world.turn) === 1) {
         const won = values.popularity >= rules.government.majority;
         report(won ? 'election-won' : 'election-lost', { share: values.popularity });
         if (!won) return fall('election', 'election');

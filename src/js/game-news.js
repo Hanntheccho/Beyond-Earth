@@ -8,6 +8,7 @@
 // do an iggy's clout and approval (the marks, below). It also knows which section of the
 // government window each news item is about (newsSection).
 import { percent } from './numbers.js';
+import { PALACE } from '../engine/model.js';
 import { stepOf, turnDate } from '../engine/world.js';
 
 // An iggy's name in a bloc.
@@ -24,7 +25,8 @@ export function iggyName(game, blocKey, iggyId) {
 // (assets/kinds), which every stat but the affys, every policy, every statute, every situation
 // and every event go by, a dilemma's options with their event, and an iggy's revolt with the
 // situations (revoltMark): "stat", "policy", "statute", "situation" and "event". A claim to a
-// statute goes by its iggy's, and so does the way out of a dilemma that is its holder's own.
+// statute goes by its iggy's, or a regime, which is one to the palace, by its own, and so does
+// the way out of a dilemma that is its holder's own.
 // The market's blocs, corps and goods go by theirs there too (bloc, corp and good), each named
 // on its feed in index.html (data-icon), and so does what a POI is about, in the title of its
 // popup (poi-data.js KIND_NAMES).
@@ -100,7 +102,10 @@ export function plainText(text) {
 // key goes by its own name, with its icon, if any (DERIVED_ICONS).
 export function keyName(game, blocKey, key) {
     const { model } = game;
-    const claimIcon = claim => iggyIcon(model.claimById.get(claim).iggy);
+    const claimIcon = id => {
+        const { statute, iggy } = model.claimById.get(id);
+        return statute === PALACE ? regimeIcon(id) : iggyIcon(iggy);
+    };
     if (model.affys.includes(key)) return { name: movementName(game, blocKey, key), icon: affyIcon(key) };
     switch (model.kinds.get(key)) {
         case 'stat': return { name: model.statById.get(key).name, icon: kindIcon('stat') };
@@ -221,6 +226,7 @@ export function describeNews(game, item) {
     switch (item.type) {
         case 'law-passed': return ['Law passed', law()];
         case 'law-failed': return ['Law failed', law()];
+        case 'regime-in-reach': return ['Regime in reach', mark(item.key)];
         case 'election-won': return ['Election won', `${formatVote(item.share)} of the vote`];
         case 'election-lost': return ['Election lost', `${formatVote(item.share)} of the vote`];
         case 'stances-lapsed': return ['Stances lapsed', `no ${CAPITAL} left to keep them`];
@@ -241,6 +247,7 @@ export function describeNews(game, item) {
 export const NEWS_SECTIONS = {
     'law-passed': 'policies',
     'law-failed': 'policies',
+    'regime-in-reach': 'statutes',
     'election-won': 'government',
     'election-lost': 'government',
     'stances-lapsed': 'iggys',

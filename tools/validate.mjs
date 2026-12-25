@@ -1326,7 +1326,7 @@ async function checkModel() {
         error('model', `src/engine could not be loaded, so ${dir} was not checked: ${e.message}`);
         return;
     }
-    const { compileFormula, createModel, MODEL_FILES, DERIVED_KEYS, MEASURES } = engine;
+    const { compileFormula, createModel, MODEL_FILES, DERIVED_KEYS, MEASURES, PALACE } = engine;
     const errorsBefore = errors.length;
 
     const files = {};
@@ -1445,8 +1445,27 @@ async function checkModel() {
         }
     };
 
+    // The palace (src/engine/model.js PALACE): the statute of who rules, whose claims are the
+    // regimes, so it is among the rules, and what handing it over takes is its own.
+    const palace = rules?.palace;
+    if (rules && !isObject(palace)) {
+        error('model', `${rulesAt} needs a "palace" section: its name, desc, capital, turns, hold and approval`);
+    } else if (palace) {
+        const at = `${rulesAt} palace`;
+        register({ ...palace, id: PALACE }, at, 'statute');
+        if (typeof palace.name === 'string' && !/^The \S+$/.test(palace.name)) warn('model', `${at}: its name "${palace.name}" is not "The" and one word, as every statute's is`);
+        if (typeof palace.desc !== 'string' || !palace.desc.trim()) warn('model', `${at}: has no desc, so its details do not say what it is`);
+        ['capital', 'approval'].forEach(field => {
+            if (!(isNumber(palace[field]) && palace[field] >= 0)) error('model', `${at}: ${field} must be a number, 0 or more`);
+        });
+        ['turns', 'hold'].forEach(field => {
+            if (!(Number.isInteger(palace[field]) && palace[field] >= 1)) error('model', `${at}: ${field} must be a whole number of turns, 1 or more`);
+        });
+        if (palace.approval === 0) warn('model', `${at}: approval is 0, so no iggy minds who rules but for what a regime decrees`);
+    }
+
     // Regimes: what each one gives the iggys' clout, the policies it decrees, and how
-    // often it holds elections.
+    // often it holds elections. Their ids are keys too, as claims to the palace.
     const regimeIds = new Set();
     const regimes = rules?.regimes;
     if (!Array.isArray(regimes) || !regimes.length) {
@@ -1454,14 +1473,10 @@ async function checkModel() {
     } else {
         regimes.forEach((regime, index) => {
             const at = `${rulesAt} regimes[${index}]${typeof regime?.id === 'string' ? ` "${regime.id}"` : ''}`;
-            if (!isObject(regime)) {
-                error('model', `${at}: expected an object`);
-                return;
-            }
-            if (typeof regime.id !== 'string' || !regime.id) error('model', `${at}: needs an id`);
-            else if (regimeIds.has(regime.id)) error('model', `${at}: repeats the id "${regime.id}"`);
-            else regimeIds.add(regime.id);
-            if (typeof regime.name !== 'string' || !regime.name.trim()) warn('model', `${at}: has no name to show`);
+            register(regime, at, 'claim');
+            if (!isObject(regime)) return;
+            if (kinds.get(regime.id) === 'claim') regimeIds.add(regime.id);
+            if (typeof regime.desc !== 'string' || !regime.desc.trim()) warn('model', `${at}: has no desc, so the palace's details do not say what it is like`);
             if (regime.elections !== undefined && !(Number.isInteger(regime.elections) && regime.elections >= 0)) {
                 error('model', `${at}: elections must be a whole number of turns between them, 0 for none`);
             }
@@ -1551,6 +1566,12 @@ async function checkModel() {
         if (typeof iggy.revolt !== 'string' || !iggy.revolt.trim()) warn('model', `${at}: has no revolt name to show`);
         if (iggy.seizes !== undefined && !regimeIds.has(iggy.seizes)) {
             error('model', `${at}: seizes "${iggy.seizes}", which is not a regime in rules.json`);
+        } else if (iggy.seizes !== undefined) {
+            // It is the regime the iggy can claim the palace for too, once it holds all else it
+            // claims (world.js claimWait).
+            if (iggys.findIndex(entry => entry?.seizes === iggy.seizes) < index) warn('model', `${at}: seizes "${iggy.seizes}", as an iggy before it does, which alone can claim the palace for it`);
+            if (!(regimes.find(regime => regime?.id === iggy.seizes)?.clout?.[iggy.id] > 1)) warn('model', `${at}: the regime it seizes, "${iggy.seizes}", adds nothing to its clout, so it has no reason to want it`);
+            if (!statutes.flatMap(claimsOf).some(claim => claim?.iggy === iggy.id)) warn('model', `${at}: claims no statute, so its regime can be put to the vote from the start, with nothing to hold first`);
         }
         checkAffy(iggy.affy, at);
     });
@@ -1841,7 +1862,7 @@ async function checkModel() {
             if (option.claim === undefined) return;
             const holder = holderOf.get(option.claim);
             if (kinds.get(option.claim) !== 'claim') error('model', `${where}: "${option.claim}" is not a claim to a statute`);
-            else if (!(option.effects?.[holder] > 0)) warn('model', `${where}: it is the own way out of whoever holds "${option.claim}", but does not please the iggy "${holder}"`);
+            else if (holder && !(option.effects?.[holder] > 0)) warn('model', `${where}: it is the own way out of whoever holds "${option.claim}", but does not please the iggy "${holder}"`);
             if (option.default === true) error('model', `${where}: it is there only while "${option.claim}" is in force, so it cannot be the default, which has to be there whoever holds what`);
         });
         // A dilemma that asks whoever holds a statute has an answer from each who can.
@@ -1933,6 +1954,8 @@ async function checkModel() {
             claimsOf(entry).forEach((claim, claimIndex) => checkMarks(claim?.desc, claimLabel(at, claimIndex, claim)));
         });
     });
+    checkMarks(palace?.desc, `${rulesAt} palace`);
+    (Array.isArray(regimes) ? regimes : []).forEach((regime, index) => checkMarks(regime?.desc, `${rulesAt} regimes[${index}]`));
 
     // The shared rules.
     if (rules) {

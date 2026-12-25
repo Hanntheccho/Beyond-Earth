@@ -54,7 +54,10 @@
 //               controls, the others' are tinted by how a vote to hand it over would go, and
 //               each is a key that picks its claim, for an enact key to enact; each opens on
 //               what it is, what the claim in force does, or what the one picked would do in
-//               its place, as a flow, and how the iggys would vote on that
+//               its place, as a flow, and how the iggys would vote on that. The last is the
+//               palace, whose claims are the regimes, by their own icons: one can be put to the
+//               vote once its iggy has held all else it claims for long enough, and until then
+//               its part is the deeper the closer that is
 //   policies    each policy's level, by the name of the step it is in, and the money it
 //               earns or spends a turn; with controls, the level is a slider, cut where
 //               one step ends and the next begins and tinted by how a vote to enter each
@@ -106,9 +109,10 @@ import { readStored, writeStored } from './storage.js';
 import { easeStrip, setPart, stripPart } from './strip.js';
 import { appendSvg } from './svg.js';
 import { easeHeight, settle, unfold } from './unfold.js';
+import { PALACE } from '../engine/model.js';
 import {
-    budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, claimOf, cloutShares, cloutTier, collectionOf,
-    costFactorOf, debtLimitOf, governmentChangeCost, growthOf, ideologyOf, lawPassChance, lawVote, moodOf,
+    budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, claimOf, claimWait, cloutShares, cloutTier, collectionOf,
+    costFactorOf, debtLimitOf, decreePush, electionIn, governmentChangeCost, growthOf, ideologyOf, lawPassChance, lawVote, moodOf,
     optionsFor, outputTargetOf, policyChangeCost, policyPush, revoltChance, situationsOf, statuteChangeCost, stepOf, supportOf
 } from '../engine/world.js';
 
@@ -160,6 +164,7 @@ const ERRORS = {
     loading: 'The game is still loading.',
     pending: 'A law for it is already on its way.',
     capital: `Not enough ${CAPITAL}.`,
+    waiting: 'They have yet to hold all else they claim.',
     marginal: 'Too little clout to govern.',
     iggys: 'A government needs at least one iggy.',
     coalition: 'A government does not suppress its own partners.',
@@ -576,9 +581,10 @@ export function flow(icon, level, left, right, { className = '', chipOf = effect
 }
 
 // The flow of something that only moves others, a policy, a claim to a statute, a situation or
-// an event: the stats it pushes on the left, the iggys on the right.
-function outflow(icon, level, stats, iggys) {
-    return flow(icon, level, { pushes: stats, label: 'Stats it moves' }, { pushes: iggys, label: 'Iggys it moves' });
+// an event: the stats it pushes on the left, or what else it moves (label), and the iggys on the
+// right.
+function outflow(icon, level, stats, iggys, label = 'Stats it moves') {
+    return flow(icon, level, { pushes: stats, label }, { pushes: iggys, label: 'Iggys it moves' });
 }
 
 // ----------------------------------------------------------------- government
@@ -651,7 +657,7 @@ function governmentSection(ctx) {
     facts.push({ name: 'Coalition', text: bloc.government.map(ctx.mark).join(', ') });
     if (votes && !fallen) {
         // A bloc not played is as a game with it starts, before its first turn.
-        const left = regime.elections - ((ctx.isPlayer ? world.turn : 0) % regime.elections);
+        const left = electionIn(bloc, model, ctx.isPlayer ? world.turn : 0);
         // The vote on the day, once that is in sight (heading.js); until then, the one it would
         // be now.
         const ahead = ctx.isPlayer && !ctx.isPreview ? electionAhead(ctx.game) : null;
@@ -1382,6 +1388,14 @@ function costParts({ bloc }, capital, rest = []) {
     ];
 }
 
+// What policies set to these levels, by id, would add to the balance a turn, or take from it, as
+// parts of a line after what leads to it (before); none where that is next to nothing.
+function balanceParts(ctx, before, levels) {
+    const { model, bloc } = ctx;
+    const money = budgetOf({ ...bloc, values: { ...bloc.values, ...levels } }, model).balance - budgetOf(bloc, model).balance;
+    return Math.abs(money) < 0.05 ? [] : [{ text: before }, { text: `${ctx.money(money, true)} a turn`, className: money > 0 ? 'is-positive' : 'is-negative' }];
+}
+
 // A law on its way, in words: what it would do, and the turns left to its vote, with its
 // chance to pass, as things stand.
 function pendingText({ model, bloc }, law) {
@@ -1457,19 +1471,54 @@ function enactKey(view, { id, name, law, hint, make, refused }) {
 
 // ----------------------------------------------------------------- statutes
 
-// What a claim to a statute moves, as a flow, round its iggy's icon: the stats it does good and
-// harm, and the iggy itself, which it pleases; and in the place of another (instead), if there
-// is one, less all that the other did, which leaves with it, so the one that loses the statute
-// shows as well.
+// What a claim to a statute moves, as a flow, round its icon: the stats it does good and harm,
+// and the iggy itself, which it pleases; and in the place of another (instead), if there is one,
+// less all that the other did, which leaves with it, so the one that loses the statute shows as
+// well. A regime in the place of another moves no stat of its own, but the policies it decrees,
+// each by the level it would bring it to, and the iggys by those too.
 function claimFlow(ctx, claim, instead = null) {
-    const { model } = ctx;
+    const { model, bloc } = ctx;
+    const { icon } = keyName(ctx.game, ctx.blocKey, claim.id);
     const pushes = new Map();
-    [[claim, 1], [instead, -1]].forEach(([one, way]) => (one ? model.outgoing.get(one.id) : []).forEach(effect => {
-        pushes.set(effect.toKey, (pushes.get(effect.toKey) ?? 0) + way * reachOf(effect));
-    }));
+    const add = (key, push) => pushes.set(key, (pushes.get(key) ?? 0) + push);
+    [[claim, 1], [instead, -1]].forEach(([one, way]) => (model.outgoing.get(one?.id) ?? []).forEach(effect => add(effect.toKey, way * reachOf(effect))));
+    if (claim.statute === PALACE) {
+        if (instead) model.iggys.forEach(({ id }) => add(id, decreePush(bloc, model, claim.id, id)));
+        const decrees = Object.entries(instead ? claim.policies : {})
+            .map(([id, level]) => ({ ...pushOf(ctx, id, level - bloc.values[id], 'neutral'), name: `${model.policyById.get(id).name} ${percent(level)}` }))
+            .filter(({ push }) => Math.abs(push) >= STILL);
+        return outflow(icon, 1, decrees, iggyPushes(ctx, pushes), 'Policies it decrees');
+    }
     const stats = model.stats.filter(({ id }) => Math.abs(pushes.get(id) ?? 0) >= STILL)
         .map(({ id, trend }) => pushOf(ctx, id, pushes.get(id), trend));
-    return outflow(iggyIcon(claim.iggy), 1, stats, iggyPushes(ctx, pushes));
+    return outflow(icon, 1, stats, iggyPushes(ctx, pushes));
+}
+
+// What a regime still takes before it can be put to the vote, as parts of a line (wait:
+// claimWait, world.js): all else its iggy claims, held for as long as the palace asks, in green
+// what it holds, and in red what it does not.
+function waitParts(ctx, { iggy }, { missing, turns }) {
+    const { model } = ctx;
+    const { hold } = model.statuteById.get(PALACE);
+    const others = model.statutes.filter(({ id, claims }) => id !== PALACE && claims.some(claim => claim.iggy === iggy));
+    return [
+        { text: `${ctx.mark(iggy)} can claim it once they have held ` },
+        ...others.flatMap(({ id }, index) => [
+            { text: !index ? '' : index === others.length - 1 ? ' and ' : ', ' },
+            { text: ctx.mark(id), className: missing.includes(id) ? 'is-negative' : 'is-positive' }
+        ]),
+        { text: ` for ${plural(hold, 'turn')}${missing.length ? '' : `: ${turns} to go`}. ` }
+    ];
+}
+
+// What a regime would bring as it comes in, as parts of a line: what it does to the government's
+// support, and what its decrees do to the balance a turn; then its elections, or that there
+// would be no more of them.
+function regimeParts(ctx, { id, policies, elections }) {
+    const { model, bloc } = ctx;
+    const votes = elections ? `. It holds elections every ${plural(elections, 'turn')}.`
+        : model.regimeById.get(bloc.regime).elections ? '. It holds no elections.' : '.';
+    return [{ text: `As it comes in, ${supportText(ctx, { ...bloc, regime: id })}` }, ...balanceParts(ctx, '. Its decrees come to ', policies), { text: votes }];
 }
 
 // The statutes, each an entry: the claim in force after its own name, and in place of a bar,
@@ -1485,37 +1534,50 @@ function claimFlow(ctx, claim, instead = null) {
 // would vote on it, and what that moves (claimFlow). A preview shows the holder's icon alone,
 // in place of the strip. The title bar counts the laws on their way, and the statutes each
 // holder has, the one with the most first.
+//
+// The palace is one more, whose claims are the regimes: those an iggy can claim, and the one in
+// force. One whose iggy has yet to hold all else it claims for long enough (claimWait, world.js)
+// can be picked, for what it would bring (regimeParts) and what it still takes (waitParts), but
+// not enacted: its part has no vote to be tinted by, and is the deeper the closer it has come, as
+// an affy's is to its zealots' rising. A preview leaves the palace out, as its popup's title has
+// the regime (pois.js).
 function statutesSection(ctx, view) {
     const { model, bloc } = ctx;
     const holders = new Map();
-    const nodes = model.statutes.flatMap(statute => {
+    const nodes = model.statutes.filter(({ id }) => id !== PALACE || !ctx.isPreview).flatMap(statute => {
         const held = claimOf(bloc, model, statute.id);
-        holders.set(held.iggy, [...(holders.get(held.iggy) ?? []), statute.name]);
+        if (held.iggy) holders.set(held.iggy, [...(holders.get(held.iggy) ?? []), statute.name]);
+        const claims = statute.claims.filter(claim => claim.iggy || claim === held);
+        const waits = new Map(claims.map(claim => [claim, claimWait(bloc, model, claim.id)]));
         const law = bloc.laws.find(item => item.key === statute.id);
         const hasKeys = ctx.controls && !law;
-        const cost = statuteChangeCost(bloc, model);
+        const cost = statuteChangeCost(bloc, model, statute.id);
         // The claim the entry reads as: the one the law on its way is for, or else the one
         // picked, or the one in force.
         let shown = law ? model.claimById.get(law.to) : held;
         const claimText = element('span', 'factsheet-step');
 
-        // How each part of the strip looks: tinted by the vote on it, where there may be one.
-        const looks = new Map(statute.claims.map(claim => {
-            const isVoted = claim !== held && ctx.controls && (!law || claim === shown);
+        // How each part of the strip looks: tinted by the vote on it, where there may be one, or
+        // as deep as it has come toward one.
+        const looks = new Map(claims.map(claim => {
+            const { missing, turns, share } = waits.get(claim);
+            const isVoted = claim !== held && ctx.controls && (law ? claim === shown : !turns);
             const chance = isVoted ? lawPassChance(bloc, model, statute.id, claim.id) : null;
-            const stands = claim === held ? ', in force' : isVoted ? `, ${percent(chance)} to pass` : '';
+            const stands = claim === held ? ', in force' : isVoted ? `, ${percent(chance)} to pass`
+                : !turns ? '' : missing.length ? ', out of reach' : `, in reach in ${plural(turns, 'turn')}`;
             return [claim, {
-                share: 1 / statute.claims.length,
-                depth: isVoted ? Math.abs(chance * 2 - 1) : 0,
+                share: 1 / claims.length,
+                depth: isVoted ? Math.abs(chance * 2 - 1) : claim !== held && turns ? share : 0,
                 tone: isVoted ? voteTone(chance) : '',
-                title: `${ctx.name(claim.iggy)}: ${claim.name}${stands}`
+                title: `${claim.iggy ? `${ctx.name(claim.iggy)}: ` : ''}${claim.name}${stands}`
             }];
         }));
         const strip = element('div', 'factsheet-strip');
         strip.setAttribute('role', hasKeys ? 'group' : 'img');
         strip.setAttribute('aria-label', hasKeys ? `Who is to hold ${statute.name}` : `${[...looks.values()].map(({ title }) => title).join('. ')}.`);
         const parts = new Map([...looks].map(([claim, look]) => {
-            const part = stripPart(hasKeys ? key('btn-plain', `claim:${claim.id}`, () => pick(claim)) : element('span'), iggyIcon(claim.iggy), look);
+            const { icon } = keyName(ctx.game, ctx.blocKey, claim.id);
+            const part = stripPart(hasKeys ? key('btn-plain', `claim:${claim.id}`, () => pick(claim)) : element('span'), icon, look);
             part.classList.toggle('is-held', claim === held);
             if (hasKeys) {
                 part.setAttribute('aria-label', look.title);
@@ -1536,11 +1598,12 @@ function statutesSection(ctx, view) {
             }
         });
 
-        // Has the entry name a claim, in the color of the vote on it: the one shown, or the one
-        // pointed at.
+        // Has the entry name a claim, in the color of the vote on it, if it can come to one: the
+        // one shown, or the one pointed at.
         const read = claim => {
+            const { tone } = looks.get(claim);
             claimText.textContent = claim.name;
-            claimText.className = `factsheet-step${hasKeys && claim !== held ? ` is-${looks.get(claim).tone}` : ''}`;
+            claimText.className = `factsheet-step${hasKeys && tone ? ` is-${tone}` : ''}`;
         };
         // Has all of it stand as the claim shown.
         const show = () => {
@@ -1550,7 +1613,7 @@ function statutesSection(ctx, view) {
                 setPart(part, { ...looks.get(claim), isAimed: isChange && claim === shown });
                 if (hasKeys) part.setAttribute('aria-pressed', String(claim === shown));
             });
-            if (hasKeys) enact.set(isChange, cost <= bloc.capital);
+            if (hasKeys) enact.set(isChange, cost <= bloc.capital && !waits.get(shown).turns);
         };
         const pick = claim => {
             const last = shown;
@@ -1561,30 +1624,39 @@ function statutesSection(ctx, view) {
         };
         show();
 
-        const takes = `a law over ${plural(model.rules.statutes.turns, 'turn')}`;
-        const changeParts = () => (law ? [{ text: pendingText(ctx, law) }]
-            : shown === held ? [{ text: `Handing it over takes ${takes}, for ` }, ...costParts(ctx, cost)]
-                : [{ text: `Handing it over: ${takes}, ` }, chancePart(ctx, statute.id, shown.id), { text: ', ' }, ...costParts(ctx, cost)]);
-        const holder = element('span', 'factsheet-entry-figure', iconMark(iggyIcon(held.iggy)));
+        const takes = `a law over ${plural(statute.turns, 'turn')}`;
+        const changeParts = () => {
+            if (law) return [{ text: pendingText(ctx, law) }];
+            const wait = waits.get(shown);
+            if (shown !== held && !wait.turns) return [{ text: `Handing it over: ${takes}, ` }, chancePart(ctx, statute.id, shown.id), { text: ', ' }, ...costParts(ctx, cost)];
+            return [
+                ...(shown === held ? [{ text: statute.hold ? `Whoever has held all else they claim for ${plural(statute.hold, 'turn')} can claim it. ` : '' }] : waitParts(ctx, shown, wait)),
+                { text: `Handing it over takes ${takes}, for ` }, ...costParts(ctx, cost)
+            ];
+        };
         const { nodes: made, details } = entry(view.openDetails, {
             id: statute.id,
             icon: kindIcon('statute'),
             name: statute.name,
             title: 'What it is, what whoever holds it does with it, and what handing it over takes',
             beside: [claimText],
-            figure: ctx.isPreview ? labelled(holder, `Held by ${ctx.name(held.iggy)}`) : '',
+            figure: ctx.isPreview ? labelled(element('span', 'factsheet-entry-figure', iconMark(iggyIcon(held.iggy))), `Held by ${ctx.name(held.iggy)}`) : '',
             before: law ? [votedIn(law.turnsLeft)] : [],
             gauge: ctx.isPreview ? null : strip,
             after: enact ? [enact.button] : [],
             fill: () => {
-                const change = element('p', 'factsheet-details-change');
-                change.append(...partNodes(changeParts()));
+                const isChange = shown !== held;
+                const lines = [ctx.controls ? changeParts() : null, isChange && shown.statute === PALACE ? regimeParts(ctx, shown) : null];
                 return [
                     element('p', 'factsheet-details-label', ctx.marks(statute.desc)),
                     element('p', 'factsheet-details-label', `${ctx.mark(shown.id)}: ${ctx.marks(shown.desc)}`),
-                    ...(ctx.controls ? [change] : []),
-                    ...(shown === held ? [] : [voteStrip(ctx, statute.id, shown.id)]),
-                    claimFlow(ctx, shown, shown === held ? null : held)
+                    ...lines.filter(Boolean).map(parts => {
+                        const line = element('p', 'factsheet-details-change');
+                        line.append(...partNodes(parts));
+                        return line;
+                    }),
+                    ...(isChange ? [voteStrip(ctx, statute.id, shown.id)] : []),
+                    claimFlow(ctx, shown, isChange ? held : null)
                 ];
             }
         });
@@ -1674,14 +1746,11 @@ function changeParts(ctx, policy, target) {
         return [{ text: `It moves at once within ${stepName(model, policy.id, level) || 'its step'}; any other step takes ${takes}.` }];
     }
     const change = policyChangeCost(bloc, model, policy.id, target);
-    const { balance } = budgetOf(bloc, model);
-    const money = budgetOf({ ...bloc, values: { ...bloc.values, [policy.id]: target } }, model).balance - balance;
     const step = stepName(model, policy.id, target);
     const parts = [{ text: target ? `To ${percent(target)}${step ? `, ${step}` : ''}: ` : 'Ending it: ' }];
     if (change.law) parts.push({ text: `${takes}, ` }, chancePart(ctx, policy.id, target), { text: ', ' });
     else parts.push({ text: 'at once, ' });
-    const earned = Math.abs(money) < 0.05 ? [] : [{ text: ', ' }, { text: `${ctx.money(money, true)} a turn`, className: money > 0 ? 'is-positive' : 'is-negative' }];
-    return [...parts, ...costParts(ctx, change.capital, earned)];
+    return [...parts, ...costParts(ctx, change.capital, balanceParts(ctx, ', ', { [policy.id]: target }))];
 }
 
 // The color of the money a policy or a line of the budget earns, or spends.

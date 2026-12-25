@@ -45,6 +45,14 @@
     "debate": 0.08
   },
   "statutes": { "capital": 10, "turns": 6, "approval": 0.1, "inertia": 12, "lean": 0.5 },
+  "palace": {
+    "name": "The Palace",
+    "desc": "Who rules, and who has to ask.",
+    "capital": 15,
+    "turns": 12,
+    "hold": 12,
+    "approval": 0.15
+  },
   "revolt": { "below": 0.25, "chance": "0.25*x" },
   "ideology": {
     "weight": 0.3,
@@ -64,53 +72,62 @@
     {
       "id": "democracy",
       "name": "Democracy",
+      "desc": "Everyone gets a vote, and every government gets a turn at losing one.",
       "elections": 48,
       "clout": { "syndicates": 1.5, "bureaucrats": 1.5, "displaced": 1.2 }
     },
     {
       "id": "junta",
       "name": "Military Junta",
+      "desc": "Quiet streets, full barracks, and a curfew for anyone with questions.",
       "clout": { "military": 2 },
       "policies": { "martialLaw": 0.5, "conscription": 0.3 }
     },
     {
       "id": "autocracy",
       "name": "Autocracy",
+      "desc": "One signature settles everything, while the generals and the old families hold the pen.",
       "clout": { "military": 1.5, "elites": 1.5 },
       "policies": { "martialLaw": 0.3 }
     },
     {
       "id": "oligarchy",
       "name": "Oligarchy",
+      "desc": "A few families and a few firms settle it over dinner, and the bloc gets the bill.",
       "clout": { "elites": 1.5, "corporations": 1.5 }
     },
     {
       "id": "party",
       "name": "Party State",
+      "desc": "Bread and work for all, and one name on every ballot.",
       "clout": { "syndicates": 1.5, "military": 1.5, "technocrats": 1.2 },
       "policies": { "reliefAid": 0.4, "martialLaw": 0.2, "nationalisation": 0.3 }
     },
     {
       "id": "confederation",
       "name": "Confederation",
+      "desc": "Every governor is king at home, and the government a guest in its own palace.",
       "clout": { "elites": 2 },
       "policies": { "memberCharters": 0.6 }
     },
     {
       "id": "corporate",
       "name": "Corporate State",
+      "desc": "Citizens become staff, the levy becomes a bonus, and every gate is open for business.",
       "clout": { "corporations": 2 },
       "policies": { "reclamationContracts": 0.6, "corporateLevy": 0, "customsUnion": 0.5 }
     },
     {
       "id": "theocracy",
       "name": "Theocracy",
+      "desc": "The sermon is the law, the day of rest is compulsory, and so is the sermon.",
       "clout": { "faithful": 2 },
       "policies": { "faithCouncils": 0.6, "restDays": 0.5 }
     },
     {
       "id": "technocracy",
       "name": "Technocracy",
+      "desc": "The model rules, the towers hum, and whoever disagrees can be upgraded.",
       "clout": { "technocrats": 2 },
       "policies": { "augmentationGrants": 0.5, "scrubberTowers": 0.4 }
     }

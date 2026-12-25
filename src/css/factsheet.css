@@ -159,8 +159,9 @@ button.factsheet-strip-part:is(:hover, :focus-visible, .is-open),
     outline: 1px solid var(--clr-body);
     outline-offset: -1px;
 }
-/* The part of the iggy that holds a statute, among those that claim it, is lit, with its symbol
-   dark on it, as its banner is while it is in the coalition (.factsheet-cloth). */
+/* The part of the iggy that holds a statute, among those that claim it, or of the regime in
+   force, is lit, with its symbol dark on it, as an iggy's banner is while it is in the coalition
+   (.factsheet-cloth). */
 .factsheet-strip-part.is-held > .factsheet-strip-color {
     background-color: var(--clr-body);
     opacity: 1;

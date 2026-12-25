@@ -19,7 +19,9 @@
 //                                                cost and with no law to pass (its effects
 //                                                still take their inertia to arrive);
 //                                                repeat it for more
-//   node tools/sim.mjs --set <statute>=<claim>   hand a statute over the same way
+//   node tools/sim.mjs --set <statute>=<claim>   hand a statute over the same way, or with
+//                                                palace=<regime>, bring another regime in,
+//                                                with the policies it decrees
 //   node tools/sim.mjs --government <a,b,...>    the coalition before the first turn, at
 //                                                no cost
 //   node tools/sim.mjs --stance <iggy>=<stance>  bolster or suppress an iggy from the
@@ -43,7 +45,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createModel, MODEL_FILES, DERIVED_KEYS } from '../src/engine/model.js';
-import { createWorld, turn, turnDate, budgetOf, capitalTargetOf, claimOf } from '../src/engine/world.js';
+import { createWorld, turn, turnDate, budgetOf, capitalTargetOf, carryOut, claimOf } from '../src/engine/world.js';
 import { createRng } from '../src/engine/rng.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -154,6 +156,7 @@ function describeNews(item, model) {
     switch (item.type) {
         case 'law-passed': return `passed ${item.key}=${item.to}`;
         case 'law-failed': return `failed ${item.key}=${item.to}`;
+        case 'regime-in-reach': return `in reach ${item.key}`;
         case 'election-won': return `election won (${item.share.toFixed(2)})`;
         case 'election-lost': return `election lost (${item.share.toFixed(2)})`;
         case 'stances-lapsed': return 'stances lapsed';
@@ -216,7 +219,7 @@ function startGame(model, blocTree, blocKey, options) {
         const claims = model.statuteById.get(id)?.claims;
         if (claims) {
             if (!claims.some(claim => claim.id === to)) fail(`--set: "${to}" is not a claim to ${id}, which has ${claims.map(claim => claim.id).join(', ')}`);
-            claims.forEach(claim => { world.bloc.values[claim.id] = claim.id === to ? 1 : 0; });
+            carryOut(world.bloc, model, { key: id, to }, world.turn);
             return;
         }
         const level = Number(to);

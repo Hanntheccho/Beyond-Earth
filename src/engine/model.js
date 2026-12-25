@@ -39,6 +39,10 @@ export const MEASURES = ['size', 'fragmentation'];
 // too far. Their support is their share of the bloc's people, who back one of them or none.
 export const AFFY_CATEGORY = 'affy';
 
+// The statute that all the others lead to: who rules. The regimes (rules.json) are its claims,
+// so it is made from them, and statutes.json does not have it.
+export const PALACE = 'palace';
+
 function compile(text, where) {
     try {
         return compileFormula(text);
@@ -52,6 +56,13 @@ function compile(text, where) {
 // each the parsed JSON of its file; without statutes, nobody holds anything, without
 // situations, a bloc falls into none, and without events, nothing happens to it.
 export function createModel(files) {
+    const { rules } = files;
+    if (!rules || typeof rules !== 'object') throw new Error('data/model/rules.json must be an object');
+    const SECTIONS = ['capital', 'budget', 'drift', 'government', 'legitimacy', 'clout', 'laws', 'palace', 'revolt', 'ideology'];
+    SECTIONS.forEach(section => {
+        if (!rules[section] || typeof rules[section] !== 'object') throw new Error(`data/model/rules.json needs a "${section}" section`);
+    });
+
     const kinds = new Map(DERIVED_KEYS.map(key => [key, 'derived']));
 
     const listOf = (name, field) => {
@@ -95,6 +106,10 @@ export function createModel(files) {
         addKey(statute, 'statute', 'statutes');
         claimsOf(statute).forEach(claim => addKey(claim, 'claim', 'statutes'));
     });
+    // So do the palace's, and the regimes', which are the claims to it.
+    const rawRegimes = Array.isArray(rules.regimes) ? rules.regimes : [];
+    addKey({ id: PALACE }, 'statute', 'rules');
+    rawRegimes.forEach(regime => addKey(regime, 'claim', 'rules'));
     rawIggys.forEach(iggy => addKey(iggy, 'iggy', 'iggys'));
     rawSituations.forEach(situation => addKey(situation, 'situation', 'situations'));
     // So do an event's, and each of its options' (a choice).
@@ -159,9 +174,6 @@ export function createModel(files) {
         return { ...situation, rises, line, ends, good: situation.good === true, revolution };
     });
 
-    const { rules } = files;
-    if (!rules || typeof rules !== 'object') throw new Error('data/model/rules.json must be an object');
-
     const effects = listOf('effects', 'effects').map((effect, index) => {
         const where = `effects[${index}] (${effect?.fromKey} -> ${effect?.toKey})`;
         requireKey(effect?.fromKey, where);
@@ -210,8 +222,28 @@ export function createModel(files) {
             return { ...claim, statute: statute.id };
         });
         if (!claims.length) throw new Error(`${where}: needs claims, as one of them is always in force`);
-        return { ...statute, claims };
+        return { ...statute, capital: statuteRules.capital, turns: statuteRules.turns, claims };
     });
+
+    // The palace: who rules. The bloc's regime is the claim to it in force, and each is that of
+    // the iggy whose revolt would bring it in (iggys.json seizes), if there is one: it can be put
+    // to the vote once that iggy has held all else it claims for the palace's hold (world.js
+    // claimWait). Handing it over has a capital and turns of its own, and a regime pleases the
+    // iggys as far as it adds to their clout: by all of the palace's approval where it doubles it.
+    const palace = { capital: 0, turns: 0, approval: 0, ...rules.palace, id: PALACE };
+    if (!Number.isInteger(palace.hold) || palace.hold < 1) throw new Error('rules.json palace.hold must be a whole number of turns, 1 or more');
+    const regimes = rawRegimes.map(regime => ({
+        ...regime,
+        statute: PALACE,
+        iggy: iggys.find(iggy => iggy.seizes === regime.id)?.id ?? null,
+        clout: regime.clout || {},
+        policies: regime.policies || {},
+        elections: regime.elections || 0
+    }));
+    regimes.forEach(regime => Object.entries(regime.clout).forEach(([iggy, multiplier]) => {
+        effects.push({ fromKey: regime.id, toKey: iggy, formula: x => palace.approval * (multiplier - 1) * x, inertia: 0 });
+    }));
+    statutes.push({ ...palace, claims: regimes });
     const claimById = new Map(statutes.flatMap(({ claims }) => claims).map(claim => [claim.id, claim]));
 
     // Whether each effect pushes nothing while its key reads 0, as an event's does until it
@@ -231,6 +263,8 @@ export function createModel(files) {
     effects.forEach(effect => {
         if (effect.inertia > 0) memory.set(effect.fromKey, Math.max(memory.get(effect.fromKey) || 0, effect.inertia + 1));
     });
+    // A claim keeps enough of them to tell how long it has been in force, as the palace asks.
+    rawStatutes.flatMap(claimsOf).forEach(({ id }) => memory.set(id, Math.max(memory.get(id) || 0, palace.hold)));
 
     // When events happen (world.js): at least gap turns after the last one, the same one
     // at least cooldown turns after it last did, and what an event or option does fades
@@ -242,10 +276,6 @@ export function createModel(files) {
         cooldown: turnsOf(rules.events?.cooldown, 0) ?? 0,
         lasts: turnsOf(rules.events?.lasts, 1) ?? 1
     };
-    const SECTIONS = ['capital', 'budget', 'drift', 'government', 'legitimacy', 'clout', 'laws', 'revolt', 'ideology'];
-    SECTIONS.forEach(section => {
-        if (!rules[section] || typeof rules[section] !== 'object') throw new Error(`data/model/rules.json needs a "${section}" section`);
-    });
 
     // Opposed affys (rules.json ideology pairs), each way.
     const opposites = new Map();
@@ -256,12 +286,6 @@ export function createModel(files) {
         opposites.set(pair[1], pair[0]);
     });
 
-    const regimes = (rules.regimes || []).map(regime => ({
-        ...regime,
-        clout: regime.clout || {},
-        policies: regime.policies || {},
-        elections: regime.elections || 0
-    }));
     const regimeById = new Map(regimes.map(regime => [regime.id, regime]));
     const requireRegime = (id, where) => {
         if (!regimeById.has(id)) throw new Error(`${where}: "${id}" is not a regime in rules.json`);

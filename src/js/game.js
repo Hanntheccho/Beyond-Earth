@@ -134,16 +134,23 @@ keepSaved('game', () => {
     return { world, log, trail: Object.fromEntries([...trail].map(([key, past]) => [key, past.map(shortened)])) };
 });
 
-// What can happen to a bloc may have grown since a game was saved: an event, or an option, that
-// is new has not happened in it yet.
-function addNewEvents(saved, model) {
-    const values = saved?.world?.bloc?.values;
-    if (!values || !saved.trail) return;
-    model.fades.forEach((lasts, key) => {
-        if (key in values) return;
-        values[key] = 0;
-        saved.trail[key] = [0];
+// The game may have grown since one was saved. What is new in it since then, such as an event or
+// a regime, stands in the saved bloc as it does at the start of a game with it.
+const isPlain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+function addWhatIsNew(saved, start) {
+    Object.entries(start).forEach(([key, value]) => {
+        if (!(key in saved)) saved[key] = structuredClone(value);
+        else if (isPlain(value) && isPlain(saved[key])) addWhatIsNew(saved[key], value);
     });
+}
+
+// The same for a whole saved game, whose past starts now for what is new.
+function bringUpToDate(saved, starts) {
+    const { world, trail } = saved;
+    const start = starts.get(world?.blocKey);
+    if (!start || !isPlain(world.bloc?.values) || !isPlain(trail)) return;
+    addWhatIsNew(world.bloc, start);
+    Object.entries(world.bloc.values).forEach(([key, value]) => { trail[key] ??= [value]; });
 }
 
 // Whether a saved game still fits the model: its bloc can be played, and has the same keys
@@ -163,7 +170,7 @@ function fits(saved, model, starts) {
 function resumeGame(model, starts) {
     const saved = savedPart('game');
     if (!saved) return false;
-    addNewEvents(saved, model);
+    bringUpToDate(saved, starts);
     if (!fits(saved, model, starts)) {
         console.warn('[Game] The saved game no longer fits the data files, so a new one starts.');
         return false;
@@ -232,7 +239,8 @@ export function applyPolicy(id, level) {
     return move(world => setPolicy(world, game.model, id, level));
 }
 
-// Hands the statute id over to the iggy of its claim claimId.
+// Hands the statute id over to the iggy of its claim claimId; for the palace, puts the regime
+// claimId to the vote.
 export function applyStatute(id, claimId) {
     return move(world => setStatute(world, game.model, id, claimId));
 }
