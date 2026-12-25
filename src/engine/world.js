@@ -67,7 +67,8 @@
 //   policyPush(bloc, model, id, toKey, level)     -> how far a policy at a level pushes a
 //                                                 stat, or an iggy's approval
 //   forecast(world, model, turns)                 -> the world so many turns on, with no
-//                                                 move made and luck even
+//                                                 move made and luck even, and all that
+//                                                 would happen by then as its news
 //   cloutOf(bloc, model, iggyId)                  -> an iggy's clout in a bloc
 //   cloutShares(bloc, model)                      -> each iggy's share of all clout
 //   cloutTier(share, model)                       -> marginal, influential or powerful
@@ -1052,15 +1053,20 @@ const EVEN_LUCK = { next: () => 0.5 };
 // The world so many turns on, if the government made no move, luck were even (EVEN_LUCK) and
 // no new event came: where the bloc is heading as things stand, with all that its stats do to
 // each other on the way. Its output stays as far from its trend as the market has it now. A
-// fall on the way, such as a lost election, stops it there.
+// fall on the way, such as a lost election, stops it there. Its news is all that would happen
+// on the way, each item with the turn it would come on.
 export function forecast(world, model, turns) {
     const ahead = structuredClone(world);
     const quiet = { ...model, events: [] };
+    const news = [];
     for (let i = 0; i < turns && !ahead.over; i++) {
         const { bloc } = ahead;
+        ahead.news = [];
         playTurn(ahead, quiet, EVEN_LUCK, { output: bloc.values.output * (1 + growthOf(bloc, model)) });
         ahead.turn += 1;
+        news.push(...ahead.news.map(item => ({ ...item, turn: ahead.turn })));
     }
+    ahead.news = news;
     return ahead;
 }
 

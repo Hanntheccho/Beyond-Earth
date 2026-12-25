@@ -15,7 +15,7 @@ Every bloc shares the same stats, policies, iggys, effects and rules; a bloc's p
 
 ## Names in the texts
 
-A `desc` can name any key as `{key}`: a stat, an iggy, a policy, a situation, an event or an option. The page shows it as the key's icon, then its name in the bloc (an iggy's or an affy's local name, from its profile's `names`), as it shows every name in the game's words and in its rows (`src/js/game-news.js`): "{syndicates} have shut the ports" reads "Strike Action" in the North American Union, "Syndicates" elsewhere, each after the syndicates' icon. `{capital}` is political capital's icon alone, which stands for the word after an amount, and `{clout}` and `{approval}` are those of an iggy's clout and approval. A native tooltip holds text alone, so there the names show without their icons. `tools/validate.mjs` warns about a mark that names no key.
+A `desc` can name any key as `{key}`: a stat, an iggy, a policy, a situation, an event or an option. The page shows it as the key's icon, then its name in the bloc (an iggy's or an affy's local name, from its profile's `names`), as it shows every name in the game's words and in its rows (`src/js/game-news.js`): "{syndicates} have shut the ports" reads "Strike Action" in the North American Union, "Syndicates" elsewhere, each after the syndicates' icon. `{capital}` is political capital's icon alone, which stands for the word after an amount, `{clout}` and `{approval}` are those of an iggy's clout and approval, and `{support}` that of an affy's support. A native tooltip holds text alone, so there the names show without their icons. `tools/validate.mjs` warns about a mark that names no key.
 
 ## Resting points
 
@@ -102,7 +102,7 @@ An iggy's stance on a law starts from its approval of the government, and goes u
 - `good`: true for good news; it shows in green.
 - `revolution`: optional, the chance each turn, while the situation lasts, that it overthrows the government, which ends the game: a number, or a rule (a `fromKey` and a `formula`), so it grows the further its key goes past the line. The affys' zealots have one.
 
-The fact sheets list the situations the bloc is in, and those near their lines: looming, or in reach for a good one; and easing, for one back inside its lines. A situation's details say how likely it is to bring the government down: its revolution, or for one that watches an iggy's approval fall, the iggy's revolt.
+The fact sheets list the situations the bloc is in and those near their lines, each by its sign, red for a bad one and green for a good one: a square while it is in force, a triangle pointing up before it begins, and one pointing down once it is on its way out, back inside its lines or with its end in sight. The government window also lists one that would begin by where the bloc is heading, however far it still is from its line (`src/js/heading.js`), and counts down the turns left to every one that would, a small triangle for each (`src/js/countdown.js`), and to the end of every one that would end by then. A situation's details say how likely it is to bring the government down: its revolution, or for one that watches an iggy's approval fall, the iggy's revolt.
 
 ## events.json
 
@@ -168,5 +168,5 @@ The bloc played goes through these steps each turn.
 
 Each fall ends the game; the player can start again with the same bloc or another.
 
-The government window marks where each stat is heading: the engine plays the bloc on by itself for some turns, with no move made, no new event and even luck (`forecast` in `src/engine/world.js`), so the mark counts all that the stats do to each other on the way. An affy's is on the gauge in its details.
+The government window marks where each stat, each iggy's approval, each situation's key and the popularity are heading, and the top bar marks the popularity too: the engine plays the bloc on by itself for some turns, with no move made, no new event and even luck (`forecast` in `src/engine/world.js`), so the mark counts all that the stats do to each other on the way; it stops at a fall, such as an election lost by then. An affy's is on the gauge in its details. A situation's stands beside the line its key is to cross next, where the situation begins, or once it has, where it ends; and where there are elections, the popularity's stands beside the majority they take, and is green or red by whether it would be enough, whichever way it goes. While a key that would bring an iggy into the coalition, take it out, bolster it or suppress it is pointed at, the iggy's mark is where its approval would head after that move.
 

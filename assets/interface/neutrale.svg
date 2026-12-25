@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- neutrale.svg - The sign of what is on its way and is neither good news nor bad, such as a law
+     before its vote (src/js/factsheet.js; src/css/factsheet.css draws it as a mask): the
+     triangle of the warning (warning.svg), with nothing cut out of it. -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="40"
+   height="36"
+   viewBox="0 0 40 36"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="neutrale"
+     style="fill:#ffffff"
+     d="M 20,1 39,35 H 1 Z" />
+</svg>
+

@@ -15,6 +15,10 @@ export const points = change => signedFormat.format(Math.round(change * 1000) / 
 // A change smaller than this, in a value from 0 to 1, counts as none.
 export const STILL = 0.0005;
 
+// A small chance, from 0 to 1, in percent with a decimal; one too small to show even so reads as
+// less than the least that shows, and not as none.
+export const chanceText = chance => (chance > 0 && chance < STILL ? '<0.1%' : `${amountFormat.format(chance * 100)}%`);
+
 // What a change is: "positive" for good news, "negative" for bad, "neutrale" for a
 // neutral stat or no change at all. trend: "positive" when higher is better, "negative"
 // when higher is worse.

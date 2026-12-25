@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- warning-active.svg - The warning (warning.svg) by a bad situation while it is in force: its
+     exclamation mark, cut out of a square as tall as its triangle. -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="40"
+   height="36"
+   viewBox="0 0 40 36"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="warning"
+     style="fill:#ffffff;fill-rule:evenodd"
+     d="M 3,1 H 37 V 35 H 3 Z M 18,8 H 22 V 21 H 18 Z M 18,24 H 22 V 28 H 18 Z" />
+</svg>
+

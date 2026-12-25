@@ -1,12 +1,11 @@
 // gauges.js - Gauges (.gauge, gauges.css): one of a bloc's numbers at a glance, the same in
 // the top bar (top-bar.js) and in the fact sheets (factsheet.js): its icon if it has one,
 // its value with its unit and how far it moves, over its name, a sparkline of its past if
-// it is given one, and a meter along its foot, with a mark where it is heading, if anywhere.
-// A gauge that does something when pressed is a key.
+// it is given one, and a meter along its foot (meter.js), with its marks, if any. A gauge that
+// does something when pressed is a key.
+import { iconText, plainText } from './game-news.js';
+import { createMeter, paint } from './meter.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
-
-const TONES = ['positive', 'negative', 'neutrale'];
-const paint = (node, tone) => TONES.forEach(name => node.classList.toggle(`is-${name}`, name === tone));
 
 // A gauge: { node, fill }, its element and what fills it anew. options:
 //   icon      its icon's path, if any
@@ -16,14 +15,14 @@ const paint = (node, tone) => TONES.forEach(name => node.classList.toggle(`is-${
 //             what that does, in words, for a screen reader
 // fill() takes, each one left out for what the gauge goes without:
 //   label     its name anew
-//   value     its value, as text, and unit, after it
+//   value     its value, as text, and unit, after it, which can hold marks (game-news.js)
 //   change    how far it moves, as text; tone, "positive", "negative" or "neutrale", the
 //             color of that, its sign's by default; and per, over what, for a screen reader
 //   level     how full its meter is, from 0 to 1; nature, the tone of having more of it,
 //             which colors the meter (the text color without one)
-//   heading   where it is heading, if anywhere, { value, level, tone }: as text, for a screen
-//             reader, as the level its mark stands at on the meter, and what getting there
-//             means, which colors the mark and the way to it
+//   line      the level of a line to reach, if there is one, and heading, where it is heading,
+//             if anywhere, { value, level, tone } (heading.js), which a screen reader hears
+//             too: each a mark on the meter (meter.js)
 //   state     "positive" or "negative" for good or bad news as it stands, such as money
 //             that comes in or a debt, which colors its value and its meter
 //   history   its past, oldest first, for its sparkline; trend, the sparkline's tone
@@ -53,43 +52,27 @@ export function createGauge({ icon = '', label = '', title = '', does = '', pres
     const labelEl = span('gauge-label', label);
     node.append(figures, labelEl);
     let meter = null;
-    let mark = null;
     let spark = null;
 
-    function fill({ label: name, value, unit = '', change = '', tone, per = '', level = null, nature = '', heading = null, state = '', history = null, trend = 'neutrale' }) {
+    function fill({ label: name, value, unit = '', change = '', tone, per = '', level = null, nature = '', line = null, heading = null, state = '', history = null, trend = 'neutrale' }) {
         if (name !== undefined) labelEl.textContent = name;
         valueEl.textContent = value;
-        unitEl.textContent = unit;
+        unitEl.replaceChildren(...iconText(unit));
         changeEl.textContent = change;
         paint(valueEl, state);
         paint(changeEl, tone ?? (change.startsWith('+') ? 'positive' : change.startsWith('-') ? 'negative' : 'neutrale'));
         if (level !== null) {
             if (!meter) {
-                meter = span('gauge-meter meter');
-                meter.setAttribute('aria-hidden', 'true');
-                node.append(meter);
+                meter = createMeter('gauge-meter');
+                node.append(meter.node);
             }
-            meter.style.setProperty('--level', Math.min(1, Math.max(0, level)).toFixed(3));
-            paint(meter, state || nature);
-            meter.classList.toggle('has-heading', Boolean(heading));
-            if (heading) {
-                meter.style.setProperty('--heading', heading.level.toFixed(3));
-                meter.style.setProperty('--heading-color', `var(--clr-${heading.tone})`);
-                if (!mark) {
-                    mark = span('gauge-heading');
-                    mark.setAttribute('aria-hidden', 'true');
-                    node.append(mark);
-                }
-                mark.style.setProperty('--heading', heading.level.toFixed(3));
-                paint(mark, heading.tone);
-            }
-            if (mark) mark.hidden = !heading;
+            meter.fill({ level, tone: state || nature, line, heading });
         }
         if (history && history.length > 1) {
             spark ??= createSparkline(node, 'gauge-spark');
             updateSparkline(spark, history, trend === 'neutrale' ? null : trend === 'positive');
         }
-        if (press) node.setAttribute('aria-label', `${labelEl.textContent}: ${value}${unit ? ` ${unit}` : ''}${change ? `, ${change} ${per}`.trimEnd() : ''}${heading ? `, heading for ${heading.value}` : ''}. ${does}`);
+        if (press) node.setAttribute('aria-label', `${labelEl.textContent}: ${value}${unit ? ` ${plainText(unit)}` : ''}${change ? `, ${change} ${per}`.trimEnd() : ''}${heading ? `, heading for ${heading.value}` : ''}. ${does}`);
         return node;
     }
     return { node, fill };

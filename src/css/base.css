@@ -98,10 +98,10 @@ body::after {
 }
 
 /* ------------------------------------------------------------- meters */
-/* A meter: a track as thin as the sliders' and the loading bar's, filled from the left to
-   a share from 0 to 1 (--level), in the text color, or in a tone (is-positive, is-negative,
-   is-neutrale). Gaps cut it in quarters. The gauges (gauges.css) and the fact sheets'
-   bars (factsheet.css) only set where it goes. */
+/* A meter (meter.js): a track as thin as the sliders' and the loading bar's, filled from the
+   left to a share from 0 to 1 (--level), in the text color, or in a tone (is-positive,
+   is-negative, is-neutrale). Gaps cut it in quarters. The gauges (gauges.css) and the fact
+   sheets' entries (factsheet.css) only set where it goes. */
 .meter {
     --meter-color: var(--clr-body);
     --meter-quarters: linear-gradient(to right,
@@ -109,17 +109,65 @@ body::after {
         #000 calc(25% + 1px) calc(50% - 1px), transparent calc(50% - 1px) calc(50% + 1px),
         #000 calc(50% + 1px) calc(75% - 1px), transparent calc(75% - 1px) calc(75% + 1px),
         #000 calc(75% + 1px));
+    position: relative;
+    isolation: isolate; /* so its marks lie over its track, and over nothing else */
     display: block;
     height: var(--track-height);
+}
+.meter.is-positive { --meter-color: var(--clr-positive); }
+.meter.is-negative { --meter-color: var(--clr-negative); }
+.meter.is-neutrale { --meter-color: var(--clr-neutrale); }
+.meter-track {
+    display: block;
+    height: 100%;
     background:
         linear-gradient(var(--meter-color), var(--meter-color)) left / calc(var(--level, 0) * 100%) 100% no-repeat,
         var(--clr-border);
     -webkit-mask: var(--meter-quarters);
     mask: var(--meter-quarters);
 }
-.meter.is-positive { --meter-color: var(--clr-positive); }
-.meter.is-negative { --meter-color: var(--clr-negative); }
-.meter.is-neutrale { --meter-color: var(--clr-neutrale); }
+/* Its marks, which stand over it, whole (the track's mask would put it over the first of them):
+   one at a line to reach (--line), in the text color, and over that, one where it is heading
+   (--heading), in the color of what getting there means
+   (--heading-color), with the way there from its level in a darker shade of that, past what
+   the track fills on the way up, and over the end of it on the way down. */
+.meter.has-line::before,
+.meter.has-heading::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: calc(var(--at) * 100%);
+    z-index: 1;
+    width: 2px;
+    height: calc(var(--track-height) * 3);
+    translate: -50% -50%;
+}
+.meter.has-line::before {
+    --at: var(--line);
+    background-color: var(--clr-body);
+}
+.meter.has-heading::after {
+    --at: var(--heading);
+    background-color: var(--heading-color);
+}
+.meter.has-heading > .meter-track {
+    --low: calc(min(var(--level), var(--heading)) * 100%);
+    --high: calc(max(var(--level), var(--heading)) * 100%);
+    --heading-shade: color-mix(in srgb, var(--heading-color) 45%, var(--clr-body-background));
+    background:
+        linear-gradient(to right, transparent var(--low), var(--heading-shade) var(--low) var(--high), transparent var(--high)),
+        linear-gradient(var(--meter-color), var(--meter-color)) left / calc(var(--level) * 100%) 100% no-repeat,
+        var(--clr-border);
+}
+
+/* ------------------------------------------------------------- countdowns */
+/* A countdown (countdown.js): a small triangle for each turn left, pointing on, in the text
+   color, and a plus before them for more than it has. */
+.countdown { flex: none; }
+.countdown > svg {
+    display: block;
+    fill: currentColor;
+}
 
 /* ------------------------------------------------------------- names with icons */
 /* A name with its icon before it, a line high, in the icon's own white, which the light

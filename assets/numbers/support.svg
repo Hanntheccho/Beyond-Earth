@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- support.svg - An affy's support, its share of the bloc's people, which stands for the word
+     (src/js/game-news.js SUPPORT): a magnet, for the people it pulls in, its poles set apart
+     from the rest, wide enough to tell it from the clout's diamond (clout.svg), drawn on the
+     diagonal grid of the other numbers' icons (capital.svg, approval.svg). -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <g
+     id="grid"
+     transform="rotate(45,38.691131,13.97365)">
+    <path
+       id="magnet"
+       style="fill:#ffffff"
+       d="M 16.451508,16.451548 H 25.451508 V 22.451548 H 16.451508 Z M 37.451508,16.451548 H 46.451508 V 22.451548 H 37.451508 Z M 16.451508,26.951548 H 25.451508 V 37.451548 H 37.451508 V 26.951548 H 46.451508 V 46.451548 H 16.451508 Z" />
+  </g>
+</svg>
+

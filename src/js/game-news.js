@@ -44,10 +44,11 @@ function movementName(game, blocKey, affy) {
 }
 
 // Marks, which a text in the game's words can hold and iconText draws as icons in its line
-// (.inline-icon, base.css): CAPITAL, APPROVAL and CLOUT, the icons of political capital, and
-// of an iggy's approval and clout, each of which stands for the word, so an amount of
-// capital reads as its number and the icon; and iconMark(path), any other icon, which comes
-// before the name it goes with (keyMark), as in the rows and the chips.
+// (.inline-icon, base.css): CAPITAL, APPROVAL, CLOUT and SUPPORT, the icons of political
+// capital, of an iggy's approval and clout, and of an affy's support, its share of the people,
+// each of which stands for the word, so an amount of capital reads as its number and the icon;
+// and iconMark(path), any other icon, which comes before the name it goes with (keyMark), as in
+// the rows and the chips.
 // A text in the data files names a key as {key} (markKeys): a stat, an iggy, a policy, a
 // situation, an event or one of a dilemma's options, which reads as its icon, then its name
 // in the bloc. A native tooltip (title) and a screen reader's label hold text alone, so
@@ -55,11 +56,12 @@ function movementName(game, blocKey, affy) {
 export const CAPITAL = '{capital}';
 export const APPROVAL = '{approval}';
 export const CLOUT = '{clout}';
+export const SUPPORT = '{support}';
 export const iconMark = path => `{icon:${path}}`;
 // The icon that stands for each word.
-const WORD_ICONS = { capital: numberIcon('capital'), approval: numberIcon('approval'), clout: numberIcon('clout') };
-const WORD_MARKS = /\{(capital|approval|clout)\}/g;
-const ICON_MARKS = /\{(capital|approval|clout|icon:[^}]+)\}/g;
+const WORD_ICONS = { capital: numberIcon('capital'), approval: numberIcon('approval'), clout: numberIcon('clout'), support: numberIcon('support') };
+const WORD_MARKS = /\{(capital|approval|clout|support)\}/g;
+const ICON_MARKS = /\{(capital|approval|clout|support|icon:[^}]+)\}/g;
 const KEY_MARKS = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
 // A text's nodes: its words, and an image in the line for each mark, one that stands for a
@@ -116,6 +118,16 @@ export function keyMark(game, blocKey, key) {
     const named = keyName(game, blocKey, key);
     if (!named) return key;
     return named.icon ? `${iconMark(named.icon)}\u00a0${named.name}` : named.name;
+}
+
+// What there is of an iggy or an affy, its approval or its support, by the icon that stands for
+// it; nothing for any other key, which is what there is of it.
+export const measureMark = (model, key) => (model.iggyById.has(key) ? APPROVAL : model.affys.includes(key) ? SUPPORT : '');
+
+// What a situation watches (situations.json key), as a text's marks: its key (keyMark), and what
+// there is of it (measureMark).
+export function watchedMark(game, blocKey, key) {
+    return [keyMark(game, blocKey, key), measureMark(game.model, key)].filter(Boolean).join('\u00a0');
 }
 
 // A regime's icon, then its name, as a key's (keyMark); an id the model does not have stays

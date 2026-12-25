@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- boon-active.svg - The counterpart of the warning (boon.svg) by a good situation while it is in
+     force: its plus, cut out of the same square as the warning's (warning-active.svg). -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="40"
+   height="36"
+   viewBox="0 0 40 36"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="boon"
+     style="fill:#ffffff;fill-rule:evenodd"
+     d="M 3,1 H 37 V 35 H 3 Z M 18,10 H 22 V 16 H 28 V 20 H 22 V 26 H 18 V 20 H 12 V 16 H 18 Z" />
+</svg>
+

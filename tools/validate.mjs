@@ -708,9 +708,10 @@ function checkStanceKeys() {
     });
 }
 
-// Political capital, and an iggy's approval and clout, go by their icons in the middle of a
-// text (game-news.js CAPITAL, APPROVAL and CLOUT), and a name by its own after it (keyMark,
-// markKeys and regimeMark, and the fact sheets' ctx.mark and ctx.marks), which only
+// Political capital, an iggy's approval and clout, and an affy's support go by their icons in
+// the middle of a text (game-news.js CAPITAL, APPROVAL, CLOUT and SUPPORT), and a name by its
+// own after it (keyMark, watchedMark, measureMark, markKeys and regimeMark, and the fact sheets'
+// ctx.mark and ctx.marks), which only
 // iconText's nodes draw: a mark put straight into a native tooltip
 // (title) or a plain text (textContent, innerText) shows as it is, unless plainText puts
 // it into words first.
@@ -718,11 +719,11 @@ function checkCapitalMarks() {
     for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
         read(abs(`src/js/${file}`)).split('\n').forEach((text, index) => {
             if (!/\.(title|textContent|innerText)\s*=[^=]/.test(text) || /\bplainText\(/.test(text)) return;
-            const word = /\b(?:CAPITAL|APPROVAL|CLOUT)\b/.exec(text)?.[0];
+            const word = /\b(?:CAPITAL|APPROVAL|CLOUT|SUPPORT)\b/.exec(text)?.[0];
             if (word) {
                 warn('modules', `src/js/${file}:${index + 1}: ${word} goes into a title or a plain text, which shows its mark rather than its icon; pass the text through iconText, or name it in words there`);
-            } else if (/\b(?:keyMark|markKeys|regimeMark)\(|\.marks?\(/.test(text)) {
-                warn('modules', `src/js/${file}:${index + 1}: a name's mark (keyMark, markKeys, regimeMark, ctx.mark or ctx.marks) goes into a title or a plain text, which shows the mark rather than the icon; pass the text through iconText, or through plainText there`);
+            } else if (/\b(?:keyMark|watchedMark|measureMark|markKeys|regimeMark)\(|\.marks?\(/.test(text)) {
+                warn('modules', `src/js/${file}:${index + 1}: a name's mark (keyMark, watchedMark, measureMark, markKeys, regimeMark, ctx.mark or ctx.marks) goes into a title or a plain text, which shows the mark rather than the icon; pass the text through iconText, or through plainText there`);
             }
         });
     }
@@ -950,6 +951,23 @@ function checkTitleBars(html) {
     if (count(/\sclass="[^"]*\btitle-bar-name\b[^"]*"/g) < count(/\sclass="[^"]*\btitle-bar\b(?!-)[^"]*"/g)) {
         warn('html', 'index.html: a title bar (.title-bar) has no name (.title-bar-name), so it shows no title');
     }
+}
+
+// Every meter (.meter, base.css) is made by meter.js, which puts the track that shows in it
+// (.meter-track). One made by hand, of the class alone, shows nothing, without an error in the
+// browser.
+function checkMeters(html) {
+    if (!html) return;
+    const maker = 'src/js/meter.js';
+    const scripts = ['src/default.js', ...listJs('src/js')]
+        .filter(rel => rel !== maker && exists(abs(rel)))
+        .map(rel => [rel, withoutCodeComments(read(abs(rel)))]);
+    [['index.html', withoutComments(html)], ...scripts].forEach(([rel, text]) => {
+        // "meter" among the class names in a string, whatever comes after it.
+        if (/(["'`])(?:[\w-]+ +)*meter(?:(?: +[\w-]+)*\1|\$)/.test(text)) {
+            warn(rel === 'index.html' ? 'html' : 'modules', `${rel}: a .meter made by hand has no .meter-track, so it shows nothing; createMeter (${maker}) makes a whole one`);
+        }
+    });
 }
 
 // treemap.js draws each treemap as tall as --treemap-ratio (treemap.css, and the
@@ -1793,9 +1811,9 @@ async function checkModel() {
     // The texts the game shows name keys as {key} (src/js/game-news.js markKeys), each read
     // as the key's icon, then its name in the bloc: a stat, policy, iggy,
     // situation, event or option; or as the icon that stands for a word, political capital
-    // as {capital}, an iggy's approval as {approval} and its clout as {clout}. A mark that
-    // names nothing shows as it is.
-    const WORD_MARKS = ['capital', 'approval', 'clout'];
+    // as {capital}, an iggy's approval as {approval} and its clout as {clout}, and an affy's
+    // support as {support}. A mark that names nothing shows as it is.
+    const WORD_MARKS = ['capital', 'approval', 'clout', 'support'];
     const checkMarks = (text, at) => {
         if (typeof text !== 'string') return;
         for (const match of text.matchAll(/\{([^}]*)\}/g)) {
@@ -2195,8 +2213,8 @@ async function checkModel() {
     if (!exists(abs('assets/affys/neutrality.svg'))) warn('model', 'the undecided have no icon, assets/affys/neutrality.svg, so their part of the affys\' strip shows a broken image');
     // The bloc's numbers with an icon (game-news.js numberIcon, as the scripts call it):
     // political capital, the reserves, legitimacy and popularity, in the top bar and the
-    // fact sheets, and in the middle of a text (iconText), political capital's, and an iggy's
-    // approval's and clout's.
+    // fact sheets, and in the middle of a text (iconText), political capital's, an iggy's
+    // approval's and clout's, and an affy's support's.
     const numberKeys = new Set();
     for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
         for (const match of read(abs(`src/js/${file}`)).matchAll(/\bnumberIcon\('([^']+)'\)/g)) numberKeys.add(match[1]);
@@ -2587,6 +2605,7 @@ checkNews();
 checkGlobeRing(html);
 checkTreemapPanels(html);
 checkTitleBars(html);
+checkMeters(html);
 checkTreemapRatio();
 checkFactsheetMakers();
 checkEnactParts();

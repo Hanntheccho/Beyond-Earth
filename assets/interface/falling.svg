@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- falling.svg - The sign of what got worse, by how many stats did (src/js/factsheet.js;
+     src/css/factsheet.css draws it as a mask, in the red of bad news): the line of a sparkline
+     that goes down. -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="40"
+   height="36"
+   viewBox="0 0 40 36"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="falling"
+     style="fill:none;stroke:#ffffff;stroke-width:4;stroke-linejoin:miter"
+     d="M 2,4 13,16 23,11 38,31" />
+</svg>
+

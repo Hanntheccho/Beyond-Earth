@@ -291,21 +291,10 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
 .factsheet-step.is-positive { color: var(--clr-positive); }
 .factsheet-step.is-negative { color: var(--clr-negative); }
 
-/* A bar: the shared meter (.meter, base.css), with a mark standing on it where there is a
-   line to reach. */
+/* A bar: the shared meter (.meter, base.css), in the room its line leaves it. */
 .factsheet-bar {
-    position: relative;
     flex: 1;
     min-width: 4ch;
-}
-.factsheet-mark {
-    position: absolute;
-    top: 50%;
-    left: calc(var(--mark) * 100%);
-    width: 2px;
-    height: calc(var(--track-height) * 3);
-    translate: -50% -50%;
-    background-color: var(--clr-body);
 }
 /* With controls, a policy's bar is a slider: the same track, filled to its level (--level,
    factsheet.js), its thumb a slim mark standing on it. It is cut at the policy's steps, not in
@@ -567,14 +556,7 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-positive { color: var(--clr-positive); }
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-negative { color: var(--clr-negative); }
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-neutrale { color: var(--clr-neutrale); }
-/* The title bar over the iggys has more to say while one of their keys is pointed at
-   (factsheet.js showClout), and in a narrow sheet, the least of it gives way (is-spare): a
-   title that wrapped would move the key from under the pointer. */
-@container (max-width: 68em) {
-    .title-bar-info .is-spare,
-    .title-bar-info > .is-spare + .title-bar-dot { display: none; }
-}
-/* What the coalition comes to there, after a lit banner. */
+/* What the coalition comes to, in the title bar over the iggys, after a lit banner. */
 .title-bar-info > .has-banner::before {
     content: "";
     display: inline-block;
@@ -585,24 +567,46 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     background-color: var(--clr-body);
     clip-path: var(--factsheet-banner);
 }
-/* A warning before a figure, or a part of one: a bad situation's status while it is in force,
-   or the chance of an iggy's revolt, the warning sign (warning.svg) as a mask over the red of
-   bad news, so it is red in either theme. */
-.factsheet-entry-figure > .has-warning {
-    display: inline-flex;
-    align-items: center;
-    gap: .6ch;
-    margin-right: .6ch;
-}
-:is(.factsheet-entry-figure.has-warning, .factsheet-entry-figure > .has-warning)::before {
-    content: "";
+/* A sign (factsheet.js signOf), in the entries and the title bars: the warning for bad news
+   (warning.svg), its counterpart for good news (boon.svg), or a plain one for neither
+   (neutrale.svg), as a mask over the color of the news (is-negative, is-positive), so it has
+   that color in either theme. Its shape says how what it stands for stands: a triangle that
+   points up for what may come (is-looming), unlit while that is no more than near (is-near), a
+   square for what is in force (is-active), and a triangle that points down for what is on its
+   way out (is-easing); or a line that goes up or down, for what got better or worse
+   (is-rising, is-falling). */
+.factsheet-sign {
+    --sign: url("../../assets/interface/warning.svg");
+    display: inline-block;
     flex: none;
     width: 1.4em;
     height: 1.4em;
-    background-color: var(--clr-negative);
-    -webkit-mask: url("../../assets/interface/warning.svg") center / contain no-repeat;
-    mask: url("../../assets/interface/warning.svg") center / contain no-repeat;
+    vertical-align: -.35em;
+    background-color: currentColor;
+    -webkit-mask: var(--sign) center / contain no-repeat;
+    mask: var(--sign) center / contain no-repeat;
 }
+.factsheet-sign.is-active { --sign: url("../../assets/interface/warning-active.svg"); }
+.factsheet-sign.is-easing { --sign: url("../../assets/interface/warning-easing.svg"); }
+.factsheet-sign.is-positive { --sign: url("../../assets/interface/boon.svg"); }
+.factsheet-sign.is-positive.is-active { --sign: url("../../assets/interface/boon-active.svg"); }
+.factsheet-sign.is-positive.is-easing { --sign: url("../../assets/interface/boon-easing.svg"); }
+.factsheet-sign.is-neutrale { --sign: url("../../assets/interface/neutrale.svg"); }
+.factsheet-sign.is-rising { --sign: url("../../assets/interface/rising.svg"); }
+.factsheet-sign.is-falling { --sign: url("../../assets/interface/falling.svg"); }
+.factsheet-sign.is-near { opacity: .45; }
+/* A law on its way, before the bar of its policy: the turns left to its vote, and its sign. */
+.factsheet-entry-vote {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: .6ch;
+    color: var(--clr-data);
+}
+/* In a title bar, as far from its number as an icon is from its name (.icon-name, base.css). */
+.title-bar-info > * > .factsheet-sign + * { margin-left: .6ch; }
+/* The clout of an iggy, set apart from the chance of its revolt. */
+.factsheet-entry-figure > .is-negative + .is-quiet { margin-left: .6ch; }
 
 /* ------------------------------------------------------------- details */
 /* What a press on an entry or a stat opens, across the list, in the sheet's own type: its

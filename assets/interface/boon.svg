@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- boon.svg - The counterpart of the warning (warning.svg), by a good situation before it begins
+     (src/js/factsheet.js; src/css/factsheet.css draws it as a mask, in the green of good news):
+     the same triangle, with a plus cut out of it in place of the exclamation mark, as thick as
+     that and down to the same foot. A situation in force has it in a square (boon-active.svg),
+     and one on its way out, pointing down (boon-easing.svg). -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="40"
+   height="36"
+   viewBox="0 0 40 36"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="boon"
+     style="fill:#ffffff;fill-rule:evenodd"
+     d="M 20,1 39,35 H 1 Z M 18,15 H 22 V 21 H 28 V 25 H 22 V 31 H 18 V 25 H 12 V 21 H 18 Z" />
+</svg>
+

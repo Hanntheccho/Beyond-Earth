@@ -20,21 +20,23 @@
 //
 // What lies ahead (whatLiesAhead) is listed soonest first, each a key that opens what
 // explains it, with how it stands now and the turns left to it: a dilemma that waits, the
-// likeliest revolt or revolution, the laws on their way, the next election, and a default
-// the debt is heading for. While a revolt or a revolution may break out, or the debt draws
-// near its limit, a red glow round the screen's edges warns of it too (.vfx-alert,
-// vfx.css), the stronger the graver; once the government has fallen, the panel says how,
-// and it glows at full strength.
+// likeliest revolt or revolution, the laws on their way, the next election, and as things
+// stand (heading.js), the situations on their way, and a default the debt is heading for.
+// While a revolt or a revolution may break out, or the debt draws near its limit, a red glow
+// round the screen's edges warns of it too (.vfx-alert, vfx.css), the stronger the graver;
+// once the government has fallen, the panel says how, and it glows at full strength.
 import { simulation } from './simulation.js';
 import { dilemmaWaiting, newGame, playedOutput, playGameTurn, subscribeGame } from './game.js';
-import { describeFall, formatTurnDate, formatVote, iconMark, iconText, keyMark, kindIcon, lawText, numberIcon, plainText } from './game-news.js';
+import { describeFall, formatTurnDate, formatVote, iconMark, iconText, keyMark, kindIcon, lawText, numberIcon, plainText, watchedMark } from './game-news.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
-import { amountFormat, percent } from './numbers.js';
+import { countdown } from './countdown.js';
+import { defaultIn, electionAhead, turnsTo } from './heading.js';
+import { chanceText, percent } from './numbers.js';
 import { playSound } from './audio.js';
 import { glitchTurn } from './glitch.js';
 import { motionPreference } from './motion.js';
-import { lawPassChance, revoltChance, situationsOf, turnsToDefault } from '../engine/world.js';
+import { lawPassChance, revoltChance, situationsOf } from '../engine/world.js';
 
 const panel = document.querySelector('.turn-panel');
 const dateLine = panel?.querySelector('.turn-date-value');
@@ -125,9 +127,6 @@ turnKey?.addEventListener('click', () => {
 
 // ----------------------------------------------------------------- what lies ahead
 
-// A default further off than this, in turns, is not in sight yet.
-const DEFAULT_SIGHT_TURNS = 48;
-
 const inTurns = count => `in ${count} turn${count === 1 ? '' : 's'}`;
 // A name after the icon of one of the bloc's numbers, as keyMark has a key's (game-news.js).
 const numberMark = (key, name) => `${iconMark(numberIcon(key))}\u00a0${name}`;
@@ -147,11 +146,12 @@ function gravestDanger(bloc, model) {
     return worst;
 }
 
-// What lies ahead of the bloc, soonest first, each { turns, text, stands, about, isBad,
+// What lies ahead of the bloc, soonest first, each { turns, text, stands, about, isBad, tone,
 // open }: the turns left to it, none for a dilemma, which waits now; what it is, after its
 // icon (the marks, game-news.js); how it stands, a share; what that means, in words;
-// whether it would bring the government down, or holds the turn up; and what a press on
-// it opens.
+// whether it would bring the government down, or holds the turn up; what its coming means,
+// "positive" or "negative", for a situation, or an election that would be won; and what a
+// press on it opens.
 function whatLiesAhead(danger) {
     const { model, world } = game;
     const { blocKey, bloc } = world;
@@ -165,7 +165,7 @@ function whatLiesAhead(danger) {
         });
     }
     if (danger.chance > 0) {
-        const chance = `${amountFormat.format(danger.chance * 100)}%`;
+        const chance = chanceText(danger.chance);
         rows.push({
             turns: 1, text: keyMark(game, blocKey, danger.key), stands: chance, isBad: true,
             about: `${danger.what}: its chance to bring your government down next turn is ${chance}`,
@@ -180,43 +180,62 @@ function whatLiesAhead(danger) {
             open: () => showGovernmentSection('policies')
         });
     });
+    situationsOf(bloc, model).forEach(({ situation, active, level }) => {
+        const turns = active ? null : turnsTo(game, situation.id);
+        if (turns === null) return;
+        const stands = percent(level);
+        rows.push({
+            turns, text: keyMark(game, blocKey, situation.id), stands, isBad: false, tone: situation.good ? 'positive' : 'negative',
+            about: `As things stand, it begins ${inTurns(turns)}, as ${watchedMark(game, blocKey, situation.key)} goes ${situation.rises ? 'above' : 'below'} ${percent(situation.line)}, from ${stands} now`,
+            open: () => showGovernmentSection('situations')
+        });
+    });
     const { elections } = model.regimeById.get(bloc.regime) ?? {};
     if (elections) {
+        // The vote on the day, once that is in sight; until then, the one it would be now.
         const { majority } = model.rules.government;
         const turns = elections - (world.turn % elections);
-        const vote = formatVote(values.popularity);
+        const ahead = electionAhead(game);
+        const [vote, now] = [ahead?.share ?? values.popularity, values.popularity].map(formatVote);
         rows.push({
-            turns, text: numberMark('popularity', 'Election'), stands: vote, isBad: values.popularity < majority,
-            about: `The next election comes ${inTurns(turns)}: ${vote} of the vote as things stand, and your government falls below ${percent(majority)}`,
+            turns, text: numberMark('popularity', 'Election'), stands: vote,
+            isBad: ahead ? !ahead.isWon : values.popularity < majority, tone: ahead?.isWon ? 'positive' : '',
+            about: ahead
+                ? `The next election comes ${inTurns(turns)}. As things stand, you ${ahead.isWon ? 'win' : 'lose'} it, with ${vote} of the vote, from ${now} now; it takes ${percent(majority)}`
+                : `The next election comes ${inTurns(turns)}. You have ${now} of the vote now; it takes ${percent(majority)}, or your government falls`,
             open: () => showGovernmentSection('government')
         });
     }
-    const turns = turnsToDefault(bloc, model);
-    if (turns !== null && turns <= DEFAULT_SIGHT_TURNS) {
+    const turns = defaultIn(game);
+    if (turns !== null) {
         const debt = percent(values.debt);
         rows.push({
             turns, text: numberMark('reserves', 'Default'), stands: debt, isBad: true,
-            about: `At this balance the debt, now at ${debt} of its limit, reaches it ${inTurns(turns)}, and your government falls`,
+            about: `As things stand, the debt, now at ${debt} of its limit, reaches it ${inTurns(turns)}, and your government falls`,
             open: () => showGovernmentSection('budget')
         });
     }
     return rows.sort((a, b) => a.turns - b.turns);
 }
 
-// The key of one thing that lies ahead: what it is, how it stands, and the turns left to
-// it, counted down as to a launch. Its tooltip tells it all in words, its name whole.
-function aheadKey({ turns, text, stands, about, isBad, open }) {
+// The key of one thing that lies ahead: what it is, the turns left to it (countdown.js), and
+// how it stands. Its tooltip tells it all in words, its name whole.
+function aheadKey({ turns, text, stands, about, isBad, tone = '', open }) {
     const key = document.createElement('button');
     key.type = 'button';
     key.className = 'turn-row btn-plain';
     key.classList.toggle('is-bad', isBad);
-    key.title = `${plainText(text)}. ${about}`;
+    key.title = plainText(`${text}. ${about}`);
     key.setAttribute('aria-label', key.title);
-    const cells = { 'turn-row-what': text, 'turn-row-stands': stands, 'turn-row-when': turns > 0 ? `T-${turns}` : 'now' };
+    const cells = {
+        'turn-row-what': iconText(text),
+        [`turn-row-when${tone ? ` is-${tone}` : ''}`]: turns > 0 ? [countdown(turns)] : ['now'],
+        'turn-row-stands': [stands]
+    };
     Object.entries(cells).forEach(([className, content]) => {
         const cell = document.createElement('span');
         cell.className = className;
-        cell.append(...iconText(content));
+        cell.append(...content);
         key.append(cell);
     });
     key.addEventListener('click', () => open());

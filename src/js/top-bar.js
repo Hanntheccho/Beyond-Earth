@@ -13,7 +13,11 @@
 //   legitimacy  how firmly the coalition holds power, and   the iggys
 //               how far that moved last turn
 //   popularity  every iggy's approval, the vote, and how    the iggys
-//               far that moved last turn
+//               far that moved last turn; its meter has a
+//               mark where it is heading (heading.js), and
+//               where there are elections, one at the
+//               majority they take, short of which the first
+//               is red
 // What comes next (the date, the laws on their way, the election, a default, a revolt) is
 // in the turn panel (turn.js). Once the government has fallen, the bar says when, in red.
 // The regime and the iggy it names go with their icons before them (the marks,
@@ -21,6 +25,7 @@
 import { lastMove, subscribeGame } from './game.js';
 import { describeFall, formatTurnDate, formatVote, iggyName, iconText, keyMark, moneyParts, numberIcon, plainText, regimeMark } from './game-news.js';
 import { createGauge } from './gauges.js';
+import { headingNote, headingOf } from './heading.js';
 import { amountFormat, percent, points, signedFormat } from './numbers.js';
 import { getPois } from './poi-data.js';
 import { showGovernmentSection } from './government.js';
@@ -51,7 +56,6 @@ const gauges = {
     }),
     popularity: createGauge({
         label: 'Popularity', icon: numberIcon('popularity'),
-        title: 'Every iggy\'s approval, weighted by clout, which is the vote where there are elections, and how far it moved last turn',
         does: 'Opens the iggys', press: () => showGovernmentSection('iggys')
     })
 };
@@ -126,10 +130,18 @@ subscribeGame(game => {
     // Where there are elections, popularity is the vote: short of a majority, the next
     // election is lost.
     const votes = Boolean(regime?.elections);
+    const least = votes ? model.rules.government.majority : null;
+    const format = votes ? formatVote : percent;
+    const heading = headingOf(game, 'popularity', { least, format });
     gauges.popularity.fill({
-        value: votes ? formatVote(values.popularity) : percent(values.popularity),
+        value: format(values.popularity),
         change: points(lastMove('popularity')), per: 'last turn', level: values.popularity,
-        state: votes && values.popularity < model.rules.government.majority ? 'negative' : ''
+        line: least, heading,
+        state: votes && values.popularity < least ? 'negative' : ''
     });
+    gauges.popularity.node.title = [
+        `Every iggy's approval, weighted by clout, and how far it moved last turn${votes ? `. It is the vote: winning an election takes ${percent(least)}` : ''}`,
+        headingNote(heading)
+    ].filter(Boolean).join('\n');
 });
 
