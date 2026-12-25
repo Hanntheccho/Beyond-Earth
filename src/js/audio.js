@@ -112,8 +112,9 @@ const PRESS_SOUNDS = [
     // The play key, while it only asks to be pressed again.
     ['.poi-foot .btn-main', 'warn'],
     ['#turn-key, .globe-marker, #sfx-toggle', null],
-    // What stays as it is put.
+    // What stays as it is put, and the claim to a statute that is picked.
     ['input[type="checkbox"], input[type="radio"]', key => (key.checked ? 'on' : 'off')],
+    ['.factsheet-entry button.factsheet-strip-part', key => (isOn(key) ? 'on' : 'off')],
     ['input', null],
     ['.gauge[aria-pressed], .side-key', key => (isOn(key) ? 'on' : 'off')],
     // What opens and closes inside a box: a treemap's levels, a fact sheet's sections, the

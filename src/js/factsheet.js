@@ -1,14 +1,14 @@
 // factsheet.js - Fact sheets: every number the page has on a bloc, in sections. The
 // government window (government.js) shows the bloc the player governs on one page, every
-// section of it, with the controls the player governs with: the policy levels, the
-// coalition and the stances (game.js makes the moves); the event window (events.js) shows
-// the event the bloc faces, with the keys that answer a dilemma; and the data side of a
-// bloc's POI popup (pois.js) shows a preview of it (below), read only. Each section's first
-// node carries its name (data-section), so a window can open scrolled to it. The bloc played
-// shows live; any other bloc shows as a game with it would start, so without how its numbers
-// move. In the sheets' words, every name goes with its icon before it (keyMark and markKeys,
-// game-news.js), as in the lists, and as the data files' texts name the keys ({key}); a
-// native tooltip says the names alone (plainText).
+// section of it, with the controls the player governs with: the policy levels, who holds the
+// statutes, the coalition and the stances (game.js makes the moves); the event window
+// (events.js) shows the event the bloc faces, with the keys that answer a dilemma; and the
+// data side of a bloc's POI popup (pois.js) shows a preview of it (below), read only. Each
+// section's first node carries its name (data-section), so a window can open scrolled to it.
+// The bloc played shows live; any other bloc shows as a game with it would start, so without
+// how its numbers move. In the sheets' words, every name goes with its icon before it (keyMark
+// and markKeys, game-news.js), as in the lists, and as the data files' texts name the keys
+// ({key}); a native tooltip says the names alone (plainText).
 //
 // SECTIONS
 //   event       the event of the last turn, or the dilemma waiting for a choice: its quote
@@ -48,6 +48,12 @@
 //               and the popularity, the iggy's figure what it costs, and its mark where its
 //               approval would head; each opens on who they are and what moves their
 //               approval, as a flow
+//   statutes    who holds each of the statutes, by the name of the claim in force, over a
+//               strip of the iggys that claim it, a part each, the holder's lit; with
+//               controls, the others' are tinted by how a vote to hand it over would go, and
+//               each is a key that picks its claim, for an enact key to enact; each opens on
+//               what it is, what the claim in force does, or what the one picked would do in
+//               its place, as a flow, and how the iggys would vote on that
 //   policies    each policy's level, by the name of the step it is in, and the money it
 //               earns or spends a turn; with controls, the level is a slider, cut where
 //               one step ends and the next begins and tinted by how a vote to enter each
@@ -63,24 +69,25 @@
 //   A bloc's preview (POI_SECTIONS, isPreview) is for choosing one to play: how it stands,
 //   at a glance, and not how it moves. It has the government's numbers and its coalition; the
 //   stats; how its people split between the affys; the situations it starts in or near,
-//   without their bars; and the iggys, with the strip of their clout, and without
-//   their keys and their past. A press on a stat, an affy, a situation or an iggy still
-//   opens the rest. Its policies and its budget are left to the government window.
+//   without their bars; the iggys, with the strip of their clout, and without their keys and
+//   their past; and who holds its statutes, by their icons. A press on a stat, an affy, a
+//   situation, an iggy or a statute still opens the rest. Its policies and its budget are left
+//   to the government window.
 //
 // Each section's title bar goes by its icon, and says at its end what the section comes to
 // (titleBar); a press on it folds the section away under it, or unfolds it (foldable), which
 // is remembered between visits. What opens and closes eases (unfold.js). The numbers at a
-// glance are gauges (gauges.js), the top bar's own; the situations, the events, the iggys
-// and the policies all have one shape (entry). What moves what is drawn rather than told: a
-// flow has the thing's icon in the middle, with links that run into it from what moves it,
-// and out of it to what it moves (flow), as the market links of a bloc or a corp do in the
-// market window (feed-panels.js). The iggys' section is live (LIVE_PARTS): made once and kept
-// across the sheet's renders, so the strip of the clout moves from turn to turn; the rest are
-// made anew on every render. A number's change is how far it moved last turn, as in the top
-// bar, or what the next one adds; its sparkline runs over the turns played so far, as far
-// back as the game keeps them (game.js TRAIL_LENGTH).
+// glance are gauges (gauges.js), the top bar's own; the situations, the events, the iggys,
+// the statutes and the policies all have one shape (entry). What moves what is drawn rather
+// than told: a flow has the thing's icon in the middle, with links that run into it from what
+// moves it, and out of it to what it moves (flow), as the market links of a bloc or a corp do
+// in the market window (feed-panels.js). The iggys' section is live (LIVE_PARTS): made once
+// and kept across the sheet's renders, so the strip of the clout moves from turn to turn; the
+// rest are made anew on every render. A number's change is how far it moved last turn, as in
+// the top bar, or what the next one adds; its sparkline runs over the turns played so far, as
+// far back as the game keeps them (game.js TRAIL_LENGTH).
 import { playSound } from './audio.js';
-import { applyChoice, applyGovernment, applyPolicy, applyStance, lastMove, subscribeGame } from './game.js';
+import { applyChoice, applyGovernment, applyPolicy, applyStance, applyStatute, lastMove, subscribeGame } from './game.js';
 import {
     affyIcon, APPROVAL, CAPITAL, CLOUT, describeFall, formatMoney, formatTurnDate, formatVote, iggyIcon, iggyName, iconMark,
     iconText, keyMark, keyName, kindIcon, lawText, markKeys, measureMark, moneyParts, numberIcon, plainText, regimeMark, revoltMark, stepName,
@@ -99,16 +106,16 @@ import { easeStrip, setPart, stripPart } from './strip.js';
 import { appendSvg } from './svg.js';
 import { easeHeight, settle, unfold } from './unfold.js';
 import {
-    budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, cloutShares, cloutTier, collectionOf,
+    budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, claimOf, cloutShares, cloutTier, collectionOf,
     costFactorOf, debtLimitOf, governmentChangeCost, growthOf, ideologyOf, lawPassChance, lawVote, moodOf,
-    outputTargetOf, policyChangeCost, policyPush, revoltChance, situationsOf, stepOf, supportOf
+    outputTargetOf, policyChangeCost, policyPush, revoltChance, situationsOf, statuteChangeCost, stepOf, supportOf
 } from '../engine/world.js';
 
-export const SECTIONS = ['event', 'government', 'stats', 'affys', 'situations', 'events', 'iggys', 'policies', 'budget'];
+export const SECTIONS = ['event', 'government', 'stats', 'affys', 'situations', 'events', 'iggys', 'statutes', 'policies', 'budget'];
 // What a POI popup shows of a bloc, as a preview (isPreview): some of the government window's
 // sections (government.js GOVERNMENT_SECTIONS), in the same order, each brought down to how
 // the bloc stands.
-export const POI_SECTIONS = ['government', 'stats', 'affys', 'situations', 'iggys'];
+export const POI_SECTIONS = ['government', 'stats', 'affys', 'situations', 'iggys', 'statutes'];
 
 // An iggy leans toward an affy once its ideology toward it reaches this.
 const LEANING = 0.15;
@@ -133,8 +140,8 @@ const HUB_ROWS = 1.4;
 // How long the rest of the sheet waits for a move that a live section shows by itself
 // (makeMove), in ms: until all that sets moving there is at rest (factsheet.css, strip.js).
 const MOVE_MS = 700;
-// The icon of the key that enacts a policy move, and the parts of it that move on their own
-// (factsheet.css).
+// The icon of the key that enacts a move on a policy or a statute, and the parts of it that
+// move on their own (factsheet.css).
 const ENACT_ICON = 'assets/btn/enact.svg';
 const ENACT_PARTS = ['frame', 'line', 'stamp'];
 
@@ -150,7 +157,7 @@ const priced = (label, amount) => (Math.round(amount * 10) > 0 ? `${label} ${cap
 const ERRORS = {
     over: 'Your government has fallen.',
     loading: 'The game is still loading.',
-    pending: 'A law for this policy is already on its way.',
+    pending: 'A law for it is already on its way.',
     capital: `Not enough ${CAPITAL}.`,
     marginal: 'Too little clout to govern.',
     iggys: 'A government needs at least one iggy.',
@@ -197,6 +204,10 @@ function signed(names, isGood, state, words) {
     node.append(signOf(isGood, state), element('span', '', String(names.length)));
     return labelled(node, `${words}: ${names.join(', ')}`);
 }
+
+// The nodes of a line made of parts, each { text, className }, in the color of what it means,
+// if it has one.
+const partNodes = parts => parts.flatMap(({ text, className }) => (className ? [element('span', className, text)] : iconText(text)));
 
 // A bloc's popularity, as text: the vote, where there are elections.
 const popularityText = ({ model, bloc }, popularity) => (model.regimeById.get(bloc.regime)?.elections ? formatVote(popularity) : percent(popularity));
@@ -304,10 +315,10 @@ function factLine(facts) {
 const createBar = () => createMeter('factsheet-bar');
 const bar = look => createBar().fill(look);
 
-// An entry, the one shape of the situations, the events, the iggys and the policies
-// (.factsheet-entry): its name after its icon, with its figure at the end of the line, and
-// under them a bar with its level after it. A press anywhere on it, but on its controls,
-// opens its details. options:
+// An entry, the one shape of the situations, the events, the iggys, the statutes and the
+// policies (.factsheet-entry): its name after its icon, with its figure at the end of the
+// line, and under them a bar with its level after it. A press anywhere on it, but on its
+// controls, opens its details. options:
 //   id, icon, name, title   its key, its icon, its name and the name's tooltip
 //   banner                  what stands before both of its lines in place of the icon, if
 //                           anything: an iggy's banner
@@ -318,8 +329,9 @@ const bar = look => createBar().fill(look);
 //                           (game-news.js), or either alone; and their tooltip, the name
 //                           otherwise
 //   before                  what else goes before the bar, if anything
-//   gauge, level            the bar itself, or a slider, and its level, as text or a node;
-//                           with no gauge, the entry is its first line alone
+//   gauge, level            the bar itself, or a slider or a strip in its place, and its
+//                           level, if it has one, as text or a node; with no gauge, the entry
+//                           is its first line alone
 //   after                   what goes after the level, if anything
 //   className               its variation
 //   fill                    makes its details' content
@@ -344,7 +356,9 @@ function entry(openDetails, { id, icon, name, title, banner = null, beside = [],
             subject.title = plainText(ofTitle);
             line.append(subject);
         });
-        line.append(...before, gauge, typeof level === 'string' ? element('span', 'factsheet-entry-level', level) : level, ...after);
+        line.append(...before, gauge);
+        if (level) line.append(typeof level === 'string' ? element('span', 'factsheet-entry-level', level) : level);
+        line.append(...after);
         node.append(line);
     }
     const details = detailsOf(id, openDetails, fill, shown => {
@@ -462,7 +476,8 @@ function iggyPushes(ctx, iggys, least = STILL) {
 
 // What pushes a stat or an iggy's approval, through the effects that reach it, by that one's
 // trend: the stats and the numbers the engine works out (model.js DERIVED_KEYS), the
-// policies, in force or not, and the situations and the events while they last.
+// policies, in force or not, the claims in force, and the situations and the events while
+// they last.
 function moversOf(ctx, key, trend = 'positive') {
     const { model, bloc } = ctx;
     const pushes = new Map();
@@ -472,7 +487,7 @@ function moversOf(ctx, key, trend = 'positive') {
     // An affy's policy pleases and angers the iggys by their ideology as well.
     if (model.iggyById.has(key)) model.policies.forEach(({ id }) => pushes.set(id, policyPush(bloc, model, id, key, 1)));
     const isPolicy = from => model.policyById.has(from);
-    const passes = from => ['situation', 'event', 'choice'].includes(model.kinds.get(from));
+    const passes = from => ['claim', 'situation', 'event', 'choice'].includes(model.kinds.get(from));
     return [...pushes]
         .filter(([from, push]) => Math.abs(push) >= NOTICEABLE_PUSH && (bloc.values[from] > 0 || !passes(from)))
         .map(([from, push]) => {
@@ -559,8 +574,8 @@ export function flow(icon, level, left, right, { className = '', chipOf = effect
     return node;
 }
 
-// The flow of something that only moves others, a policy, a situation or an event: the stats
-// it pushes on the left, the iggys on the right.
+// The flow of something that only moves others, a policy, a claim to a statute, a situation or
+// an event: the stats it pushes on the left, the iggys on the right.
 function outflow(icon, level, stats, iggys) {
     return flow(icon, level, { pushes: stats, label: 'Stats it moves' }, { pushes: iggys, label: 'Iggys it moves' });
 }
@@ -1342,6 +1357,247 @@ function iggysPart(blocKey, view) {
     return part;
 }
 
+// ----------------------------------------------------------------- laws
+
+// How a law would go now (lawPassChance, world.js), a policy's to a level or a statute's to a
+// claim, as the tone of what it means: likelier to pass than not, or to fail.
+const voteTone = chance => (chance < 0.5 ? 'negative' : 'positive');
+
+// Its chance, as a part of a line (partNodes).
+function chancePart({ model, bloc }, id, to) {
+    const chance = lawPassChance(bloc, model, id, to);
+    return { text: `${percent(chance)} to pass`, className: `is-${voteTone(chance)}` };
+}
+
+// What a change costs in political capital, at the end of a line, as its last parts; what comes
+// after it, if anything (rest), goes before the point.
+function costParts({ bloc }, capital, rest = []) {
+    const className = capital > bloc.capital ? 'is-negative' : '';
+    return [
+        { text: capitalAmount(capital), className },
+        ...rest,
+        { text: className ? `; not enough ${CAPITAL}.` : '.', className }
+    ];
+}
+
+// A law on its way, in words: what it would do, and the turns left to its vote, with its
+// chance to pass, as things stand.
+function pendingText({ model, bloc }, law) {
+    return `${lawText(model, law)} is on its way: ${plural(law.turnsLeft, 'turn')} left, ${percent(lawPassChance(bloc, model, law.key, law.to))} to pass.`;
+}
+
+// The turns left to a law's vote (countdown.js), then its sign, which is that of neither good
+// news nor bad.
+function votedIn(turns) {
+    const node = element('span', 'factsheet-entry-vote');
+    node.append(countdown(turns), signOf(null, 'looming'));
+    return labelled(node, `Comes to the vote in ${plural(turns, 'turn')}`);
+}
+
+// The laws on their way for the policies, or for the statutes (byId, model.js), for their title
+// bar (signed).
+function lawsTally({ bloc }, byId) {
+    const laws = bloc.laws.filter(law => byId.has(law.key)).map(law => `${byId.get(law.key).name} in ${plural(law.turnsLeft, 'turn')}`);
+    return signed(laws, null, 'looming', laws.length === 1 ? '1 law on its way' : `${laws.length} laws on their way`);
+}
+
+// The vote on a law, as it would go now (lawVote, world.js): all of its weight in a strip
+// (stripPart), the iggys for the law first, in green, and the ones against it last, in red,
+// the deeper the surer, with a mark in the middle (factsheet.css). Its words are in its
+// tooltips, and in its label for a screen reader.
+function voteStrip(ctx, id, to) {
+    const { model, bloc } = ctx;
+    const strip = element('div', 'factsheet-strip has-middle');
+    const sides = { positive: ['For it', []], neutrale: ['Undecided', []], negative: ['Against it', []] };
+    lawVote(bloc, model, id, to).votes.sort((a, b) => b.stance - a.stance).forEach(({ id: voter, weight, stance }) => {
+        const lead = stance - 0.5;
+        const tone = Math.abs(lead) < UNDECIDED ? 'neutrale' : lead > 0 ? 'positive' : 'negative';
+        const [side, names] = sides[tone];
+        names.push(ctx.name(voter));
+        strip.append(stripPart(element('span'), iggyIcon(voter), {
+            share: weight,
+            depth: Math.abs(lead * 2),
+            tone,
+            title: `${ctx.name(voter)}: ${side.toLowerCase()}, with ${percent(weight)} of the vote`
+        }));
+    });
+    strip.setAttribute('role', 'img');
+    strip.setAttribute('aria-label', Object.values(sides).filter(([, names]) => names.length).map(([side, names]) => `${side}: ${names.join(', ')}.`).join(' '));
+    return strip;
+}
+
+// The enact key of a policy or a statute, by its id and name: a press makes the change set
+// beside it (make), and says why if the engine refuses it (refused, given its error). It rests
+// until it is set to one, which it can enact if the capital covers it (set); hint: how to set
+// one, until then; law: the one on its way, if there is one, which takes its place. It stamps
+// as it enacts (factsheet.css), which the one that takes its place in the render that follows
+// shows (view.enacted).
+function enactKey(view, { id, name, law, hint, make, refused }) {
+    const button = key('factsheet-enact', `enact:${id}`, () => {
+        view.enacted = id;
+        const error = make();
+        if (!error) return;
+        view.enacted = null;
+        playSound('refuse');
+        refused(error);
+    });
+    button.setAttribute('aria-label', `Enact ${name}`);
+    button.append(...ENACT_PARTS.map(part => iconImage(ENACT_ICON, `is-${part}`)));
+    button.classList.toggle('is-enacted', view.enacted === id);
+    const set = (isChange, isCovered = false) => {
+        button.disabled = !(isChange && isCovered);
+        button.title = isChange ? 'Enact this change, as its details show it' : hint;
+    };
+    set(false);
+    if (law) button.title = 'A law for it is already on its way';
+    return { button, set };
+}
+
+// ----------------------------------------------------------------- statutes
+
+// What a claim to a statute moves, as a flow, round its iggy's icon: the stats it does good and
+// harm, and the iggy itself, which it pleases; and in the place of another (instead), if there
+// is one, less all that the other did, which leaves with it, so the one that loses the statute
+// shows as well.
+function claimFlow(ctx, claim, instead = null) {
+    const { model } = ctx;
+    const pushes = new Map();
+    [[claim, 1], [instead, -1]].forEach(([one, way]) => (one ? model.outgoing.get(one.id) : []).forEach(effect => {
+        pushes.set(effect.toKey, (pushes.get(effect.toKey) ?? 0) + way * reachOf(effect));
+    }));
+    const stats = model.stats.filter(({ id }) => Math.abs(pushes.get(id) ?? 0) >= STILL)
+        .map(({ id, trend }) => pushOf(ctx, id, pushes.get(id), trend));
+    return outflow(iggyIcon(claim.iggy), 1, stats, iggyPushes(ctx, pushes));
+}
+
+// The statutes, each an entry: the claim in force after its own name, and in place of a bar,
+// the iggys that claim it in a strip (strip.js), a part each and all as wide, the holder's lit,
+// with its symbol dark on it, as an iggy's banner in the coalition is. With controls, the
+// others' are tinted by how a vote to hand the statute over to them would go, as the steps of
+// a policy's slider are; each part is a key, whose claim the entry names while it is pointed
+// at, in the color of that vote, and which picks it: the entry then reads as that claim, and
+// opens on it, for an enact key to enact; the holder's, or a second press, takes it back.
+// While a law is on its way, the entry reads as it would have it, with the turns left to its
+// vote before the strip, and the part it goes to framed. Its details have what the statute is,
+// what the claim in force is, or the one picked, what handing it over takes, how the iggys
+// would vote on it, and what that moves (claimFlow). A preview shows the holder's icon alone,
+// in place of the strip. The title bar counts the laws on their way, and the statutes each
+// holder has, the one with the most first.
+function statutesSection(ctx, view) {
+    const { model, bloc } = ctx;
+    const holders = new Map();
+    const nodes = model.statutes.flatMap(statute => {
+        const held = claimOf(bloc, model, statute.id);
+        holders.set(held.iggy, [...(holders.get(held.iggy) ?? []), statute.name]);
+        const law = bloc.laws.find(item => item.key === statute.id);
+        const hasKeys = ctx.controls && !law;
+        const cost = statuteChangeCost(bloc, model);
+        // The claim the entry reads as: the one the law on its way is for, or else the one
+        // picked, or the one in force.
+        let shown = law ? model.claimById.get(law.to) : held;
+        const claimText = element('span', 'factsheet-step');
+
+        // How each part of the strip looks: tinted by the vote on it, where there may be one.
+        const looks = new Map(statute.claims.map(claim => {
+            const isVoted = claim !== held && ctx.controls && (!law || claim === shown);
+            const chance = isVoted ? lawPassChance(bloc, model, statute.id, claim.id) : null;
+            const stands = claim === held ? ', in force' : isVoted ? `, ${percent(chance)} to pass` : '';
+            return [claim, {
+                share: 1 / statute.claims.length,
+                depth: isVoted ? Math.abs(chance * 2 - 1) : 0,
+                tone: isVoted ? voteTone(chance) : '',
+                title: `${ctx.name(claim.iggy)}: ${claim.name}${stands}`
+            }];
+        }));
+        const strip = element('div', 'factsheet-strip');
+        strip.setAttribute('role', hasKeys ? 'group' : 'img');
+        strip.setAttribute('aria-label', hasKeys ? `Who is to hold ${statute.name}` : `${[...looks.values()].map(({ title }) => title).join('. ')}.`);
+        const parts = new Map([...looks].map(([claim, look]) => {
+            const part = stripPart(hasKeys ? key('btn-plain', `claim:${claim.id}`, () => pick(claim)) : element('span'), iggyIcon(claim.iggy), look);
+            part.classList.toggle('is-held', claim === held);
+            if (hasKeys) {
+                part.setAttribute('aria-label', look.title);
+                part.addEventListener('pointerenter', () => read(claim));
+                part.addEventListener('pointerleave', () => read(shown));
+            }
+            return [claim, part];
+        }));
+        strip.append(...parts.values());
+
+        const enact = !ctx.controls ? null : enactKey(view, {
+            id: statute.id, name: statute.name, law,
+            hint: 'Pick who is to hold it, then enact the change',
+            make: () => applyStatute(statute.id, shown.id),
+            refused: error => {
+                details.open();
+                details.box.querySelector('.factsheet-details-change').replaceChildren(element('span', 'is-negative', errorText(error)));
+            }
+        });
+
+        // Has the entry name a claim, in the color of the vote on it: the one shown, or the one
+        // pointed at.
+        const read = claim => {
+            claimText.textContent = claim.name;
+            claimText.className = `factsheet-step${hasKeys && claim !== held ? ` is-${looks.get(claim).tone}` : ''}`;
+        };
+        // Has all of it stand as the claim shown.
+        const show = () => {
+            const isChange = shown !== held;
+            read(shown);
+            parts.forEach((part, claim) => {
+                setPart(part, { ...looks.get(claim), isAimed: isChange && claim === shown });
+                if (hasKeys) part.setAttribute('aria-pressed', String(claim === shown));
+            });
+            if (hasKeys) enact.set(isChange, cost <= bloc.capital);
+        };
+        const pick = claim => {
+            const last = shown;
+            shown = claim === shown ? held : claim;
+            show();
+            if (shown !== last) easeHeight(details.box.firstElementChild, details.refresh);
+            details.open();
+        };
+        show();
+
+        const takes = `a law over ${plural(model.rules.statutes.turns, 'turn')}`;
+        const changeParts = () => (law ? [{ text: pendingText(ctx, law) }]
+            : shown === held ? [{ text: `Handing it over takes ${takes}, for ` }, ...costParts(ctx, cost)]
+                : [{ text: `Handing it over: ${takes}, ` }, chancePart(ctx, statute.id, shown.id), { text: ', ' }, ...costParts(ctx, cost)]);
+        const holder = element('span', 'factsheet-entry-figure', iconMark(iggyIcon(held.iggy)));
+        const { nodes: made, details } = entry(view.openDetails, {
+            id: statute.id,
+            icon: kindIcon('statute'),
+            name: statute.name,
+            title: 'What it is, what whoever holds it does with it, and what handing it over takes',
+            beside: [claimText],
+            figure: ctx.isPreview ? labelled(holder, `Held by ${ctx.name(held.iggy)}`) : '',
+            before: law ? [votedIn(law.turnsLeft)] : [],
+            gauge: ctx.isPreview ? null : strip,
+            after: enact ? [enact.button] : [],
+            fill: () => {
+                const change = element('p', 'factsheet-details-change');
+                change.append(...partNodes(changeParts()));
+                return [
+                    element('p', 'factsheet-details-label', ctx.marks(statute.desc)),
+                    element('p', 'factsheet-details-label', `${ctx.mark(shown.id)}: ${ctx.marks(shown.desc)}`),
+                    ...(ctx.controls ? [change] : []),
+                    ...(shown === held ? [] : [voteStrip(ctx, statute.id, shown.id)]),
+                    claimFlow(ctx, shown, shown === held ? null : held)
+                ];
+            }
+        });
+        return made;
+    });
+    const info = [
+        lawsTally(ctx, model.statuteById),
+        ...[...holders].sort(([, a], [, b]) => b.length - a.length).map(([id, names]) => labelled(
+            element('span', '', `${iconMark(iggyIcon(id))}\u00a0${names.length}`),
+            `${ctx.name(id)}: ${names.join(', ')}`
+        ))
+    ];
+    return [listed({ text: 'Statutes', icon: kindIcon('statute'), info }, 'factsheet-entries', nodes)];
+}
+
 // ----------------------------------------------------------------- policies
 
 // What more of a policy moves, as a flow, at a level of it: the stats its effects push, an
@@ -1382,8 +1638,8 @@ function votesTrack({ model, bloc }, policy) {
     const { steps } = model.rules.laws;
     const now = stepOf(bloc.values[policy.id], model);
     const colors = steps.map((top, index) => {
-        const lead = index + 1 === now || !policy.turns ? 0 : lawPassChance(bloc, model, policy.id, top) * 2 - 1;
-        const color = `color-mix(in srgb, var(--clr-${lead < 0 ? 'negative' : 'positive'}) ${Math.round(Math.abs(lead) * VOTE_TINT)}%, var(--clr-border))`;
+        const chance = index + 1 === now || !policy.turns ? 0.5 : lawPassChance(bloc, model, policy.id, top);
+        const color = `color-mix(in srgb, var(--clr-${voteTone(chance)}) ${Math.round(Math.abs(chance * 2 - 1) * VOTE_TINT)}%, var(--clr-border))`;
         return `${color} ${(steps[index - 1] ?? 0) * 100}% ${top * 100}%`;
     });
     return `linear-gradient(to right, ${colors.join(', ')})`;
@@ -1400,42 +1656,15 @@ function votesText({ model, bloc }, policy) {
     }).join('\n');
 }
 
-// The vote on a law moving a policy to a level, as it would go now (lawVote, world.js): all of
-// its weight in a strip (stripPart), the iggys for the law first, in green, and the ones
-// against it last, in red, the deeper the surer, with a mark in the middle (factsheet.css).
-// Its words are in its tooltips, and in its label for a screen reader.
-function voteStrip(ctx, policy, level) {
-    const { model, bloc } = ctx;
-    const strip = element('div', 'factsheet-strip has-middle');
-    const sides = { positive: ['For it', []], neutrale: ['Undecided', []], negative: ['Against it', []] };
-    lawVote(bloc, model, policy.id, level).votes.sort((a, b) => b.stance - a.stance).forEach(({ id, weight, stance }) => {
-        const lead = stance - 0.5;
-        const tone = Math.abs(lead) < UNDECIDED ? 'neutrale' : lead > 0 ? 'positive' : 'negative';
-        const [side, names] = sides[tone];
-        names.push(ctx.name(id));
-        strip.append(stripPart(element('span'), iggyIcon(id), {
-            share: weight,
-            depth: Math.abs(lead * 2),
-            tone,
-            title: `${ctx.name(id)}: ${side.toLowerCase()}, with ${percent(weight)} of the vote`
-        }));
-    });
-    strip.setAttribute('role', 'img');
-    strip.setAttribute('aria-label', Object.values(sides).filter(([, names]) => names.length).map(([side, names]) => `${side}: ${names.join(', ')}.`).join(' '));
-    return strip;
-}
-
-// What changing a policy costs and brings, as parts of a line ({ text, className }): with
+// What changing a policy costs and brings, as parts of a line (partNodes): with
 // a law on its way, that law; with the slider moved (target, from 0 to 1), the move to it:
 // whether it is done at once or is a law (its turns and its chance), its capital, and what it
 // does to the balance a turn; otherwise what it takes to move it.
 function changeParts(ctx, policy, target) {
     const { model, bloc } = ctx;
     const level = bloc.values[policy.id];
-    const law = bloc.laws.find(entry => entry.policyId === policy.id);
-    if (law) {
-        return [{ text: `${lawText(model, law)} is on its way: ${plural(law.turnsLeft, 'turn')} left, ${percent(lawPassChance(bloc, model, policy.id, law.level))} to pass.` }];
-    }
+    const law = bloc.laws.find(entry => entry.key === policy.id);
+    if (law) return [{ text: pendingText(ctx, law) }];
     const takes = `a law over ${plural(policy.turns, 'turn')}`;
     if (target === null || Math.abs(target - level) < STILL) {
         if (!policy.turns) return [{ text: 'It moves at once.' }];
@@ -1443,51 +1672,35 @@ function changeParts(ctx, policy, target) {
         return [{ text: `It moves at once within ${stepName(model, policy.id, level) || 'its step'}; any other step takes ${takes}.` }];
     }
     const change = policyChangeCost(bloc, model, policy.id, target);
-    const affordable = change.capital <= bloc.capital;
     const { balance } = budgetOf(bloc, model);
     const money = budgetOf({ ...bloc, values: { ...bloc.values, [policy.id]: target } }, model).balance - balance;
     const step = stepName(model, policy.id, target);
     const parts = [{ text: target ? `To ${percent(target)}${step ? `, ${step}` : ''}: ` : 'Ending it: ' }];
-    if (change.law) {
-        const chance = lawPassChance(bloc, model, policy.id, target);
-        parts.push({ text: `${takes}, ` }, { text: `${percent(chance)} to pass`, className: chance < 0.5 ? 'is-negative' : 'is-positive' }, { text: ', ' });
-    } else {
-        parts.push({ text: 'at once, ' });
-    }
-    parts.push({ text: capitalAmount(change.capital), className: affordable ? '' : 'is-negative' });
-    if (Math.abs(money) >= 0.05) parts.push({ text: ', ' }, { text: `${ctx.money(money, true)} a turn`, className: money > 0 ? 'is-positive' : 'is-negative' });
-    parts.push({ text: affordable ? '.' : `; not enough ${CAPITAL}.`, className: affordable ? '' : 'is-negative' });
-    return parts;
+    if (change.law) parts.push({ text: `${takes}, ` }, chancePart(ctx, policy.id, target), { text: ', ' });
+    else parts.push({ text: 'at once, ' });
+    const earned = Math.abs(money) < 0.05 ? [] : [{ text: ', ' }, { text: `${ctx.money(money, true)} a turn`, className: money > 0 ? 'is-positive' : 'is-negative' }];
+    return [...parts, ...costParts(ctx, change.capital, earned)];
 }
 
 // The color of the money a policy or a line of the budget earns, or spends.
 const moneyClass = amount => (!amount ? 'is-dimmed' : amount > 0 ? 'is-positive' : 'is-negative');
 
-// The turns left to a law's vote (countdown.js), then its sign, which is that of neither good
-// news nor bad.
-function votedIn(turns) {
-    const node = element('span', 'factsheet-entry-vote');
-    node.append(countdown(turns), signOf(null, 'looming'));
-    return labelled(node, `Comes to the vote in ${plural(turns, 'turn')}`);
-}
-
 // The policies, each an entry: the name of the step it is in after its own, its level in a
 // bar, cut at its steps (stepCuts), and the money it earns or spends a turn; while a law on
 // it is on its way, the turns left to its vote before the bar (votedIn). With controls, the bar
 // is a slider, tinted by how the votes would go (votesTrack), and an enact key enacts what it is
-// set to, and a move of the slider opens the details: what the policy is, what the change
-// costs and brings, how the iggys would vote on it, if it takes a law (voteStrip), and what
-// more of it moves (policyFlow), which grows stronger and weaker with the slider. The key
-// stamps as it enacts (factsheet.css), which the one that takes its place in the render that
-// follows shows (view.enacted). A bloc not played shows the ones in force alone. The title
-// bar counts the laws on their way, and the policies in force, out of all of them.
+// set to (enactKey), and a move of the slider opens the details: what the policy is, what the
+// change costs and brings, how the iggys would vote on it, if it takes a law (voteStrip), and
+// what more of it moves (policyFlow), which grows stronger and weaker with the slider. A bloc
+// not played shows the ones in force alone. The title bar counts the laws on their way, and the
+// policies in force, out of all of them.
 function policiesSection(ctx, view) {
     const { model, bloc } = ctx;
     const amounts = new Map(budgetOf(bloc, model).lines.map(line => [line.key, line.amount]));
     const nodes = model.policies.filter(policy => ctx.isPlayer || bloc.values[policy.id]).flatMap(policy => {
         const level = bloc.values[policy.id];
-        const law = bloc.laws.find(item => item.policyId === policy.id);
-        const shown = law ? law.level : level;
+        const law = bloc.laws.find(item => item.key === policy.id);
+        const shown = law ? law.to : level;
         const amount = amounts.get(policy.id) ?? 0;
         const levelText = element('span', 'factsheet-entry-level', percent(shown));
         const stepText = element('span', 'factsheet-step', stepName(model, policy.id, shown));
@@ -1497,11 +1710,10 @@ function policiesSection(ctx, view) {
         // vote where it takes none. As a vote comes or goes, the details open already ease to
         // the height that leaves them.
         const showChange = target => {
-            changeLine.replaceChildren(...changeParts(ctx, policy, target)
-                .flatMap(part => (part.className ? [element('span', part.className, part.text)] : iconText(part.text))));
-            const voted = law ? law.level : target !== null && policyChangeCost(bloc, model, policy.id, target).law ? target : null;
+            changeLine.replaceChildren(...partNodes(changeParts(ctx, policy, target)));
+            const voted = law ? law.to : target !== null && policyChangeCost(bloc, model, policy.id, target).law ? target : null;
             const showVote = () => {
-                voteHost.replaceChildren(...(voted === null ? [] : [voteStrip(ctx, policy, voted)]));
+                voteHost.replaceChildren(...(voted === null ? [] : [voteStrip(ctx, policy.id, voted)]));
                 voteHost.hidden = voted === null;
             };
             if (voteHost.parentElement && voteHost.hidden !== (voted === null)) easeHeight(voteHost.parentElement, showVote);
@@ -1527,14 +1739,15 @@ function policiesSection(ctx, view) {
             slider.dataset.focusKey = `slider:${policy.id}`;
             slider.setAttribute('aria-label', `${policy.name} level`);
             slider.setAttribute('aria-valuetext', [percent(shown), stepText.textContent].filter(Boolean).join(', '));
-            enact = element('button', 'factsheet-enact');
-            enact.type = 'button';
-            enact.dataset.focusKey = `enact:${policy.id}`;
-            enact.setAttribute('aria-label', `Enact ${policy.name}`);
-            enact.title = law ? 'A law for it is already on its way' : 'Move the slider, then enact the change';
-            enact.append(...ENACT_PARTS.map(part => iconImage(ENACT_ICON, `is-${part}`)));
-            enact.disabled = true;
-            enact.classList.toggle('is-enacted', view.enacted === policy.id);
+            enact = enactKey(view, {
+                id: policy.id, name: policy.name, law,
+                hint: 'Move the slider, then enact the change',
+                make: () => applyPolicy(policy.id, Number(slider.value) / 100),
+                refused: error => {
+                    details.open();
+                    changeLine.replaceChildren(element('span', 'is-negative', errorText(error)));
+                }
+            });
         }
         const gauge = slider ?? bar({ level: shown });
         if (!slider) gauge.style.setProperty('--meter-quarters', stepCuts(model, '#000', 'transparent'));
@@ -1550,7 +1763,7 @@ function policiesSection(ctx, view) {
             before: law ? [votedIn(law.turnsLeft)] : [],
             gauge,
             level: levelText,
-            after: enact ? [enact] : [],
+            after: enact ? [enact.button] : [],
             className: level || law ? '' : 'is-dimmed',
             fill: () => {
                 effects = policyFlow(ctx, policy, slider ? Number(slider.value) / 100 : shown);
@@ -1559,15 +1772,6 @@ function policiesSection(ctx, view) {
         });
         if (!slider) return [node, box];
 
-        enact.addEventListener('click', () => {
-            view.enacted = policy.id;
-            const error = applyPolicy(policy.id, Number(slider.value) / 100);
-            if (!error) return;
-            view.enacted = null;
-            playSound('refuse');
-            details.open();
-            changeLine.replaceChildren(element('span', 'is-negative', errorText(error)));
-        });
         // While it moves, the entry reads as the policy would at the slider's level: its
         // level, its step, in the color of how the vote to enter it would go, if it takes one,
         // and the money it would earn or spend a turn.
@@ -1578,7 +1782,7 @@ function policiesSection(ctx, view) {
             levelText.textContent = percent(value);
             stepText.textContent = stepName(model, policy.id, value);
             const change = policyChangeCost(bloc, model, policy.id, value);
-            stepText.className = `factsheet-step${change.law ? ` is-${lawPassChance(bloc, model, policy.id, value) < 0.5 ? 'negative' : 'positive'}` : ''}`;
+            stepText.className = `factsheet-step${change.law ? ` is-${voteTone(lawPassChance(bloc, model, policy.id, value))}` : ''}`;
             slider.setAttribute('aria-valuetext', [percent(value), stepText.textContent].filter(Boolean).join(', '));
             const projected = budgetOf({ ...bloc, values: { ...bloc.values, [policy.id]: value } }, model).lines.find(line => line.key === policy.id)?.amount ?? 0;
             figure.className = `factsheet-entry-figure ${moneyClass(projected)}`;
@@ -1586,16 +1790,13 @@ function policiesSection(ctx, view) {
             showChange(value);
             details.open();
             lightPolicy(ctx, policy, effects, value);
-            const moved = Math.abs(value - level) >= STILL;
-            enact.disabled = !moved || change.capital > bloc.capital;
-            enact.title = moved ? 'Enact this change, as its details show it' : 'Move the slider, then enact the change';
+            enact.set(Math.abs(value - level) >= STILL, change.capital <= bloc.capital);
         });
         return [node, box];
     });
     const inForce = model.policies.filter(policy => bloc.values[policy.id]).length;
-    const laws = bloc.laws.map(law => `${model.policyById.get(law.policyId).name} in ${plural(law.turnsLeft, 'turn')}`);
     const info = [
-        signed(laws, null, 'looming', laws.length === 1 ? '1 law on its way' : `${laws.length} laws on their way`),
+        lawsTally(ctx, model.policyById),
         labelled(element('span', '', `${inForce}/${model.policies.length}`), `${inForce} of ${model.policies.length} policies in force`)
     ];
     return [listed({ text: 'Policies', icon: kindIcon('policy'), info }, 'factsheet-entries', nodes)];
@@ -1776,9 +1977,9 @@ function eventSection(ctx) {
 // ----------------------------------------------------------------- the sheet
 
 // The sections made anew on every render, from a bloc's context. view: what the sheet
-// keeps across renders: what has its details open (openDetails), the policy just enacted, for
-// the next render alone (enacted), and the side of the budget whose lines show alone, if one
-// does (budgetSide).
+// keeps across renders: what has its details open (openDetails), the policy or the statute
+// whose change was just enacted, for the next render alone (enacted), and the side of the
+// budget whose lines show alone, if one does (budgetSide).
 const MADE = {
     event: ctx => eventSection(ctx),
     government: ctx => governmentSection(ctx),
@@ -1786,6 +1987,7 @@ const MADE = {
     affys: (ctx, view) => affysSection(ctx, view.openDetails),
     situations: (ctx, view) => situationsSection(ctx, view.openDetails),
     events: (ctx, view) => eventsSection(ctx, view.openDetails),
+    statutes: (ctx, view) => statutesSection(ctx, view),
     policies: (ctx, view) => policiesSection(ctx, view),
     budget: (ctx, view) => budgetSection(ctx, view)
 };

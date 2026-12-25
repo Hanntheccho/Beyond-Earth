@@ -6,7 +6,7 @@
 // icons; an affy's name in a bloc is what its followers there are called. In the middle of a text, a name goes with its icon before it,
 // as it does everywhere else, and political capital by its icon alone, after its amount, as
 // do an iggy's clout and approval (the marks, below). It also knows which section of the
-// government window each news item is about (NEWS_SECTIONS).
+// government window each news item is about (newsSection).
 import { percent } from './numbers.js';
 import { stepOf, turnDate } from '../engine/world.js';
 
@@ -21,9 +21,10 @@ export function iggyName(game, blocKey, iggyId) {
 // (assets/affys), each named after its id; of a number of the bloc's that has
 // one (assets/numbers): political capital, the reserves, legitimacy and popularity, and an
 // iggy's approval and clout, named after their keys; and of a kind of thing
-// (assets/kinds), which every stat but the affys, every policy, every situation and every event go by, a dilemma's options
-// with their event, and an iggy's revolt with the situations (revoltMark): "stat",
-// "policy", "situation" and "event". The market's blocs, corps
+// (assets/kinds), which every stat but the affys, every policy, every statute, every situation
+// and every event go by, a dilemma's options with their event, and an iggy's revolt with the
+// situations (revoltMark): "stat", "policy", "statute", "situation" and "event". A claim to a
+// statute goes by its iggy's. The market's blocs, corps
 // and goods go by theirs there too (bloc, corp and good), each named on its feed in
 // index.html (data-icon), and so does what a POI is about, in the title of its popup
 // (poi-data.js KIND_NAMES).
@@ -50,9 +51,9 @@ function movementName(game, blocKey, affy) {
 // and iconMark(path), any other icon, which comes before the name it goes with (keyMark), as in
 // the rows and the chips.
 // A text in the data files names a key as {key} (markKeys): a stat, an iggy, a policy, a
-// situation, an event or one of a dilemma's options, which reads as its icon, then its name
-// in the bloc. A native tooltip (title) and a screen reader's label hold text alone, so
-// plainText puts the marks back into words there.
+// statute or a claim to one, a situation, an event or one of a dilemma's options, which reads
+// as its icon, then its name in the bloc. A native tooltip (title) and a screen reader's label
+// hold text alone, so plainText puts the marks back into words there.
 export const CAPITAL = '{capital}';
 export const APPROVAL = '{approval}';
 export const CLOUT = '{clout}';
@@ -104,6 +105,8 @@ export function keyName(game, blocKey, key) {
         case 'stat': return { name: model.statById.get(key).name, icon: kindIcon('stat') };
         case 'iggy': return { name: iggyName(game, blocKey, key), icon: iggyIcon(key) };
         case 'policy': return { name: model.policyById.get(key).name, icon: kindIcon('policy') };
+        case 'statute': return { name: model.statuteById.get(key).name, icon: kindIcon('statute') };
+        case 'claim': return { name: model.claimById.get(key).name, icon: iggyIcon(model.claimById.get(key).iggy) };
         case 'situation': return { name: model.situationById.get(key).name, icon: kindIcon('situation') };
         case 'event': return { name: model.eventById.get(key).name, icon: kindIcon('event') };
         case 'choice': return { name: model.choiceById.get(key).name, icon: kindIcon('event') };
@@ -155,11 +158,13 @@ export function stepName(model, policyId, level) {
     return model.policyById.get(policyId)?.steps[stepOf(level, model) - 1] ?? '';
 }
 
-// A law on its way (world.js laws), in words: what it would do to its policy.
-export function lawText(model, { policyId, level }) {
-    if (!level) return 'A law to end it';
-    const step = stepName(model, policyId, level);
-    return `A law to bring it to ${percent(level)}${step ? `, ${step},` : ''}`;
+// A law on its way (world.js laws), in words: what it would do to its policy, or to its
+// statute.
+export function lawText(model, { key, to }) {
+    if (model.statuteById.has(key)) return `A law to hand it over to ${model.claimById.get(to).name}`;
+    if (!to) return 'A law to end it';
+    const step = stepName(model, key, to);
+    return `A law to bring it to ${percent(to)}${step ? `, ${step},` : ''}`;
 }
 
 // A vote, or the popularity that will be one: to a tenth of a percent, rounded down, so
@@ -206,8 +211,9 @@ export function formatTurnDate(model, turnNumber) {
 export function describeNews(game, item) {
     const { model, world } = game;
     const mark = key => keyMark(game, world.blocKey, key);
-    // A law, by its policy and the step it was to bring it into, or its level without one.
-    const law = () => `${mark(item.key)} to ${stepName(model, item.key, item.level) || percent(item.level)}`;
+    // A law, by its policy and the step it was to bring it into, or its level without one, or
+    // by its statute and the claim it was to hand it over to.
+    const law = () => `${mark(item.key)} to ${model.claimById.has(item.to) ? mark(item.to) : stepName(model, item.key, item.to) || percent(item.to)}`;
     switch (item.type) {
         case 'law-passed': return ['Law passed', law()];
         case 'law-failed': return ['Law failed', law()];
@@ -226,7 +232,8 @@ export function describeNews(game, item) {
 }
 
 // The government window's section (government.js GOVERNMENT_SECTIONS) that explains a news
-// item, by its type, for the headline that opens it (ticker.js).
+// item, by its type; newsSection() has it for the headline that opens it (ticker.js), which
+// for a law on a statute is the statutes'.
 export const NEWS_SECTIONS = {
     'law-passed': 'policies',
     'law-failed': 'policies',
@@ -241,6 +248,7 @@ export const NEWS_SECTIONS = {
     revolution: 'government',
     default: 'government'
 };
+export const newsSection = (model, { type, key }) => (model.statuteById.has(key) ? 'statutes' : NEWS_SECTIONS[type] ?? 'government');
 
 // How the government fell (world.over), in a few words with the date, the iggy or the
 // situation that brought it down with its icon (the marks, iconText); a revolt says which

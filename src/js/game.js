@@ -2,8 +2,9 @@
 // bloc with a profile. It loads the model (data/model) and the bloc tree
 // (data/bloc-data.json), takes up the saved game (save.js), or starts one with the bloc
 // chosen last (the rules' playerBloc on a first visit; storage.js), plays one turn of it
-// each time the turn key plays one (turn.js), and makes the player's moves: policy changes, coalition changes, the
-// stances toward the iggys (bolster or suppress), and the answer to a dilemma.
+// each time the turn key plays one (turn.js), and makes the player's moves: policy changes,
+// statutes handed over, coalition changes, the stances toward the iggys (bolster or suppress),
+// and the answer to a dilemma.
 // newGame() starts again, with the same bloc or another. Views follow it with
 // subscribeGame(): the top bar (top-bar.js), the turn panel (turn.js), the government
 // window (government.js), the event window (events.js), the ticker's headlines
@@ -23,7 +24,7 @@
 // past and its news are saved after every change, and a game taken up again plays on as it
 // would have, as the world keeps its place in the random numbers (rng.js).
 import { createModel, MODEL_FILES } from '../engine/model.js';
-import { choose, createWorld, growthOf, setGovernment, setPolicy, setStance, startingBlocs, turn } from '../engine/world.js';
+import { choose, createWorld, growthOf, setGovernment, setPolicy, setStance, setStatute, startingBlocs, turn } from '../engine/world.js';
 import { createRng } from '../engine/rng.js';
 import { holdLoadingScreen } from './loading-screen.js';
 import { keepSaved, saveSoon, savedPart, shortened } from './save.js';
@@ -216,6 +217,11 @@ function move(make) {
 // Moves the policy id to a level, from 0 to 1.
 export function applyPolicy(id, level) {
     return move(world => setPolicy(world, game.model, id, level));
+}
+
+// Hands the statute id over to the iggy of its claim claimId.
+export function applyStatute(id, claimId) {
+    return move(world => setStatute(world, game.model, id, claimId));
 }
 
 // Makes the iggys ids the coalition.

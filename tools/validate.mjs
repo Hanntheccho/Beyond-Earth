@@ -811,11 +811,12 @@ function checkViewWindows(html) {
             warn('modules', `src/js/government.js: GOVERNMENT_SECTIONS names "${section}", which is no fact sheet section (factsheet.js SECTIONS), so the window shows nothing for it`);
         });
     }
+    // By name, or by one of the names a condition picks from.
     listJs('src/js').forEach(rel => {
-        for (const match of read(abs(rel)).matchAll(/\bshowGovernmentSection\('([^']+)'\)/g)) {
-            if (!shown.includes(match[1])) {
-                warn('modules', `${rel} opens the government window on "${match[1]}", which is not in its GOVERNMENT_SECTIONS, so it opens unscrolled`);
-            }
+        for (const call of read(abs(rel)).matchAll(/\bshowGovernmentSection\((.*)\)/g)) {
+            [...call[1].matchAll(/'([^']+)'/g)].map(match => match[1]).filter(section => !shown.includes(section)).forEach(section => {
+                warn('modules', `${rel} opens the government window on "${section}", which is not in its GOVERNMENT_SECTIONS, so it opens unscrolled`);
+            });
         }
     });
 }
@@ -867,7 +868,8 @@ function checkTicker(html) {
 
 // Each kind of news the engine reports (world.js) needs its words (game-news.js
 // describeNews), or its headline shows the bare name of the kind, and the section of the
-// government window that explains it (NEWS_SECTIONS), or the headline opens the wrong one.
+// government window that explains it (NEWS_SECTIONS), or the headline opens the wrong one; and
+// so do the sections that newsSection() names on its own, as the statutes'.
 function checkNews() {
     const rels = { engine: 'src/engine/world.js', words: 'src/js/game-news.js', window: 'src/js/government.js' };
     if (Object.values(rels).some(rel => !exists(abs(rel)))) return;
@@ -895,6 +897,9 @@ function checkNews() {
     if (!shown) return; // checkViewWindows reports it.
     sections.forEach((section, kind) => {
         if (!quoted(shown).includes(section)) warn('modules', `${rels.words}: NEWS_SECTIONS opens the government window on "${section}" for "${kind}" news, which is not in its GOVERNMENT_SECTIONS, so it opens unscrolled`);
+    });
+    quoted(/^export const newsSection\b.*$/m.exec(words)?.[0] ?? '').filter(section => !quoted(shown).includes(section)).forEach(section => {
+        warn('modules', `${rels.words}: newsSection opens the government window on "${section}", which is not in its GOVERNMENT_SECTIONS, so it opens unscrolled`);
     });
 }
 
@@ -1308,8 +1313,8 @@ function checkRelations() {
 // ------------------------------------------------------------------ game model
 
 // data/model holds the political model that src/engine plays (data/model/model.md): the
-// shared rules, the stats, policies, iggys and effects every bloc has, and each bloc's
-// profile. The engine stops loading it at the first key it cannot resolve or formula it
+// shared rules, the stats, policies, statutes, iggys and effects every bloc has, and each
+// bloc's profile. The engine stops loading it at the first key it cannot resolve or formula it
 // cannot parse; this reports every problem at once, plus what loads but plays badly. It
 // uses the engine's own formula parser and key lists, so the two always agree.
 async function checkModel() {
@@ -1338,6 +1343,7 @@ async function checkModel() {
     };
     const stats = listOf('stats', 'stats');
     const policies = listOf('policies', 'policies');
+    const statutes = listOf('statutes', 'statutes');
     const iggys = listOf('iggys', 'iggys');
     const situations = listOf('situations', 'situations');
     const events = listOf('events', 'events');
@@ -1347,10 +1353,12 @@ async function checkModel() {
     const rulesAt = `${dir}/rules.json`;
     if (!rules) error('model', `${rulesAt} must be an object`);
 
-    // Stats, policies, iggys, situations, events with their options (choices) and the
-    // derived keys share one set of keys.
+    // Stats, policies, statutes with their claims, iggys, situations, events with their options
+    // (choices) and the derived keys share one set of keys. All but a statute's have a value
+    // to read, a claim's being whether it is the one in force.
     const kinds = new Map(DERIVED_KEYS.map(key => [key, 'derived']));
-    const keyKinds = 'a stat, policy, iggy, situation, event, choice or derived key';
+    const isRead = key => kinds.has(key) && kinds.get(key) !== 'statute';
+    const keyKinds = 'a stat, policy, claim, iggy, situation, event, choice or derived key';
     const label = (name, index, entry) => `${dir}/${name}.json ${name}[${index}]${typeof entry?.id === 'string' ? ` "${entry.id}"` : ''}`;
     const register = (entry, at, kind) => {
         if (!isObject(entry)) {
@@ -1368,6 +1376,13 @@ async function checkModel() {
     };
     [['stats', stats, 'stat'], ['policies', policies, 'policy'], ['iggys', iggys, 'iggy'], ['situations', situations, 'situation']].forEach(([name, items, kind]) => {
         items.forEach((entry, index) => register(entry, label(name, index, entry), kind));
+    });
+    const claimsOf = statute => (isObject(statute) && Array.isArray(statute.claims) ? statute.claims : []);
+    const claimLabel = (statuteAt, index, claim) => `${statuteAt} claims[${index}]${typeof claim?.id === 'string' ? ` "${claim.id}"` : ''}`;
+    statutes.forEach((statute, index) => {
+        const at = label('statutes', index, statute);
+        register(statute, at, 'statute');
+        claimsOf(statute).forEach((claim, claimIndex) => register(claim, claimLabel(at, claimIndex, claim), 'claim'));
     });
     const optionsOf = event => (isObject(event) && Array.isArray(event.options) ? event.options : []);
     const optionLabel = (eventAt, index, option) => `${eventAt} options[${index}]${typeof option?.id === 'string' ? ` "${option.id}"` : ''}`;
@@ -1406,7 +1421,7 @@ async function checkModel() {
             error('model', `${at}: expected a number, or a fromKey and a formula`);
             return;
         }
-        if (!kinds.has(rule.fromKey)) error('model', `${at}: fromKey "${rule.fromKey}" is not ${keyKinds}`);
+        if (!isRead(rule.fromKey)) error('model', `${at}: fromKey "${rule.fromKey}" is not ${keyKinds}`);
         checkFormula(rule.formula, at);
     };
     // Stats and iggy approval: a start and a speed. Each bloc's resting points are
@@ -1504,7 +1519,7 @@ async function checkModel() {
         // The cost is multiplied by this key's value each turn (world.js budgetOf).
         if (policy.scale !== undefined) {
             const kind = kinds.get(policy.scale);
-            if (!kind) error('model', `${at}: scale "${policy.scale}" is not a key`);
+            if (!isRead(policy.scale)) error('model', `${at}: scale "${policy.scale}" is not ${keyKinds}`);
             else if (kind !== 'stat' && kind !== 'derived') warn('model', `${at}: scale "${policy.scale}" is of kind "${kind}", so its cost follows that rather than a stat`);
             if (policy.cost === undefined) warn('model', `${at}: has a scale but no cost, so the scale does nothing`);
         }
@@ -1559,7 +1574,7 @@ async function checkModel() {
         const fromKind = kinds.get(effect.fromKey);
         const toKind = kinds.get(effect.toKey);
         const pushable = toKind === 'stat' || toKind === 'iggy';
-        if (!fromKind) error('model', `${at}: fromKey "${effect.fromKey}" is not ${keyKinds}`);
+        if (!isRead(effect.fromKey)) error('model', `${at}: fromKey "${effect.fromKey}" is not ${keyKinds}`);
         if (!toKind) error('model', `${at}: toKey "${effect.toKey}" is not a stat or iggy`);
         else if (!pushable) error('model', `${at}: toKey "${effect.toKey}" is a ${toKind} key; only stats and iggys can be pushed`);
         const inertia = effect.inertia ?? 0;
@@ -1590,6 +1605,69 @@ async function checkModel() {
         if (inertiaOk && inertia === 0) link(effect.fromKey, effect.toKey);
     });
 
+    // Statutes (src/engine/model.js): each is something that one iggy holds and others claim, and
+    // each claim is how its iggy would hold it, with a name, a line and what it does to the
+    // stats: one good and one harm, so there is always a reason to hand it on, and no last
+    // answer. A name is "The" and a word for a thing, and a claim's has no "The", so the two are
+    // told apart wherever they stand side by side.
+    const claimCounts = new Map(iggys.filter(iggy => kinds.get(iggy?.id) === 'iggy').map(iggy => [iggy.id, 0]));
+    const claimsAlike = new Map();
+    statutes.forEach((statute, index) => {
+        if (!isObject(statute)) return;
+        const at = label('statutes', index, statute);
+        if (typeof statute.desc !== 'string' || !statute.desc.trim()) warn('model', `${at}: has no desc, so its details do not say what it is`);
+        if (typeof statute.name === 'string' && !/^The \S+$/.test(statute.name)) warn('model', `${at}: its name "${statute.name}" is not "The" and one word, as every statute's is`);
+        const claims = claimsOf(statute);
+        if (!claims.length) error('model', `${at}: needs a list of claims, as one of them is always in force`);
+        else if (claims.length === 1) warn('model', `${at}: has a single claim, so there is nobody to hand it over to`);
+        const claimants = new Set();
+        claims.forEach((claim, claimIndex) => {
+            if (!isObject(claim)) return;
+            const where = claimLabel(at, claimIndex, claim);
+            if (kinds.get(claim.iggy) !== 'iggy') {
+                error('model', `${where}: iggy "${claim.iggy}" is not an iggy`);
+            } else {
+                if (claimants.has(claim.iggy)) warn('model', `${where}: "${claim.iggy}" claims this statute twice, so a vote between the two pleases it and angers it at once`);
+                claimants.add(claim.iggy);
+                claimCounts.set(claim.iggy, claimCounts.get(claim.iggy) + 1);
+            }
+            if (typeof claim.desc !== 'string' || !claim.desc.trim()) warn('model', `${where}: has no desc, so its details do not say what it is like`);
+            if (/^the\s/i.test(claim.name ?? '')) warn('model', `${where}: its name "${claim.name}" starts with "The", as only a statute's does`);
+            if (!isObject(claim.effects)) {
+                error('model', `${where}: needs effects, an object of stats, each with its push`);
+                return;
+            }
+            const does = { good: 0, harm: 0 };
+            const ways = [];
+            Object.entries(claim.effects).forEach(([toKey, push]) => {
+                const stat = kinds.get(toKey) === 'stat' ? stats.find(entry => entry?.id === toKey) : null;
+                if (!stat && kinds.get(toKey) !== 'iggy') {
+                    error('model', `${where}: effects names "${toKey}", which is not a stat or an iggy`);
+                } else if (!isNumber(push)) {
+                    error('model', `${where}: effects.${toKey} must be a number, its push`);
+                } else if (push === 0) {
+                    warn('model', `${where}: effects.${toKey} is 0, so it does nothing`);
+                } else {
+                    if (Math.abs(push) > 1) warn('model', `${where}: effects.${toKey} pushes by more than the whole 0 to 1 range`);
+                    if (stat && stat.trend !== 'neutral') does[(push > 0) === (stat.trend !== 'negative') ? 'good' : 'harm'] += 1;
+                    ways.push(`${toKey}${push > 0 ? '+' : '-'}`);
+                    pushedKeys.add(toKey);
+                    readKeys.add(claim.id);
+                }
+            });
+            Object.entries(does).filter(([, count]) => !count).forEach(([kind]) => {
+                warn('model', `${where}: does no stat any ${kind}, so ${kind === 'good' ? 'nobody but its iggy has a reason to want it' : 'nothing speaks against it but a vote'}`);
+            });
+            const way = ways.sort().join(' ');
+            if (claimsAlike.has(way)) warn('model', `${where}: does the same as "${claimsAlike.get(way)}" (${way}), so the two only differ by who holds them`);
+            else if (way) claimsAlike.set(way, claim.id);
+        });
+    });
+    // Every iggy claims as many statutes as the next, so none has more to win or to lose.
+    if (statutes.length && new Set(claimCounts.values()).size > 1) {
+        warn('model', `${dir}/statutes.json: the iggys do not claim as many statutes each (${[...claimCounts].map(([id, count]) => `${id} ${count}`).join(', ')}), so some have more at stake than others`);
+    }
+
     // Situations (src/engine/model.js): each watches one key and begins once it reaches
     // its line, going above it or below it, then ends once the key is back past its ends,
     // which lies on the near side of the line, so it does not flicker on and off. Its own
@@ -1598,7 +1676,7 @@ async function checkModel() {
     situations.forEach((situation, index) => {
         if (!isObject(situation)) return;
         const at = label('situations', index, situation);
-        if (!kinds.has(situation.key)) error('model', `${at}: key "${situation.key}" is not ${keyKinds}`);
+        if (!isRead(situation.key)) error('model', `${at}: key "${situation.key}" is not ${keyKinds}`);
         else if (situation.key === situation.id) error('model', `${at}: its key cannot be itself`);
         const rises = situation.above !== undefined;
         const line = rises ? situation.above : situation.below;
@@ -1723,7 +1801,7 @@ async function checkModel() {
                     error('model', `${where}: expected a key with an above or a below`);
                     return;
                 }
-                if (!kinds.has(condition.key)) error('model', `${where}: key "${condition.key}" is not ${keyKinds}`);
+                if (!isRead(condition.key)) error('model', `${where}: key "${condition.key}" is not ${keyKinds}`);
                 const rises = condition.above !== undefined;
                 const line = rises ? condition.above : condition.below;
                 if (rises === (condition.below !== undefined)) error('model', `${where}: needs one of above and below, the line its key must reach`);
@@ -1809,7 +1887,7 @@ async function checkModel() {
     });
 
     // The texts the game shows name keys as {key} (src/js/game-news.js markKeys), each read
-    // as the key's icon, then its name in the bloc: a stat, policy, iggy,
+    // as the key's icon, then its name in the bloc: a stat, policy, statute, claim, iggy,
     // situation, event or option; or as the icon that stands for a word, political capital
     // as {capital}, an iggy's approval as {approval} and its clout as {clout}, and an affy's
     // support as {support}. A mark that names nothing shows as it is.
@@ -1822,12 +1900,13 @@ async function checkModel() {
             warn('model', `${at}: its desc names {${key}}, which is no key, so the mark shows as it is`);
         }
     };
-    [['stats', stats], ['policies', policies], ['iggys', iggys], ['situations', situations], ['events', events]].forEach(([name, items]) => {
+    [['stats', stats], ['policies', policies], ['statutes', statutes], ['iggys', iggys], ['situations', situations], ['events', events]].forEach(([name, items]) => {
         items.forEach((entry, index) => {
             if (!isObject(entry)) return;
             const at = label(name, index, entry);
             checkMarks(entry.desc, at);
             optionsOf(entry).forEach((option, optionIndex) => checkMarks(option?.desc, optionLabel(at, optionIndex, option)));
+            claimsOf(entry).forEach((claim, claimIndex) => checkMarks(claim?.desc, claimLabel(at, claimIndex, claim)));
         });
     });
 
@@ -2021,6 +2100,20 @@ async function checkModel() {
                 warn('model', `${rulesAt}: laws.legitimacy "${laws.legitimacy}" leaves even the most legitimate government ${legitimacies.at(-1)} of a law's chance, so a law every iggy backs can still fail`);
             }
         }
+        // What handing a statute over takes, and what comes of it (world.js statuteSwing).
+        if (rules.statutes === undefined) {
+            if (statutes.length) warn('model', `${rulesAt}: has no "statutes" section, so handing one over takes no capital, and holding one pleases nobody`);
+        } else if (!isObject(rules.statutes)) {
+            error('model', `${rulesAt}: statutes must be an object of capital, turns, approval, inertia and lean`);
+        } else {
+            ['capital', 'approval', 'lean'].forEach(field => {
+                if (!(isNumber(rules.statutes[field]) && rules.statutes[field] >= 0)) error('model', `${rulesAt}: statutes.${field} must be a number, 0 or more`);
+            });
+            [['turns', 1], ['inertia', 0]].forEach(([field, least]) => {
+                if (!(Number.isInteger(rules.statutes[field]) && rules.statutes[field] >= least)) error('model', `${rulesAt}: statutes.${field} must be a whole number of turns, ${least} or more`);
+            });
+            if (rules.statutes.approval === 0) warn('model', `${rulesAt}: statutes.approval is 0, so an iggy neither wants a statute nor minds losing it`);
+        }
         const revolt = section('revolt');
         if (revolt) {
             if (!isUnit(revolt.below)) error('model', `${rulesAt}: revolt.below must be an approval from 0 to 1`);
@@ -2151,6 +2244,16 @@ async function checkModel() {
                 else if (!ok(value)) error('model', `${at}: ${field}.${key} ${rule}`);
             });
         });
+        // The claims its statutes start with, where its lore says who holds one.
+        if (profile.statutes !== undefined && !isObject(profile.statutes)) {
+            error('model', `${at}: statutes must be an object of statutes, each with the claim it starts with`);
+        } else {
+            Object.entries(profile.statutes ?? {}).forEach(([id, claim]) => {
+                const statute = statutes.find(entry => entry?.id === id);
+                if (!statute) error('model', `${at}: statutes names "${id}", which is not a statute`);
+                else if (!claimsOf(statute).some(entry => entry?.id === claim)) error('model', `${at}: statutes.${id} "${claim}" is not one of its claims`);
+            });
+        }
         // The texts put an article before most of its names themselves, and a name says one
         // thing alone.
         const named = isObject(profile.names) ? Object.entries(profile.names) : [];

@@ -1,0 +1,145 @@
+{
+  "statutes": [
+    {
+      "id": "camps",
+      "name": "The Camps",
+      "desc": "Who runs the refugee towns and the camps.",
+      "claims": [
+        {
+          "id": "numberedTents",
+          "iggy": "bureaucrats",
+          "name": "Numbered Tents",
+          "desc": "A form for every blanket, a signature for every ration, and nobody signed out.",
+          "effects": { "authority": 0.1, "displacement": 0.1 }
+        },
+        {
+          "id": "companyStores",
+          "iggy": "corporations",
+          "name": "Company Stores",
+          "desc": "Work for your bread, buy it back over the counter, and riot when the price goes up.",
+          "effects": { "economy": 0.05, "order": -0.1 }
+        },
+        {
+          "id": "churchMissions",
+          "iggy": "faithful",
+          "name": "Church Missions",
+          "desc": "Soup after the sermon, a quiet night, and nobody to obey but the preacher.",
+          "effects": { "order": 0.1, "authority": -0.1 }
+        },
+        {
+          "id": "freeTowns",
+          "iggy": "displaced",
+          "name": "Free Towns",
+          "desc": "The tents become houses, the wire becomes a gate, and nobody works for bread alone.",
+          "effects": { "displacement": -0.1, "economy": -0.05 }
+        }
+      ]
+    },
+    {
+      "id": "water",
+      "name": "The Water",
+      "desc": "Who owns the wells, the dams and the pipes.",
+      "claims": [
+        {
+          "id": "pumpCrews",
+          "iggy": "syndicates",
+          "name": "Pump Crews",
+          "desc": "The people who keep it running also know how to stop it.",
+          "effects": { "welfare": 0.1, "authority": -0.1 }
+        },
+        {
+          "id": "meteredTaps",
+          "iggy": "corporations",
+          "name": "Metered Taps",
+          "desc": "Charged by the glass, so nobody wastes a drop, or forgets who sells it.",
+          "effects": { "biosphere": 0.1, "corporatePower": 0.1 }
+        },
+        {
+          "id": "upstreamDams",
+          "iggy": "elites",
+          "name": "Upstream Dams",
+          "desc": "Those nearest the source name the price, the companies pay it, and the river runs dry.",
+          "effects": { "corporatePower": -0.1, "biosphere": -0.1 }
+        },
+        {
+          "id": "controlRooms",
+          "iggy": "technocrats",
+          "name": "Control Rooms",
+          "desc": "Every litre goes where the model sends it, thirsty or not.",
+          "effects": { "authority": 0.1, "welfare": -0.1 }
+        }
+      ]
+    },
+    {
+      "id": "papers",
+      "name": "The Papers",
+      "desc": "Who counts as a citizen.",
+      "claims": [
+        {
+          "id": "bloodlines",
+          "iggy": "elites",
+          "name": "Bloodlines",
+          "desc": "Whoever has a grandparent here is family. Whoever has none has a tent.",
+          "effects": { "separatism": -0.1, "displacement": 0.1 }
+        },
+        {
+          "id": "workCards",
+          "iggy": "syndicates",
+          "name": "Work Cards",
+          "desc": "No shift, no card. No card, no name, and no ministry can help you.",
+          "effects": { "economy": 0.05, "authority": -0.1 }
+        },
+        {
+          "id": "dogTags",
+          "iggy": "military",
+          "name": "Dog Tags",
+          "desc": "Leave your trade, serve your years, and come home a citizen who follows orders.",
+          "effects": { "authority": 0.1, "economy": -0.05 }
+        },
+        {
+          "id": "arrivalStamps",
+          "iggy": "displaced",
+          "name": "Arrival Stamps",
+          "desc": "Whoever gets here is from here, whatever the members say.",
+          "effects": { "displacement": -0.1, "separatism": 0.1 }
+        }
+      ]
+    },
+    {
+      "id": "archives",
+      "name": "The Archives",
+      "desc": "Who keeps what is left from before the Great Mistake.",
+      "claims": [
+        {
+          "id": "sealedCrypts",
+          "iggy": "faithful",
+          "name": "Sealed Crypts",
+          "desc": "The old engines stay buried until they are forgiven, and so do the plans for the bridges.",
+          "effects": { "biosphere": 0.1, "reconstruction": -0.1 }
+        },
+        {
+          "id": "lendingLibraries",
+          "iggy": "technocrats",
+          "name": "Lending Libraries",
+          "desc": "Every blueprint on loan, for the bridges and for the engines that broke the sky.",
+          "effects": { "reconstruction": 0.1, "biosphere": -0.1 }
+        },
+        {
+          "id": "classifiedFiles",
+          "iggy": "military",
+          "name": "Classified Files",
+          "desc": "It is all written down, and no governor is cleared to read it.",
+          "effects": { "authority": 0.1, "separatism": 0.1 }
+        },
+        {
+          "id": "publicRecords",
+          "iggy": "bureaucrats",
+          "name": "Public Records",
+          "desc": "Anyone may ask in writing, and is answered in time, even about the government.",
+          "effects": { "separatism": -0.1, "authority": -0.1 }
+        }
+      ]
+    }
+  ]
+}
+

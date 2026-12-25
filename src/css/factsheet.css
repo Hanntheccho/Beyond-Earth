@@ -1,14 +1,15 @@
 /* factsheet.css - Fact sheets (src/js/factsheet.js), on the data side of a POI popup, in the
    government window and in the event window: sections, each a title bar (.title-bar,
    layout.css) over what it holds. The numbers at a glance are gauges (gauges.css), in a
-   row or in a grid; the situations, the events, the iggys and the policies all have one
-   shape, the entry (.factsheet-entry), in as many columns as fit; the affys share one
-   strip (.factsheet-strip), as they do the bloc's people, and so do the iggys in a vote; and
-   the budget's lines are a list of their own, in columns too. A bloc's preview has less of
-   each. A section folds away under its title (.title-bar.is-foldable). What opens shows its
-   details in a box under its row, across all the columns, with what moves it and what it
-   moves drawn as a flow (.factsheet-flow); a ledger's rows open theirs in the same box
-   (ledger.css), where the market links are a flow too.
+   row or in a grid; the situations, the events, the iggys, the statutes and the policies all
+   have one shape, the entry (.factsheet-entry), in as many columns as fit; the affys share
+   one strip (.factsheet-strip), as they do the bloc's people, and so do the iggys in a vote,
+   or in their claims to a statute; and the budget's lines are a list of their own, in
+   columns too. A bloc's preview has less of each. A section folds away under its title
+   (.title-bar.is-foldable). What opens shows its details in a box under its row, across all
+   the columns, with what moves it and what it moves drawn as a flow (.factsheet-flow); a
+   ledger's rows open theirs in the same box (ledger.css), where the market links are a flow
+   too.
    Widths are in characters, so a sheet lays itself out by its own type size and the room it
    has. Loaded after panels.css and gauges.css. */
 .factsheet,
@@ -110,12 +111,13 @@
 
 /* ------------------------------------------------------------- strips */
 /* A whole split into its parts, in one line (strip.js): the bloc's people among the
-   affys, all the clout among the iggys, or a law's vote among them. Each part
-   is as wide as its share of the whole (--share), by its icon, which small ones go without
-   (is-small), over the color of what it means, the deeper the more of that there is (--depth);
-   the color is drawn apart, so that it alone stretches as the part grows (easeStrip). One can
-   have a figure in place of its icon (has-figure). One that opens something is a key; it is
-   outlined while it is pointed at, or while what is pointed at is about it (is-aimed). */
+   affys, all the clout among the iggys, a law's vote among them, or the claims to a statute,
+   an even share each. Each part is as wide as its share of the whole (--share), by its icon,
+   which small ones go without (is-small), over the color of what it means, the deeper the
+   more of that there is (--depth); the color is drawn apart, so that it alone stretches as
+   the part grows (easeStrip). One can have a figure in place of its icon (has-figure). One
+   that opens or picks something is a key; it is outlined while it is pointed at, or while
+   what is pointed at is about it (is-aimed). */
 .factsheet-strip {
     position: relative;
     display: flex;
@@ -157,6 +159,14 @@ button.factsheet-strip-part:is(:hover, :focus-visible, .is-open),
     outline: 1px solid var(--clr-body);
     outline-offset: -1px;
 }
+/* The part of the iggy that holds a statute, among those that claim it, is lit, with its symbol
+   dark on it, as its banner is while it is in the coalition (.factsheet-cloth). */
+.factsheet-strip-part.is-held > .factsheet-strip-color {
+    background-color: var(--clr-body);
+    opacity: 1;
+}
+.factsheet-strip-part.is-held > img { filter: invert(1); }
+.light-theme .factsheet-strip-part.is-held > img { filter: none; }
 /* A vote's has a mark across it that always stands in the middle, on purpose, though the gaps
    between the parts can put half of the vote a touch to its side. */
 .factsheet-strip.has-middle::after {
@@ -243,6 +253,16 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
     text-align: right;
 }
 .factsheet-entry-spark { flex: none; }
+/* A strip in place of the bar takes the line, and the part picked, or the one a law on its way
+   goes to, is framed, over its color, which would dim an outline. */
+.factsheet-entry-bar > .factsheet-strip { flex: 1; }
+.factsheet-entry-bar .factsheet-strip-part.is-aimed::after {
+    content: "";
+    position: relative;
+    grid-area: 1 / 1;
+    place-self: stretch;
+    border: 2px solid var(--clr-body);
+}
 /* Its colors change at once, and so do its keys' (.factsheet-stance-key): a fade would have the
    page painted all along the motion that a key sets off, pointed at or pressed. */
 .factsheet-entry.has-banner,
@@ -327,10 +347,10 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     height: calc(var(--track-height) * 4);
 }
 
-/* A policy's enact key, which enacts what its slider is set to: its icon alone
-   (enact.svg), framed like the side keys' (buttons.css), with no key look of its own.
-   Faint and still while there is nothing it could enact; whole once the slider moves to a
-   level the capital covers, its stamp bobbing, ready, until it is pointed at and lifts. A
+/* A policy's enact key, which enacts what its slider is set to, or a statute's, the claim
+   picked: its icon alone (enact.svg), framed like the side keys' (buttons.css), with no key
+   look of its own. Faint and still while there is nothing it could enact; whole once there is
+   a change the capital covers, its stamp bobbing, ready, until it is pointed at and lifts. A
    press raises the stamp further, and as the change is enacted it comes down on its line
    (is-enacted, factsheet.js), which sends a ring out from the key before it fades again. */
 .factsheet-enact {
@@ -595,7 +615,8 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-sign.is-rising { --sign: url("../../assets/interface/rising.svg"); }
 .factsheet-sign.is-falling { --sign: url("../../assets/interface/falling.svg"); }
 .factsheet-sign.is-near { opacity: .45; }
-/* A law on its way, before the bar of its policy: the turns left to its vote, and its sign. */
+/* A law on its way, before the bar of its policy or the strip of its statute: the turns left to
+   its vote, and its sign. */
 .factsheet-entry-vote {
     display: flex;
     flex: none;

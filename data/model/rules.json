@@ -44,6 +44,7 @@
     "legitimacy": "min(1,0.7+0.6*x)",
     "debate": 0.08
   },
+  "statutes": { "capital": 10, "turns": 6, "approval": 0.1, "inertia": 12, "lean": 0.5 },
   "revolt": { "below": 0.25, "chance": "0.25*x" },
   "ideology": {
     "weight": 0.3,

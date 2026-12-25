@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- statute.svg - A statute's mark (data/model/statutes.json, src/js/factsheet.js): two
+     opposed halves, each the other turned round, as the two ends of a playing card are: a
+     full one for the iggy that holds it, and a hollow one for those that claim it. -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426407"
+   height="42.426407"
+   viewBox="0 0 42.426407 42.426407"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="halves"
+     style="fill:#ffffff;fill-rule:evenodd"
+     d="M 18.667619,0.848528 18.667619,41.577879 0.424264,28.425693 Z M 23.758788,0.848528 42.002143,14.000714 23.758788,41.577879 Z M 27.789297,8.722869 36.503681,15.00622 27.789297,28.17962 Z" />
+</svg>
+

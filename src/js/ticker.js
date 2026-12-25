@@ -5,7 +5,7 @@ import { motionPreference } from './motion.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { dilemmaWaiting, lastMove, subscribeGame } from './game.js';
-import { describeNews, formatTurnDate, iconText, keyMark, NEWS_SECTIONS, plainText } from './game-news.js';
+import { describeNews, formatTurnDate, iconText, keyMark, newsSection, plainText } from './game-news.js';
 import { percent, points, toneOf } from './numbers.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
@@ -165,7 +165,7 @@ import { showGovernmentSection } from './government.js';
 // ones before, each with its date, as many as fit whole. A dilemma's own gives way to the
 // one that says how it was decided. Each is a key that opens what it is about: the event
 // window for a dilemma that still waits (events.js), and for any other the government
-// window, on the section that explains it (NEWS_SECTIONS).
+// window, on the section that explains it (newsSection).
 
 // The most headlines made, which is more than fit on a screen.
 const HEADLINES = 8;
@@ -195,7 +195,7 @@ function headline({ turn, item }) {
     key.append(date, ' ', ...iconText(text));
     key.addEventListener('click', () => {
         if (item.type === 'event' && dilemmaWaiting() && item.key === game.world.bloc.dilemma) showEvent();
-        else showGovernmentSection(NEWS_SECTIONS[item.type] ?? 'government');
+        else showGovernmentSection(newsSection(game.model, item));
     });
     return key;
 }

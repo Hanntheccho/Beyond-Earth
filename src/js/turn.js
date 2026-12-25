@@ -173,11 +173,11 @@ function whatLiesAhead(danger) {
         });
     }
     bloc.laws.forEach(law => {
-        const chance = percent(lawPassChance(bloc, model, law.policyId, law.level));
+        const chance = percent(lawPassChance(bloc, model, law.key, law.to));
         rows.push({
-            turns: law.turnsLeft, text: keyMark(game, blocKey, law.policyId), stands: chance, isBad: false,
+            turns: law.turnsLeft, text: keyMark(game, blocKey, law.key), stands: chance, isBad: false,
             about: `${lawText(model, law)} comes to the vote ${inTurns(law.turnsLeft)}; its chance to pass, as things stand, is ${chance}`,
-            open: () => showGovernmentSection('policies')
+            open: () => showGovernmentSection(model.statuteById.has(law.key) ? 'statutes' : 'policies')
         });
     });
     situationsOf(bloc, model).forEach(({ situation, active, level }) => {

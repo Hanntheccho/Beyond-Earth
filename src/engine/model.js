@@ -1,7 +1,7 @@
 // model.js - Builds the engine's model from the files in data/model (explained in
-// data/model/model.md): the rules every bloc shares, the stats, policies and iggys
-// (interest groups) every bloc has, the situations it can fall into, the events that can
-// happen to it (dilemmas among them), the effects between them, and each bloc's short
+// data/model/model.md): the rules every bloc shares, the stats, policies, statutes and
+// iggys (interest groups) every bloc has, the situations it can fall into, the events that
+// can happen to it (dilemmas among them), the effects between them, and each bloc's short
 // profile. createModel() compiles every formula once and indexes every key, and throws at
 // the first thing the engine could not play (a missing list, an unknown key, a malformed
 // formula). tools/validate.mjs checks the same files more closely and reports every
@@ -9,7 +9,7 @@
 import { compileFormula, FormulaError } from './formula.js';
 
 // The files createModel() takes, by name: the parsed data/model/<name>.json.
-export const MODEL_FILES = ['rules', 'stats', 'policies', 'iggys', 'situations', 'events', 'effects', 'blocs'];
+export const MODEL_FILES = ['rules', 'stats', 'policies', 'statutes', 'iggys', 'situations', 'events', 'effects', 'blocs'];
 
 // Keys the engine works out itself every turn. Effects and rules can read them as a
 // fromKey, but nothing can push them:
@@ -48,9 +48,9 @@ function compile(text, where) {
     }
 }
 
-// files: { rules, stats, policies, iggys, situations, events, effects, blocs }, each the
-// parsed JSON of its file; without situations, a bloc falls into none, and without events,
-// nothing happens to it.
+// files: { rules, stats, policies, statutes, iggys, situations, events, effects, blocs },
+// each the parsed JSON of its file; without statutes, nobody holds anything, without
+// situations, a bloc falls into none, and without events, nothing happens to it.
 export function createModel(files) {
     const kinds = new Map(DERIVED_KEYS.map(key => [key, 'derived']));
 
@@ -64,8 +64,10 @@ export function createModel(files) {
         if (kinds.has(entry.id)) throw new Error(`data/model/${name}.json: the key "${entry.id}" is already taken`);
         kinds.set(entry.id, kind);
     };
+    // A key that has a value to read, as all have but a statute's: its claims have theirs.
     const requireKey = (key, where) => {
-        if (!kinds.has(key)) throw new Error(`${where}: "${key}" is not a stat, policy, iggy, situation, event, choice or derived key`);
+        if (!kinds.has(key)) throw new Error(`${where}: "${key}" is not a stat, policy, claim, iggy, situation, event, choice or derived key`);
+        if (kinds.get(key) === 'statute') throw new Error(`${where}: the statute "${key}" has no value of its own; name one of its claims`);
     };
 
     // A rule is { fromKey, formula }: the formula applied to fromKey's current value.
@@ -80,15 +82,22 @@ export function createModel(files) {
     // Keys first, so every reference below can be resolved, whatever the file order.
     const rawStats = listOf('stats', 'stats');
     const rawPolicies = listOf('policies', 'policies');
+    const rawStatutes = files.statutes ? listOf('statutes', 'statutes') : [];
+    const claimsOf = statute => (Array.isArray(statute?.claims) ? statute.claims : []);
     const rawIggys = listOf('iggys', 'iggys');
     const rawSituations = files.situations ? listOf('situations', 'situations') : [];
     const rawEvents = files.events ? listOf('events', 'events') : [];
     const optionsOf = event => (Array.isArray(event?.options) ? event.options : []);
     rawStats.forEach(stat => addKey(stat, 'stat', 'stats'));
     rawPolicies.forEach(policy => addKey(policy, 'policy', 'policies'));
+    // A statute's key, and each of its claims', share the keys too.
+    rawStatutes.forEach(statute => {
+        addKey(statute, 'statute', 'statutes');
+        claimsOf(statute).forEach(claim => addKey(claim, 'claim', 'statutes'));
+    });
     rawIggys.forEach(iggy => addKey(iggy, 'iggy', 'iggys'));
     rawSituations.forEach(situation => addKey(situation, 'situation', 'situations'));
-    // An event's key, and each of its options' (a choice), share the keys too.
+    // So do an event's, and each of its options' (a choice).
     rawEvents.forEach(event => {
         addKey(event, 'event', 'events');
         optionsOf(event).forEach(option => addKey(option, 'choice', 'events'));
@@ -150,6 +159,9 @@ export function createModel(files) {
         return { ...situation, rises, line, ends, good: situation.good === true, revolution };
     });
 
+    const { rules } = files;
+    if (!rules || typeof rules !== 'object') throw new Error('data/model/rules.json must be an object');
+
     const effects = listOf('effects', 'effects').map((effect, index) => {
         const where = `effects[${index}] (${effect?.fromKey} -> ${effect?.toKey})`;
         requireKey(effect?.fromKey, where);
@@ -162,17 +174,45 @@ export function createModel(files) {
     // An event's effects, and each of its options', are written with it (events.json): a
     // push for each stat or iggy, which acts in full while its key reads 1 and fades with
     // it. Each is an effect like the rest, read with no inertia, so the turn and the fact
-    // sheets treat it as they do any other.
-    const inlineEffects = (entry, where) => Object.entries(entry.effects ?? {}).map(([toKey, push]) => {
+    // sheets treat it as they do any other. A claim's are written the same way.
+    const inlineEffects = (entry, where, inertia = 0) => Object.entries(entry.effects ?? {}).map(([toKey, push]) => {
         const toKind = kinds.get(toKey);
         if (toKind !== 'stat' && toKind !== 'iggy') throw new Error(`${where} effects: "${toKey}" must be a stat or an iggy`);
         if (!Number.isFinite(push)) throw new Error(`${where} effects.${toKey}: must be a number`);
-        return { fromKey: entry.id, toKey, formula: x => push * x, inertia: 0 };
+        return { fromKey: entry.id, toKey, formula: x => push * x, inertia };
     });
     rawEvents.forEach(event => {
         effects.push(...inlineEffects(event, `event "${event.id}"`));
         optionsOf(event).forEach(option => effects.push(...inlineEffects(option, `event "${event.id}" option "${option.id}"`)));
     });
+
+    // What handing a statute over takes, its political capital and the turns of its law, and
+    // what comes of it (world.js): approval, the push on that of the iggy that holds it;
+    // inertia, how many turns what a claim does to the stats takes to arrive in full, as an
+    // effect's; and lean, how much of what that does to their approval the iggys weigh in the
+    // vote. Left out, none of it.
+    const statuteRules = { capital: 0, turns: 0, approval: 0, inertia: 0, lean: 0, ...rules.statutes };
+    if (!Number.isInteger(statuteRules.inertia) || statuteRules.inertia < 0) throw new Error('rules.json statutes.inertia must be a whole number of turns, 0 or more');
+
+    // A statute: something in the bloc that somebody has to hold, such as its camps. Each of
+    // its claims is how one iggy would hold it, and knows its statute. One of them is in
+    // force, whose key reads 1, and the others' 0 (world.js), so all it does is in its
+    // effects: a push for each stat it does good or harm, and one that pleases its iggy.
+    const statutes = rawStatutes.map(statute => {
+        const where = `statute "${statute.id}"`;
+        const claims = claimsOf(statute).map(claim => {
+            const at = `${where} claim "${claim.id}"`;
+            if (kinds.get(claim.iggy) !== 'iggy') throw new Error(`${at}: "${claim.iggy}" is not an iggy`);
+            effects.push(
+                ...inlineEffects(claim, at, statuteRules.inertia),
+                { fromKey: claim.id, toKey: claim.iggy, formula: x => statuteRules.approval * x, inertia: 0 }
+            );
+            return { ...claim, statute: statute.id };
+        });
+        if (!claims.length) throw new Error(`${where}: needs claims, as one of them is always in force`);
+        return { ...statute, claims };
+    });
+    const claimById = new Map(statutes.flatMap(({ claims }) => claims).map(claim => [claim.id, claim]));
 
     // Whether each effect pushes nothing while its key reads 0, as an event's does until it
     // happens, so a turn can pass it over (world.js pushesOf).
@@ -192,8 +232,6 @@ export function createModel(files) {
         if (effect.inertia > 0) memory.set(effect.fromKey, Math.max(memory.get(effect.fromKey) || 0, effect.inertia + 1));
     });
 
-    const rules = files.rules;
-    if (!rules || typeof rules !== 'object') throw new Error('data/model/rules.json must be an object');
     // When events happen (world.js): at least gap turns after the last one, the same one
     // at least cooldown turns after it last did, and what an event or option does fades
     // over lasts turns, unless it says otherwise. Left out, events come with no gap
@@ -312,6 +350,10 @@ export function createModel(files) {
         if (profile.capital !== undefined && !(Number.isFinite(profile.capital) && profile.capital >= 0)) {
             throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" capital must be a number, 0 or more`);
         }
+        // The claims its statutes start with, where its lore says who holds one.
+        Object.entries(profile.statutes || {}).forEach(([id, claim]) => {
+            if (claimById.get(claim)?.statute !== id) throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" statutes: "${claim}" is not a claim to "${id}"`);
+        });
         return { ...profile };
     });
     if (!blocs.some(profile => profile.blocKey === rules.playerBloc)) {
@@ -401,6 +443,7 @@ export function createModel(files) {
                 legitimacy: compile(laws.legitimacy, 'rules.json laws.legitimacy'),
                 debate: laws.debate ?? 0
             },
+            statutes: statuteRules,
             revolt: { below: revolt.below ?? 0, chance: compile(revolt.chance, 'rules.json revolt.chance') },
             ideology: {
                 weight: ideology.weight ?? 0,
@@ -435,6 +478,7 @@ export function createModel(files) {
         opposites,
         policies,
         affyPolicies,
+        statutes,
         iggys,
         situations,
         events,
@@ -445,6 +489,8 @@ export function createModel(files) {
         memory,
         statById: new Map(stats.map(stat => [stat.id, stat])),
         policyById: new Map(policies.map(policy => [policy.id, policy])),
+        statuteById: new Map(statutes.map(statute => [statute.id, statute])),
+        claimById,
         iggyById: new Map(iggys.map(iggy => [iggy.id, iggy])),
         situationById: new Map(situations.map(situation => [situation.id, situation])),
         eventById: new Map(events.map(event => [event.id, event])),

@@ -19,6 +19,7 @@
 //                                                cost and with no law to pass (its effects
 //                                                still take their inertia to arrive);
 //                                                repeat it for more
+//   node tools/sim.mjs --set <statute>=<claim>   hand a statute over the same way
 //   node tools/sim.mjs --government <a,b,...>    the coalition before the first turn, at
 //                                                no cost
 //   node tools/sim.mjs --stance <iggy>=<stance>  bolster or suppress an iggy from the
@@ -26,9 +27,10 @@
 //                                                the capital every turn); repeat it for
 //                                                more
 //   node tools/sim.mjs --keys <a,b,...>          the columns: keys, stat categories,
-//                                                "iggys" or "policies". By default, every
-//                                                stat outside the affy category, then
-//                                                the derived keys.
+//                                                "iggys", "policies" or "statutes", each
+//                                                of which shows the claim it is held by.
+//                                                By default, every stat outside the affy
+//                                                category, then the derived keys.
 //
 // The reserves, the budget balance of the next turn and the political capital always
 // print, and so does what happened. A game ends early if the government falls. Nobody
@@ -41,7 +43,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createModel, MODEL_FILES, DERIVED_KEYS } from '../src/engine/model.js';
-import { createWorld, turn, turnDate, budgetOf, capitalTargetOf } from '../src/engine/world.js';
+import { createWorld, turn, turnDate, budgetOf, capitalTargetOf, claimOf } from '../src/engine/world.js';
 import { createRng } from '../src/engine/rng.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -104,9 +106,8 @@ function readOptions(args) {
             }
             case '--set': {
                 const match = /^([^=]+)=(.+)$/.exec(value);
-                const level = match ? Number(match[2]) : NaN;
-                if (!match || !(level >= 0 && level <= 1)) fail('--set needs <policy>=<level>, with a level from 0 to 1');
-                options.set.push([match[1].trim(), level]);
+                if (!match) fail('--set needs <policy>=<level> or <statute>=<claim>');
+                options.set.push([match[1].trim(), match[2].trim()]);
                 break;
             }
         }
@@ -133,7 +134,7 @@ function loadModel() {
 }
 
 // The keys to print, from --keys: a key itself, a stat category (every stat in it),
-// "iggys" or "policies".
+// "iggys", "policies" or "statutes".
 function resolveColumns(model, keys) {
     if (!keys) {
         return [...model.stats.filter(stat => stat.category !== 'affy').map(stat => stat.id), ...DERIVED_KEYS];
@@ -141,17 +142,18 @@ function resolveColumns(model, keys) {
     return keys.flatMap(key => {
         if (key === 'iggys') return model.iggys.map(iggy => iggy.id);
         if (key === 'policies') return model.policies.map(policy => policy.id);
+        if (key === 'statutes') return model.statutes.map(statute => statute.id);
         if (model.kinds.has(key)) return [key];
         const category = model.stats.filter(stat => stat.category === key).map(stat => stat.id);
-        if (!category.length) fail(`--keys: "${key}" is not a key, a stat category, "iggys" or "policies"`);
+        if (!category.length) fail(`--keys: "${key}" is not a key, a stat category, "iggys", "policies" or "statutes"`);
         return category;
     });
 }
 
 function describeNews(item, model) {
     switch (item.type) {
-        case 'law-passed': return `passed ${item.key}=${item.level}`;
-        case 'law-failed': return `failed ${item.key}=${item.level}`;
+        case 'law-passed': return `passed ${item.key}=${item.to}`;
+        case 'law-failed': return `failed ${item.key}=${item.to}`;
         case 'election-won': return `election won (${item.share.toFixed(2)})`;
         case 'election-lost': return `election lost (${item.share.toFixed(2)})`;
         case 'stances-lapsed': return 'stances lapsed';
@@ -175,7 +177,7 @@ function row(world, model, columns, news) {
     const { bloc } = world;
     return [
         formatDate(model, world.turn),
-        ...columns.map(key => bloc.values[key].toFixed(2)),
+        ...columns.map(key => (model.statuteById.has(key) ? claimOf(bloc, model, key).id : bloc.values[key].toFixed(2))),
         bloc.reserves.toFixed(1),
         budgetOf(bloc, model).balance.toFixed(1),
         bloc.capital.toFixed(1),
@@ -205,12 +207,21 @@ function describeEnd(world, model) {
     return `fell ${formatDate(model, turn)}: ${how}`;
 }
 
-// A new game with a bloc, with the options' policies and coalition set before it starts.
+// A new game with a bloc, with the options' policies, statutes and coalition set before it
+// starts.
 function startGame(model, blocTree, blocKey, options) {
     if (!model.blocs.some(profile => profile.blocKey === blocKey)) fail(`--bloc: "${blocKey}" has no profile in data/model/blocs.json`);
     const world = createWorld(model, blocTree, options.seed, blocKey);
-    options.set.forEach(([id, level]) => {
-        if (!model.policyById.has(id)) fail(`--set: "${id}" is not a policy`);
+    options.set.forEach(([id, to]) => {
+        const claims = model.statuteById.get(id)?.claims;
+        if (claims) {
+            if (!claims.some(claim => claim.id === to)) fail(`--set: "${to}" is not a claim to ${id}, which has ${claims.map(claim => claim.id).join(', ')}`);
+            claims.forEach(claim => { world.bloc.values[claim.id] = claim.id === to ? 1 : 0; });
+            return;
+        }
+        const level = Number(to);
+        if (!model.policyById.has(id)) fail(`--set: "${id}" is not a policy or a statute`);
+        if (!(level >= 0 && level <= 1)) fail(`--set: ${id} needs a level from 0 to 1`);
         world.bloc.values[id] = level;
     });
     if (options.government) {
