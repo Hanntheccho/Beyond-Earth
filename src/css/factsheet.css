@@ -151,6 +151,9 @@
     height: 1.4em;
     object-fit: contain;
 }
+/* Two icons stand side by side, the first one saying whose the second is. */
+.factsheet-strip-part.has-two > img { translate: .95em 0; }
+.factsheet-strip-part.has-two > img:first-of-type { translate: -.95em 0; }
 .factsheet-strip-figure { color: var(--clr-body); }
 .factsheet-strip-part:is(.is-small, .has-figure) > img,
 .factsheet-strip-part:not(.has-figure) > .factsheet-strip-figure { opacity: 0; }
@@ -225,6 +228,8 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
 }
 .factsheet-entry:hover { background-color: color-mix(in srgb, var(--clr-body), transparent 96%); }
 .factsheet-entry.is-open { background-color: var(--factsheet-open); }
+/* The palace, which the other statutes lead to, has a row of its own, over theirs. */
+.factsheet-entry.is-wide { grid-column: 1 / -1; }
 .factsheet-entry-name { min-width: 0; }
 .factsheet-entry-figure {
     display: flex;

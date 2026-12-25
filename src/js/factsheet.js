@@ -54,10 +54,11 @@
 //               controls, the others' are tinted by how a vote to hand it over would go, and
 //               each is a key that picks its claim, for an enact key to enact; each opens on
 //               what it is, what the claim in force does, or what the one picked would do in
-//               its place, as a flow, and how the iggys would vote on that. The last is the
-//               palace, whose claims are the regimes, by their own icons: one can be put to the
-//               vote once its iggy has held all else it claims for long enough, and until then
-//               its part is the deeper the closer that is
+//               its place, as a flow, and how the iggys would vote on that. First, on a row of
+//               its own, comes the palace, whose claims are the regimes, each by the iggy that
+//               claims it and its own icon: one can be put to the vote once its iggy has held all
+//               else it claims for long enough, and until then its part is the deeper the closer
+//               that is
 //   policies    each policy's level, by the name of the step it is in, and the money it
 //               earns or spends a turn; with controls, the level is a slider, cut where
 //               one step ends and the next begins and tinted by how a vote to enter each
@@ -1535,8 +1536,9 @@ function regimeParts(ctx, { id, policies, elections }) {
 // in place of the strip. The title bar counts the laws on their way, and the statutes each
 // holder has, the one with the most first.
 //
-// The palace is one more, whose claims are the regimes: those an iggy can claim, and the one in
-// force. One whose iggy has yet to hold all else it claims for long enough (claimWait, world.js)
+// The palace comes first, on a row of its own, as all the others lead to it. Its claims are the
+// regimes: those an iggy can claim, each by that iggy's icon and its own, and the one in force.
+// One whose iggy has yet to hold all else it claims for long enough (claimWait, world.js)
 // can be picked, for what it would bring (regimeParts) and what it still takes (waitParts), but
 // not enacted: its part has no vote to be tinted by, and is the deeper the closer it has come, as
 // an affy's is to its zealots' rising. A preview leaves the palace out, as its popup's title has
@@ -1545,6 +1547,7 @@ function statutesSection(ctx, view) {
     const { model, bloc } = ctx;
     const holders = new Map();
     const nodes = model.statutes.filter(({ id }) => id !== PALACE || !ctx.isPreview).flatMap(statute => {
+        const isPalace = statute.id === PALACE;
         const held = claimOf(bloc, model, statute.id);
         if (held.iggy) holders.set(held.iggy, [...(holders.get(held.iggy) ?? []), statute.name]);
         const claims = statute.claims.filter(claim => claim.iggy || claim === held);
@@ -1576,8 +1579,11 @@ function statutesSection(ctx, view) {
         strip.setAttribute('role', hasKeys ? 'group' : 'img');
         strip.setAttribute('aria-label', hasKeys ? `Who is to hold ${statute.name}` : `${[...looks.values()].map(({ title }) => title).join('. ')}.`);
         const parts = new Map([...looks].map(([claim, look]) => {
+            // A regime's banner goes after the icon of the iggy that claims it, which it does not
+            // always bear.
             const { icon } = keyName(ctx.game, ctx.blocKey, claim.id);
-            const part = stripPart(hasKeys ? key('btn-plain', `claim:${claim.id}`, () => pick(claim)) : element('span'), icon, look);
+            const icons = isPalace && claim.iggy ? [iggyIcon(claim.iggy), icon] : icon;
+            const part = stripPart(hasKeys ? key('btn-plain', `claim:${claim.id}`, () => pick(claim)) : element('span'), icons, look);
             part.classList.toggle('is-held', claim === held);
             if (hasKeys) {
                 part.setAttribute('aria-label', look.title);
@@ -1644,9 +1650,10 @@ function statutesSection(ctx, view) {
             before: law ? [votedIn(law.turnsLeft)] : [],
             gauge: ctx.isPreview ? null : strip,
             after: enact ? [enact.button] : [],
+            className: isPalace ? 'is-wide' : '',
             fill: () => {
                 const isChange = shown !== held;
-                const lines = [ctx.controls ? changeParts() : null, isChange && shown.statute === PALACE ? regimeParts(ctx, shown) : null];
+                const lines = [ctx.controls ? changeParts() : null, isChange && isPalace ? regimeParts(ctx, shown) : null];
                 return [
                     element('p', 'factsheet-details-label', ctx.marks(statute.desc)),
                     element('p', 'factsheet-details-label', `${ctx.mark(shown.id)}: ${ctx.marks(shown.desc)}`),

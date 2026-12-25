@@ -230,6 +230,7 @@ export function createModel(files) {
     // to the vote once that iggy has held all else it claims for the palace's hold (world.js
     // claimWait). Handing it over has a capital and turns of its own, and a regime pleases the
     // iggys as far as it adds to their clout: by all of the palace's approval where it doubles it.
+    // It comes before the statutes that lead to it.
     const palace = { capital: 0, turns: 0, approval: 0, ...rules.palace, id: PALACE };
     if (!Number.isInteger(palace.hold) || palace.hold < 1) throw new Error('rules.json palace.hold must be a whole number of turns, 1 or more');
     const regimes = rawRegimes.map(regime => ({
@@ -243,7 +244,7 @@ export function createModel(files) {
     regimes.forEach(regime => Object.entries(regime.clout).forEach(([iggy, multiplier]) => {
         effects.push({ fromKey: regime.id, toKey: iggy, formula: x => palace.approval * (multiplier - 1) * x, inertia: 0 });
     }));
-    statutes.push({ ...palace, claims: regimes });
+    statutes.unshift({ ...palace, claims: regimes });
     const claimById = new Map(statutes.flatMap(({ claims }) => claims).map(claim => [claim.id, claim]));
 
     // Whether each effect pushes nothing while its key reads 0, as an event's does until it

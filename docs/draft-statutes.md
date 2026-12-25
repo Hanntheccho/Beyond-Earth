@@ -177,7 +177,7 @@ Tried in all sixteen blocs, paying does a bloc the most good, and the holder's o
 
 ## The Palace
 
-The last statute asks the question that all the others lead to: who rules, and who has to ask. Its claims are the regimes, and an iggy can claim it only once it has held all else it claims for a year. Give the Bureaucrats the camps and the archives, and a year later, Democracy can be put to the vote.
+A fifth statute asks the question that the other four lead to: who rules, and who has to ask. Its claims are the regimes, and an iggy can claim it only once it has held all else it claims for a year. Give the Bureaucrats the camps and the archives, and a year later, Democracy can be put to the vote.
 
 So a bloc can go from a junta to a democracy by law rather than by revolt, or the other way, and handing a statute over now leads somewhere.
 
@@ -193,6 +193,8 @@ So a bloc can go from a junta to a democracy by law rather than by revolt, or th
 
 - It is a law like the rest, only bigger: half again the capital, and a year of debate, which whoever it would throw out spends getting angrier.
 - The vote takes no numbers of its own for anybody. An iggy wants the regime that adds to its clout, fights for the one that already does, and weighs the policies the new one decrees.
+- Each iggy claims the regime its own revolt would bring in, and no other gives it more clout. The Bureaucrats' is Democracy, the only one that adds to theirs, as somebody has to count the votes.
+- Two pairs want the same two statutes, so one always keeps the other from the palace: the Syndicates and the Regional Elites over the water and the papers, the Bureaucrats and the Faithful over the camps and the archives.
 - A regime changes who weighs how much at once, so the right one makes a government firmer, and the wrong one hollows it out. It pleases those it favours for as long as it lasts, and those who lose it mind as much.
 - It brings its policies with it, with no vote on each, and they cost what they always cost. What the old one decreed stays until a law ends it.
 - A democracy votes a full term after it comes in. Any other regime ends the elections.
@@ -210,7 +212,7 @@ Tried with the game's own engine:
 
 A section between the iggys and the policies. Each statute is a row: its name, then the name it is held as, where a policy has its step, and under them a cell for each iggy that claims it, by its icon: white for the holder, and green or red for how a vote to hand it over would go, as on the policies' sliders. The row names the claim of the cell pointed at, and a press on it picks that claim, and opens its line, what it takes, the vote, and what it moves: the good and the harm it brings, and those that leave with the old holder. The enact key puts it to the vote. While it waits for that, the row counts down the turns, and the cell it is to go to is framed, as the turn panel lists it.
 
-The Palace is the last row, with the regimes' own banners in its cells. One that is still out of reach is grey, and the paler the closer its iggy is to claiming it. It can be picked all the same, to see what it would bring, how the vote would go, and what is missing, in red. Once an iggy holds all else it claims, the turn panel counts down to the day its regime can be put to the vote, and a headline says when it can.
+The Palace comes first, on a row of its own over the rest, with a cell for each regime: the icon of the iggy that claims it, then its banner, as a banner does not always say whose it is. One that is still out of reach is grey, and the paler the closer its iggy is to claiming it. It can be picked all the same, to see what it would bring, how the vote would go, and what is missing, in red. Once an iggy holds all else it claims, the turn panel counts down to the day its regime can be put to the vote, and a headline says when it can.
 
 A bloc's popup on the globe says who holds what as a game with it starts, a line each, so it shows what kind of bloc it is before it is chosen.
 
