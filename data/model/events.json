@@ -3,7 +3,7 @@
     {
       "id": "campFever",
       "name": "Camp Fever",
-      "desc": "A fever is burning through the camps of the {displaced}. The doctors say it can be held, if someone pays for it, or if someone seals the gates.",
+      "desc": "A fever is burning through the camps of the {displaced}. The doctors say it can be held, if someone pays for it, or if someone seals the gates. Whoever holds {camps} knows a cheaper way.",
       "chance": { "fromKey": "displacement", "formula": "0.15*max(0,x-0.35)" },
       "lasts": 6,
       "effects": { "welfare": -0.04, "displaced": -0.04 },
@@ -23,6 +23,38 @@
           "money": -25,
           "lasts": 12,
           "effects": { "displaced": 0.12, "welfare": 0.05, "technocrats": 0.05 }
+        },
+        {
+          "id": "numberSick",
+          "claim": "numberedTents",
+          "name": "Number the Sick",
+          "desc": "A card for every cough, and nobody leaves without a stamp. The clerk with the stamp has the fever.",
+          "lasts": 12,
+          "effects": { "bureaucrats": 0.1, "authority": 0.03, "displacement": 0.03, "displaced": -0.1 }
+        },
+        {
+          "id": "sellCure",
+          "claim": "companyStores",
+          "name": "Sell Them the Cure",
+          "desc": "On credit, over the counter, next to the bread. The fever will pass. The instalments will not.",
+          "lasts": 12,
+          "effects": { "corporations": 0.1, "economy": 0.02, "order": -0.03, "displaced": -0.1 }
+        },
+        {
+          "id": "missionBeds",
+          "claim": "churchMissions",
+          "name": "Leave It to the Missions",
+          "desc": "A bed between the pews, and a hymn for every fever. Doctors are welcome, once they have confessed.",
+          "lasts": 12,
+          "effects": { "faithful": 0.1, "order": 0.03, "authority": -0.03, "technocrats": -0.1 }
+        },
+        {
+          "id": "ownGates",
+          "claim": "freeTowns",
+          "name": "Let Them Shut Their Own Gates",
+          "desc": "From the inside, this time. They will open them when they are well, and the mills can wait for their hands.",
+          "lasts": 12,
+          "effects": { "displaced": 0.1, "displacement": -0.03, "economy": -0.02, "corporations": -0.1 }
         }
       ]
     },
@@ -220,7 +252,7 @@
     {
       "id": "sealedArchive",
       "name": "The Sealed Archive",
-      "desc": "Crews rebuilding a ruined city break into an archive sealed before the Great Mistake: its research, its blueprints, and the records of the people who brought it about.",
+      "desc": "Crews rebuilding a ruined city break into an archive sealed before the Great Mistake: its research, its blueprints, and the records of the people who brought it about. Whoever holds {archives} is already at the door.",
       "chance": { "fromKey": "reconstruction", "formula": "0.04*x" },
       "options": [
         {
@@ -237,6 +269,152 @@
           "default": true,
           "lasts": 24,
           "effects": { "purity": 0.02, "divinity": 0.02, "faithful": 0.06, "technocrats": -0.1 }
+        },
+        {
+          "id": "buryArchive",
+          "claim": "sealedCrypts",
+          "name": "Give It a Funeral",
+          "desc": "Prayers for the engines, concrete for the door, and a chapel on top, so that nobody digs again.",
+          "lasts": 24,
+          "effects": { "faithful": 0.1, "biosphere": 0.03, "reconstruction": -0.03, "technocrats": -0.1 }
+        },
+        {
+          "id": "lendArchive",
+          "claim": "lendingLibraries",
+          "name": "Lend It Out",
+          "desc": "Two weeks a blueprint. The one for the engine that broke the sky is out, and overdue.",
+          "lasts": 24,
+          "effects": { "technocrats": 0.1, "reconstruction": 0.03, "biosphere": -0.03, "faithful": -0.1 }
+        },
+        {
+          "id": "classifyArchive",
+          "claim": "classifiedFiles",
+          "name": "Classify the Building",
+          "desc": "There is no archive. The crew that found it keeps a lighthouse now. There is no lighthouse either.",
+          "lasts": 24,
+          "effects": { "military": 0.1, "authority": 0.03, "separatism": 0.03, "syndicates": -0.1 }
+        },
+        {
+          "id": "readingRoom",
+          "claim": "publicRecords",
+          "name": "Open a Reading Room",
+          "desc": "Ten to four, one box at a time. The grandchildren of the guilty have booked every seat until spring.",
+          "lasts": 24,
+          "effects": { "bureaucrats": 0.1, "separatism": -0.03, "authority": -0.03, "elites": -0.1 }
+        }
+      ]
+    },
+    {
+      "id": "dayZero",
+      "name": "Day Zero",
+      "desc": "The reservoirs of three cities are down to mud, and the engineers have put a date on the day the taps run dry. It is a Tuesday. Whoever holds {water} has plans for the Wednesday.",
+      "chance": { "fromKey": "biosphere", "formula": "0.1*max(0,0.45-x)" },
+      "lasts": 6,
+      "effects": { "welfare": -0.04, "order": -0.03 },
+      "options": [
+        {
+          "id": "towIceberg",
+          "name": "Tow In an Iceberg",
+          "desc": "The Antarctica Trust sells them by the kilometre. Towing is extra.",
+          "money": -30,
+          "lasts": 12,
+          "effects": { "welfare": 0.05, "displaced": 0.08, "technocrats": 0.05, "biosphere": -0.02 }
+        },
+        {
+          "id": "bucketEach",
+          "name": "One Bucket Each",
+          "desc": "The ministers included. They have asked how big a bucket can be.",
+          "default": true,
+          "lasts": 12,
+          "effects": { "bureaucrats": 0.05, "authority": 0.02, "syndicates": -0.06, "displaced": -0.08, "order": -0.03 }
+        },
+        {
+          "id": "crewsChoose",
+          "claim": "pumpCrews",
+          "name": "Let the Crews Choose",
+          "desc": "They know every valve by name. The ministry's is called Later.",
+          "lasts": 12,
+          "effects": { "syndicates": 0.1, "welfare": 0.03, "authority": -0.03, "bureaucrats": -0.1 }
+        },
+        {
+          "id": "raisePrice",
+          "claim": "meteredTaps",
+          "name": "Raise the Price",
+          "desc": "By the glass, and then by the sip. Thirst, the company reports, is down by half.",
+          "lasts": 12,
+          "effects": { "corporations": 0.1, "biosphere": 0.03, "corporatePower": 0.03, "displaced": -0.1 }
+        },
+        {
+          "id": "askUpstream",
+          "claim": "upstreamDams",
+          "name": "Ask Upstream",
+          "desc": "The dams up there are full. The companies pay, each governor gets a statue, and nobody asks the river.",
+          "lasts": 12,
+          "effects": { "elites": 0.1, "corporatePower": -0.03, "biosphere": -0.03, "corporations": -0.1 }
+        },
+        {
+          "id": "trustModel",
+          "claim": "controlRooms",
+          "name": "Let the Model Decide",
+          "desc": "It has found eleven districts that nobody will miss. Two of them have asked to see the working.",
+          "lasts": 12,
+          "effects": { "technocrats": 0.1, "authority": 0.03, "welfare": -0.03, "syndicates": -0.1 }
+        }
+      ]
+    },
+    {
+      "id": "emptyClassroom",
+      "name": "The Empty Classroom",
+      "desc": "An inspector has counted forty children in a classroom that is empty on paper. They were born here, to people who were never let in. Whoever holds {papers} already has a word for them.",
+      "chance": { "fromKey": "displacement", "formula": "0.1*max(0,x-0.35)" },
+      "options": [
+        {
+          "id": "writeThemIn",
+          "name": "Write Them In",
+          "desc": "Forty names, in ink, before lunch. By Friday there are four thousand at the school gate.",
+          "capital": -3,
+          "lasts": 24,
+          "effects": { "displaced": 0.12, "welfare": 0.03, "separatism": 0.02, "elites": -0.08 }
+        },
+        {
+          "id": "trustRegister",
+          "name": "Trust the Register",
+          "desc": "On paper, the room is empty. By noon, it is.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "bureaucrats": 0.05, "displacement": 0.03, "displaced": -0.12, "faithful": -0.04 }
+        },
+        {
+          "id": "callGrandchildren",
+          "claim": "bloodlines",
+          "name": "Call Them Grandchildren",
+          "desc": "The old families will take the ones with good teeth. The rest have nobody here, which settles it.",
+          "lasts": 24,
+          "effects": { "elites": 0.1, "separatism": -0.03, "displacement": 0.03, "displaced": -0.1 }
+        },
+        {
+          "id": "callApprentices",
+          "claim": "workCards",
+          "name": "Call Them Apprentices",
+          "desc": "A card each, and a short shift before class. The inspector objects, and is asked for a card.",
+          "lasts": 24,
+          "effects": { "syndicates": 0.1, "economy": 0.02, "authority": -0.03, "bureaucrats": -0.1 }
+        },
+        {
+          "id": "callCadets",
+          "claim": "dogTags",
+          "name": "Call Them Cadets",
+          "desc": "A bed, three meals and a name stamped in steel. They march very well for their size.",
+          "lasts": 24,
+          "effects": { "military": 0.1, "authority": 0.03, "economy": -0.02, "faithful": -0.1 }
+        },
+        {
+          "id": "callArrivals",
+          "claim": "arrivalStamps",
+          "name": "Call Them Arrivals",
+          "desc": "They did arrive, if only by being born. The form does not ask how.",
+          "lasts": 24,
+          "effects": { "displaced": 0.1, "displacement": -0.03, "separatism": 0.03, "military": -0.1 }
         }
       ]
     },

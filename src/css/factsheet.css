@@ -657,7 +657,8 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-details-label { color: var(--clr-p); }
 /* What an event does, the money, the stats and the iggys a line each with no name, as their
    icons tell them apart: each one's icon, name and arrow (factsheet.js effectChip), wrapping
-   closer than the lines stand; and at the end of the last one, how long it takes to fade. */
+   closer than the lines stand; and at the end of the first one after the money's, how long
+   it takes to fade. */
 .factsheet-effects-line {
     display: flex;
     flex-wrap: wrap;

@@ -1751,8 +1751,10 @@ async function checkModel() {
     // names any; then its key reads 1 and fades over its lasts, pushing as its effects say,
     // and its money and capital come at once. A dilemma's options do the same once chosen,
     // and an undecided government takes its default option, which can take no capital. An
-    // event's effects, and an option's, are pushes like effects.json's, so they count as
-    // what reads its key and what pushes a stat or iggy.
+    // option with a claim to a statute is its holder's own way out, there only while that
+    // claim is in force (world.js optionsFor), so it cannot be the default. An event's
+    // effects, and an option's, are pushes like effects.json's, so they count as what reads
+    // its key and what pushes a stat or iggy.
     const checkOutcome = (entry, at, quiet) => {
         if (entry.lasts !== undefined && !(Number.isInteger(entry.lasts) && entry.lasts >= 1)) {
             error('model', `${at}: lasts must be a whole number of turns, 1 or more`);
@@ -1783,6 +1785,7 @@ async function checkModel() {
         if (!quiet && !pushes && !entry.money && !entry.capital) warn('model', `${at}: has no effects, money or capital, so it changes nothing`);
         if (typeof entry.desc !== 'string' || !entry.desc.trim()) warn('model', `${at}: has no desc, so the event window says nothing of what it is`);
     };
+    const holderOf = new Map(statutes.flatMap(claimsOf).filter(isObject).map(claim => [claim.id, claim.iggy]));
     events.forEach((event, index) => {
         if (!isObject(event)) return;
         const at = label('events', index, event);
@@ -1824,19 +1827,33 @@ async function checkModel() {
         if (event.good !== undefined && typeof event.good !== 'boolean') error('model', `${at}: good must be true or false`);
         if (event.options !== undefined && !Array.isArray(event.options)) error('model', `${at}: options must be a list`);
         const options = optionsOf(event);
+        // The options that are there whoever holds what.
+        const always = options.filter(option => isObject(option) && option.claim === undefined);
         // A dilemma's own effects are optional: what it does may lie in its options alone.
         checkOutcome(event, at, options.length > 0);
-        if (options.length === 1) warn('model', `${at}: a dilemma with a single option leaves nothing to choose; give it another, or make it an event with no options`);
+        if (options.length && !always.length) error('model', `${at}: each of its options is a claim's, so an undecided government has none to take; it needs one that is always there`);
+        else if (options.length === 1) warn('model', `${at}: a dilemma with a single option leaves nothing to choose; give it another, or make it an event with no options`);
         options.forEach((option, optionIndex) => {
             if (!isObject(option)) return;
             const where = optionLabel(at, optionIndex, option);
             if (option.default !== undefined && typeof option.default !== 'boolean') error('model', `${where}: default must be true or false`);
             checkOutcome(option, where, false);
+            if (option.claim === undefined) return;
+            const holder = holderOf.get(option.claim);
+            if (kinds.get(option.claim) !== 'claim') error('model', `${where}: "${option.claim}" is not a claim to a statute`);
+            else if (!(option.effects?.[holder] > 0)) warn('model', `${where}: it is the own way out of whoever holds "${option.claim}", but does not please the iggy "${holder}"`);
+            if (option.default === true) error('model', `${where}: it is there only while "${option.claim}" is in force, so it cannot be the default, which has to be there whoever holds what`);
         });
-        const defaults = options.filter(option => isObject(option) && option.default === true);
+        // A dilemma that asks whoever holds a statute has an answer from each who can.
+        statutes.forEach(statute => {
+            const claims = claimsOf(statute).filter(isObject).map(claim => claim.id);
+            const silent = claims.filter(id => !options.some(option => isObject(option) && option.claim === id));
+            if (silent.length && silent.length < claims.length) warn('model', `${at}: it has an option for some of the claims to "${statute.id}", but none for ${silent.map(id => `"${id}"`).join(', ')}, so it asks nothing of whoever holds it that way`);
+        });
+        const defaults = always.filter(option => option.default === true);
         if (defaults.length > 1) warn('model', `${at}: more than one option is the default; an undecided government takes the first of them`);
-        else if (options.length > 1 && !defaults.length) info('model', `${at}: no option is the default, so an undecided government takes the first`);
-        const fallback = defaults[0] ?? (isObject(options[0]) ? options[0] : null);
+        else if (always.length > 1 && !defaults.length) info('model', `${at}: no option is the default, so an undecided government takes the first`);
+        const fallback = defaults[0] ?? always[0] ?? null;
         if (fallback && isNumber(fallback.capital) && fallback.capital < 0) {
             error('model', `${at}: its default option "${fallback.id}" takes capital, which an undecided government may not have`);
         }
@@ -1850,6 +1867,13 @@ async function checkModel() {
     policies.forEach(policy => {
         if (kinds.get(policy?.id) !== 'policy' || eventKeys.has(policy.id)) return;
         warn('model', `policy "${policy.id}" has no event of its own (one whose chance or when reads it), so pushing it far never comes back to the government`);
+    });
+    // Every statute has a dilemma with an option for whoever holds it, so that who does
+    // matters to what happens to the bloc.
+    const askedOf = new Set(events.flatMap(optionsOf).filter(isObject).map(option => option.claim));
+    statutes.forEach(statute => {
+        if (kinds.get(statute?.id) !== 'statute' || claimsOf(statute).some(claim => askedOf.has(claim?.id))) return;
+        warn('model', `statute "${statute.id}" has no dilemma of its own (one with an option for each of its claims), so nothing that happens to the bloc asks who holds it`);
     });
     // And every affy's zealots, who can overthrow the government while they are out, bring
     // a dilemma that reads their situation, so it has an answer to them.

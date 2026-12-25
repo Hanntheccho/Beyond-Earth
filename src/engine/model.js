@@ -276,7 +276,9 @@ export function createModel(files) {
     // Once it happens, its key reads 1 and fades back to 0 over its lasts turns, pushing as
     // its effects say all the while, and its money and capital come at once. An event with
     // options is a dilemma: the government chooses one, whose key, money and capital do the
-    // same; one left undecided takes its default option (default, or else its first),
+    // same. An option with a claim to a statute is its holder's own way out, there only while
+    // that claim is in force (world.js optionsFor). A dilemma left undecided takes its default
+    // option (default, or else its first), of those that are there whoever holds what, and
     // which can take no capital (world.js). Each option knows its event.
     const lastsOf = (value, fallback, where) => {
         if (value === undefined) return fallback;
@@ -304,15 +306,22 @@ export function createModel(files) {
         const regimesNamed = event.regimes || [];
         regimesNamed.forEach(id => requireRegime(id, `${where} regimes`));
         const lasts = lastsOf(event.lasts, eventRules.lasts, where);
-        const options = optionsOf(event).map(option => ({
-            ...option,
-            event: event.id,
-            lasts: lastsOf(option.lasts, lasts, `${where} option "${option.id}"`),
-            money: amountOf(option.money, `${where} option "${option.id}"`, 'money'),
-            capital: amountOf(option.capital, `${where} option "${option.id}"`, 'capital'),
-            default: option.default === true
-        }));
-        const fallback = options.find(option => option.default) ?? options[0] ?? null;
+        const options = optionsOf(event).map(option => {
+            const at = `${where} option "${option.id}"`;
+            if (option.claim !== undefined && kinds.get(option.claim) !== 'claim') throw new Error(`${at}: "${option.claim}" is not a claim to a statute`);
+            return {
+                ...option,
+                event: event.id,
+                claim: option.claim ?? null,
+                lasts: lastsOf(option.lasts, lasts, at),
+                money: amountOf(option.money, at, 'money'),
+                capital: amountOf(option.capital, at, 'capital'),
+                default: option.default === true
+            };
+        });
+        const always = options.filter(({ claim }) => !claim);
+        const fallback = always.find(option => option.default) ?? always[0] ?? null;
+        if (options.length && !fallback) throw new Error(`${where}: needs an option with no claim, for an undecided government to take whoever holds what`);
         if (fallback && fallback.capital < 0) throw new Error(`${where}: its default option "${fallback.id}" cannot take capital, as it is what an undecided government does`);
         return {
             ...event,

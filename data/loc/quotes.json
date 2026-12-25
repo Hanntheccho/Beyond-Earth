@@ -42,7 +42,7 @@
     {
         "text": "I have no name, because there were no people to name me.",
         "by": "Ishi",
-        "on": ["poiNAU028"]
+        "on": ["emptyClassroom", "poiNAU028"]
     },
     {
         "text": "We will make good out of evil, because there is nothing else to make of it.",
@@ -363,6 +363,11 @@
         "text": "And they said one to another, Go to, let us make brick, and burn them throughly.",
         "by": "Genesis",
         "on": ["blackBricks"]
+    },
+    {
+        "text": "When the well's dry, we know the worth of water.",
+        "by": "Benjamin Franklin",
+        "on": ["dayZero"]
     }
 ]
 

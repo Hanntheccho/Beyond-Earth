@@ -42,6 +42,8 @@
 //                                                 suppress it, or neither (null)
 //   choose(world, model, choiceId)                -> { world, error } answer the dilemma
 //                                                 waiting with one of its options
+//   optionsFor(bloc, event)                       -> the options a dilemma leaves the bloc's
+//                                                 government, whoever holds its statutes
 //   policyChangeCost(bloc, model, id, level)      -> { capital, law }
 //   statuteChangeCost(bloc, model)                -> the capital it costs to hand one over
 //   governmentChangeCost(bloc, model, ids)        -> the capital a new coalition costs
@@ -976,16 +978,22 @@ export function setStance(world, model, iggyId, stance) {
     return { world: next, error: null };
 }
 
+// The options a dilemma leaves a bloc's government: the ones that are always there, and of
+// those with a claim to a statute (model.js), the one in force's, its holder's own way out.
+export function optionsFor(bloc, event) {
+    return event.options.filter(({ claim }) => !claim || bloc.values[claim] === 1);
+}
+
 // A dilemma's answer: the government chooses one of the options of the dilemma waiting
-// (bloc.dilemma), whose money and capital come at once and whose effects push from the
-// next turn on, fading over its turns. A cost in capital must be covered. Reported among
-// the last turn's news (choice), as it stands until the next one. Errors as setPolicy(),
-// plus 'none' with no dilemma waiting and 'unknown' for no option of it.
+// (bloc.dilemma, optionsFor), whose money and capital come at once and whose effects push
+// from the next turn on, fading over its turns. A cost in capital must be covered. Reported
+// among the last turn's news (choice), as it stands until the next one. Errors as
+// setPolicy(), plus 'none' with no dilemma waiting and 'unknown' for no option it leaves.
 export function choose(world, model, choiceId) {
     if (world.over) return { world, error: 'over' };
     const event = model.eventById.get(world.bloc.dilemma);
     if (!event) return { world, error: 'none' };
-    const option = event.options.find(entry => entry.id === choiceId);
+    const option = optionsFor(world.bloc, event).find(entry => entry.id === choiceId);
     if (!option) return { world, error: 'unknown' };
     if (option.capital < 0 && -option.capital > world.bloc.capital) return { world, error: 'capital' };
 

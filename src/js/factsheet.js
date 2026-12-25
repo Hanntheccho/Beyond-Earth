@@ -13,7 +13,8 @@
 // SECTIONS
 //   event       the event of the last turn, or the dilemma waiting for a choice: its quote
 //               (loc.js quoteOf), what happened, what it does, and a dilemma's options, each
-//               with what it does and, with controls, a key that chooses it
+//               with what it does and, with controls, a key that chooses it; one of them can
+//               be the own way out of the iggy that holds a statute, by its icon
 //   government  under the bloc's name and regime, its capital, reserves, legitimacy and
 //               popularity, in gauges, the last with a mark where it is heading (heading.js),
 //               and where there are elections, one at the majority they take, short of which
@@ -108,7 +109,7 @@ import { easeHeight, settle, unfold } from './unfold.js';
 import {
     budgetOf, capitalChangeOf, capitalTargetOf, capitalUpkeepOf, claimOf, cloutShares, cloutTier, collectionOf,
     costFactorOf, debtLimitOf, governmentChangeCost, growthOf, ideologyOf, lawPassChance, lawVote, moodOf,
-    outputTargetOf, policyChangeCost, policyPush, revoltChance, situationsOf, statuteChangeCost, stepOf, supportOf
+    optionsFor, outputTargetOf, policyChangeCost, policyPush, revoltChance, situationsOf, statuteChangeCost, stepOf, supportOf
 } from '../engine/world.js';
 
 export const SECTIONS = ['event', 'government', 'stats', 'affys', 'situations', 'events', 'iggys', 'statutes', 'policies', 'budget'];
@@ -961,9 +962,10 @@ function eventsSection(ctx, openDetails) {
         const turns = Math.max(1, Math.round(left * item.lasts));
         const figure = element('span', 'factsheet-entry-figure');
         figure.append(countdown(turns));
+        const { icon } = keyName(ctx.game, ctx.blocKey, item.id);
         return entry(openDetails, {
             id: item.id,
-            icon: kindIcon('event'),
+            icon,
             name: item.name,
             title: 'What it is, and what it moves while it fades',
             figure: labelled(figure, `What it does has faded in ${plural(turns, 'turn')}`),
@@ -976,7 +978,7 @@ function eventsSection(ctx, openDetails) {
                 return [
                     element('p', 'factsheet-details-label', ctx.marks(item.desc)),
                     element('p', 'factsheet-details-change', `At ${percent(left)} of its strength, it fades over ${plural(item.lasts, 'turn')}: ${plural(turns, 'turn')} to go.`),
-                    outflow(kindIcon('event'), left, stats, iggyPushes(ctx, iggys))
+                    outflow(icon, left, stats, iggyPushes(ctx, iggys))
                 ];
             }
         }).nodes;
@@ -1904,10 +1906,10 @@ function amountChip(icon, text, colorClass) {
 
 // What an event does once it happens, or a dilemma's option once chosen (world.js): the
 // money and the political capital it brings or takes at once, then a chip for each stat
-// and iggy its effects push (pushesFrom), and at the end of the last line how many turns
-// those take to fade; nothing for one that does none of it, as a dilemma whose options do
-// it all. A cost in capital shows on its option's key instead (priced), as the coalition's
-// do, unless costs is set.
+// and iggy its effects push (pushesFrom), and how many turns those take to fade, at the end
+// of their first line, the stats', as the iggys' is often full; nothing for one that does
+// none of it, as a dilemma whose options do it all. A cost in capital shows on its option's
+// key instead (priced), as the coalition's do, unless costs is set.
 function outcomeOf(ctx, entry, costs = true) {
     const { stats, iggys } = pushesFrom(ctx, entry.id);
     const amounts = [];
@@ -1917,24 +1919,29 @@ function outcomeOf(ctx, entry, costs = true) {
     const pushes = pushed.some(chips => chips.length);
     if (!amounts.length && !pushes) return [];
     const lines = effectLines([amounts, ...pushed]);
-    if (pushes) lines.lastElementChild.append(element('span', 'factsheet-effects-fade', `fades over ${plural(entry.lasts, 'turn')}`));
+    if (pushes) lines.children[amounts.length ? 1 : 0].append(element('span', 'factsheet-effects-fade', `fades over ${plural(entry.lasts, 'turn')}`));
     return [lines];
 }
 
-// One of a dilemma's options: its name, what it is, and what it does. With controls, while
-// the dilemma waits, its name is the key that chooses it, with its cost in political
-// capital, dimmed while the capital falls short of it; a refusal says why on the section's
-// note line. Once the government has chosen, the choice stands out and the rest dim.
+// One of a dilemma's options: its name, what it is, and what it does. The own way out of the
+// iggy that holds a statute has its icon before its name. With controls, while the dilemma
+// waits, its name is the key that chooses it, with its cost in political capital, dimmed while
+// the capital falls short of it; a refusal says why on the section's note line. Once the
+// government has chosen, the choice stands out and the rest dim.
 function choiceBlock(ctx, option, waiting, chosen) {
+    const { model } = ctx;
     const block = element('div', `factsheet-choice${option.id === chosen ? ' is-chosen' : chosen ? ' is-dimmed' : ''}`);
     const cost = Math.max(0, -option.capital);
+    const claim = option.claim ? model.claimById.get(option.claim) : null;
+    const text = claim ? ctx.mark(option.id) : option.name;
     let name;
     if (ctx.controls && waiting) {
-        name = key('factsheet-choice-key', `choice:${option.id}`, () => refuse(ctx, applyChoice(option.id)), priced(option.name, cost));
+        name = key('factsheet-choice-key', `choice:${option.id}`, () => refuse(ctx, applyChoice(option.id)), priced(text, cost));
         name.disabled = cost > ctx.bloc.capital;
-        name.title = cost > ctx.bloc.capital ? `Takes ${amountFormat.format(cost)} capital, more than there is` : 'Choose this, and the next turn goes on from it';
+        const whose = claim ? `Only there while ${ctx.name(claim.iggy)} hold ${model.statuteById.get(claim.statute).name}. ` : '';
+        name.title = cost > ctx.bloc.capital ? `Takes ${amountFormat.format(cost)} capital, more than there is` : `${whose}Choose this, and the next turn goes on from it`;
     } else {
-        name = element('p', 'factsheet-choice-name', option.id === chosen ? `${option.name}: chosen` : priced(option.name, cost));
+        name = element('p', 'factsheet-choice-name', option.id === chosen ? `${text}: chosen` : priced(text, cost));
     }
     block.append(name);
     if (option.desc) block.append(element('p', 'factsheet-details-label', ctx.marks(option.desc)));
@@ -1945,10 +1952,10 @@ function choiceBlock(ctx, option, waiting, chosen) {
 // The event the bloc played faces (world.js), as Democracy 4 shows one: the dilemma
 // waiting for the government's choice, or else what the last turn brought. Its quote, if it
 // has one, its name with its icon, what happened and what that does; then a dilemma's
-// options (choiceBlock), or for an event with none, a key that takes note of it, which
-// closes its window (events.js, data-event-done). Its title bar says which it is, and at
-// its end the date it came, and whether a dilemma still waits for the government's choice.
-// Only the bloc played has one.
+// options (optionsFor, choiceBlock), or for an event with none, a key that takes note of
+// it, which closes its window (events.js, data-event-done). Its title bar says which it is,
+// and at its end the date it came, and whether a dilemma still waits for the government's
+// choice. Only the bloc played has one.
 function eventSection(ctx) {
     const { model, world, bloc } = ctx;
     if (!ctx.isPlayer) return [];
@@ -1962,7 +1969,7 @@ function eventSection(ctx) {
     const head = element('p', 'factsheet-event-name icon-name');
     head.append(iconImage(kindIcon('event')), element('span', '', event.name));
     body.append(head, element('p', 'factsheet-event-desc', ctx.marks(event.desc)), ...outcomeOf(ctx, event));
-    event.options.forEach(option => body.append(choiceBlock(ctx, option, waiting, chosen)));
+    optionsFor(bloc, event).forEach(option => body.append(choiceBlock(ctx, option, waiting, chosen)));
     if (!event.options.length && ctx.controls) {
         const noted = key('factsheet-choice-key', 'event-noted', () => {}, 'Noted');
         noted.dataset.eventDone = '';

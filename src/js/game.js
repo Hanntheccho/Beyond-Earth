@@ -134,6 +134,18 @@ keepSaved('game', () => {
     return { world, log, trail: Object.fromEntries([...trail].map(([key, past]) => [key, past.map(shortened)])) };
 });
 
+// What can happen to a bloc may have grown since a game was saved: an event, or an option, that
+// is new has not happened in it yet.
+function addNewEvents(saved, model) {
+    const values = saved?.world?.bloc?.values;
+    if (!values || !saved.trail) return;
+    model.fades.forEach((lasts, key) => {
+        if (key in values) return;
+        values[key] = 0;
+        saved.trail[key] = [0];
+    });
+}
+
 // Whether a saved game still fits the model: its bloc can be played, and has the same keys
 // as a game with it would start with, as the data files may have changed since.
 function fits(saved, model, starts) {
@@ -151,6 +163,7 @@ function fits(saved, model, starts) {
 function resumeGame(model, starts) {
     const saved = savedPart('game');
     if (!saved) return false;
+    addNewEvents(saved, model);
     if (!fits(saved, model, starts)) {
         console.warn('[Game] The saved game no longer fits the data files, so a new one starts.');
         return false;

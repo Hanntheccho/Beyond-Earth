@@ -162,6 +162,19 @@ The Joint Chiefs lean your way from the start, as it is they who have to put the
 
 Ten years later, against leaving them with ARC, the Union has 9 points less Displacement and 12 more Public Order, as the riots stop. It has also lost 7 points of its Economy: ARC's cheapest hands are gone.
 
+## In the dilemmas
+
+Each statute has a dilemma that knows who holds it. Two answers are always there, and a third is the holder's own, by their icon. It costs no money and no capital, pleases them, angers somebody else, and does a little more of what their claim does, for better and for worse. So handing a statute over also changes what you can answer the next time.
+
+| Dilemma | Always there | The holder's own |
+| --- | --- | --- |
+| Camp Fever | Seal the Camps, or Send Field Hospitals | Numbered Tents: Number the Sick<br>Company Stores: Sell Them the Cure<br>Church Missions: Leave It to the Missions<br>Free Towns: Let Them Shut Their Own Gates |
+| Day Zero (new) | Tow In an Iceberg, or One Bucket Each | Pump Crews: Let the Crews Choose<br>Metered Taps: Raise the Price<br>Upstream Dams: Ask Upstream<br>Control Rooms: Let the Model Decide |
+| The Empty Classroom (new) | Write Them In, or Trust the Register | Bloodlines: Call Them Grandchildren<br>Work Cards: Call Them Apprentices<br>Dog Tags: Call Them Cadets<br>Arrival Stamps: Call Them Arrivals |
+| The Sealed Archive | Open It to All, or Seal It Again | Sealed Crypts: Give It a Funeral<br>Lending Libraries: Lend It Out<br>Classified Files: Classify the Building<br>Public Records: Open a Reading Room |
+
+Tried in all sixteen blocs, paying does a bloc the most good, and the holder's own answer comes out about even: it is worth it for whom it pleases, and costs whom it angers. In ten years, about three of these dilemmas come up.
+
 ## In the window
 
 A section between the iggys and the policies. Each statute is a row: its name, then the name it is held as, where a policy has its step, and under them a cell for each iggy that claims it, by its icon: white for the holder, and green or red for how a vote to hand it over would go, as on the policies' sliders. The row names the claim of the cell pointed at, and a press on it picks that claim, and opens its line, what it takes, the vote, and what it moves: the good and the harm it brings, and those that leave with the old holder. The enact key puts it to the vote. While it waits for that, the row counts down the turns, and the cell it is to go to is framed, as the turn panel lists it.
@@ -174,14 +187,15 @@ A statute goes by two opposed halves, each the other turned round, as the two en
 
 - Each claim is a key that reads 1 while it is in force, so the effects, the heading marks, the links and the saved game take it as they take any other. Their keys follow their names, as the policies' do: `camps`, `companyStores`.
 - A law on its way names what it is for (`key`) and where it is to go (`to`): a policy and a level, or a statute and a claim. So there is one vote, one debate and one kind of news for both.
-- A new statute takes an entry in `statutes.json`, and nothing else: its votes and its first holders follow from what is there. `node tools/sim.mjs --set camps=freeTowns --keys statutes,order` plays a game with one handed over from the start.
-- `tools/validate.mjs` warns when the iggys do not claim as many statutes each, when two claims do the same, and when one does no good, or no harm.
+- An option of a dilemma can name a claim (`claim` in `events.json`), and is there only while that claim is in force.
+- A new statute takes an entry in `statutes.json`, and a dilemma with an option for each of its claims. Its votes and its first holders follow from what is there. `node tools/sim.mjs --set camps=freeTowns --keys statutes,order` plays a game with one handed over from the start.
+- `tools/validate.mjs` warns when the iggys do not claim as many statutes each, when two claims do the same, when one does no good, or no harm, and when a statute has no dilemma, or one that leaves a holder without an answer.
 
 ## What comes after
 
 ### More statutes
 
-Four more are ready, and all eight have been tried together. With them every iggy claims four. The Guns and The Clinics alone would make it three each, if the Corporations left the Showrooms to the Bureaucrats, as Waiting Lists.
+Four more are ready, and all eight have been tried together. With them every iggy claims four. The Guns and The Clinics alone would make it three each, if the Corporations left the Showrooms to the Bureaucrats, as Waiting Lists. Each still needs a dilemma of its own, as the first four have.
 
 #### The Guns
 
@@ -234,7 +248,7 @@ An iggy that holds all it claims is halfway to holding the state. Its regime cou
 ### Smaller things
 
 - Claims that move the affys as well: whoever believes in untouched bodies would surely notice Showrooms.
-- Dilemmas of their own, and claims that make a policy cheaper or keep it from going far.
+- Claims that make a policy cheaper, or keep it from going far.
 - A ticker that speaks for whoever holds The Airwaves.
 
 ## To decide

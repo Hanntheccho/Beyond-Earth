@@ -24,10 +24,10 @@ export function iggyName(game, blocKey, iggyId) {
 // (assets/kinds), which every stat but the affys, every policy, every statute, every situation
 // and every event go by, a dilemma's options with their event, and an iggy's revolt with the
 // situations (revoltMark): "stat", "policy", "statute", "situation" and "event". A claim to a
-// statute goes by its iggy's. The market's blocs, corps
-// and goods go by theirs there too (bloc, corp and good), each named on its feed in
-// index.html (data-icon), and so does what a POI is about, in the title of its popup
-// (poi-data.js KIND_NAMES).
+// statute goes by its iggy's, and so does the way out of a dilemma that is its holder's own.
+// The market's blocs, corps and goods go by theirs there too (bloc, corp and good), each named
+// on its feed in index.html (data-icon), and so does what a POI is about, in the title of its
+// popup (poi-data.js KIND_NAMES).
 export const iggyIcon = id => `assets/iggys/${id}.svg`;
 export const regimeIcon = id => `assets/regimes/${id}.svg`;
 export const affyIcon = id => `assets/affys/${id}.svg`;
@@ -100,16 +100,20 @@ export function plainText(text) {
 // key goes by its own name, with its icon, if any (DERIVED_ICONS).
 export function keyName(game, blocKey, key) {
     const { model } = game;
+    const claimIcon = claim => iggyIcon(model.claimById.get(claim).iggy);
     if (model.affys.includes(key)) return { name: movementName(game, blocKey, key), icon: affyIcon(key) };
     switch (model.kinds.get(key)) {
         case 'stat': return { name: model.statById.get(key).name, icon: kindIcon('stat') };
         case 'iggy': return { name: iggyName(game, blocKey, key), icon: iggyIcon(key) };
         case 'policy': return { name: model.policyById.get(key).name, icon: kindIcon('policy') };
         case 'statute': return { name: model.statuteById.get(key).name, icon: kindIcon('statute') };
-        case 'claim': return { name: model.claimById.get(key).name, icon: iggyIcon(model.claimById.get(key).iggy) };
+        case 'claim': return { name: model.claimById.get(key).name, icon: claimIcon(key) };
         case 'situation': return { name: model.situationById.get(key).name, icon: kindIcon('situation') };
         case 'event': return { name: model.eventById.get(key).name, icon: kindIcon('event') };
-        case 'choice': return { name: model.choiceById.get(key).name, icon: kindIcon('event') };
+        case 'choice': {
+            const { name, claim } = model.choiceById.get(key);
+            return { name, icon: claim ? claimIcon(claim) : kindIcon('event') };
+        }
         case 'derived': return { name: key[0].toUpperCase() + key.slice(1), icon: DERIVED_ICONS[key] ?? null };
         default: return null;
     }
