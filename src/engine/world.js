@@ -139,8 +139,9 @@
 // BLOC
 //   regime      its regime's id (the regimes in rules.json), the claim to the palace in force
 //   lastRegime  the one it took the place of, by a law; null for the one the game started with
-//   electionsSince  the turn its elections came in, which its terms count from; the start of
-//               the game for those it started with
+//   electionsSince  the turn its elections came in, which its terms count from; for those it
+//               started with, a term before the first, where its profile dates that, or else
+//               the start of the game
 //   government  the ids of the iggys in its governing coalition, in the model's order
 //   values      every key's value: policy levels, stats, iggy approval, the claims (1 for
 //               the one in force of each statute, 0 for the others), the situations
@@ -804,7 +805,8 @@ function foundBloc(profile, model, measure) {
     const bloc = {
         regime: profile.regime,
         lastRegime: null,
-        electionsSince: 0,
+        // Its terms count from a whole one before its first election, where its profile dates that.
+        electionsSince: profile.firstElection ? profile.firstElection - rules.elections.term : 0,
         government: [],
         values,
         bases: {},

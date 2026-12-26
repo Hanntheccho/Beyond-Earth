@@ -76,11 +76,26 @@ Eight blocs start with a vote, as their lore has it:
 | Pan-Asian Cooperative | Partitocracy | Approved Lists | One party has ruled at the heart of it since 1949. |
 | Polystralia | Corporatocracy | Approved Lists | It voted in 2199, and "little changes whoever is in office". |
 
+Each has a date of its own for its first election, the hardest to win soonest, so the vote is the first thing on the table in one bloc, and years away in another. The lore has two of the dates, and they fit: the Federation's next election "is near", and Polystralia voted in 2199. The other six are a choice.
+
+| Bloc | First election | Popularity at the start | A win takes |
+| --- | --- | --- | --- |
+| Central Asian Federation | October 2200 | 47.9% | 50% |
+| North Sea Alliance | April 2201 | 49.7% | 50% |
+| Mediterranean Bloc | October 2201 | 49.7% | 50% |
+| Andean Compact | April 2202 | 52.1% | 50% |
+| Pan-Asian Cooperative | October 2202 | 47.7% | 40% |
+| INTEGR | March 2203 | 49.0% | 40% |
+| People's African Union | July 2203 | 51.4% | 40% |
+| Polystralia | November 2203 | 52.2% | 40% |
+
 Tried with the game's own engine:
 
 - No choice is a trap, and none is a must. A steward who only wants to last ten years does so in 12% of games with no vote, 15% with Stuffed Boxes, 10% with Approved Lists and 11% with Secret Ballots, which chance alone could tell apart.
 - The prize is small on purpose. At more than twice the size, a Democracy won 70 at 55% of the vote, nearly all that a government earns in a term, and it lasted no longer for it, nor did any other. What keeps an honest vote worth holding is whom it pleases, and that it does not anger the rest too much.
 - With nobody at the controls, the Mediterranean Bloc is voted out at its first election, in 20 games of 20. With Approved Lists it stands for ten years in 16 of them. But with Stuffed Boxes, or with the vote called off, a revolt ends nearly every one within about two and a half years: a bloc that is used to voting does not let go of it quietly.
+- A date matters early on, and only where the vote is honest. With four years to go, two simple players won all 137 first elections they held: one who watches the debt and the angriest iggys, and one who does not. With the Federation's after nine months, the first won 11 of 12, and the second 7 of 12. By Approved Lists, next to none is lost, whatever the date.
+- The term is the same for all. With three, four or five years of it, as many governments fell, and only the political capital that wins bring changed.
 
 The Union has none: the crisis has "thrown any elections from the common citizenry out the window". Bringing them back is its smallest step toward a democracy, as Stuffed Boxes pass more than two times in five on the first day.
 
@@ -146,6 +161,7 @@ Some first ideas did worse, and are out:
 
 - Each regime in `rules.json` has its two names (`name` and `claim`), its line and the one it leaves with, its clout, its policies and its `rule`: a line of its own, and what it changes, as data. Its id and its banner's file follow its name.
 - The engine reads each part of a rule in one place, where what it changes is worked out: what a law costs and how long it takes, how it is voted, what the taxes bring in, what a turn adds to the capital, and what an election brings. A new regime can have any mix of them.
+- When a bloc first votes is a number of turns in its profile (`blocs.json` `firstElection`). One without it has a whole term to go, so a new bloc needs none.
 - `tools/validate.mjs` warns when a regime has no rule, or one that changes nothing, and reports an order or a ban for what is no policy, elections that a rigged vote would make harder to win, and a regime that no iggy seizes.
 - Every saved game starts over, once: a save has to have the very keys that the model has, and the regimes' changed.
 

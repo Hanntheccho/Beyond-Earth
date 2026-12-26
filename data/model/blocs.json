@@ -75,6 +75,7 @@
       "regime": "democracy",
       "reserves": 0.0947,
       "capital": 15.6,
+      "firstElection": 27,
       "government": ["corporations", "elites", "syndicates"],
       "leanings": ["harmony", "mastery"],
       "start": {
@@ -132,6 +133,7 @@
       "regime": "democracy",
       "reserves": 0.0701,
       "capital": 10.2,
+      "firstElection": 15,
       "government": ["corporations", "elites"],
       "leanings": ["mastery", "supremacy"],
       "start": {
@@ -160,6 +162,7 @@
       "regime": "bureaucracy",
       "reserves": 0.0559,
       "capital": 13.7,
+      "firstElection": 21,
       "government": ["syndicates", "bureaucrats"],
       "leanings": ["purity", "divinity", "supremacy"],
       "start": {
@@ -189,6 +192,7 @@
       "regime": "technocracy",
       "reserves": 0.0822,
       "capital": 17.9,
+      "firstElection": 38,
       "government": ["technocrats", "syndicates"],
       "leanings": ["harmony", "supremacy"],
       "start": {
@@ -274,6 +278,7 @@
       "regime": "partitocracy",
       "reserves": -0.0735,
       "capital": 16.4,
+      "firstElection": 42,
       "government": ["syndicates", "military"],
       "leanings": ["harmony", "purity"],
       "start": {
@@ -360,6 +365,7 @@
       "regime": "democracy",
       "reserves": 0.1443,
       "capital": 19.3,
+      "firstElection": 9,
       "government": ["syndicates", "bureaucrats"],
       "leanings": ["supremacy", "divinity"],
       "start": {
@@ -418,6 +424,7 @@
       "regime": "partitocracy",
       "reserves": -0.0889,
       "capital": 10.8,
+      "firstElection": 33,
       "government": ["military", "corporations"],
       "leanings": ["supremacy", "mastery"],
       "start": {
@@ -447,6 +454,7 @@
       "regime": "corporatocracy",
       "reserves": 0.0282,
       "capital": 12.7,
+      "firstElection": 46,
       "government": ["corporations", "elites"],
       "leanings": ["mastery", "supremacy"],
       "start": {

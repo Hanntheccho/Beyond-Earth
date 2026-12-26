@@ -2338,6 +2338,17 @@ async function checkModel() {
         if (profile.capital !== undefined && !(isNumber(profile.capital) && profile.capital >= 0)) {
             error('model', `${at}: capital must be a number, 0 or more, the political capital it starts with`);
         }
+        // The turns to its first election (world.js), which is a whole term away without it, for a
+        // bloc that starts with a vote: by its own policies, its regime's, or the policy itself.
+        const { firstElection } = profile;
+        if (firstElection !== undefined) {
+            if (!(Number.isInteger(firstElection) && firstElection >= 1 && !(firstElection > rules?.elections?.term))) {
+                error('model', `${at}: firstElection must be a whole number of turns, from 1 to a term (rules.json elections.term)`);
+            }
+            const regime = Array.isArray(regimes) ? regimes.find(entry => entry?.id === profile.regime) : null;
+            const level = profile.policies?.[ELECTIONS] ?? regime?.policies?.[ELECTIONS] ?? policies.find(policy => policy?.id === ELECTIONS)?.level;
+            if (!(level > 0)) warn('model', `${at}: firstElection changes nothing, as it starts with no elections (policies.${ELECTIONS}, its own or its regime's)`);
+        }
         if (profile.government !== undefined) {
             if (!Array.isArray(profile.government) || !profile.government.length) {
                 error('model', `${at}: government must be a list of iggy ids`);

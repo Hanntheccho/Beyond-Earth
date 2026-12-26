@@ -435,6 +435,11 @@ export function createModel(files) {
         if (profile.capital !== undefined && !(Number.isFinite(profile.capital) && profile.capital >= 0)) {
             throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" capital must be a number, 0 or more`);
         }
+        // The turns to its first election, within a term, for one that starts with a vote.
+        const { firstElection } = profile;
+        if (firstElection !== undefined && !(Number.isInteger(firstElection) && firstElection >= 1 && firstElection <= rules.elections?.term)) {
+            throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" firstElection must be a whole number of turns, from 1 to a term (rules.json elections.term)`);
+        }
         // The claims its statutes start with, where its lore says who holds one.
         Object.entries(profile.statutes || {}).forEach(([id, claim]) => {
             if (claimById.get(claim)?.statute !== id) throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" statutes: "${claim}" is not a claim to "${id}"`);
