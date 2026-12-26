@@ -137,7 +137,7 @@ Some first ideas did worse, and are out:
 ## In the window
 
 - Under the bloc's name, a line says what is different under its regime, in the government window and in the popup of every bloc on the globe, so it can be read before the bloc is chosen.
-- The Palace's cells are green or red for how a vote would go now, as the other statutes' are, though most of them cannot come to one yet. The icon of one whose iggy is not ready is faint, and the brighter the closer it is. So a green cell with a faint icon says who to give a statute to: in the Andean Compact, a Partitocracy would pass nine times in ten, if only the Casinos Obreros had the water and the guns.
+- The Palace's cells are grey until their iggy holds all its other statutes, and the paler the closer it is; from then on, they are green or red for how a vote would go now, as the other statutes' are. So a color means that its vote can come, at the latest once they have held them all for a year. A grey one can still be picked, and its details say how it would go: in the Andean Compact, a Partitocracy would almost surely pass, if only the Casinos Obreros had the water and the guns.
 - Where an order is enough, a policy's slider has no votes to color it, and moves at once. What scripture forbids is red all the way up.
 - Whoever could have their regime put to the vote ends up asking for it, and the day one comes in is Moving Day: both are under [The Palace](draft-statutes.md#asking-for-it).
 - An election to come says how honest it is, and what winning it would bring, and one won, what it brought. The Elections' own details say what a win takes, and what it would bring with today's vote, at every step of the slider.

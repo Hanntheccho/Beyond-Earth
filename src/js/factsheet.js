@@ -1544,10 +1544,9 @@ function regimeParts(ctx, { id, policies }) {
 // The palace comes first, on a row of its own, as all the others lead to it. Its claims are the
 // regimes, by their own icons, and its details have the rule each plays by. One whose iggy has
 // yet to hold all else it claims for long enough (claimWait, world.js) can be picked, for what
-// it would bring (regimeParts) and what it still takes (waitParts), but not enacted: its part is
-// tinted like the rest, by how the vote on it would go now, but its icon is fainter, the more so
-// the further its iggy has to go. A preview leaves the palace out, as its popup's title has the
-// regime (pois.js).
+// it would bring (regimeParts) and what it still takes (waitParts), but not enacted. Its part
+// has no tint until that iggy holds all of it, only the deeper a grey the closer it has come. A
+// preview leaves the palace out, as its popup's title has the regime (pois.js).
 function statutesSection(ctx, view) {
     const { model, bloc } = ctx;
     const holders = new Map();
@@ -1565,11 +1564,12 @@ function statutesSection(ctx, view) {
         const claimText = element('span', 'factsheet-step');
 
         // How each part of the strip looks: tinted by how a vote on it would go now, or while a
-        // law is on its way, that one's alone; and fainter while it cannot come to a vote yet.
+        // law is on its way, that one's alone. A regime's has no tint while its iggy is missing
+        // any of what it takes, and is as deep as it has come toward it.
         const looks = new Map(statute.claims.map(claim => {
-            const { missing, turns, share: reach } = waits.get(claim);
+            const { missing, turns, share: progress } = waits.get(claim);
             const isHeld = claim === held;
-            const isVoted = !isHeld && ctx.controls && (!law || claim === shown);
+            const isVoted = !isHeld && ctx.controls && (law ? claim === shown : !missing);
             const chance = isVoted ? lawPassChance(bloc, model, statute.id, claim.id) : null;
             const stands = [
                 isHeld ? 'in force' : isVoted ? `${percent(chance)} to pass` : '',
@@ -1577,9 +1577,8 @@ function statutesSection(ctx, view) {
             ].filter(Boolean);
             return [claim, {
                 share: 1 / statute.claims.length,
-                depth: isVoted ? Math.abs(chance * 2 - 1) : 0,
+                depth: isVoted ? Math.abs(chance * 2 - 1) : isPalace && !isHeld ? progress : 0,
                 tone: isVoted ? voteTone(chance) : '',
-                reach: isHeld || !turns ? null : reach,
                 title: `${ctx.name(claim.iggy)}: ${[claim.name, ...stands].join(', ')}`
             }];
         }));

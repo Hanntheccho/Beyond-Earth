@@ -32,9 +32,7 @@ const TONES = ['positive', 'negative', 'neutrale'];
 //   order    its place in the strip, if that is not where it is on the page
 //   isAimed  whether what is pointed at elsewhere is about it, which outlines it as if it
 //            were pointed at itself
-//   reach    how near what it stands for is to being there to choose, from 0 to 1: the
-//            nearer, the brighter its icon; null once it is
-export function setPart(part, { share, depth, tone = '', title, figure = '', order = 0, isAimed = false, reach = null }) {
+export function setPart(part, { share, depth, tone = '', title, figure = '', order = 0, isAimed = false }) {
     part.style.setProperty('--share', share.toFixed(3));
     part.style.setProperty('--depth', depth.toFixed(3));
     part.style.order = String(order);
@@ -42,8 +40,6 @@ export function setPart(part, { share, depth, tone = '', title, figure = '', ord
     TONES.forEach(name => part.classList.toggle(`is-${name}`, name === tone));
     part.classList.toggle('is-small', share < SMALL_PART);
     part.classList.toggle('is-aimed', isAimed);
-    part.classList.toggle('is-waiting', reach !== null);
-    part.style.setProperty('--reach', (reach ?? 1).toFixed(3));
     // The last figure stays as it fades out.
     if (figure) part.querySelector('.factsheet-strip-figure').textContent = figure;
     part.classList.toggle('has-figure', Boolean(figure));
