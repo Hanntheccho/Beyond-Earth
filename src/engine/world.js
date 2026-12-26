@@ -86,7 +86,9 @@
 //                                                 an iggy's approval
 //   carryOut(bloc, model, law, turnNumber)        puts a law in force, in place on the bloc
 //   electionIn(bloc, model, turnNumber)           -> the turns left to its next election;
-//                                                 null under a regime that holds none
+//                                                 null for a bloc that holds none
+//   voteNeeded(bloc, model)                       -> the share of the vote a win takes there;
+//                                                 null for a bloc that holds none
 //   mandateOf(bloc, model, share)                 -> the capital an election won with that
 //                                                 share of the vote brings
 //   lawPassChance(bloc, model, key, to)           -> the chance a law passes now: a policy's
@@ -134,8 +136,8 @@
 //
 // BLOC
 //   regime      its regime's id (the regimes in rules.json), the claim to the palace in force
-//   regimeSince the turn its regime came in, which its elections count from; the start of the
-//               game for the one it started under
+//   electionsSince  the turn its elections came in, which its terms count from; the start of
+//               the game for those it started with
 //   government  the ids of the iggys in its governing coalition, in the model's order
 //   values      every key's value: policy levels, stats, iggy approval, the claims (1 for
 //               the one in force of each statute, 0 for the others), the situations
@@ -174,7 +176,7 @@
 //
 // A turn reads every value as it stood when the turn began, so the order of the effects
 // never matters, and a change reaches the next link of the effect graph a turn later.
-import { PALACE } from './model.js';
+import { ELECTIONS, PALACE } from './model.js';
 import { createRng } from './rng.js';
 
 const clamp01 = value => Math.min(1, Math.max(0, value));
@@ -598,34 +600,47 @@ function handOver(bloc, { claims }, claimId) {
     claims.forEach(({ id }) => { bloc.values[id] = id === claimId ? 1 : 0; });
 }
 
+// Sets a policy's level, in place on the bloc, on turn turnNumber. Elections that come in where
+// there were none count their terms from here on.
+function setLevel(bloc, id, level, turnNumber) {
+    if (id === ELECTIONS && level > 0 && !bloc.values[id]) bloc.electionsSince = turnNumber;
+    bloc.values[id] = level;
+}
+
 // Puts a law in force, in place on the bloc, on turn turnNumber: its policy goes to its level,
-// or its statute to its claim. With the palace, that is the bloc's new regime, whose elections
-// count from here on, and which decrees the policies that come with it.
+// or its statute to its claim. With the palace, that is the bloc's new regime, which decrees
+// the policies that come with it.
 export function carryOut(bloc, model, { key, to }, turnNumber) {
     const statute = model.statuteById.get(key);
     if (!statute) {
-        bloc.values[key] = to;
+        setLevel(bloc, key, to, turnNumber);
         return;
     }
     handOver(bloc, statute, to);
     if (key !== PALACE) return;
     bloc.regime = to;
-    bloc.regimeSince = turnNumber;
-    Object.assign(bloc.values, model.regimeById.get(to).policies);
+    Object.entries(model.regimeById.get(to).policies).forEach(([id, level]) => setLevel(bloc, id, level, turnNumber));
 }
 
-// The turns left to a bloc's next election on turn turnNumber, which its regime holds at its
-// interval, counted from the turn it came in; null under a regime that holds none.
+// The turns left to a bloc's next election on turn turnNumber: one ends every term, counted
+// from the turn its elections came in; null for a bloc that holds none.
 export function electionIn(bloc, model, turnNumber) {
-    const { elections } = model.regimeById.get(bloc.regime);
-    return elections ? elections - (turnNumber - bloc.regimeSince) % elections : null;
+    const { term } = model.rules.elections;
+    return bloc.values[ELECTIONS] > 0 ? term - (turnNumber - bloc.electionsSince) % term : null;
 }
 
-// The political capital an election won with a share of the vote brings, by the regime's
-// mandate; nothing under one that gives none.
+// The share of the vote that wins an election, by how honest it is: that of the step its policy
+// is in (rules.json elections needs); null for a bloc that holds none.
+export function voteNeeded(bloc, model) {
+    const step = stepOf(bloc.values[ELECTIONS], model);
+    return step ? model.rules.elections.needs[step - 1] : null;
+}
+
+// The political capital an election won with a share of the vote brings (rules.json elections
+// mandate): the more honest the vote, the more of it, and as many times that as the regime's
+// rule says.
 export function mandateOf(bloc, model, share) {
-    const { mandate } = ruleOf(bloc, model);
-    return mandate ? Math.max(0, finite(mandate(share))) : 0;
+    return Math.max(0, finite(model.rules.elections.mandate(share))) * bloc.values[ELECTIONS] * ruleOf(bloc, model).mandate;
 }
 
 // What pushes each stat and iggy approval this turn: every effect, read through its
@@ -763,7 +778,7 @@ function foundBloc(profile, model, measure) {
 
     const bloc = {
         regime: profile.regime,
-        regimeSince: 0,
+        electionsSince: 0,
         government: [],
         values,
         bases: {},
@@ -949,8 +964,12 @@ export function lawVote(bloc, model, key, to) {
     return { support: votes.reduce((sum, { weight, stance }) => sum + weight * stance, 0), votes };
 }
 
-// Whether the bloc's regime forbids moving a policy to a level, as it lets it go no further.
-const isBanned = (bloc, model, id, level) => ruleOf(bloc, model).bans.includes(id) && level > bloc.values[id];
+// Whether the bloc's regime forbids moving a policy to a level, as it lets it go no further, or
+// no lower.
+function isBanned(bloc, model, id, level) {
+    const { bans, keeps } = ruleOf(bloc, model);
+    return (level > bloc.values[id] && bans.includes(id)) || (level < bloc.values[id] && keeps.includes(id));
+}
 
 // The chance a law passes now: its support (lawVote) through the rules' pass formula, times
 // the government's legitimacy through theirs. None for what the regime forbids; and under one
@@ -1038,7 +1057,7 @@ export function setPolicy(world, model, id, level) {
     const nextBloc = next.bloc;
     nextBloc.capital -= cost.capital;
     if (cost.law) nextBloc.laws.push({ key: id, to: target, turnsLeft: lawTurnsOf(bloc, model, id) });
-    else nextBloc.values[id] = target;
+    else setLevel(nextBloc, id, target, world.turn);
     return { world: next, error: null };
 }
 
@@ -1260,11 +1279,11 @@ function playTurn(world, model, rng, market) {
         return fall('default', 'debt');
     }
 
-    // Elections, in a regime that holds them: popularity is the vote. Below a majority the
-    // government is out; with one, it has its mandate (mandateOf).
+    // Elections, in a bloc that holds them: popularity is the vote. Below what a win takes
+    // (voteNeeded), the government is out; otherwise it has its mandate (mandateOf).
     if (electionIn(bloc, model, world.turn) === 1) {
         const share = values.popularity;
-        if (share < rules.government.majority) {
+        if (share < voteNeeded(bloc, model)) {
             report('election-lost', { share });
             return fall('election', 'election');
         }

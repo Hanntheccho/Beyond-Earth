@@ -15,7 +15,7 @@ One for each iggy: the one its revolt brings in, and the one it can have put to 
 
 | Regime | In The Palace | Iggy | Its statutes | What it looks like | Its own rule |
 | --- | --- | --- | --- | --- | --- |
-| Democracy | Ballot Box | Displaced | The Camps, The Papers, The Airwaves | Everyone gets a vote, and every government gets a turn at losing one. | An election won brings political capital, and the bigger the win, the more of it. |
+| Democracy | Ballot Box | Displaced | The Camps, The Papers, The Airwaves | Everyone gets a vote, and every government gets a turn at losing one. | The Elections stay honest, and winning one brings twice the political capital. |
 | Stratocracy | Barracks | Armed Forces | The Papers, The Archives, The Guns | Quiet streets, full cells, and a curfew for anyone with questions. | An order is enough for Martial Law and Conscription: neither takes a vote. |
 | Partitocracy | Party Line | Syndicates | The Water, The Papers, The Guns | Bread and work for all, and one name on every ballot. | The whole coalition votes as its strongest partner does. |
 | Confederacy | Round Table | Regional Elites | The Water, The Papers, The Guns | Every governor is king at home, and the government a guest in its own palace. | The members collect the taxes, and send on as much as the Regional Elites are pleased to. |
@@ -50,9 +50,43 @@ The things:
 - They are in the singular, unlike the other claims, and take "the" in a sentence: a bloc has many camps, but one palace.
 - Pulpit is close to the game's Pulpit Revolt. High Altar would avoid the echo.
 
+## Who gets a vote
+
+Who rules is one question, and who gets a vote another, as in Victoria 3. So any regime can hold elections: they are a policy, whose level is how honest they are. There is one every four years, and losing it ends your government.
+
+| Step | A win takes | At 55% of the vote, it brings |
+| --- | --- | --- |
+| Stuffed Boxes | 30% of the vote | up to 5 political capital |
+| Approved Lists | 40% | up to 10 |
+| Secret Ballots | 50% | up to 15 |
+
+- They please the Displaced, the Syndicates and the Bureaucrats, who have to count them, and calm the streets and the members a little. They anger the Armed Forces, the Regional Elites and the Technocrats, and wear authority down, and the more so the more honest they are.
+- A Democracy has Secret Ballots and nothing less: it cannot rig its elections, water them down or call them off, and a win brings twice as much: 30 at 55% of the vote, which is about what a government holds at rest, and pays for two votes on the regime or three hand-overs. A Partitocracy holds them by Approved Lists, with one name on every ballot. A Stratocracy calls them off as it comes in. The other five leave them as they find them.
+- Making them more or less honest is a law like any other, and moves no date. So is calling them off, if you see a defeat coming early enough.
+- Burned Ballots, which only came to democracies, now comes to any bloc that votes, and sooner where the vote is rigged.
+
+Eight blocs start with a vote, as their lore has it:
+
+| Bloc | Regime | Its vote | Why |
+| --- | --- | --- | --- |
+| Andean Compact, North Sea Alliance, Central Asian Federation | Democracy | Secret Ballots | |
+| Mediterranean Bloc | Bureaucracy | Secret Ballots | The Union Senate is "a model of effective democracy", over a "sprawling bureaucracy". |
+| INTEGR | Technocracy | Approved Lists | In its doctrine, "the electorate chooses the goals", and examined experts the means. |
+| People's African Union | Partitocracy | Approved Lists | Its Parliament "holds many parties, but the major ones are surprisingly united". |
+| Pan-Asian Cooperative | Partitocracy | Approved Lists | One party has ruled at the heart of it since 1949. |
+| Polystralia | Corporatocracy | Approved Lists | It voted in 2199, and "little changes whoever is in office". |
+
+Tried with the game's own engine:
+
+- No choice is a trap, and none is a must. A steward who only wants to last ten years does so in 12% of games with no vote, 15% with Stuffed Boxes, 10% with Approved Lists and 11% with Secret Ballots, which chance alone could tell apart.
+- The prize is small on purpose. At more than twice the size, a Democracy won 70 at 55% of the vote, nearly all that a government earns in a term, and it lasted no longer for it, nor did any other. What keeps an honest vote worth holding is whom it pleases, and that it does not anger the rest too much.
+- With nobody at the controls, the Mediterranean Bloc is voted out at its first election, in 20 games of 20. With Approved Lists it stands for ten years in 16 of them. But with Stuffed Boxes, or with the vote called off, a revolt ends nearly every one within about two and a half years: a bloc that is used to voting does not let go of it quietly.
+
+The Union has none: the crisis has "thrown any elections from the common citizenry out the window". Bringing them back is its smallest step toward a democracy, as Stuffed Boxes pass more than two times in five on the first day.
+
 ## Where the blocs start
 
-Five of the sixteen start under another regime than they did, each for its lore:
+Six of the sixteen start under another regime than they did, each for its lore:
 
 | Bloc | Was | Is | Why |
 | --- | --- | --- | --- |
@@ -60,30 +94,30 @@ Five of the sixteen start under another regime than they did, each for its lore:
 | Slavic Federation | Oligarchy | Confederacy | A "decentralized government" over regions that would each rather be their own, and Oligarch Families that hold all three of theirs. |
 | Al-Falah | Oligarchy | Confederacy | Ankara and the emirates want it to stay "a bloc of equals". |
 | INTEGR | Democracy | Technocracy | "Policy is guided by the Ecomodel of the Müninstek". |
+| Mediterranean Bloc | Democracy | Bureaucracy | "Franco-Iberia's sprawling bureaucracy", whose Directorates hold all three of their statutes. It keeps its vote. |
 | Pact of Hyderabad | Confederation | Theocracy | "The prophet who holds it together is dying". The Faithful joined its government. |
 
-The Andean Compact is "a confederation more than a state", but also a crowded field that no movement can rule alone, so it stayed a democracy. So did the Mediterranean Bloc: the Union Senate of Franco-Iberia, which leads it, is "a model of effective democracy".
+The Andean Compact is "a confederation more than a state", but also a crowded field that no movement can rule alone, so it stayed a democracy.
 
-That puts seven of the eight in play from the start, and nobody had to be set up to fit:
+That puts all eight in play from the start, and nobody had to be set up to fit:
 
-- In ten blocs, the iggy that rules holds all three of its statutes: every stratocracy, confederacy, theocracy, technocracy and corporatocracy.
-- In the other six, the democracies and the partitocracies, somebody else is already at the gate: a Corporatocracy in the Andean Compact and the North Sea Alliance, a Stratocracy in the People's African Union and the Pan-Asian Cooperative, and a Partitocracy or a Bureaucracy in the Mediterranean Bloc and the Central Asian Federation. In the Pact of Hyderabad, so is a Confederacy.
-- Nobody starts under a Bureaucracy, but the Mediterranean Bloc, led by the "spiritual child of the former European Union", is one vote away from it.
+- In eleven blocs, the iggy that rules holds all three of its statutes: every regime but the democracies and the partitocracies.
+- In those five, somebody else is already at the gate: a Corporatocracy in the Andean Compact and the North Sea Alliance, a Stratocracy in the People's African Union and the Pan-Asian Cooperative, and a Partitocracy or a Bureaucracy in the Central Asian Federation. So is a Partitocracy in the Mediterranean Bloc, and a Confederacy in the Pact of Hyderabad.
 
 ## What it plays like
 
-- With the right coalition, and a rival or two held down, 97 of the 112 votes there could be are at least even, and in 87 of those, so is every hand-over on the way.
-- Two simple players, each set on one regime, get it in about one game in seven within ten years: one in four in the six blocs where another iggy already stands at the gate, and one in sixteen in the ten whose regime sits firmly.
-- In the Union, Democracy is the natural road out: the refugees' pirate radios already have the airwaves, so it takes the camps and the papers, then a vote that can get to 72%. A Corporatocracy is one hand-over away, but that one is the guns, and the Joint Chiefs hold them. It is the hardest bloc to change all the same: neither player ever did, in 56 games, as its debts and its revolts brought them down first.
+- With the right coalition, and a rival or two held down, 98 of the 112 votes there could be are at least even, and in 88 of those, so is every hand-over on the way.
+- Two simple players, each set on one regime, get it in about one game in seven within ten years: better than one in four in the democracies and the partitocracies, where another iggy already stands at the gate, and one in eleven in the rest, whose regime sits firmly.
+- In the Union, Democracy is the natural road out: the refugees' pirate radios already have the airwaves, so it takes the camps and the papers, then a vote that can get to 86%. A Corporatocracy is one hand-over away, but that one is the guns, and the Joint Chiefs hold them. It is the hardest bloc to change all the same: neither player ever did, in 56 games, as its debts and its revolts brought them down first.
 - The hardest to vote in is a Bureaucracy, at little better than even on average. Nobody loves it.
 
-Each rule was tried with a steward who passes whatever pleases the most people for its price: 96 games under every regime, six in each bloc, with its rule and without it. Chance alone can move a share by up to ten points.
+Each rule was tried with a steward who passes whatever pleases the most people for its price: 96 games under every regime, six in each bloc, with its rule and without it. Chance alone can move a share by up to ten points. That was before elections were a policy; tried again since, no share moved by more than that.
 
 | Regime | Lasts ten years without its rule | With it | What else its rule changes |
 | --- | --- | --- | --- |
 | Corporatocracy | 49% | 18% | The steward runs deficits, and pays for them in capital. |
 | Technocracy | 19% | 16% | Next to no law fails, against 7%, and a fifth more of them pass. |
-| Democracy | 14% | 11% | A third more political capital in hand. |
+| Democracy | 14% | 11% | A quarter more political capital in hand than other blocs with Secret Ballots. |
 | Stratocracy | 7% | 17% | Nothing that stands out from chance. |
 | Partitocracy | 4% | 8% | A third fewer laws fail, as only the strongest partner has to be won over. |
 | Confederacy | 2% | 19% | The taxes start a tenth lower, and are back to normal once the Regional Elites are at 80% approval. |
@@ -105,17 +139,17 @@ Some first ideas did worse, and are out:
 - Under the bloc's name, a line says what is different under its regime, in the government window and in the popup of every bloc on the globe, so it can be read before the bloc is chosen.
 - The Palace's cells are green or red for how a vote would go now, as the other statutes' are, though most of them cannot come to one yet. The icon of one whose iggy is not ready is faint, and the brighter the closer it is. So a green cell with a faint icon says who to give a statute to: in the Andean Compact, a Partitocracy would pass nine times in ten, if only the Casinos Obreros had the water and the guns.
 - Where an order is enough, a policy's slider has no votes to color it, and moves at once. What scripture forbids is red all the way up.
-- An election to come says what winning it would bring, and one won, what it brought.
+- An election to come says how honest it is, and what winning it would bring, and one won, what it brought. The Elections' own details say what a win takes, and what it would bring with today's vote, at every step of the slider.
 
 ## How it is built
 
 - Each regime in `rules.json` has its two names (`name` and `claim`), its line, its clout, its policies and its `rule`: a line of its own, and what it changes, as data. Its id and its banner's file follow its name.
 - The engine reads each part of a rule in one place, where what it changes is worked out: what a law costs and how long it takes, how it is voted, what the taxes bring in, what a turn adds to the capital, and what an election brings. A new regime can have any mix of them.
-- `tools/validate.mjs` warns when a regime has no rule, or one that changes nothing, and reports an order or a ban for what is no policy, a mandate with no election to win, and a regime that no iggy seizes.
+- `tools/validate.mjs` warns when a regime has no rule, or one that changes nothing, and reports an order or a ban for what is no policy, elections that a rigged vote would make harder to win, and a regime that no iggy seizes.
 - Every saved game starts over, once: a save has to have the very keys that the model has, and the regimes' changed.
 
 ## To decide
 
-- Are these the right five to move?
+- Are these the right six to move?
 - The Theocracy and the Bureaucracy are the hardest to hold. Leave them so, or give them a little more?
 

@@ -5,6 +5,8 @@
 // (ledger.js) and its market links (feed-panels.js). Money is written by game-news.js, as it
 // takes the bloc's currency, and so is a vote, which is never rounded up to a majority.
 export const amountFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+// Whether there is any of an amount to show, as amountFormat rounds it.
+export const isSome = amount => Math.round(amount * 10) > 0;
 // With a + before a gain; nothing at all goes without a sign.
 export const signedFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 export const percent = value => `${Math.round(value * 100)}%`;

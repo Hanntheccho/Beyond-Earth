@@ -591,9 +591,8 @@
     {
       "id": "burnedBallots",
       "name": "Burned Ballots",
-      "desc": "Sacks of burned ballots turn up in a district the coalition won by a handful of votes.",
-      "regimes": ["democracy"],
-      "chance": 0.01,
+      "desc": "Sacks of burned ballots turn up in a district the coalition calls safe.",
+      "chance": { "fromKey": "elections", "formula": "0.02*x^0.3*(1.3-x)" },
       "options": [
         {
           "id": "orderRecount",

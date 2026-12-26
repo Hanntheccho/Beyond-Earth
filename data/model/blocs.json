@@ -157,7 +157,7 @@
     },
     {
       "blocKey": "MEDBLOC",
-      "regime": "democracy",
+      "regime": "bureaucracy",
       "reserves": 0.0559,
       "capital": 13.7,
       "government": ["syndicates", "bureaucrats"],
@@ -166,7 +166,7 @@
         "welfare": 0.5, "displacement": 0.45,
         "purity": 0.29, "divinity": 0.17, "supremacy": 0.12, "mastery": 0.07, "harmony": 0.06, "synergy": 0.03
       },
-      "policies": { "customsUnion": 0.8, "civilService": 0.4 },
+      "policies": { "customsUnion": 0.8, "elections": 1 },
       "names": {
         "military": "Union Legions",
         "corporations": "Padanian Firms",
@@ -195,7 +195,7 @@
         "biosphere": 0.4, "welfare": 0.5, "reconstruction": 0.4,
         "harmony": 0.32, "supremacy": 0.15, "divinity": 0.11, "purity": 0.06, "synergy": 0.06, "mastery": 0.03
       },
-      "policies": { "corporateLevy": 0.4, "reclamationContracts": 0.2, "civilService": 0.4, "restDays": 0.3 },
+      "policies": { "corporateLevy": 0.4, "reclamationContracts": 0.2, "elections": 0.7, "civilService": 0.4, "restDays": 0.3 },
       "names": {
         "military": "Danube Watch",
         "corporations": "Rhine Combines",
@@ -453,6 +453,7 @@
         "corporatePower": 0.65, "displacement": 0.6,
         "mastery": 0.24, "supremacy": 0.12, "harmony": 0.11, "purity": 0.1, "divinity": 0.07, "synergy": 0.03
       },
+      "policies": { "elections": 0.4 },
       "names": {
         "military": "Relief Corps",
         "corporations": "Westralian Logistics",

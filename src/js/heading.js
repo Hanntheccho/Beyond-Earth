@@ -27,7 +27,7 @@ function worldAhead({ model, world }, bloc) {
 // turns, falls }, as text, as the level it would be at, what getting there means, in how many
 // turns, and whether the government would fall there; null for one heading nowhere. options:
 //   trend    what more of it means (numbers.js toneOf)
-//   least    the least it takes, if there is such a thing, as an election takes a majority:
+//   least    the least it takes, if there is such a thing, as an election takes so many votes:
 //            getting there is then good or bad news by whether it is enough, whichever way it
 //            goes
 //   after    the bloc as a move would leave it, for where that would send it

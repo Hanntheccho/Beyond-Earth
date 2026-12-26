@@ -146,18 +146,18 @@ A new name has two tests to pass. It reads well in the line the ticker already h
 
 ## Where a bloc starts
 
-Each statute starts with the claimant that stands out most in that bloc: by its weight in the votes, and by how that compares with what it usually weighs over the sixteen. So a church that is strong for a church can start ahead of a company that is weak for a company. Only Brasilia has a setup of its own: its lore has the junta run on state propaganda, so its ministries hold the airwaves. That gives fourteen different starts, and every iggy starts with something in at least one bloc:
+Each statute starts with the claimant that stands out most in that bloc: by its weight in the votes, and by how that compares with what it usually weighs over the sixteen. So a church that is strong for a church can start ahead of a company that is weak for a company. Only Brasilia has a setup of its own: its lore has the junta run on state propaganda, so its ministries hold the airwaves. That gives thirteen different starts, and every iggy starts with something in at least one bloc:
 
 | Bloc | The Camps | The Water | The Papers | The Archives | The Guns | The Airwaves |
 | --- | --- | --- | --- | --- | --- | --- |
 | North American Union | Company Stores | Metered Taps | Dog Tags | Classified Files | Garrisons | Pirate Radios |
-| Brasilia | Company Stores | Metered Taps | Dog Tags | Classified Files | Garrisons | Press Releases |
+| Brasilia | Free Towns | Metered Taps | Dog Tags | Classified Files | Garrisons | Press Releases |
 | Andean Compact | Company Stores | Metered Taps | Work Cards | Public Records | Security Firms | Press Releases |
 | Conosur | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Radios |
 | North Sea Alliance | Company Stores | Metered Taps | Bloodlines | Public Records | Security Firms | Pirate Radios |
 | Mediterranean Bloc | Numbered Tents | Pump Crews | Work Cards | Public Records | Workers' Guards | Press Releases |
 | INTEGR | Numbered Tents | Control Rooms | Work Cards | Lending Libraries | Workers' Guards | Fact Checkers |
-| Slavic Federation | Company Stores | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Radios |
+| Slavic Federation | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Radios |
 | Bamako Compact | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Radios |
 | People's African Union | Free Towns | Pump Crews | Dog Tags | Classified Files | Garrisons | Pirate Radios |
 | Kimpwanza League | Free Towns | Upstream Dams | Dog Tags | Classified Files | Garrisons | Pirate Radios |
@@ -208,9 +208,9 @@ So a bloc can go from a stratocracy to a democracy by law rather than by revolt,
 
 | Regime | What the palace turns into | Claimed by | Once they have held | What it brings |
 | --- | --- | --- | --- | --- |
-| Democracy | Ballot Box | Displaced | The Camps, The Papers, The Airwaves | Elections |
-| Stratocracy | Barracks | Armed Forces | The Papers, The Archives, The Guns | Martial Law, Conscription |
-| Partitocracy | Party Line | Syndicates | The Water, The Papers, The Guns | Relief Aid, Martial Law, Nationalisation |
+| Democracy | Ballot Box | Displaced | The Camps, The Papers, The Airwaves | Elections by Secret Ballots |
+| Stratocracy | Barracks | Armed Forces | The Papers, The Archives, The Guns | Martial Law, Conscription, and no Elections |
+| Partitocracy | Party Line | Syndicates | The Water, The Papers, The Guns | Relief Aid, Martial Law, Nationalisation, and Elections by Approved Lists |
 | Confederacy | Round Table | Regional Elites | The Water, The Papers, The Guns | Member Charters |
 | Corporatocracy | Boardroom | Corporations | The Camps, The Water, The Guns | Reclamation Contracts, the Customs Union, and no Corporate Levy |
 | Theocracy | Pulpit | Faithful | The Camps, The Archives, The Airwaves | Faith Councils, Rest Days |
@@ -226,15 +226,15 @@ Each regime also has a rule of its own, and its two names have their reasons: bo
 - Two pairs claim the same three statutes, so one always keeps the other from the palace: the Syndicates and the Regional Elites over the water, the papers and the guns, the Bureaucrats and the Faithful over the camps, the archives and the airwaves.
 - A regime changes who weighs how much at once, so the right one makes a government firmer, and the wrong one hollows it out. It pleases those it favours for as long as it lasts, and those who lose it mind as much.
 - It brings its policies with it, with no vote on each, and they cost what they always cost. What the old one decreed stays until a law ends it.
-- A democracy votes a full term after it comes in. Any other regime ends the elections.
+- Elections go on under a new regime, on the same dates, unless it calls them off, or holds them its own way.
 
-Where the blocs start fits it without any setup. In ten of the sixteen, the iggy whose regime it is holds all three of its others as well. In the other six, and in the Pact of Hyderabad, somebody else already stands at the gate: the Armed Forces in the Pan-Asian Cooperative, the Corporations in the Andean Compact, the Syndicates and the Bureaucrats in the Mediterranean Bloc.
+Where the blocs start fits it without any setup. In eleven of the sixteen, the iggy whose regime it is holds all three of its others as well. In the other five, and in the Mediterranean Bloc and the Pact of Hyderabad, somebody else already stands at the gate: the Armed Forces in the Pan-Asian Cooperative, the Corporations in the Andean Compact, the Syndicates and the Bureaucrats in the Central Asian Federation.
 
 Tried with the game's own engine:
 
-- With the right coalition, and a rival or two held down, 97 of the 112 votes there could be are at least even. In the Union, Democracy gets to about three chances in four.
+- With the right coalition, and a rival or two held down, 98 of the 112 votes there could be are at least even. In the Union, Democracy gets to 86%.
 - A simple player set on one regime gets it in about one game in seven within ten years, and never did in the Union. The votes on the way are the hard part, not the wait.
-- It is no free way out. A Partitocracy spares a democracy the election it would lose, but its rations and its factories bankrupt a government that does nothing about the money, at about the time it would have voted.
+- It is no free way out. A Partitocracy makes a democracy's next election easier to win, as its Approved Lists take less of the vote, but its rations and its factories bankrupt a government that does nothing about the money, at about the time it would have voted.
 
 ## In the window
 

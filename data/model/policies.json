@@ -113,6 +113,17 @@
       "scale": "output"
     },
     {
+      "id": "elections",
+      "name": "Elections",
+      "category": "government",
+      "desc": "Every few years, the bloc votes on whether you stay. The further it goes, the more honest the count.",
+      "steps": ["Stuffed Boxes", "Approved Lists", "Secret Ballots"],
+      "level": 0,
+      "capital": 12,
+      "turns": 6,
+      "cost": "4*x"
+    },
+    {
       "id": "civilService",
       "name": "Civil Service",
       "category": "government",

@@ -16,7 +16,7 @@ const share = value => Math.min(1, Math.max(0, value)).toFixed(3);
 //   level     how full it is, from 0 to 1
 //   tone      what colors it, "positive", "negative" or "neutrale"; the text color without one
 //   line      the level a mark stands at in the text color, such as where a situation begins,
-//             or the majority an election takes
+//             or the share of the vote an election takes
 //   heading   where it is heading, { level, tone }: the level its mark stands at, and what
 //             getting there means, which colors the mark and the way to it
 export function createMeter(className = '') {

@@ -7,7 +7,7 @@
 // as it does everywhere else, and political capital by its icon alone, after its amount, as
 // do an iggy's clout and approval (the marks, below). It also knows which section of the
 // government window each news item is about (newsSection).
-import { percent, signedFormat } from './numbers.js';
+import { isSome, percent, signedFormat } from './numbers.js';
 import { PALACE } from '../engine/model.js';
 import { stepOf, turnDate } from '../engine/world.js';
 
@@ -232,7 +232,7 @@ export function describeNews(game, item) {
         case 'law-passed': return ['Law passed', law()];
         case 'law-failed': return ['Law failed', law()];
         case 'regime-in-reach': return ['Regime in reach', regimeMark(model, item.key)];
-        case 'election-won': return ['Election won', `${formatVote(item.share)} of the vote${item.capital ? `, ${signedFormat.format(item.capital)}\u00a0${CAPITAL}` : ''}`];
+        case 'election-won': return ['Election won', `${formatVote(item.share)} of the vote${isSome(item.capital) ? `, ${signedFormat.format(item.capital)}\u00a0${CAPITAL}` : ''}`];
         case 'election-lost': return ['Election lost', `${formatVote(item.share)} of the vote`];
         case 'stances-lapsed': return ['Stances lapsed', `no ${CAPITAL} left to keep them`];
         case 'situation-started': return ['Situation begins', mark(item.key)];

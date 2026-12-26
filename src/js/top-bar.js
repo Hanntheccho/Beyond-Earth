@@ -16,8 +16,8 @@
 //               far that moved last turn; its meter has a
 //               mark where it is heading (heading.js), and
 //               where there are elections, one at the
-//               majority they take, short of which the first
-//               is red
+//               share of the vote a win takes, short of
+//               which the first is red
 // What comes next (the date, the laws on their way, the election, a default, a revolt) is
 // in the turn panel (turn.js). Once the government has fallen, the bar says when, in red.
 // The regime and the iggy it names go with their icons before them (the marks,
@@ -29,7 +29,7 @@ import { headingNote, headingOf } from './heading.js';
 import { amountFormat, percent, points, signedFormat } from './numbers.js';
 import { getPois } from './poi-data.js';
 import { showGovernmentSection } from './government.js';
-import { budgetOf, capitalChangeOf, capitalTargetOf, cloutShares } from '../engine/world.js';
+import { budgetOf, capitalChangeOf, capitalTargetOf, cloutShares, voteNeeded } from '../engine/world.js';
 
 const bar = document.querySelector('.top-bar');
 const nameKey = bar?.querySelector('.top-bar-name');
@@ -127,10 +127,10 @@ subscribeGame(game => {
     gauges.legitimacy.fill({
         value: percent(values.legitimacy), change: points(lastMove('legitimacy')), per: 'last turn', level: values.legitimacy
     });
-    // Where there are elections, popularity is the vote: short of a majority, the next
+    // Where there are elections, popularity is the vote: short of what a win takes, the next
     // election is lost.
-    const votes = Boolean(regime?.elections);
-    const least = votes ? model.rules.government.majority : null;
+    const least = voteNeeded(bloc, model);
+    const votes = least !== null;
     const format = votes ? formatVote : percent;
     const heading = headingOf(game, 'popularity', { least, format });
     gauges.popularity.fill({

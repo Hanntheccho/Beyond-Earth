@@ -16,7 +16,7 @@ export const MODEL_FILES = ['rules', 'stats', 'policies', 'statutes', 'iggys', '
 //   legitimacy  how firmly the government stands on the iggys that hold power: the
 //               share of all clout in its coalition and their approval (Victoria 3)
 //   popularity  every iggy's approval, weighted by its clout: how the bloc feels about
-//               its government, and in a regime with elections, the vote (Democracy 4)
+//               its government, and where there are elections, the vote (Democracy 4)
 //   debt        how far the reserves are below zero, as a share of the debt limit
 //   output      the bloc's output on the market, as a share of what it was when the game
 //               started: as the market moves it on the page (simulation.js), or without
@@ -42,6 +42,10 @@ export const AFFY_CATEGORY = 'affy';
 // The statute that all the others lead to: who rules. The regimes (rules.json) are its claims,
 // so it is made from them, and statutes.json does not have it.
 export const PALACE = 'palace';
+
+// The policy that has the bloc vote on its government every term (rules.json elections), which
+// any regime can have: its level is how honest the vote is.
+export const ELECTIONS = 'elections';
 
 function compile(text, where) {
     try {
@@ -229,6 +233,7 @@ export function createModel(files) {
     // (world.js), each part left out being as it is under any other:
     //   orders      the policies an order is enough for: no step of theirs takes a law
     //   bans        the policies it lets go no further
+    //   keeps       the policies it lets go no lower
     //   laws        what the capital and the turns of every law are multiplied by
     //   asOne       whether the whole coalition votes as its strongest partner does
     //   certain     whether a law passes with half the vote behind it and fails without it,
@@ -236,16 +241,17 @@ export function createModel(files) {
     //   collection  the rule of what the government collects, in place of the budget's
     //   profit      the political capital the budget's balance brings a turn, or takes, for
     //               each unit of it
-    //   mandate     the political capital an election won brings, by the share of the vote
-    const regimeRule = ({ desc = '', orders = [], bans = [], laws = {}, asOne = false, certain = false, collection, profit = 0, mandate }, where) => {
-        [...orders, ...bans].forEach(id => {
+    //   mandate     what the political capital an election won brings is multiplied by
+    const regimeRule = ({ desc = '', orders = [], bans = [], keeps = [], laws = {}, asOne = false, certain = false, collection, profit = 0, mandate = 1 }, where) => {
+        [...orders, ...bans, ...keeps].forEach(id => {
             if (kinds.get(id) !== 'policy') throw new Error(`${where}: "${id}" is not a policy`);
         });
+        const lawFactors = { capital: laws.capital ?? 1, turns: laws.turns ?? 1 };
+        if (![profit, mandate, lawFactors.capital, lawFactors.turns].every(Number.isFinite)) throw new Error(`${where}: profit, mandate, laws.capital and laws.turns must be numbers`);
         return {
-            desc, orders, bans, asOne, certain, profit,
-            laws: { capital: laws.capital ?? 1, turns: laws.turns ?? 1 },
-            collection: collection === undefined ? null : makeRule(collection, `${where} collection`),
-            mandate: mandate === undefined ? null : compile(mandate, `${where} mandate`)
+            desc, orders, bans, keeps, asOne, certain, profit, mandate,
+            laws: lawFactors,
+            collection: collection === undefined ? null : makeRule(collection, `${where} collection`)
         };
     };
 
@@ -268,7 +274,7 @@ export function createModel(files) {
             iggy: iggy.id,
             clout: regime.clout || {},
             policies: regime.policies || {},
-            elections: regime.elections || 0,
+
             rule: regimeRule(regime.rule || {}, `${where} rule`)
         };
     });
@@ -443,13 +449,22 @@ export function createModel(files) {
         stances[name] = { clout: raw.clout, approval: raw.approval, upkeep: raw.upkeep };
     });
 
-    const { capital, budget, drift, government, legitimacy, clout, laws, revolt, ideology } = rules;
+    const { capital, budget, drift, government, elections, legitimacy, clout, laws, revolt, ideology } = rules;
 
     // The levels a policy's steps end at (world.js stepOf), the last at its full level; a
     // single step without them, so only bringing a policy in or ending it is a law.
     const steps = laws.steps ?? [1];
     if (!Array.isArray(steps) || steps.at(-1) !== 1 || !steps.every((top, index) => Number.isFinite(top) && top > (steps[index - 1] ?? 0))) {
         throw new Error('rules.json laws.steps must be levels above 0, each higher than the one before it, the last one 1');
+    }
+
+    // Elections: the turns of a term, the share of the vote a win needs at each step of their
+    // policy, and the political capital one brings, by that share, where the vote is as honest
+    // as can be (world.js mandateOf).
+    if (kinds.get(ELECTIONS) !== 'policy') throw new Error(`data/model/policies.json needs the policy "${ELECTIONS}"`);
+    if (!Number.isInteger(elections?.term) || elections.term < 1) throw new Error('rules.json elections.term must be a whole number of turns, 1 or more');
+    if (!Array.isArray(elections.needs) || elections.needs.length !== steps.length || !elections.needs.every(Number.isFinite)) {
+        throw new Error('rules.json elections.needs must be a share of the vote for each of the laws\' steps');
     }
 
     return {
@@ -493,6 +508,7 @@ export function createModel(files) {
                 capital: government.capital ?? 0,
                 majority: government.majority ?? 0.5
             },
+            elections: { term: elections.term, needs: elections.needs, mandate: compile(elections.mandate, 'rules.json elections.mandate') },
             legitimacy: {
                 clout: legitimacy.clout ?? 0,
                 approval: legitimacy.approval ?? 0,

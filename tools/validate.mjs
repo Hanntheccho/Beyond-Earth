@@ -1326,7 +1326,7 @@ async function checkModel() {
         error('model', `src/engine could not be loaded, so ${dir} was not checked: ${e.message}`);
         return;
     }
-    const { compileFormula, createModel, MODEL_FILES, DERIVED_KEYS, MEASURES, PALACE } = engine;
+    const { compileFormula, createModel, MODEL_FILES, DERIVED_KEYS, ELECTIONS, MEASURES, PALACE } = engine;
     const errorsBefore = errors.length;
 
     const files = {};
@@ -1466,7 +1466,7 @@ async function checkModel() {
 
     // A regime's own rule (src/engine/model.js regimeRule): its line, and one or more parts of
     // the game that it changes, each of which has to have something to change.
-    const RULE_PARTS = ['orders', 'bans', 'laws', 'asOne', 'certain', 'collection', 'profit', 'mandate'];
+    const RULE_PARTS = ['orders', 'bans', 'keeps', 'laws', 'asOne', 'certain', 'collection', 'profit', 'mandate'];
     const checkRegimeRule = (regime, regimeAt) => {
         const { rule } = regime;
         if (!isObject(rule)) {
@@ -1478,7 +1478,7 @@ async function checkModel() {
         const parts = Object.keys(rule).filter(key => key !== 'desc');
         parts.filter(key => !RULE_PARTS.includes(key)).forEach(key => warn('model', `${at}: "${key}" is no part of a rule, so the engine does not read it`));
         if (!parts.some(key => RULE_PARTS.includes(key))) warn('model', `${at}: changes nothing`);
-        ['orders', 'bans'].forEach(field => {
+        ['orders', 'bans', 'keeps'].forEach(field => {
             if (rule[field] === undefined) return;
             if (!Array.isArray(rule[field])) {
                 error('model', `${at}: ${field} must be a list of policies`);
@@ -1488,6 +1488,8 @@ async function checkModel() {
                 if (kinds.get(id) !== 'policy') error('model', `${at}: ${field} names "${id}", which is no policy`);
                 else if (field === 'orders' && !(policies.find(policy => policy?.id === id).turns > 0)) warn('model', `${at}: orders names "${id}", which takes no law under any regime`);
                 else if (field === 'bans' && Array.isArray(rule.orders) && rule.orders.includes(id)) warn('model', `${at}: "${id}" is both among its orders and its bans`);
+                else if (field === 'keeps' && Array.isArray(rule.bans) && rule.bans.includes(id)) warn('model', `${at}: "${id}" is both among its bans and what it keeps, so it can never move`);
+                else if (field === 'keeps' && !(regime.policies?.[id] > 0)) warn('model', `${at}: it keeps "${id}" from going lower, but does not decree it, so there may be nothing to keep`);
             });
         });
         if (rule.laws !== undefined && !isObject(rule.laws)) error('model', `${at}: laws must be an object, with what the capital and the turns of every law are multiplied by`);
@@ -1500,16 +1502,12 @@ async function checkModel() {
         });
         if (rule.collection !== undefined) checkRule(rule.collection, `${at} collection`);
         if (rule.profit !== undefined && !isNumber(rule.profit)) error('model', `${at}: profit must be a number, the political capital a unit of the budget's balance brings`);
-        if (rule.mandate !== undefined) {
-            checkFormula(rule.mandate, `${at} mandate`);
-            if (!regime.elections) warn('model', `${at}: has a mandate, but its regime holds no elections to win`);
-        }
+        if (rule.mandate !== undefined && !(isNumber(rule.mandate) && rule.mandate >= 0)) error('model', `${at}: mandate must be a number, 0 or more, what an election won brings is multiplied by`);
     };
 
     // Regimes: what the palace turns into under each, which is its name as a claim to it, what
-    // it gives the iggys' clout, the policies it decrees, how often it holds elections, and its
-    // own rule. Their ids are keys too, as claims to the palace, each that of the iggy that
-    // seizes it.
+    // it gives the iggys' clout, the policies it decrees, and its own rule. Their ids are keys
+    // too, as claims to the palace, each that of the iggy that seizes it.
     const regimeIds = new Set();
     const regimes = rules?.regimes;
     if (!Array.isArray(regimes) || !regimes.length) {
@@ -1526,9 +1524,7 @@ async function checkModel() {
             else if (regime.claim === regime.name) warn('model', `${at}: its claim is its own name again, so the palace says no more than the top bar does`);
             if (!iggys.some(iggy => iggy?.seizes === regime.id)) error('model', `${at}: no iggy seizes it (iggys.json), so nobody could claim the palace for it`);
             checkRegimeRule(regime, at);
-            if (regime.elections !== undefined && !(Number.isInteger(regime.elections) && regime.elections >= 0)) {
-                error('model', `${at}: elections must be a whole number of turns between them, 0 for none`);
-            }
+            if (regime.elections !== undefined) warn('model', `${at}: elections is no longer read; a regime that holds them decrees their policy, policies.${ELECTIONS}`);
             [['clout', 'iggy', value => isNumber(value) && value >= 0, 'must be a number, 0 or more'],
                 ['policies', 'policy', isUnit, 'must be a level from 0 to 1']].forEach(([field, kind, ok, rule]) => {
                 if (regime[field] === undefined) return;
@@ -2151,6 +2147,22 @@ async function checkModel() {
             if (!(isNumber(government.majority) && government.majority > 0 && government.majority <= 1)) {
                 error('model', `${rulesAt}: government.majority must be a share above 0 and at most 1`);
             }
+        }
+        // Elections (world.js electionIn, voteNeeded and mandateOf): their policy, the turns of a
+        // term, the share of the vote a win takes at each step of the policy, and what it brings.
+        const elections = section('elections');
+        if (elections) {
+            if (kinds.get(ELECTIONS) !== 'policy') error('model', `${dir}/policies.json: needs the policy "${ELECTIONS}", whose level is how honest the elections are`);
+            if (!(Number.isInteger(elections.term) && elections.term >= 1)) error('model', `${rulesAt}: elections.term must be a whole number of turns, 1 or more`);
+            const { needs } = elections;
+            const count = Array.isArray(rules.laws?.steps) ? rules.laws.steps.length : 1;
+            if (!Array.isArray(needs) || needs.length !== count || !needs.every(isUnit)) {
+                error('model', `${rulesAt}: elections.needs must be a share of the vote from 0 to 1 for each of the ${count} steps a policy has`);
+            } else if (needs.some((need, index) => need < needs[index - 1])) {
+                warn('model', `${rulesAt}: elections.needs goes down from one step to the next, so a more honest vote is easier to win`);
+            }
+            const brings = checkFormula(elections.mandate, `${rulesAt} elections.mandate`);
+            if (brings && brings.at(-1) <= brings[0]) warn('model', `${rulesAt}: elections.mandate brings no more political capital for a bigger win`);
         }
         const legitimacy = section('legitimacy');
         if (legitimacy) {

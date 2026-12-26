@@ -1,6 +1,6 @@
 # Draft: New policies
 
-These eight are in the game, and every name and number can still change. What each does exactly is in `data/model/policies.json` and `data/model/effects.json`, and their dilemmas are in `data/model/events.json`.
+These eight are in the game, and every name and number can still change. A ninth came later, Elections, with the regimes: it is in [their draft](draft-regimes.md#who-gets-a-vote). What each does exactly is in `data/model/policies.json` and `data/model/effects.json`, and their dilemmas are in `data/model/events.json`.
 
 ## Why these eight
 
