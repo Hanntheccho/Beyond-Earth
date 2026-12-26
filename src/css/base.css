@@ -196,6 +196,9 @@ body::after {
 }
 /* It, and the amount or the first word of the name it goes with, on the same line. */
 .inline-kept { white-space: nowrap; }
+/* A letter-spaced line widens the space between an amount and its icon twice, after the amount and
+   after the space itself, so there it gives both back. */
+:is(.title-bar-info, .turn-date-count, .ticker-headline) .inline-kept { word-spacing: calc(-2 * var(--letter-spacing)); }
 
 /* ------------------------------------------------------------- what folds away */
 /* A box as it opens or closes (unfold.js): what does not fit in it yet is cut off, and the

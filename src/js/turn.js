@@ -28,7 +28,7 @@
 // once the government has fallen, the panel says how, and it glows at full strength.
 import { simulation } from './simulation.js';
 import { dilemmaWaiting, newGame, playedOutput, playGameTurn, subscribeGame } from './game.js';
-import { describeFall, formatTurnDate, formatVote, iconMark, iconText, iggyName, keyMark, kindIcon, lawText, numberIcon, plainText, watchedMark } from './game-news.js';
+import { describeFall, formatTurnDate, formatVote, iconMark, iconText, iggyName, keyMark, kindIcon, lawText, numberIcon, plainText, turnsText, watchedMark } from './game-news.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
 import { countdown } from './countdown.js';
@@ -178,7 +178,7 @@ function whatLiesAhead(danger) {
         const chance = percent(lawPassChance(bloc, model, law.key, law.to));
         rows.push({
             turns: law.turnsLeft, text: keyMark(game, blocKey, law.key), stands: chance, isBad: false,
-            about: `${lawText(model, law)} comes to the vote ${inTurns(law.turnsLeft)}; its chance to pass, as things stand, is ${chance}`,
+            about: `${lawText(game, law)} comes to the vote ${inTurns(law.turnsLeft)}; its chance to pass, as things stand, is ${chance}`,
             open: () => showGovernmentSection(model.statuteById.has(law.key) ? 'statutes' : 'policies')
         });
     });
@@ -289,7 +289,7 @@ subscribeGame(current => {
     const { model, world } = game;
     const fallen = Boolean(world.over);
     if (dateLine) dateLine.textContent = formatTurnDate(model, world.turn);
-    if (countLine) countLine.textContent = `Turn ${world.turn}`;
+    countLine?.replaceChildren(...iconText(turnsText(world.turn)));
     showKey();
     const danger = gravestDanger(world.bloc, model);
     showAlert(alertLevel(danger.chance, world.bloc.values.debt), fallen);

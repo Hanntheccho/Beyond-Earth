@@ -5,8 +5,8 @@
 // gives them (data/model/blocs.json names), or else by their shared names, and by their
 // icons; an affy's name in a bloc is what its followers there are called. In the middle of a text, a name goes with its icon before it,
 // as it does everywhere else, and political capital by its icon alone, after its amount, as
-// do an iggy's clout and approval (the marks, below). It also knows which section of the
-// government window each news item is about (newsSection).
+// do the vote and an iggy's clout and approval (the marks, below). It also knows which section
+// of the government window each news item is about (newsSection).
 import { isSome, percent, signedFormat } from './numbers.js';
 import { PALACE, ROLES } from '../engine/model.js';
 import { stepOf, turnDate, whoIs } from '../engine/world.js';
@@ -49,7 +49,10 @@ function movementName(game, blocKey, affy) {
 // Marks, which a text in the game's words can hold and iconText draws as icons in its line
 // (.inline-icon, base.css): CAPITAL, APPROVAL, CLOUT and SUPPORT, the icons of political
 // capital, of an iggy's approval and clout, and of an affy's support, its share of the people,
-// each of which stands for the word, so an amount of capital reads as its number and the icon;
+// and LEGITIMACY and POPULARITY, those of the government's own, the second of which is the vote
+// where there are elections, and TURN, that of a turn; each stands for the word, so an amount of
+// capital reads as its number and the icon, as a share of the vote does, and a number of turns
+// (turnsText);
 // and iconMark(path), any other icon, which comes before the name it goes with (keyMark), as in
 // the rows and the chips.
 // A text in the data files names a key as {key} (markKeys): a stat, an iggy, a policy, a
@@ -60,23 +63,35 @@ export const CAPITAL = '{capital}';
 export const APPROVAL = '{approval}';
 export const CLOUT = '{clout}';
 export const SUPPORT = '{support}';
+export const LEGITIMACY = '{legitimacy}';
+export const POPULARITY = '{popularity}';
+export const TURN = '{turn}';
 export const iconMark = path => `{icon:${path}}`;
 // The icon that stands for each word.
-const WORD_ICONS = { capital: numberIcon('capital'), approval: numberIcon('approval'), clout: numberIcon('clout'), support: numberIcon('support') };
-const WORD_MARKS = /\{(capital|approval|clout|support)\}/g;
-const ICON_MARKS = /\{(capital|approval|clout|support|icon:[^}]+)\}/g;
+const WORD_ICONS = {
+    capital: numberIcon('capital'), approval: numberIcon('approval'), clout: numberIcon('clout'), support: numberIcon('support'),
+    legitimacy: numberIcon('legitimacy'), popularity: numberIcon('popularity'), turn: numberIcon('turn')
+};
+const WORD_MARKS = /\{(capital|approval|clout|support|legitimacy|popularity|turn)\}/g;
+const ICON_MARKS = /\{(capital|approval|clout|support|legitimacy|popularity|turn|icon:[^}]+)\}/g;
 const KEY_MARKS = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 // A stretch of a text with a mark in it and no space but no-break ones.
-const MARKED_PIECES = /[^ \n]*\{(?:capital|approval|clout|support|icon:[^}]+)\}[^ \n]*/g;
+const MARKED_PIECES = /[^ \n]*\{(?:capital|approval|clout|support|legitimacy|popularity|turn|icon:[^}]+)\}[^ \n]*/g;
 
-// The image of a mark, as match has it (ICON_MARKS): one that stands for a word reads out as
-// the word, and any other as nothing, as its name comes after it.
-function markImage(match) {
+// A number of turns, as text: the number, then the icon that stands for the word.
+export const turnsText = count => `${count}\u00a0${TURN}`;
+// The word a mark stands for, as it reads after what is before it: turns, after any number of
+// them but one.
+const wordOf = (word, before) => (word === 'turn' && /\d\u00a0$/.test(before) && !/(?:^|\D)1\u00a0$/.test(before) ? 'turns' : word);
+
+// The image of a mark, as match has it (ICON_MARKS), after the text before it: one that stands
+// for a word reads out as the word, and any other as nothing, as its name comes after it.
+function markImage(match, before) {
     const image = document.createElement('img');
     image.className = 'inline-icon';
     const word = match in WORD_ICONS ? match : '';
     image.src = word ? WORD_ICONS[word] : match.slice('icon:'.length);
-    image.alt = word;
+    image.alt = wordOf(word, before);
     return image;
 }
 
@@ -86,7 +101,7 @@ function markNodes(text) {
     let from = 0;
     for (const match of text.matchAll(ICON_MARKS)) {
         if (match.index > from) nodes.push(document.createTextNode(text.slice(from, match.index)));
-        nodes.push(markImage(match[1]));
+        nodes.push(markImage(match[1], text.slice(0, match.index)));
         from = match.index + match[0].length;
     }
     if (from < text.length) nodes.push(document.createTextNode(text.slice(from)));
@@ -117,7 +132,8 @@ export function iconText(text) {
 // A text with its marks in words: one that stands for a word as the word, and any other icon
 // left out, with the space that held it to its name.
 export function plainText(text) {
-    return String(text ?? '').replace(/\{icon:[^}]+\}\u00a0?/g, '').replace(WORD_MARKS, '$1');
+    return String(text ?? '').replace(/\{icon:[^}]+\}\u00a0?/g, '')
+        .replace(WORD_MARKS, (mark, word, index, whole) => wordOf(word, whole.slice(0, index)));
 }
 
 // What a key is called in a bloc, and its icon (null for none): { name, icon }, or null for
@@ -196,16 +212,24 @@ export function stepName(model, policyId, level) {
     return model.policyById.get(policyId)?.steps[stepOf(level, model) - 1] ?? '';
 }
 
+// The same after its policy's icon, as a text's marks, as any name in a sentence goes by its own
+// (keyMark); nothing for one not in force.
+export function stepMark(model, policyId, level) {
+    const name = stepName(model, policyId, level);
+    return name && `${iconMark(kindIcon('policy'))}\u00a0${name}`;
+}
+
 // The claim id by its name, or its mark (keyMark), as a sentence has it: there is only one
 // palace, so what it turns into takes "the".
 const claimWords = (model, id, name) => (model.claimById.get(id).statute === PALACE ? `the ${name}` : name);
 
 // A law on its way (world.js laws), in words: what it would do to its policy, or to its
-// statute.
-export function lawText(model, { key, to }) {
-    if (model.statuteById.has(key)) return `A law to hand it over to ${claimWords(model, to, model.claimById.get(to).name)}`;
+// statute, with the mark of the step or the claim it would bring it to.
+export function lawText(game, { key, to }) {
+    const { model, world } = game;
+    if (model.statuteById.has(key)) return `A law to hand it over to ${claimWords(model, to, keyMark(game, world.blocKey, to))}`;
     if (!to) return 'A law to end it';
-    const step = stepName(model, key, to);
+    const step = stepMark(model, key, to);
     return `A law to bring it to ${percent(to)}${step ? `, ${step},` : ''}`;
 }
 
@@ -214,7 +238,7 @@ export function lawText(model, { key, to }) {
 export function lawMark(game, { key, to }) {
     const { model, world } = game;
     const mark = id => keyMark(game, world.blocKey, id);
-    return `${mark(key)} to ${model.claimById.has(to) ? claimWords(model, to, mark(to)) : stepName(model, key, to) || percent(to)}`;
+    return `${mark(key)} to ${model.claimById.has(to) ? claimWords(model, to, mark(to)) : stepMark(model, key, to) || percent(to)}`;
 }
 
 // A vote, or the popularity that will be one: to a tenth of a percent, rounded down, so
@@ -256,8 +280,8 @@ export function formatTurnDate(model, turnNumber) {
     return `${year}-${String(month).padStart(2, '0')}`;
 }
 
-// [what, detail] for one news item of the bloc played: what happened, and to whom or what,
-// each name with its icon and political capital by its icon (the marks, iconText).
+// [what, detail, tone] for one news item of the bloc played: what happened, and to whom or what,
+// each name with its icon, and political capital and the vote by theirs (the marks, iconText).
 export function describeNews(game, item) {
     const { model, world } = game;
     const mark = key => keyMark(game, world.blocKey, key);
@@ -265,8 +289,8 @@ export function describeNews(game, item) {
         case 'law-passed': return ['Law passed', lawMark(game, item)];
         case 'law-failed': return ['Law failed', lawMark(game, item)];
         case 'regime-in-reach': return ['Regime in reach', regimeMark(model, item.key)];
-        case 'election-won': return ['Election won', `${formatVote(item.share)} of the vote${isSome(item.capital) ? `, ${signedFormat.format(item.capital)}\u00a0${CAPITAL}` : ''}`];
-        case 'election-lost': return ['Election lost', `${formatVote(item.share)} of the vote`];
+        case 'election-won': return ['Election won', `${formatVote(item.share)}\u00a0${POPULARITY}${isSome(item.capital) ? `, ${signedFormat.format(item.capital)}\u00a0${CAPITAL}` : ''}`];
+        case 'election-lost': return ['Election lost', `${formatVote(item.share)}\u00a0${POPULARITY}`, 'negative'];
         case 'stances-lapsed': return ['Stances lapsed', `no ${CAPITAL} left to keep them`];
         case 'situation-started': return ['Situation begins', mark(item.key)];
         case 'situation-ended': return ['Situation ends', mark(item.key)];

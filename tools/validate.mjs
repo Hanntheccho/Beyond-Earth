@@ -708,22 +708,22 @@ function checkStanceKeys() {
     });
 }
 
-// Political capital, an iggy's approval and clout, and an affy's support go by their icons in
-// the middle of a text (game-news.js CAPITAL, APPROVAL, CLOUT and SUPPORT), and a name by its
-// own after it (keyMark, watchedMark, measureMark, markKeys and regimeMark, and the fact sheets'
-// ctx.mark and ctx.marks), which only
-// iconText's nodes draw: a mark put straight into a native tooltip
-// (title) or a plain text (textContent, innerText) shows as it is, unless plainText puts
-// it into words first.
+// Political capital, an iggy's approval and clout, an affy's support, legitimacy, the vote and
+// turns go by their icons in the middle of a text (game-news.js CAPITAL, APPROVAL, CLOUT,
+// SUPPORT, LEGITIMACY, POPULARITY and TURN, turnsText, and heading.js headingNote), and a name by
+// its own before it (keyMark, watchedMark, measureMark, markKeys, regimeMark, stepMark, lawMark
+// and lawText, and the fact sheets' ctx.mark and ctx.marks), which only iconText's nodes draw: a
+// mark put straight into a native tooltip (title) or a plain text (textContent, innerText) shows
+// as it is, unless plainText puts it into words first.
 function checkCapitalMarks() {
     for (const file of fs.readdirSync(abs('src/js')).filter(name => name.endsWith('.js'))) {
         read(abs(`src/js/${file}`)).split('\n').forEach((text, index) => {
             if (!/\.(title|textContent|innerText)\s*=[^=]/.test(text) || /\bplainText\(/.test(text)) return;
-            const word = /\b(?:CAPITAL|APPROVAL|CLOUT|SUPPORT)\b/.exec(text)?.[0];
+            const word = /\b(?:CAPITAL|APPROVAL|CLOUT|SUPPORT|LEGITIMACY|POPULARITY|TURN|turnsText|headingNote)\b/.exec(text)?.[0];
             if (word) {
                 warn('modules', `src/js/${file}:${index + 1}: ${word} goes into a title or a plain text, which shows its mark rather than its icon; pass the text through iconText, or name it in words there`);
-            } else if (/\b(?:keyMark|watchedMark|measureMark|markKeys|regimeMark)\(|\.marks?\(/.test(text)) {
-                warn('modules', `src/js/${file}:${index + 1}: a name's mark (keyMark, watchedMark, measureMark, markKeys, regimeMark, ctx.mark or ctx.marks) goes into a title or a plain text, which shows the mark rather than the icon; pass the text through iconText, or through plainText there`);
+            } else if (/\b(?:keyMark|watchedMark|measureMark|markKeys|regimeMark|stepMark|lawMark|lawText)\(|\.marks?\(/.test(text)) {
+                warn('modules', `src/js/${file}:${index + 1}: a name's mark (keyMark, watchedMark, measureMark, markKeys, regimeMark, stepMark, lawMark, lawText, ctx.mark or ctx.marks) goes into a title or a plain text, which shows the mark rather than the icon; pass the text through iconText, or through plainText there`);
             }
         });
     }
@@ -1999,9 +1999,10 @@ async function checkModel() {
     // The texts the game shows name keys as {key} (src/js/game-news.js markKeys), each read
     // as the key's icon, then its name in the bloc: a stat, policy, statute, claim, iggy,
     // situation, event or option; or as the icon that stands for a word, political capital
-    // as {capital}, an iggy's approval as {approval} and its clout as {clout}, and an affy's
-    // support as {support}. A mark that names nothing shows as it is.
-    const WORD_MARKS = ['capital', 'approval', 'clout', 'support'];
+    // as {capital}, an iggy's approval as {approval} and its clout as {clout}, an affy's support
+    // as {support}, the government's legitimacy and popularity, which is the vote, as
+    // {legitimacy} and {popularity}, and a turn as {turn}. A mark that names nothing shows as it is.
+    const WORD_MARKS = ['capital', 'approval', 'clout', 'support', 'legitimacy', 'popularity', 'turn'];
     const checkMarks = (text, at) => {
         if (typeof text !== 'string') return;
         for (const match of text.matchAll(/\{([^}]*)\}/g)) {

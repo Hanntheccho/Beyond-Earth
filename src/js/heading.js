@@ -4,6 +4,7 @@
 // (factsheet.js) mark it on their gauges and bars (meter.js), all by the same rules; and they and
 // the turn panel (turn.js) count down to what is on its way.
 import { forecast, turnsToDefault } from '../engine/world.js';
+import { turnsText } from './game-news.js';
 import { percent, toneOf } from './numbers.js';
 
 // How many turns ahead a mark looks, and how far a value has to move by then, from 0 to 1,
@@ -45,12 +46,13 @@ export function headingOf({ model, world }, key, { trend = 'positive', least = n
     };
 }
 
-// The same in words, or nothing for one heading nowhere: who, what the sentence before it calls
-// it; and of, what goes right after the value, if anything.
+// The same in words, with the turns by their mark (game-news.js), or nothing for one heading
+// nowhere: who, what the sentence before it calls it; and of, what goes right after the value, if
+// anything.
 export function headingNote(heading, who = 'it is', of = '') {
     if (!heading) return '';
     const { value, turns, falls } = heading;
-    return `As things stand, ${who} heading for ${value}${of} in ${turns} turn${turns === 1 ? '' : 's'}${falls ? ', when your government falls' : ''}.`;
+    return `As things stand, ${who} heading for ${value}${of} in ${turnsText(turns)}${falls ? ', when your government falls' : ''}.`;
 }
 
 // How many turns off a situation's beginning is, as things stand, or for one the bloc played is

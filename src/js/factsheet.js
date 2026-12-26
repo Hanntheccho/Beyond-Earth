@@ -94,8 +94,8 @@ import { playSound } from './audio.js';
 import { applyChoice, applyGovernment, applyPolicy, applyStance, applyStatute, lastMove, subscribeGame } from './game.js';
 import {
     affyIcon, APPROVAL, CAPITAL, CLOUT, describeFall, formatMoney, formatTurnDate, formatVote, iggyIcon, iggyName, iconMark,
-    iconText, keyMark, keyName, kindIcon, lawMark, lawText, markKeys, measureMark, moneyParts, numberIcon, plainText, regimeMark, revoltMark,
-    stepName, SUPPORT, watchedMark
+    iconText, keyMark, keyName, kindIcon, lawMark, lawText, LEGITIMACY, markKeys, measureMark, moneyParts, numberIcon, plainText, POPULARITY,
+    regimeMark, revoltMark, stepMark, stepName, SUPPORT, TURN, turnsText, watchedMark
 } from './game-news.js';
 import { detailsOf, element, iconed, iconImage, placeNodes, titleBar, titleInfo } from './elements.js';
 import { countdown } from './countdown.js';
@@ -156,6 +156,9 @@ const growthFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 // An amount of political capital: its number, then its icon (CAPITAL) on the same line.
 const capitalAmount = amount => `${amountFormat.format(amount)}\u00a0${CAPITAL}`;
+// A share of the vote, or the popularity that will be one, as text (popularityText), then its
+// icon (POPULARITY), the same way.
+const voteAmount = share => `${share}\u00a0${POPULARITY}`;
 // A key's label with an amount of political capital after it, unless it comes to nothing.
 const priced = (label, amount) => (isSome(amount) ? `${label} ${capitalAmount(amount)}` : label);
 
@@ -669,9 +672,9 @@ function governmentSection(ctx) {
         const share = ahead?.share ?? values.popularity;
         const isLost = ahead ? !ahead.isWon : short;
         const prize = isLost ? 0 : mandateOf(bloc, model, share);
-        const vote = ctx.isPreview ? '' : `: ${ahead ? 'heading for ' : ''}${formatVote(share)} of the vote, ${percent(least)} needed${isSome(prize) ? `, for ${capitalAmount(prize)}` : ''}`;
-        const honesty = stepName(model, ELECTIONS, values[ELECTIONS]);
-        facts.push({ name: 'Election', text: `in ${plural(left, 'turn')}${honesty ? `, by ${honesty}` : ''}${vote}`, className: isLost ? 'is-negative' : '' });
+        const vote = ctx.isPreview ? '' : `: ${ahead ? 'heading for ' : ''}${voteAmount(formatVote(share))}, ${voteAmount(percent(least))} needed${isSome(prize) ? `, for ${capitalAmount(prize)}` : ''}`;
+        const honesty = stepMark(model, ELECTIONS, values[ELECTIONS]);
+        facts.push({ name: 'Election', text: `in ${turnsText(left)}${honesty ? `, by ${honesty}` : ''}${vote}`, className: isLost ? 'is-negative' : '' });
     }
     if (!fallen) facts.push({ name: regime.name, text: ctx.marks(regime.rule.desc) });
     const title = ctx.isPreview ? null : { text: ctx.blocName, icon: kindIcon('bloc'), info: regimeMark(model, bloc.regime), isTitle: true };
@@ -687,7 +690,7 @@ function governmentSection(ctx) {
         filledGauge({
             label: 'Popularity',
             icon: numberIcon('popularity'),
-            title: [`Every iggy's approval, weighted by clout${votes ? `. It is the vote: winning an election takes ${percent(least)}` : ''}`, headingNote(heading)].filter(Boolean).join('\n'),
+            title: plainText([`Every iggy's approval, weighted by clout${votes ? `. It is the vote: winning an election takes ${percent(least)}` : ''}`, headingNote(heading)].filter(Boolean).join('\n')),
             fill: {
                 value: popularityText(ctx, values.popularity), level: values.popularity, state: short ? 'negative' : '',
                 line: least, heading, ...ctx.moving('popularity')
@@ -705,10 +708,10 @@ const NATURE_NOTES = {
     neutrale: 'Neither good nor bad in itself.'
 };
 
-// What a stat does on its own (stats.json creep, world.js), for its tooltip.
+// What a stat does on its own (stats.json creep, world.js), for its tooltip and its details.
 function creepNote(stat) {
     if (!stat.creep) return '';
-    return `Left alone, it ${stat.creep > 0 ? 'rises' : 'falls'} a little every turn.`;
+    return `Left alone, it ${stat.creep > 0 ? 'rises' : 'falls'} a little every\u00a0${TURN}.`;
 }
 
 // What a press on a stat's gauge opens, or on a part of the affys' strip: what it is,
@@ -749,7 +752,7 @@ function statsSection(ctx, openDetails) {
         const { node, fill } = createGauge({
             label: stat.name,
             icon: kindIcon('stat'),
-            title: `${plainText(ctx.marks(stat.desc))} ${notes}`,
+            title: plainText(`${ctx.marks(stat.desc)} ${notes}`),
             does: 'Opens what moves it',
             press: () => details.toggle()
         });
@@ -857,7 +860,7 @@ function tally(items, inForce, isGood, nameOf, words) {
 // affy's zealots are (affysSection).
 function revoltLine({ model }, iggy, risk) {
     return risk > 0
-        ? `They may revolt: ${revoltMark(model, iggy.id)}, ${chanceText(risk)} a turn.`
+        ? `They may revolt: ${revoltMark(model, iggy.id)}, ${chanceText(risk)} a\u00a0${TURN}.`
         : `Below ${percent(model.rules.revolt.below)}\u00a0${APPROVAL}, they can revolt: ${revoltMark(model, iggy.id)}.`;
 }
 
@@ -871,7 +874,7 @@ function dangerLine(ctx, entry) {
     const parts = [];
     if (situation.revolution) {
         parts.push(active
-            ? { text: `Revolution: ${chanceText(chance)} a turn while it lasts.`, className: chance > 0 ? 'is-negative' : '' }
+            ? { text: `Revolution: ${chanceText(chance)} a\u00a0${TURN} while it lasts.`, className: chance > 0 ? 'is-negative' : '' }
             : { text: 'Once it begins, it can overthrow the government.' });
     }
     const iggy = situation.rises ? null : model.iggyById.get(situation.key);
@@ -923,7 +926,7 @@ function situationsSection(ctx, openDetails) {
         figure.append(signOf(situation.good, state));
         const soon = turns === null ? '' : `: as things stand, it ${active ? 'ends' : 'begins'} in ${plural(turns, 'turn')}`;
         labelled(figure, `A ${situation.good ? 'good' : 'bad'} situation, ${stands}${soon}`);
-        const when = turns === null ? '' : `, about ${plural(turns, 'turn')} from now`;
+        const when = turns === null ? '' : `, about ${turnsText(turns)} from now`;
         // More of its key is good news for one that is good and rises, or that is neither.
         const heading = ctx.heading(situation.key, { trend: situation.good === situation.rises ? 'positive' : 'negative' });
         const story = [
@@ -993,7 +996,7 @@ function eventsSection(ctx, openDetails) {
                 const { stats, iggys } = pushesFrom(ctx, item.id);
                 return [
                     element('p', 'factsheet-details-label', ctx.marks(item.desc)),
-                    element('p', 'factsheet-details-change', `At ${percent(left)} of its strength, it fades over ${plural(item.lasts, 'turn')}: ${plural(turns, 'turn')} to go.`),
+                    element('p', 'factsheet-details-change', `At ${percent(left)} of its strength, it fades over ${turnsText(item.lasts)}: ${turnsText(turns)} to go.`),
                     outflow(icon, left, stats, iggyPushes(ctx, iggys))
                 ];
             }
@@ -1014,10 +1017,10 @@ const STANCES = { bolster: 'Bolster', suppress: 'Suppress' };
 //   cost     what it costs, { text, className }
 //   make     makes it
 
-// What a move would do to the government's support, in words.
+// What a move would do to the government's support, each part of it by its icon.
 function supportText(ctx, after) {
     const { legitimacy, popularity } = supportOf(after, ctx.model);
-    return `legitimacy would be ${percent(legitimacy)}, and popularity ${popularityText(ctx, popularity)}`;
+    return `you would have ${percent(legitimacy)}\u00a0${LEGITIMACY} and ${voteAmount(popularityText(ctx, popularity))}`;
 }
 
 // The iggy's banner brings it into the coalition, or takes it out.
@@ -1031,7 +1034,7 @@ function coalitionMove(ctx, iggy, { tier, isInside }) {
     const isShort = cost > bloc.capital;
     return {
         isOn: isInside,
-        title: `${isInside ? 'Out of' : 'Into'} the coalition, for ${amountFormat.format(cost)} capital: ${supportText(ctx, after)}`,
+        title: `${isInside ? 'Out of' : 'Into'} the coalition, for ${amountFormat.format(cost)} capital: ${plainText(supportText(ctx, after))}`,
         error: !ids.length ? 'iggys' : !isInside && tier === 'marginal' ? 'marginal' : isShort ? 'capital' : null,
         after,
         cost: { text: capitalAmount(cost), className: isShort ? 'is-negative' : '' },
@@ -1053,8 +1056,8 @@ function stanceMove(ctx, iggy, { isInside }, stance) {
     return {
         isOn,
         title: isOn
-            ? `${STANCES[stance]}: takes ${amountFormat.format(rule.upkeep)} capital a turn. Let go, ${supportText(ctx, after)}`
-            : `${STANCES[stance]}: clout ×${rule.clout}, approval ${rule.approval >= 0 ? 'up' : 'down'}, for ${amountFormat.format(rule.upkeep)} capital a turn: ${supportText(ctx, after)}`,
+            ? `${STANCES[stance]}: takes ${amountFormat.format(rule.upkeep)} capital a turn. Let go, ${plainText(supportText(ctx, after))}`
+            : `${STANCES[stance]}: clout ×${rule.clout}, approval ${rule.approval >= 0 ? 'up' : 'down'}, for ${amountFormat.format(rule.upkeep)} capital a turn: ${plainText(supportText(ctx, after))}`,
         error: stance === 'suppress' && isInside ? 'coalition' : isShort ? 'capital' : null,
         after,
         cost: { text: `${signedFormat.format(upkeep - upkeepAfter)}\u00a0${CAPITAL}`, className: isShort ? 'is-negative' : '' },
@@ -1403,13 +1406,13 @@ function costParts({ bloc }, capital, rest = []) {
 function balanceParts(ctx, before, levels) {
     const { model, bloc } = ctx;
     const money = budgetOf({ ...bloc, values: { ...bloc.values, ...levels } }, model).balance - budgetOf(bloc, model).balance;
-    return Math.abs(money) < 0.05 ? [] : [{ text: before }, { text: `${ctx.money(money, true)} a turn`, className: money > 0 ? 'is-positive' : 'is-negative' }];
+    return Math.abs(money) < 0.05 ? [] : [{ text: before }, { text: `${ctx.money(money, true)} a\u00a0${TURN}`, className: money > 0 ? 'is-positive' : 'is-negative' }];
 }
 
 // A law on its way, in words: what it would do, and the turns left to its vote, with its
 // chance to pass, as things stand.
-function pendingText({ model, bloc }, law) {
-    return `${lawText(model, law)} is on its way: ${plural(law.turnsLeft, 'turn')} left, ${percent(lawPassChance(bloc, model, law.key, law.to))} to pass.`;
+function pendingText({ game, model, bloc }, law) {
+    return `${lawText(game, law)} is on its way: ${turnsText(law.turnsLeft)} left, ${percent(lawPassChance(bloc, model, law.key, law.to))} to pass.`;
 }
 
 // The turns left to a law's vote (countdown.js), then its sign, which is that of neither good
@@ -1517,7 +1520,7 @@ function waitParts(ctx, { iggy }, { missing, turns }) {
             { text: !index ? '' : index === others.length - 1 ? ' and ' : ', ' },
             { text: ctx.mark(statute), className: bloc.values[id] === 1 ? 'is-positive' : 'is-negative' }
         ]),
-        { text: ` for ${plural(hold, 'turn')}${missing ? '' : `: ${turns} to go`}. ` }
+        { text: ` for ${turnsText(hold)}${missing ? '' : `: ${turns} to go`}. ` }
     ];
 }
 
@@ -1634,7 +1637,7 @@ function statutesSection(ctx, view) {
         };
         show();
 
-        const takes = `a law over ${plural(lawTurnsOf(bloc, model, statute.id), 'turn')}`;
+        const takes = `a law over ${turnsText(lawTurnsOf(bloc, model, statute.id))}`;
         const changeParts = () => {
             if (law) return [{ text: pendingText(ctx, law) }];
             const wait = waits.get(shown);
@@ -1644,7 +1647,7 @@ function statutesSection(ctx, view) {
                     { text: `Handing it over: ${takes}, ` }, chancePart(ctx, statute.id, shown.id), { text: ', ' }, ...costParts(ctx, cost)
                 ];
             }
-            const who = isPalace ? `Whoever has held all else they claim for ${plural(statute.hold, 'turn')} can claim it` : 'Handing it over takes';
+            const who = isPalace ? `Whoever has held all else they claim for ${turnsText(statute.hold)} can claim it` : 'Handing it over takes';
             return [{ text: `${who}${isPalace ? ', by' : ''} ${takes}, for ` }, ...costParts(ctx, cost)];
         };
         const { nodes: made, details } = entry(view.openDetails, {
@@ -1661,7 +1664,7 @@ function statutesSection(ctx, view) {
             fill: () => {
                 const isChange = shown !== held;
                 const lines = [ctx.controls ? changeParts() : null, isChange && isPalace ? regimeParts(ctx, shown) : null];
-                const kind = isPalace ? `a ${model.regimeById.get(shown.id).name}. ` : '';
+                const kind = isPalace ? `a ${regimeMark(model, shown.id)}. ` : '';
                 return [
                     element('p', 'factsheet-details-label', ctx.marks(statute.desc)),
                     element('p', 'factsheet-details-label', `${ctx.mark(shown.id)}: ${kind}${ctx.marks(shown.desc)}`),
@@ -1758,8 +1761,8 @@ function changeParts(ctx, policy, target) {
     const level = bloc.values[policy.id];
     const law = bloc.laws.find(entry => entry.key === policy.id);
     if (law) return [{ text: pendingText(ctx, law) }];
-    const takes = `a law over ${plural(lawTurnsOf(bloc, model, policy.id), 'turn')}`;
-    const regime = `a ${model.regimeById.get(bloc.regime).name}`;
+    const takes = `a law over ${turnsText(lawTurnsOf(bloc, model, policy.id))}`;
+    const regime = `a ${regimeMark(model, bloc.regime)}`;
     if (target === null || Math.abs(target - level) < STILL) {
         const [more, less] = [1, 0].map(end => policyChangeCost(bloc, model, policy.id, end));
         if (more.banned && !level) return [{ text: `Forbidden in ${regime}.`, className: 'is-negative' }];
@@ -1767,10 +1770,10 @@ function changeParts(ctx, policy, target) {
         const ban = !more.banned && !less.banned ? [] : [{ text: `${more.banned ? 'More' : 'Less'} of it is forbidden in ${regime}. `, className: 'is-negative' }];
         if (!takesLaw(bloc, model, policy.id)) return [...ban, { text: policy.turns ? `An order is enough for it in ${regime}: it moves at once.` : 'It moves at once.' }];
         if (!level) return [{ text: `Bringing it in takes ${takes}, for ${capitalAmount(more.capital)}.` }];
-        return [...ban, { text: `It moves at once within ${stepName(model, policy.id, level) || 'its step'}; any other step takes ${takes}.` }];
+        return [...ban, { text: `It moves at once within ${stepMark(model, policy.id, level) || 'its step'}; any other step takes ${takes}.` }];
     }
     const change = policyChangeCost(bloc, model, policy.id, target);
-    const step = stepName(model, policy.id, target);
+    const step = stepMark(model, policy.id, target);
     const parts = [{ text: target ? `To ${percent(target)}${step ? `, ${step}` : ''}: ` : 'Ending it: ' }];
     if (change.banned) return [...parts, { text: `forbidden in ${regime}.`, className: 'is-negative' }];
     if (change.law) parts.push({ text: `${takes}, ` }, chancePart(ctx, policy.id, target), { text: ', ' });
@@ -1787,7 +1790,7 @@ function electionText({ model, bloc }, level) {
     const { popularity } = bloc.values;
     const prize = mandateOf(after, model, popularity);
     const outcome = popularity < needed ? 'your government would fall' : isSome(prize) ? `that would bring ${capitalAmount(prize)}` : 'your government would stay, and no more';
-    return `There is one every ${plural(model.rules.elections.term, 'turn')}, and it takes ${percent(needed)} of the vote. With today's ${formatVote(popularity)}, ${outcome}.`;
+    return `There is one every ${turnsText(model.rules.elections.term)}, and it takes ${voteAmount(percent(needed))}. With today's ${voteAmount(formatVote(popularity))}, ${outcome}.`;
 }
 
 // The color of the money a policy or a line of the budget earns, or spends.
@@ -2036,7 +2039,7 @@ function outcomeOf(ctx, entry, costs = true) {
     const pushes = pushed.some(chips => chips.length);
     if (!amounts.length && !pushes) return [];
     const lines = effectLines([amounts, ...pushed]);
-    if (pushes) lines.children[amounts.length ? 1 : 0].append(element('span', 'factsheet-effects-fade', `fades over ${plural(entry.lasts, 'turn')}`));
+    if (pushes) lines.children[amounts.length ? 1 : 0].append(element('span', 'factsheet-effects-fade', `fades over ${turnsText(entry.lasts)}`));
     return [lines];
 }
 
@@ -2055,7 +2058,7 @@ function proposalLine(ctx, { proposes }) {
     const { statute } = model.claimById.get(proposes);
     const line = element('p', 'factsheet-details-change');
     line.append(...partNodes([
-        { text: `${lawMark(ctx.game, { key: statute, to: proposes })}, by a law over ${plural(lawTurnsOf(bloc, model, statute), 'turn')}: ` },
+        { text: `${lawMark(ctx.game, { key: statute, to: proposes })}, by a law over ${turnsText(lawTurnsOf(bloc, model, statute))}: ` },
         chancePart(ctx, statute, proposes),
         { text: `, for no ${CAPITAL}.` }
     ]));

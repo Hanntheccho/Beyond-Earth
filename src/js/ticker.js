@@ -187,12 +187,16 @@ function headline({ turn, item }) {
     const date = document.createElement('span');
     date.className = 'ticker-headline-date';
     date.textContent = formatTurnDate(game.model, turn);
-    // Each name goes with its icon, and political capital by its icon (the marks, iconText).
-    // The tooltip tells it whole, for one cut short.
-    const [what, detail] = describeNews(game, item);
-    const text = `${what}${detail ? `: ${detail}` : ''}`;
-    key.title = plainText(text);
-    key.append(date, ' ', ...iconText(text));
+    // Each name goes with its icon, and political capital by its icon (the marks, iconText), and
+    // a detail that says it all, such as a vote that fell short, has its color. The tooltip tells
+    // it whole, for one cut short.
+    const [what, detail = '', tone = ''] = describeNews(game, item);
+    const lead = `${what}${detail ? ': ' : ''}`;
+    const told = document.createElement('span');
+    if (tone) told.className = `is-${tone}`;
+    told.append(...iconText(detail));
+    key.title = plainText(`${lead}${detail}`);
+    key.append(date, ' ', lead, told);
     key.addEventListener('click', () => {
         if (item.type === 'event' && dilemmaWaiting() && item.key === game.world.bloc.dilemma) showEvent();
         else showGovernmentSection(newsSection(game.model, item));

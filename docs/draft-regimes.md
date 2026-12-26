@@ -169,4 +169,5 @@ Some first ideas did worse, and are out:
 
 - Are these the right six to move?
 - The Theocracy and the Bureaucracy are the hardest to hold. Leave them so, or give them a little more?
+- Put off for now: a slider with one stop for each step, for the Elections alone. Their step sets what a win takes, and the level within it only how much a win brings and how far the vote pleases or angers the iggys. Every other policy's level counts all the way along.
 

@@ -36,6 +36,8 @@
     font-weight: bold;
     line-height: 1.1;
 }
+/* Its icon is white, so it steps back with the number. */
+.turn-date-count .inline-icon { opacity: .6; }
 
 /* ------------------------------------------------------------- what lies ahead */
 /* A row for each thing, over the panel's full width: what it is, cut short with an
