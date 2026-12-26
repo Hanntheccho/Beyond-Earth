@@ -176,8 +176,8 @@
       ]
     },
     {
-      "id": "airwaves",
-      "name": "The Airwaves",
+      "id": "radio",
+      "name": "The Radio",
       "desc": "Who tells the news.",
       "claims": [
         {
@@ -188,9 +188,9 @@
           "effects": { "separatism": -0.1, "welfare": -0.1 }
         },
         {
-          "id": "pirateRadios",
+          "id": "pirateStations",
           "iggy": "displaced",
-          "name": "Pirate Radios",
+          "name": "Pirate Stations",
           "desc": "They say where the bread is, who is hiding it, and which member it was meant for.",
           "effects": { "welfare": 0.1, "separatism": 0.1 }
         },

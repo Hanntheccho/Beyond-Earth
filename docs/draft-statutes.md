@@ -6,7 +6,7 @@ Six are in the game, and so is [The Palace](#the-palace), which they lead to: a 
 
 Policies ask how much. Statutes ask who.
 
-Some things in a bloc have to be held by somebody. Six of them are in the game: the camps, the water, the papers, the archives, the guns and the airwaves. One iggy holds each, and three others claim it. You decide who holds it. There is no slider and no cost in money, and none can be left empty: taking the camps from the corporations means handing them to another iggy that claims them.
+Some things in a bloc have to be held by somebody. Six of them are in the game: the camps, the water, the papers, the archives, the guns and the radio. One iggy holds each, and three others claim it. You decide who holds it. There is no slider and no cost in money, and none can be left empty: taking the camps from the corporations means handing them to another iggy that claims them.
 
 This is the half of Victoria 3 that sliders cannot give. Its laws are choices between ways to run a country, and each choice makes some groups stronger than others.
 
@@ -69,14 +69,14 @@ Who carries them, and in whose name.
 | Syndicates | Workers' Guards | Armbands at the factory gates, and a brawl for every strikebreaker the company sends. | Corporate Power down | Public Order down |
 | Regional Elites | Sheriffs | Quiet roads, a jail in every county, and a border wherever two of them meet. | Public Order up | Separatism up |
 
-### The Airwaves
+### The Radio
 
 Who tells the news.
 
 | Claimed by | Name | What it looks like | Good | Harm |
 | --- | --- | --- | --- | --- |
 | Bureaucrats | Press Releases | The same good news in every member, and no shortage has ever been reported. | Separatism down | Welfare down |
-| Displaced | Pirate Radios | They say where the bread is, who is hiding it, and which member it was meant for. | Welfare up | Separatism up |
+| Displaced | Pirate Stations | They say where the bread is, who is hiding it, and which member it was meant for. | Welfare up | Separatism up |
 | Faithful | Evening Prayers | The government is blessed every night at nine, between two words from the sponsors. | Authority up | Corporate Power up |
 | Technocrats | Fact Checkers | They began with the adverts, and have now reached the government's speeches. | Corporate Power down | Authority down |
 
@@ -86,8 +86,8 @@ Who tells the news.
 - Every push is ten points, so a hand-over makes no bloc better, only good at something else. The Economy alone moves by five, as it also feeds Welfare and brings in the money.
 - A hand-over is felt from both sides. Taking the camps from the company stores to the free towns costs the Economy twice, as the stores close and nobody works for bread alone. The riots go with the stores, and the tents with the towns.
 - They come slowly, as the policies' effects do: about a quarter in the first year, and three quarters within three.
-- None sets the Economy against Welfare or Reconstruction, or Welfare against Public Order. The Economy feeds Welfare, Reconstruction feeds the Economy, and Welfare feeds Public Order, so such a claim would undo itself: the first Pirate Radios brought bread and riots, and in the Union, the bread ended more riots than they started.
-- For the fine-tuning: most of the popular answers cost the government its authority, and money with it, while the unpopular ones fill the treasury. Pirate Radios pay the least: they are the most popular answer in all sixteen blocs, if only by a point or two. Work Cards are in fifteen.
+- None sets the Economy against Welfare or Reconstruction, or Welfare against Public Order. The Economy feeds Welfare, Reconstruction feeds the Economy, and Welfare feeds Public Order, so such a claim would undo itself: the first Pirate Stations brought bread and riots, and in the Union, the bread ended more riots than they started.
+- For the fine-tuning: most of the popular answers cost the government its authority, and money with it, while the unpopular ones fill the treasury. Pirate Stations pay the least: they are the most popular answer in all sixteen blocs, if only by a point or two. Work Cards are in fifteen.
 
 Tried with the game's own engine in all sixteen blocs, every claim still does what it says ten years on.
 
@@ -97,9 +97,9 @@ No two claims do the same, and every stat has at least one claim that helps it a
 | --- | --- | --- |
 | Authority | Numbered Tents, Control Rooms, Dog Tags, Classified Files, Evening Prayers | Church Missions, Pump Crews, Work Cards, Public Records, Fact Checkers |
 | Corporate Power | Upstream Dams, Workers' Guards, Fact Checkers | Metered Taps, Security Firms, Evening Prayers |
-| Separatism | Bloodlines, Public Records, Garrisons, Press Releases | Arrival Stamps, Classified Files, Sheriffs, Pirate Radios |
+| Separatism | Bloodlines, Public Records, Garrisons, Press Releases | Arrival Stamps, Classified Files, Sheriffs, Pirate Stations |
 | Public Order | Church Missions, Sheriffs | Company Stores, Workers' Guards |
-| Welfare | Pump Crews, Pirate Radios | Control Rooms, Press Releases |
+| Welfare | Pump Crews, Pirate Stations | Control Rooms, Press Releases |
 | Displacement | Free Towns, Arrival Stamps | Numbered Tents, Bloodlines |
 | Economy | Company Stores, Work Cards, Security Firms | Free Towns, Dog Tags, Garrisons |
 | Reconstruction | Lending Libraries | Sealed Crypts |
@@ -116,14 +116,14 @@ Read together, the claims of an iggy say what living under it would be like:
 | Faithful | Church Missions, Sealed Crypts, Evening Prayers | Quiet streets, a blessing at nine, and nothing rebuilt | Theocracy |
 | Technocrats | Control Rooms, Lending Libraries, Fact Checkers | Everything runs, everything is checked, and people come second | Technocracy |
 | Bureaucrats | Numbered Tents, Public Records, Press Releases | Everyone on file, a queue to see it, and only good news | Bureaucracy |
-| Displaced | Free Towns, Arrival Stamps, Pirate Radios | Fewer tents, and nobody's rules but their own | Democracy |
+| Displaced | Free Towns, Arrival Stamps, Pirate Stations | Fewer tents, and nobody's rules but their own | Democracy |
 
 ## How they are named
 
 1. A statute is "The" and one word for a thing: something an iggy can hold, guard or lock. "The" says that there is only one, and that somebody has it. An idea does not pass, so citizenship is The Papers.
 2. A claim has no "The", so it never looks like a statute. It is what people meet once that iggy holds the statute, in the plural and in two words at most: Company Stores, Dog Tags, Pump Crews. It is never a rule, like "By Work".
 3. Its line says what it does well and what it costs, so the good and the harm come as no surprise.
-4. Nothing is said twice. A claim never repeats its statute's word, as the two always stand side by side, and no name is one the game already uses. The closest is Water, the market's good, which has no "The" and an icon of its own.
+4. Nothing is said twice. A claim never repeats its statute's word, as the two always stand side by side, and no name is one the game already uses. The closest is Water, the market's good, which has no "The" and an icon of its own. Nor do two of them look alike: The Radio was The Airwaves at first, which nobody can hold, and which is easily taken for The Archives.
 5. A statute's description starts with who, as Authority's starts with how far, and Corporate Power's with how much.
 
 The words around them: an iggy holds a statute, others claim it, and a law hands it over. A claim goes by its iggy's icon, so its name does not have to say whose it is.
@@ -133,7 +133,7 @@ A new name has two tests to pass. It reads well in the line the ticker already h
 ## Why these six
 
 - The subjects: the game already argues about them, but only about how much. Corporate Power is "checkpoints, water and rations", Displacement counts the people in the camps, and a sealed archive and a knock on the door for people's papers have dilemmas of their own. Nothing says yet who is in charge.
-- The last two: with the palace, the guns and the airwaves are what every coup goes for first.
+- The last two: with the palace, the guns and the radio are what every coup goes for first.
 - The numbers: six statutes with four claims each make twenty-four, three for every iggy. New ones come in pairs, with a claim for every iggy between the two, so nobody ever has more at stake than the rest.
 - They stay as they are: if two more come (below), these six do not change, so nothing built for them has to be done again.
 
@@ -146,26 +146,26 @@ A new name has two tests to pass. It reads well in the line the ticker already h
 
 ## Where a bloc starts
 
-Each statute starts with the claimant that stands out most in that bloc: by its weight in the votes, and by how that compares with what it usually weighs over the sixteen. So a church that is strong for a church can start ahead of a company that is weak for a company. Only Brasilia has a setup of its own: its lore has the junta run on state propaganda, so its ministries hold the airwaves. That gives thirteen different starts, and every iggy starts with something in at least one bloc:
+Each statute starts with the claimant that stands out most in that bloc: by its weight in the votes, and by how that compares with what it usually weighs over the sixteen. So a church that is strong for a church can start ahead of a company that is weak for a company. Only Brasilia has a setup of its own: its lore has the junta run on state propaganda, so its ministries hold the radio. That gives thirteen different starts, and every iggy starts with something in at least one bloc:
 
-| Bloc | The Camps | The Water | The Papers | The Archives | The Guns | The Airwaves |
+| Bloc | The Camps | The Water | The Papers | The Archives | The Guns | The Radio |
 | --- | --- | --- | --- | --- | --- | --- |
-| North American Union | Company Stores | Metered Taps | Dog Tags | Classified Files | Garrisons | Pirate Radios |
+| North American Union | Company Stores | Metered Taps | Dog Tags | Classified Files | Garrisons | Pirate Stations |
 | Brasilia | Free Towns | Metered Taps | Dog Tags | Classified Files | Garrisons | Press Releases |
 | Andean Compact | Company Stores | Metered Taps | Work Cards | Public Records | Security Firms | Press Releases |
-| Conosur | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Radios |
-| North Sea Alliance | Company Stores | Metered Taps | Bloodlines | Public Records | Security Firms | Pirate Radios |
+| Conosur | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Stations |
+| North Sea Alliance | Company Stores | Metered Taps | Bloodlines | Public Records | Security Firms | Pirate Stations |
 | Mediterranean Bloc | Numbered Tents | Pump Crews | Work Cards | Public Records | Workers' Guards | Press Releases |
 | INTEGR | Numbered Tents | Control Rooms | Work Cards | Lending Libraries | Workers' Guards | Fact Checkers |
-| Slavic Federation | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Radios |
-| Bamako Compact | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Radios |
-| People's African Union | Free Towns | Pump Crews | Dog Tags | Classified Files | Garrisons | Pirate Radios |
-| Kimpwanza League | Free Towns | Upstream Dams | Dog Tags | Classified Files | Garrisons | Pirate Radios |
+| Slavic Federation | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Stations |
+| Bamako Compact | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Stations |
+| People's African Union | Free Towns | Pump Crews | Dog Tags | Classified Files | Garrisons | Pirate Stations |
+| Kimpwanza League | Free Towns | Upstream Dams | Dog Tags | Classified Files | Garrisons | Pirate Stations |
 | Al-Falah | Church Missions | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Evening Prayers |
 | Central Asian Federation | Numbered Tents | Pump Crews | Work Cards | Public Records | Workers' Guards | Press Releases |
 | Pact of Hyderabad | Church Missions | Upstream Dams | Bloodlines | Sealed Crypts | Sheriffs | Evening Prayers |
 | Pan-Asian Cooperative | Company Stores | Metered Taps | Dog Tags | Classified Files | Garrisons | Fact Checkers |
-| Polystralia | Company Stores | Metered Taps | Bloodlines | Classified Files | Security Firms | Pirate Radios |
+| Polystralia | Company Stores | Metered Taps | Bloodlines | Classified Files | Security Firms | Pirate Stations |
 
 The devout blocs start with Church Missions and Evening Prayers, and INTEGR, with its Technocrats in the government, with Lending Libraries and Fact Checkers.
 
@@ -196,26 +196,26 @@ Each statute has a dilemma that knows who holds it. Two answers are always there
 | The Empty Classroom (new) | Write Them In, or Trust the Register | Bloodlines: Call Them Grandchildren<br>Work Cards: Call Them Apprentices<br>Dog Tags: Call Them Cadets<br>Arrival Stamps: Call Them Arrivals |
 | The Sealed Archive | Open It to All, or Seal It Again | Sealed Crypts: Give It a Funeral<br>Lending Libraries: Lend It Out<br>Classified Files: Classify the Building<br>Public Records: Open a Reading Room |
 | Borrowed Uniforms (new) | Post a Reward, or Blame Bandits | Garrisons: Hold a Roll Call<br>Security Firms: Send an Invoice<br>Workers' Guards: Search the Company Trucks<br>Sheriffs: Ask the Sheriffs |
-| Dead Air (new) | Hold Up the Cable, or Play Some Music | Press Releases: Deny the Silence<br>Pirate Radios: Thank the Pirates<br>Evening Prayers: Call It a Sign<br>Fact Checkers: Read Out the Log |
+| Dead Air (new) | Hold Up the Cable, or Play Some Music | Press Releases: Deny the Silence<br>Pirate Stations: Thank the Pirates<br>Evening Prayers: Call It a Sign<br>Fact Checkers: Read Out the Log |
 
 Tried in all sixteen blocs, paying does a bloc the most good, and the holder's own answer comes out about even: it is worth it for whom it pleases, and costs whom it angers. In ten years, four or five of these dilemmas come up.
 
 ## The Palace
 
-One more statute asks the question that all the others lead to: who rules, and who has to ask. Its claims are the regimes, and an iggy can claim it only once it has held all three of its other statutes for a year. Give the Displaced the camps, the papers and the airwaves, and a year later, Democracy can be put to the vote.
+One more statute asks the question that all the others lead to: who rules, and who has to ask. Its claims are the regimes, and an iggy can claim it only once it has held all three of its other statutes for a year. Give the Displaced the camps, the papers and the radio, and a year later, Democracy can be put to the vote.
 
 So a bloc can go from a stratocracy to a democracy by law rather than by revolt, or the other way, and handing a statute over now leads somewhere.
 
 | Regime | What the palace turns into | Claimed by | Once they have held | What it brings |
 | --- | --- | --- | --- | --- |
-| Democracy | Ballot Box | Displaced | The Camps, The Papers, The Airwaves | Elections by Secret Ballots |
+| Democracy | Ballot Box | Displaced | The Camps, The Papers, The Radio | Elections by Secret Ballots |
 | Stratocracy | Barracks | Armed Forces | The Papers, The Archives, The Guns | Martial Law, Conscription, and no Elections |
 | Partitocracy | Party Line | Syndicates | The Water, The Papers, The Guns | Relief Aid, Martial Law, Nationalisation, and Elections by Approved Lists |
 | Confederacy | Round Table | Regional Elites | The Water, The Papers, The Guns | Member Charters |
 | Corporatocracy | Boardroom | Corporations | The Camps, The Water, The Guns | Reclamation Contracts, the Customs Union, and no Corporate Levy |
-| Theocracy | Pulpit | Faithful | The Camps, The Archives, The Airwaves | Faith Councils, Rest Days |
-| Technocracy | Ivory Tower | Technocrats | The Water, The Archives, The Airwaves | Augmentation Grants, Scrubber Towers |
-| Bureaucracy | Red Tape | Bureaucrats | The Camps, The Archives, The Airwaves | Civil Service |
+| Theocracy | Pulpit | Faithful | The Camps, The Archives, The Radio | Faith Councils, Rest Days |
+| Technocracy | Ivory Tower | Technocrats | The Water, The Archives, The Radio | Augmentation Grants, Scrubber Towers |
+| Bureaucracy | Red Tape | Bureaucrats | The Camps, The Archives, The Radio | Civil Service |
 
 Each regime also has a rule of its own, and its two names have their reasons: both are in [the regimes' draft](draft-regimes.md).
 
@@ -223,7 +223,7 @@ Each regime also has a rule of its own, and its two names have their reasons: bo
 - It is a law like the rest, only bigger: half again the capital, and a year of debate, which whoever it would throw out spends getting angrier.
 - The vote takes no numbers of its own for anybody. An iggy wants the regime that adds to its clout, fights for the one that already does, and weighs the policies the new one decrees.
 - Each iggy claims the regime its own revolt would bring in, and no other gives it more clout.
-- Two pairs claim the same three statutes, so one always keeps the other from the palace: the Syndicates and the Regional Elites over the water, the papers and the guns, the Bureaucrats and the Faithful over the camps, the archives and the airwaves.
+- Two pairs claim the same three statutes, so one always keeps the other from the palace: the Syndicates and the Regional Elites over the water, the papers and the guns, the Bureaucrats and the Faithful over the camps, the archives and the radio.
 - A regime changes who weighs how much at once, so the right one makes a government firmer, and the wrong one hollows it out. It pleases those it favours for as long as it lasts, and those who lose it mind as much.
 - It brings its policies with it, with no vote on each, and they cost what they always cost. What the old one decreed stays until a law ends it.
 - Elections go on under a new regime, on the same dates, unless it calls them off, or holds them its own way.
@@ -322,7 +322,7 @@ The Palace could settle the open win condition: choose, as a game starts, the re
 
 - Claims that move the affys as well: whoever believes in untouched bodies would surely notice Showrooms.
 - Claims that make a policy cheaper, or keep it from going far.
-- A ticker that speaks for whoever holds The Airwaves.
+- A ticker that speaks for whoever holds The Radio.
 
 ## To decide
 

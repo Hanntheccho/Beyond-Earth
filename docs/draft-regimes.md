@@ -15,14 +15,14 @@ One for each iggy: the one its revolt brings in, and the one it can have put to 
 
 | Regime | In The Palace | Iggy | Its statutes | What it looks like | Its own rule |
 | --- | --- | --- | --- | --- | --- |
-| Democracy | Ballot Box | Displaced | The Camps, The Papers, The Airwaves | Everyone gets a vote, and every government gets a turn at losing one. | The Elections stay honest, and winning one brings twice the political capital. |
+| Democracy | Ballot Box | Displaced | The Camps, The Papers, The Radio | Everyone gets a vote, and every government gets a turn at losing one. | The Elections stay honest, and winning one brings twice the political capital. |
 | Stratocracy | Barracks | Armed Forces | The Papers, The Archives, The Guns | Quiet streets, full cells, and a curfew for anyone with questions. | An order is enough for Martial Law and Conscription: neither takes a vote. |
 | Partitocracy | Party Line | Syndicates | The Water, The Papers, The Guns | Bread and work for all, and one name on every ballot. | The whole coalition votes as its strongest partner does. |
 | Confederacy | Round Table | Regional Elites | The Water, The Papers, The Guns | Every governor is king at home, and the government a guest in its own palace. | The members collect the taxes, and send on as much as the Regional Elites are pleased to. |
 | Corporatocracy | Boardroom | Corporations | The Camps, The Water, The Guns | Citizens become staff, the levy becomes a bonus, and every gate is open for business. | It runs on profit: a surplus brings political capital, and a deficit takes it. |
-| Theocracy | Pulpit | Faithful | The Camps, The Archives, The Airwaves | The sermon is the law, the day of rest is compulsory, and so is the sermon. | Scripture asks for Faith Councils and Rest Days, so neither takes a vote, and it forbids more Augmentation Grants and Rejuvenation Licences. |
-| Technocracy | Ivory Tower | Technocrats | The Water, The Archives, The Airwaves | The model rules, the towers hum, and whoever disagrees can be upgraded. | Nothing is left to luck: a law with half the vote behind it passes, and one without it fails. |
-| Bureaucracy | Red Tape | Bureaucrats | The Camps, The Archives, The Airwaves | Every post is won by exam, every form is in order, and nobody remembers who is in charge. | Every law costs half the political capital, and takes twice as long. |
+| Theocracy | Pulpit | Faithful | The Camps, The Archives, The Radio | The sermon is the law, the day of rest is compulsory, and so is the sermon. | Scripture asks for Faith Councils and Rest Days, so neither takes a vote, and it forbids more Augmentation Grants and Rejuvenation Licences. |
+| Technocracy | Ivory Tower | Technocrats | The Water, The Archives, The Radio | The model rules, the towers hum, and whoever disagrees can be upgraded. | Nothing is left to luck: a law with half the vote behind it passes, and one without it fails. |
+| Bureaucracy | Red Tape | Bureaucrats | The Camps, The Archives, The Radio | Every post is won by exam, every form is in order, and nobody remembers who is in charge. | Every law costs half the political capital, and takes twice as long. |
 
 - Democracy went to the Displaced, as nobody has more to win from a vote than those who never had one. Their statutes already read like one: free towns, papers for whoever arrives, and radios that nobody owns. And an uprising that brings in a democracy makes more sense than a revolt of clerks that does.
 - The Bureaucrats got the regime that is named after them.
@@ -108,7 +108,7 @@ That puts all eight in play from the start, and nobody had to be set up to fit:
 
 - With the right coalition, and a rival or two held down, 98 of the 112 votes there could be are at least even, and in 88 of those, so is every hand-over on the way.
 - Two simple players, each set on one regime, get it in about one game in seven within ten years: better than one in four in the democracies and the partitocracies, where another iggy already stands at the gate, and one in eleven in the rest, whose regime sits firmly.
-- In the Union, Democracy is the natural road out: the refugees' pirate radios already have the airwaves, so it takes the camps and the papers, then a vote that can get to 86%. A Corporatocracy is one hand-over away, but that one is the guns, and the Joint Chiefs hold them. It is the hardest bloc to change all the same: neither player ever did, in 56 games, as its debts and its revolts brought them down first.
+- In the Union, Democracy is the natural road out: the refugees' pirate stations already have the radio, so it takes the camps and the papers, then a vote that can get to 86%. A Corporatocracy is one hand-over away, but that one is the guns, and the Joint Chiefs hold them. It is the hardest bloc to change all the same: neither player ever did, in 56 games, as its debts and its revolts brought them down first.
 - The hardest to vote in is a Bureaucracy, at little better than even on average. Nobody loves it.
 
 Each rule was tried with a steward who passes whatever pleases the most people for its price: 96 games under every regime, six in each bloc, with its rule and without it. Chance alone can move a share by up to ten points. That was before elections were a policy; tried again since, no share moved by more than that.

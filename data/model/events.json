@@ -479,7 +479,7 @@
     {
       "id": "deadAir",
       "name": "Dead Air",
-      "desc": "Every channel in the bloc went silent at once, for eleven minutes. By the twelfth, people had filled them with a coup, a plague and a landing. Whoever holds {airwaves} has to say something.",
+      "desc": "Every channel in the bloc went silent at once, for eleven minutes. By the twelfth, people had filled them with a coup, a plague and a landing. Whoever holds {radio} has to say something.",
       "chance": { "fromKey": "authority", "formula": "0.1*max(0,0.5-x)" },
       "lasts": 6,
       "effects": { "order": -0.04, "authority": -0.02 },
@@ -510,7 +510,7 @@
         },
         {
           "id": "thankPirates",
-          "claim": "pirateRadios",
+          "claim": "pirateStations",
           "name": "Thank the Pirates",
           "desc": "They were the only voice on the air, and spent it reading out whose depots were full.",
           "lasts": 12,
