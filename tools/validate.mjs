@@ -1464,8 +1464,52 @@ async function checkModel() {
         if (palace.approval === 0) warn('model', `${at}: approval is 0, so no iggy minds who rules but for what a regime decrees`);
     }
 
-    // Regimes: what each one gives the iggys' clout, the policies it decrees, and how
-    // often it holds elections. Their ids are keys too, as claims to the palace.
+    // A regime's own rule (src/engine/model.js regimeRule): its line, and one or more parts of
+    // the game that it changes, each of which has to have something to change.
+    const RULE_PARTS = ['orders', 'bans', 'laws', 'asOne', 'certain', 'collection', 'profit', 'mandate'];
+    const checkRegimeRule = (regime, regimeAt) => {
+        const { rule } = regime;
+        if (!isObject(rule)) {
+            warn('model', `${regimeAt}: has no rule of its own, so but for its clout and its policies it plays like any other`);
+            return;
+        }
+        const at = `${regimeAt} rule`;
+        if (typeof rule.desc !== 'string' || !rule.desc.trim()) warn('model', `${at}: has no desc, so nothing tells the player what is different under it`);
+        const parts = Object.keys(rule).filter(key => key !== 'desc');
+        parts.filter(key => !RULE_PARTS.includes(key)).forEach(key => warn('model', `${at}: "${key}" is no part of a rule, so the engine does not read it`));
+        if (!parts.some(key => RULE_PARTS.includes(key))) warn('model', `${at}: changes nothing`);
+        ['orders', 'bans'].forEach(field => {
+            if (rule[field] === undefined) return;
+            if (!Array.isArray(rule[field])) {
+                error('model', `${at}: ${field} must be a list of policies`);
+                return;
+            }
+            rule[field].forEach(id => {
+                if (kinds.get(id) !== 'policy') error('model', `${at}: ${field} names "${id}", which is no policy`);
+                else if (field === 'orders' && !(policies.find(policy => policy?.id === id).turns > 0)) warn('model', `${at}: orders names "${id}", which takes no law under any regime`);
+                else if (field === 'bans' && Array.isArray(rule.orders) && rule.orders.includes(id)) warn('model', `${at}: "${id}" is both among its orders and its bans`);
+            });
+        });
+        if (rule.laws !== undefined && !isObject(rule.laws)) error('model', `${at}: laws must be an object, with what the capital and the turns of every law are multiplied by`);
+        ['capital', 'turns'].forEach(field => {
+            const value = isObject(rule.laws) ? rule.laws[field] : undefined;
+            if (value !== undefined && !(isNumber(value) && value > 0)) error('model', `${at}: laws.${field} must be a number above 0`);
+        });
+        ['asOne', 'certain'].forEach(field => {
+            if (rule[field] !== undefined && typeof rule[field] !== 'boolean') error('model', `${at}: ${field} must be true or false`);
+        });
+        if (rule.collection !== undefined) checkRule(rule.collection, `${at} collection`);
+        if (rule.profit !== undefined && !isNumber(rule.profit)) error('model', `${at}: profit must be a number, the political capital a unit of the budget's balance brings`);
+        if (rule.mandate !== undefined) {
+            checkFormula(rule.mandate, `${at} mandate`);
+            if (!regime.elections) warn('model', `${at}: has a mandate, but its regime holds no elections to win`);
+        }
+    };
+
+    // Regimes: what the palace turns into under each, which is its name as a claim to it, what
+    // it gives the iggys' clout, the policies it decrees, how often it holds elections, and its
+    // own rule. Their ids are keys too, as claims to the palace, each that of the iggy that
+    // seizes it.
     const regimeIds = new Set();
     const regimes = rules?.regimes;
     if (!Array.isArray(regimes) || !regimes.length) {
@@ -1477,6 +1521,11 @@ async function checkModel() {
             if (!isObject(regime)) return;
             if (kinds.get(regime.id) === 'claim') regimeIds.add(regime.id);
             if (typeof regime.desc !== 'string' || !regime.desc.trim()) warn('model', `${at}: has no desc, so the palace's details do not say what it is like`);
+            if (typeof regime.claim !== 'string' || !regime.claim.trim()) error('model', `${at}: needs a claim, what the palace turns into under it, as its name there`);
+            else if (/^the\s/i.test(regime.claim)) warn('model', `${at}: its claim "${regime.claim}" starts with "The", as only a statute's name does`);
+            else if (regime.claim === regime.name) warn('model', `${at}: its claim is its own name again, so the palace says no more than the top bar does`);
+            if (!iggys.some(iggy => iggy?.seizes === regime.id)) error('model', `${at}: no iggy seizes it (iggys.json), so nobody could claim the palace for it`);
+            checkRegimeRule(regime, at);
             if (regime.elections !== undefined && !(Number.isInteger(regime.elections) && regime.elections >= 0)) {
                 error('model', `${at}: elections must be a whole number of turns between them, 0 for none`);
             }
@@ -1572,6 +1621,8 @@ async function checkModel() {
             if (iggys.findIndex(entry => entry?.seizes === iggy.seizes) < index) warn('model', `${at}: seizes "${iggy.seizes}", as an iggy before it does, which alone can claim the palace for it`);
             if (!(regimes.find(regime => regime?.id === iggy.seizes)?.clout?.[iggy.id] > 1)) warn('model', `${at}: the regime it seizes, "${iggy.seizes}", adds nothing to its clout, so it has no reason to want it`);
             if (!statutes.flatMap(claimsOf).some(claim => claim?.iggy === iggy.id)) warn('model', `${at}: claims no statute, so its regime can be put to the vote from the start, with nothing to hold first`);
+        } else {
+            warn('model', `${at}: seizes no regime, so its revolt leaves the one in force as it is, and it never claims the palace`);
         }
         checkAffy(iggy.affy, at);
     });
@@ -1955,7 +2006,10 @@ async function checkModel() {
         });
     });
     checkMarks(palace?.desc, `${rulesAt} palace`);
-    (Array.isArray(regimes) ? regimes : []).forEach((regime, index) => checkMarks(regime?.desc, `${rulesAt} regimes[${index}]`));
+    (Array.isArray(regimes) ? regimes : []).forEach((regime, index) => {
+        checkMarks(regime?.desc, `${rulesAt} regimes[${index}]`);
+        checkMarks(regime?.rule?.desc, `${rulesAt} regimes[${index}] rule`);
+    });
 
     // The shared rules.
     if (rules) {

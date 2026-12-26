@@ -109,14 +109,14 @@ Read together, the claims of an iggy say what living under it would be like:
 
 | Iggy | Its claims | What they come to | The regime its revolt brings in |
 | --- | --- | --- | --- |
-| Armed Forces | Dog Tags, Classified Files, Garrisons | Everybody follows orders, and nobody is told why | Military Junta |
-| Corporations | Company Stores, Metered Taps, Security Firms | Bread, water and protection, at a price | Corporate State |
-| Regional Elites | Upstream Dams, Bloodlines, Sheriffs | Good for the old families, and bad for everybody else | Confederation |
-| Syndicates | Pump Crews, Work Cards, Workers' Guards | Food and work for all, and no orders from the government | Party State |
+| Armed Forces | Dog Tags, Classified Files, Garrisons | Everybody follows orders, and nobody is told why | Stratocracy |
+| Corporations | Company Stores, Metered Taps, Security Firms | Bread, water and protection, at a price | Corporatocracy |
+| Regional Elites | Upstream Dams, Bloodlines, Sheriffs | Good for the old families, and bad for everybody else | Confederacy |
+| Syndicates | Pump Crews, Work Cards, Workers' Guards | Food and work for all, and no orders from the government | Partitocracy |
 | Faithful | Church Missions, Sealed Crypts, Evening Prayers | Quiet streets, a blessing at nine, and nothing rebuilt | Theocracy |
 | Technocrats | Control Rooms, Lending Libraries, Fact Checkers | Everything runs, everything is checked, and people come second | Technocracy |
-| Bureaucrats | Numbered Tents, Public Records, Press Releases | Everyone on file, a queue to see it, and only good news | Democracy |
-| Displaced | Free Towns, Arrival Stamps, Pirate Radios | Fewer tents, and nobody's rules but their own | None |
+| Bureaucrats | Numbered Tents, Public Records, Press Releases | Everyone on file, a queue to see it, and only good news | Bureaucracy |
+| Displaced | Free Towns, Arrival Stamps, Pirate Radios | Fewer tents, and nobody's rules but their own | Democracy |
 
 ## How they are named
 
@@ -151,14 +151,14 @@ Each statute starts with the claimant that stands out most in that bloc: by its 
 | Bloc | The Camps | The Water | The Papers | The Archives | The Guns | The Airwaves |
 | --- | --- | --- | --- | --- | --- | --- |
 | North American Union | Company Stores | Metered Taps | Dog Tags | Classified Files | Garrisons | Pirate Radios |
-| Brasilia | Free Towns | Metered Taps | Dog Tags | Classified Files | Garrisons | Press Releases |
+| Brasilia | Company Stores | Metered Taps | Dog Tags | Classified Files | Garrisons | Press Releases |
 | Andean Compact | Company Stores | Metered Taps | Work Cards | Public Records | Security Firms | Press Releases |
-| Conosur | Free Towns | Upstream Dams | Bloodlines | Sealed Crypts | Sheriffs | Pirate Radios |
-| North Sea Alliance | Company Stores | Metered Taps | Bloodlines | Public Records | Security Firms | Press Releases |
+| Conosur | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Radios |
+| North Sea Alliance | Company Stores | Metered Taps | Bloodlines | Public Records | Security Firms | Pirate Radios |
 | Mediterranean Bloc | Numbered Tents | Pump Crews | Work Cards | Public Records | Workers' Guards | Press Releases |
-| INTEGR | Numbered Tents | Pump Crews | Work Cards | Lending Libraries | Workers' Guards | Fact Checkers |
+| INTEGR | Numbered Tents | Control Rooms | Work Cards | Lending Libraries | Workers' Guards | Fact Checkers |
 | Slavic Federation | Company Stores | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Radios |
-| Bamako Compact | Church Missions | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Evening Prayers |
+| Bamako Compact | Free Towns | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Pirate Radios |
 | People's African Union | Free Towns | Pump Crews | Dog Tags | Classified Files | Garrisons | Pirate Radios |
 | Kimpwanza League | Free Towns | Upstream Dams | Dog Tags | Classified Files | Garrisons | Pirate Radios |
 | Al-Falah | Church Missions | Upstream Dams | Bloodlines | Classified Files | Sheriffs | Evening Prayers |
@@ -202,42 +202,45 @@ Tried in all sixteen blocs, paying does a bloc the most good, and the holder's o
 
 ## The Palace
 
-One more statute asks the question that all the others lead to: who rules, and who has to ask. Its claims are the regimes, and an iggy can claim it only once it has held all three of its other statutes for a year. Give the Bureaucrats the camps, the archives and the airwaves, and a year later, Democracy can be put to the vote.
+One more statute asks the question that all the others lead to: who rules, and who has to ask. Its claims are the regimes, and an iggy can claim it only once it has held all three of its other statutes for a year. Give the Displaced the camps, the papers and the airwaves, and a year later, Democracy can be put to the vote.
 
-So a bloc can go from a junta to a democracy by law rather than by revolt, or the other way, and handing a statute over now leads somewhere.
+So a bloc can go from a stratocracy to a democracy by law rather than by revolt, or the other way, and handing a statute over now leads somewhere.
 
-| Regime | Claimed by | Once they have held | What it looks like | What it brings |
+| Regime | What the palace turns into | Claimed by | Once they have held | What it brings |
 | --- | --- | --- | --- | --- |
-| Democracy | Bureaucrats | The Camps, The Archives, The Airwaves | Everyone gets a vote, and every government gets a turn at losing one. | Elections |
-| Military Junta | Armed Forces | The Papers, The Archives, The Guns | Quiet streets, full barracks, and a curfew for anyone with questions. | Martial Law, Conscription |
-| Party State | Syndicates | The Water, The Papers, The Guns | Bread and work for all, and one name on every ballot. | Relief Aid, Martial Law, Nationalisation |
-| Confederation | Regional Elites | The Water, The Papers, The Guns | Every governor is king at home, and the government a guest in its own palace. | Member Charters |
-| Corporate State | Corporations | The Camps, The Water, The Guns | Citizens become staff, the levy becomes a bonus, and every gate is open for business. | Reclamation Contracts, the Customs Union, and no Corporate Levy |
-| Theocracy | Faithful | The Camps, The Archives, The Airwaves | The sermon is the law, the day of rest is compulsory, and so is the sermon. | Faith Councils, Rest Days |
-| Technocracy | Technocrats | The Water, The Archives, The Airwaves | The model rules, the towers hum, and whoever disagrees can be upgraded. | Augmentation Grants, Scrubber Towers |
+| Democracy | Ballot Box | Displaced | The Camps, The Papers, The Airwaves | Elections |
+| Stratocracy | Barracks | Armed Forces | The Papers, The Archives, The Guns | Martial Law, Conscription |
+| Partitocracy | Party Line | Syndicates | The Water, The Papers, The Guns | Relief Aid, Martial Law, Nationalisation |
+| Confederacy | Round Table | Regional Elites | The Water, The Papers, The Guns | Member Charters |
+| Corporatocracy | Boardroom | Corporations | The Camps, The Water, The Guns | Reclamation Contracts, the Customs Union, and no Corporate Levy |
+| Theocracy | Pulpit | Faithful | The Camps, The Archives, The Airwaves | Faith Councils, Rest Days |
+| Technocracy | Ivory Tower | Technocrats | The Water, The Archives, The Airwaves | Augmentation Grants, Scrubber Towers |
+| Bureaucracy | Red Tape | Bureaucrats | The Camps, The Archives, The Airwaves | Civil Service |
+
+Each regime also has a rule of its own, and its two names have their reasons: both are in [the regimes' draft](draft-regimes.md).
+
 
 - It is a law like the rest, only bigger: half again the capital, and a year of debate, which whoever it would throw out spends getting angrier.
 - The vote takes no numbers of its own for anybody. An iggy wants the regime that adds to its clout, fights for the one that already does, and weighs the policies the new one decrees.
-- Each iggy claims the regime its own revolt would bring in, and no other gives it more clout. The Bureaucrats' is Democracy, the only one that adds to theirs, as somebody has to count the votes.
+- Each iggy claims the regime its own revolt would bring in, and no other gives it more clout.
 - Two pairs claim the same three statutes, so one always keeps the other from the palace: the Syndicates and the Regional Elites over the water, the papers and the guns, the Bureaucrats and the Faithful over the camps, the archives and the airwaves.
 - A regime changes who weighs how much at once, so the right one makes a government firmer, and the wrong one hollows it out. It pleases those it favours for as long as it lasts, and those who lose it mind as much.
 - It brings its policies with it, with no vote on each, and they cost what they always cost. What the old one decreed stays until a law ends it.
 - A democracy votes a full term after it comes in. Any other regime ends the elections.
-- The Displaced claim no regime, as they want houses, not palaces. An Autocracy and an Oligarchy are nobody's, so they can only be left behind.
 
-Where the blocs start fits it without any setup. In eight of the thirteen whose regime is an iggy's, that iggy holds all three of its others as well. And in eleven of the sixteen, somebody else already stands at the gate: the Armed Forces in the Pan-Asian Cooperative, the Faithful in the Pact of Hyderabad, the Syndicates in the Mediterranean Bloc, INTEGR and the Central Asian Federation.
+Where the blocs start fits it without any setup. In ten of the sixteen, the iggy whose regime it is holds all three of its others as well. In the other six, and in the Pact of Hyderabad, somebody else already stands at the gate: the Armed Forces in the Pan-Asian Cooperative, the Corporations in the Andean Compact, the Syndicates and the Bureaucrats in the Mediterranean Bloc.
 
 Tried with the game's own engine:
 
-- With the right coalition, and a rival or two held down, 89 of the 99 votes there could be are at least even. In the Union, Democracy gets to about one chance in two, as the Joint Chiefs weigh double in their own junta.
-- A simple player set on one regime gets it in about one game in six within ten years. The votes on the way are the hard part, not the wait.
-- It is no free way out. A Party State spares a democracy the election it would lose, but its rations and its factories bankrupt a government that does nothing about the money, at about the time it would have voted.
+- With the right coalition, and a rival or two held down, 97 of the 112 votes there could be are at least even. In the Union, Democracy gets to about three chances in four.
+- A simple player set on one regime gets it in about one game in seven within ten years, and never did in the Union. The votes on the way are the hard part, not the wait.
+- It is no free way out. A Partitocracy spares a democracy the election it would lose, but its rations and its factories bankrupt a government that does nothing about the money, at about the time it would have voted.
 
 ## In the window
 
 A section between the iggys and the policies. Each statute is a row: its name, then the name it is held as, where a policy has its step, and under them a cell for each iggy that claims it, by its icon: white for the holder, and green or red for how a vote to hand it over would go, as on the policies' sliders. The row names the claim of the cell pointed at, and a press on it picks that claim, and opens its line, what it takes, the vote, and what it moves: the good and the harm it brings, and those that leave with the old holder. The enact key puts it to the vote. While it waits for that, the row counts down the turns, and the cell it is to go to is framed, as the turn panel lists it.
 
-The Palace comes first, on a row of its own over the rest, with a cell for each of the nine regimes, by its banner, the two that nobody claims the faintest. One that is still out of reach is grey, and the paler the closer its iggy is to claiming it. It can be picked all the same, to see what it would bring, how the vote would go, and what is missing, in red. Once an iggy holds all three, the turn panel counts down to the day its regime can be put to the vote, and a headline says when it can.
+The Palace comes first, on a row of its own over the rest, with a cell for each of the eight regimes, by its banner, green or red like the rest. The banner of one that is still out of reach is faint, and the brighter the closer its iggy is to claiming it. It can be picked all the same, to see what it would bring, how the vote would go, and what is missing, in red. Once an iggy holds all three, the turn panel counts down to the day its regime can be put to the vote, and a headline says when it can.
 
 A bloc's popup on the globe says who holds what as a game with it starts, a line each, so it shows what kind of bloc it is before it is chosen.
 
@@ -249,7 +252,7 @@ A statute goes by two opposed halves, each the other turned round, as the two en
 - A law on its way names what it is for (`key`) and where it is to go (`to`): a policy and a level, or a statute and a claim. So there is one vote, one debate and one kind of news for both.
 - An option of a dilemma can name a claim (`claim` in `events.json`), and is there only while that claim is in force.
 - A new statute takes an entry in `statutes.json`, and a dilemma with an option for each of its claims. Its votes and its first holders follow from what is there. `node tools/sim.mjs --set camps=freeTowns --keys statutes,order` plays a game with one handed over from the start.
-- The Palace is a statute like the rest, but made from the regimes in `rules.json` and from the one each iggy's revolt brings in (`iggys.json` `seizes`). A new regime takes a name, a line and an iggy that seizes it. How long an iggy has to have held its statutes is the palace's `hold`. `--set palace=democracy` starts a bloc under another one.
+- The Palace is a statute like the rest, but made from the regimes in `rules.json` and from the one each iggy's revolt brings in (`iggys.json` `seizes`). A new regime takes its two names, a line, a rule of its own and an iggy that seizes it. How long an iggy has to have held its statutes is the palace's `hold`. `--set palace=democracy` starts a bloc under another one.
 - `tools/validate.mjs` warns when the iggys do not claim as many statutes each, when two claims do the same, when one does no good, or no harm, when a statute has no dilemma, or one that leaves a holder without an answer, and when a regime does nothing for the iggy that claims it.
 
 ## What comes after
@@ -280,13 +283,10 @@ Who may dig up the old cities.
 | Regional Elites | Hunting Grounds | The deer have the old streets, the governors have the deer, and the best land earns nothing. | Biosphere up | Economy down |
 | Displaced | Squats | Find a room and keep it. Nobody rebuilds a tower with washing on every floor. | Displacement down | Reconstruction down |
 
-### The regimes, revisited
-
-Eight in place of nine, one for each iggy, each with a rule of its own, and with a name for The Palace next to the political term, are in [a draft of their own](draft-regimes.md). Democracy would go to the Displaced, and the Bureaucrats would get a Bureaucracy.
 
 ### A goal to play for
 
-The Palace could settle the open win condition: choose, as a game starts, the regime you mean to build, and win once it has stood for some years. In the Union, Democracy would be the long road, and the Corporate State the short one, as ARC lacks nothing but the guns.
+The Palace could settle the open win condition: choose, as a game starts, the regime you mean to build, and win once it has stood for some years. In the Union, Democracy would be the long road, and the Corporatocracy the short one, as ARC lacks nothing but the guns.
 
 ### Smaller things
 

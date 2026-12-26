@@ -36,7 +36,7 @@ Each has one, which can come once the policy is past half, and grows likelier th
 
 ## Where they start
 
-- By regime: juntas have Volunteers, party states Golden Shares, and the Corporate State Open Gates.
+- By regime: stratocracies have Volunteers, partitocracies Golden Shares, and the Corporatocracy Open Gates.
 - By the lore: Brasilia, fully mobilised, has Everyone Serves, and the Pact of Hyderabad a Draft Lottery. The Mediterranean Bloc has its Single Currency. The Mediterranean Bloc, INTEGR, the Central Asian Federation and the Pan-Asian Cooperative have Field Offices. INTEGR, for Green Austerity, and Al-Falah have Quiet Days. The People's African Union has Road Money, for its railways.
 - Every bloc has at least Entry Exams. The Andean Compact has no Conscription, as its generals complain.
 

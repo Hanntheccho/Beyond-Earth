@@ -7,7 +7,7 @@
 // as it does everywhere else, and political capital by its icon alone, after its amount, as
 // do an iggy's clout and approval (the marks, below). It also knows which section of the
 // government window each news item is about (newsSection).
-import { percent } from './numbers.js';
+import { percent, signedFormat } from './numbers.js';
 import { PALACE } from '../engine/model.js';
 import { stepOf, turnDate } from '../engine/world.js';
 
@@ -142,8 +142,9 @@ export function watchedMark(game, blocKey, key) {
     return [keyMark(game, blocKey, key), measureMark(game.model, key)].filter(Boolean).join('\u00a0');
 }
 
-// A regime's icon, then its name, as a key's (keyMark); an id the model does not have stays
-// as it is.
+// A regime's icon, then its name, as a key's (keyMark), wherever the bloc is spoken of; as a
+// claim to the palace it is a key too, which goes by what the palace turns into (keyName). An
+// id the model does not have stays as it is.
 export function regimeMark(model, id) {
     const regime = model.regimeById.get(id);
     return regime ? `${iconMark(regimeIcon(id))}\u00a0${regime.name}` : id;
@@ -167,10 +168,14 @@ export function stepName(model, policyId, level) {
     return model.policyById.get(policyId)?.steps[stepOf(level, model) - 1] ?? '';
 }
 
+// The claim id by its name, or its mark (keyMark), as a sentence has it: there is only one
+// palace, so what it turns into takes "the".
+const claimWords = (model, id, name) => (model.claimById.get(id).statute === PALACE ? `the ${name}` : name);
+
 // A law on its way (world.js laws), in words: what it would do to its policy, or to its
 // statute.
 export function lawText(model, { key, to }) {
-    if (model.statuteById.has(key)) return `A law to hand it over to ${model.claimById.get(to).name}`;
+    if (model.statuteById.has(key)) return `A law to hand it over to ${claimWords(model, to, model.claimById.get(to).name)}`;
     if (!to) return 'A law to end it';
     const step = stepName(model, key, to);
     return `A law to bring it to ${percent(to)}${step ? `, ${step},` : ''}`;
@@ -222,12 +227,12 @@ export function describeNews(game, item) {
     const mark = key => keyMark(game, world.blocKey, key);
     // A law, by its policy and the step it was to bring it into, or its level without one, or
     // by its statute and the claim it was to hand it over to.
-    const law = () => `${mark(item.key)} to ${model.claimById.has(item.to) ? mark(item.to) : stepName(model, item.key, item.to) || percent(item.to)}`;
+    const law = () => `${mark(item.key)} to ${model.claimById.has(item.to) ? claimWords(model, item.to, mark(item.to)) : stepName(model, item.key, item.to) || percent(item.to)}`;
     switch (item.type) {
         case 'law-passed': return ['Law passed', law()];
         case 'law-failed': return ['Law failed', law()];
-        case 'regime-in-reach': return ['Regime in reach', mark(item.key)];
-        case 'election-won': return ['Election won', `${formatVote(item.share)} of the vote`];
+        case 'regime-in-reach': return ['Regime in reach', regimeMark(model, item.key)];
+        case 'election-won': return ['Election won', `${formatVote(item.share)} of the vote${item.capital ? `, ${signedFormat.format(item.capital)}\u00a0${CAPITAL}` : ''}`];
         case 'election-lost': return ['Election lost', `${formatVote(item.share)} of the vote`];
         case 'stances-lapsed': return ['Stances lapsed', `no ${CAPITAL} left to keep them`];
         case 'situation-started': return ['Situation begins', mark(item.key)];

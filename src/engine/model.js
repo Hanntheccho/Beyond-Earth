@@ -225,26 +225,57 @@ export function createModel(files) {
         return { ...statute, capital: statuteRules.capital, turns: statuteRules.turns, claims };
     });
 
-    // The palace: who rules. The bloc's regime is the claim to it in force, and each is that of
-    // the iggy whose revolt would bring it in (iggys.json seizes), if there is one: it can be put
-    // to the vote once that iggy has held all else it claims for the palace's hold (world.js
-    // claimWait). Handing it over has a capital and turns of its own, and a regime pleases the
-    // iggys as far as it adds to their clout: by all of the palace's approval where it doubles it.
-    // It comes before the statutes that lead to it.
+    // What is different under a regime (rules.json regimes rule), in words (desc), and in play
+    // (world.js), each part left out being as it is under any other:
+    //   orders      the policies an order is enough for: no step of theirs takes a law
+    //   bans        the policies it lets go no further
+    //   laws        what the capital and the turns of every law are multiplied by
+    //   asOne       whether the whole coalition votes as its strongest partner does
+    //   certain     whether a law passes with half the vote behind it and fails without it,
+    //               with no luck
+    //   collection  the rule of what the government collects, in place of the budget's
+    //   profit      the political capital the budget's balance brings a turn, or takes, for
+    //               each unit of it
+    //   mandate     the political capital an election won brings, by the share of the vote
+    const regimeRule = ({ desc = '', orders = [], bans = [], laws = {}, asOne = false, certain = false, collection, profit = 0, mandate }, where) => {
+        [...orders, ...bans].forEach(id => {
+            if (kinds.get(id) !== 'policy') throw new Error(`${where}: "${id}" is not a policy`);
+        });
+        return {
+            desc, orders, bans, asOne, certain, profit,
+            laws: { capital: laws.capital ?? 1, turns: laws.turns ?? 1 },
+            collection: collection === undefined ? null : makeRule(collection, `${where} collection`),
+            mandate: mandate === undefined ? null : compile(mandate, `${where} mandate`)
+        };
+    };
+
+    // The palace: who rules. The bloc's regime is the claim to it in force. Each regime is that
+    // of the iggy whose revolt would bring it in (iggys.json seizes), which can put it to the
+    // vote once it has held all else it claims for the palace's hold (world.js claimWait).
+    // Handing it over has a capital and turns of its own, and a regime pleases the iggys as far
+    // as it adds to their clout: by all of the palace's approval where it doubles it. A regime
+    // goes by its name where the bloc is spoken of, and as a claim, by what the palace turns
+    // into under it (claim). It comes before the statutes that lead to it.
     const palace = { capital: 0, turns: 0, approval: 0, ...rules.palace, id: PALACE };
     if (!Number.isInteger(palace.hold) || palace.hold < 1) throw new Error('rules.json palace.hold must be a whole number of turns, 1 or more');
-    const regimes = rawRegimes.map(regime => ({
-        ...regime,
-        statute: PALACE,
-        iggy: iggys.find(iggy => iggy.seizes === regime.id)?.id ?? null,
-        clout: regime.clout || {},
-        policies: regime.policies || {},
-        elections: regime.elections || 0
-    }));
+    const regimes = rawRegimes.map(regime => {
+        const where = `rules.json regime "${regime.id}"`;
+        const iggy = iggys.find(({ seizes }) => seizes === regime.id);
+        if (!iggy) throw new Error(`${where}: no iggy seizes it (iggys.json), so nobody could claim the palace for it`);
+        return {
+            ...regime,
+            statute: PALACE,
+            iggy: iggy.id,
+            clout: regime.clout || {},
+            policies: regime.policies || {},
+            elections: regime.elections || 0,
+            rule: regimeRule(regime.rule || {}, `${where} rule`)
+        };
+    });
     regimes.forEach(regime => Object.entries(regime.clout).forEach(([iggy, multiplier]) => {
         effects.push({ fromKey: regime.id, toKey: iggy, formula: x => palace.approval * (multiplier - 1) * x, inertia: 0 });
     }));
-    statutes.unshift({ ...palace, claims: regimes });
+    statutes.unshift({ ...palace, claims: regimes.map(regime => ({ ...regime, name: regime.claim })) });
     const claimById = new Map(statutes.flatMap(({ claims }) => claims).map(claim => [claim.id, claim]));
 
     // Whether each effect pushes nothing while its key reads 0, as an event's does until it

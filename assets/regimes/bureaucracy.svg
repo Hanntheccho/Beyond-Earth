@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- Bureaucracy: a banner with the ministry of the Bureaucrats. (data/model/rules.json regimes "bureaucracy") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M12,6 H88 V94 L50,76 L12,94 Z M22,33.4 L50,16 L78,33.4 V40.2 H73 V58.8 H78 V67.5 H22 V58.8 H27 V40.2 H22 Z M37,40.2 V58.8 H45 V40.2 Z M55,40.2 V58.8 H63 V40.2 Z"/>
+</svg>
+

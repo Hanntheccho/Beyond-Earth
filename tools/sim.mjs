@@ -157,7 +157,7 @@ function describeNews(item, model) {
         case 'law-passed': return `passed ${item.key}=${item.to}`;
         case 'law-failed': return `failed ${item.key}=${item.to}`;
         case 'regime-in-reach': return `in reach ${item.key}`;
-        case 'election-won': return `election won (${item.share.toFixed(2)})`;
+        case 'election-won': return `election won (${item.share.toFixed(2)}, +${item.capital.toFixed(1)} capital)`;
         case 'election-lost': return `election lost (${item.share.toFixed(2)})`;
         case 'stances-lapsed': return 'stances lapsed';
         case 'situation-started': return `SITUATION ${item.key}`;

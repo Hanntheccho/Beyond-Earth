@@ -9,7 +9,7 @@
       "start": 0.5,
       "speed": 0.2,
       "revolt": "Coup",
-      "seizes": "junta"
+      "seizes": "stratocracy"
     },
     {
       "id": "corporations",
@@ -20,7 +20,7 @@
       "start": 0.5,
       "speed": 0.2,
       "revolt": "Corporate Takeover",
-      "seizes": "corporate"
+      "seizes": "corporatocracy"
     },
     {
       "id": "elites",
@@ -31,7 +31,7 @@
       "start": 0.5,
       "speed": 0.2,
       "revolt": "Secession",
-      "seizes": "confederation"
+      "seizes": "confederacy"
     },
     {
       "id": "syndicates",
@@ -42,7 +42,7 @@
       "start": 0.5,
       "speed": 0.2,
       "revolt": "General Strike",
-      "seizes": "party"
+      "seizes": "partitocracy"
     },
     {
       "id": "faithful",
@@ -75,7 +75,7 @@
       "start": 0.5,
       "speed": 0.2,
       "revolt": "Civil Service Revolt",
-      "seizes": "democracy"
+      "seizes": "bureaucracy"
     },
     {
       "id": "displaced",
@@ -85,7 +85,8 @@
       "ideology": { "harmony": 0.3, "divinity": 0.2 },
       "start": 0.5,
       "speed": 0.2,
-      "revolt": "Uprising"
+      "revolt": "Uprising",
+      "seizes": "democracy"
     }
   ]
 }

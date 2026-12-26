@@ -168,8 +168,9 @@ button.factsheet-strip-part:is(:hover, :focus-visible, .is-open),
 }
 .factsheet-strip-part.is-held > img { filter: invert(1); }
 .light-theme .factsheet-strip-part.is-held > img { filter: none; }
-/* A regime that no iggy claims is fainter than one that only is out of reach. */
-.factsheet-strip-part.is-unclaimed:not(.is-held) > img { opacity: .35; }
+/* The icon of a regime whose iggy is not ready for it yet: the brighter, the nearer it is, but
+   never as bright as one that can be put to the vote. */
+.factsheet-strip-part.is-waiting > img { opacity: calc(.3 + var(--reach) * .5); }
 /* A vote's has a mark across it that always stands in the middle, on purpose, though the gaps
    between the parts can put half of the vote a touch to its side. */
 .factsheet-strip.has-middle::after {

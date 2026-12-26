@@ -72,64 +72,99 @@
     {
       "id": "democracy",
       "name": "Democracy",
+      "claim": "Ballot Box",
       "desc": "Everyone gets a vote, and every government gets a turn at losing one.",
       "elections": 48,
-      "clout": { "syndicates": 1.5, "bureaucrats": 1.5, "displaced": 1.2 }
+      "clout": { "displaced": 1.5, "syndicates": 1.5, "bureaucrats": 1.2 },
+      "rule": {
+        "desc": "An election won brings {capital}, and the bigger the win, the more of it.",
+        "mandate": "15+100*(x-0.5)"
+      }
     },
     {
-      "id": "junta",
-      "name": "Military Junta",
-      "desc": "Quiet streets, full barracks, and a curfew for anyone with questions.",
+      "id": "stratocracy",
+      "name": "Stratocracy",
+      "claim": "Barracks",
+      "desc": "Quiet streets, full cells, and a curfew for anyone with questions.",
       "clout": { "military": 2 },
-      "policies": { "martialLaw": 0.5, "conscription": 0.3 }
+      "policies": { "martialLaw": 0.5, "conscription": 0.3 },
+      "rule": {
+        "desc": "An order is enough for {martialLaw} and {conscription}: neither takes a vote.",
+        "orders": ["martialLaw", "conscription"]
+      }
     },
     {
-      "id": "autocracy",
-      "name": "Autocracy",
-      "desc": "One signature settles everything, while the generals and the old families hold the pen.",
-      "clout": { "military": 1.5, "elites": 1.5 },
-      "policies": { "martialLaw": 0.3 }
-    },
-    {
-      "id": "oligarchy",
-      "name": "Oligarchy",
-      "desc": "A few families and a few firms settle it over dinner, and the bloc gets the bill.",
-      "clout": { "elites": 1.5, "corporations": 1.5 }
-    },
-    {
-      "id": "party",
-      "name": "Party State",
+      "id": "partitocracy",
+      "name": "Partitocracy",
+      "claim": "Party Line",
       "desc": "Bread and work for all, and one name on every ballot.",
       "clout": { "syndicates": 1.5, "military": 1.5, "technocrats": 1.2 },
-      "policies": { "reliefAid": 0.4, "martialLaw": 0.2, "nationalisation": 0.3 }
+      "policies": { "reliefAid": 0.4, "martialLaw": 0.2, "nationalisation": 0.3 },
+      "rule": {
+        "desc": "The whole coalition votes as its strongest partner does.",
+        "asOne": true
+      }
     },
     {
-      "id": "confederation",
-      "name": "Confederation",
+      "id": "confederacy",
+      "name": "Confederacy",
+      "claim": "Round Table",
       "desc": "Every governor is king at home, and the government a guest in its own palace.",
       "clout": { "elites": 2 },
-      "policies": { "memberCharters": 0.6 }
+      "policies": { "memberCharters": 0.6 },
+      "rule": {
+        "desc": "The members collect the taxes, and send on as much as the {elites} are pleased to.",
+        "collection": { "fromKey": "elites", "formula": "0.6+0.5*x" }
+      }
     },
     {
-      "id": "corporate",
-      "name": "Corporate State",
+      "id": "corporatocracy",
+      "name": "Corporatocracy",
+      "claim": "Boardroom",
       "desc": "Citizens become staff, the levy becomes a bonus, and every gate is open for business.",
       "clout": { "corporations": 2 },
-      "policies": { "reclamationContracts": 0.6, "corporateLevy": 0, "customsUnion": 0.5 }
+      "policies": { "reclamationContracts": 0.6, "corporateLevy": 0, "customsUnion": 0.5 },
+      "rule": {
+        "desc": "It runs on profit: a surplus brings {capital}, and a deficit takes it.",
+        "profit": 0.08
+      }
     },
     {
       "id": "theocracy",
       "name": "Theocracy",
+      "claim": "Pulpit",
       "desc": "The sermon is the law, the day of rest is compulsory, and so is the sermon.",
       "clout": { "faithful": 2 },
-      "policies": { "faithCouncils": 0.6, "restDays": 0.5 }
+      "policies": { "faithCouncils": 0.6, "restDays": 0.5 },
+      "rule": {
+        "desc": "Scripture asks for {faithCouncils} and {restDays}, so neither takes a vote, and it forbids more {augmentationGrants} and {rejuvenationLicences}.",
+        "orders": ["faithCouncils", "restDays"],
+        "bans": ["augmentationGrants", "rejuvenationLicences"]
+      }
     },
     {
       "id": "technocracy",
       "name": "Technocracy",
+      "claim": "Ivory Tower",
       "desc": "The model rules, the towers hum, and whoever disagrees can be upgraded.",
       "clout": { "technocrats": 2 },
-      "policies": { "augmentationGrants": 0.5, "scrubberTowers": 0.4 }
+      "policies": { "augmentationGrants": 0.5, "scrubberTowers": 0.4 },
+      "rule": {
+        "desc": "Nothing is left to luck: a law with half the vote behind it passes, and one without it fails.",
+        "certain": true
+      }
+    },
+    {
+      "id": "bureaucracy",
+      "name": "Bureaucracy",
+      "claim": "Red Tape",
+      "desc": "Every post is won by exam, every form is in order, and nobody remembers who is in charge.",
+      "clout": { "bureaucrats": 2 },
+      "policies": { "civilService": 0.6 },
+      "rule": {
+        "desc": "Every law costs half the {capital}, and takes twice as long.",
+        "laws": { "capital": 0.5, "turns": 2 }
+      }
     }
   ]
 }

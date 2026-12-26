@@ -33,12 +33,12 @@ import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
 import { countdown } from './countdown.js';
 import { defaultIn, electionAhead, turnsTo } from './heading.js';
-import { chanceText, percent } from './numbers.js';
+import { amountFormat, chanceText, percent } from './numbers.js';
 import { playSound } from './audio.js';
 import { glitchTurn } from './glitch.js';
 import { motionPreference } from './motion.js';
 import { PALACE } from '../engine/model.js';
-import { claimWait, electionIn, lawPassChance, revoltChance, situationsOf } from '../engine/world.js';
+import { claimWait, electionIn, lawPassChance, mandateOf, revoltChance, situationsOf } from '../engine/world.js';
 
 const panel = document.querySelector('.turn-panel');
 const dateLine = panel?.querySelector('.turn-date-value');
@@ -184,7 +184,7 @@ function whatLiesAhead(danger) {
     });
     // A regime whose iggy holds all else it claims, and only has to go on holding it for a while.
     model.regimes.forEach(({ id, iggy }) => {
-        const { missing, turns } = claimWait(bloc, model, id) ?? {};
+        const { missing, turns } = claimWait(bloc, model, id);
         if (!turns || missing || id === bloc.regime) return;
         const chance = percent(lawPassChance(bloc, model, PALACE, id));
         rows.push({
@@ -209,11 +209,12 @@ function whatLiesAhead(danger) {
         const { majority } = model.rules.government;
         const ahead = electionAhead(game);
         const [vote, now] = [ahead?.share ?? values.popularity, values.popularity].map(formatVote);
+        const prize = ahead?.isWon ? mandateOf(bloc, model, ahead.share) : 0;
         rows.push({
             turns: election, text: numberMark('popularity', 'Election'), stands: vote,
             isBad: ahead ? !ahead.isWon : values.popularity < majority, tone: ahead?.isWon ? 'positive' : '',
             about: ahead
-                ? `The next election comes ${inTurns(election)}. As things stand, you ${ahead.isWon ? 'win' : 'lose'} it, with ${vote} of the vote, from ${now} now; it takes ${percent(majority)}`
+                ? `The next election comes ${inTurns(election)}. As things stand, you ${ahead.isWon ? 'win' : 'lose'} it, with ${vote} of the vote, from ${now} now; it takes ${percent(majority)}${prize ? `, and that would bring ${amountFormat.format(prize)} political capital` : ''}`
                 : `The next election comes ${inTurns(election)}. You have ${now} of the vote now; it takes ${percent(majority)}, or your government falls`,
             open: () => showGovernmentSection('government')
         });

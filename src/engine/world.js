@@ -17,7 +17,7 @@
 // each something in the bloc that somebody has to hold, such as its camps, which one iggy
 // holds, others claim, and a law hands over. All of them lead to the palace, whose claims are
 // the regimes: an iggy that has held all else it claims for long enough can have its own put
-// to the vote. From both: situations a bloc falls into as its stats and its iggys' approval
+// to the vote, and each is governed by a rule of its own (ruleOf). From both: situations a bloc falls into as its stats and its iggys' approval
 // cross their lines, for better or worse, some of which, an affy's zealots above all, can
 // overthrow the government, as Democracy 4's extremists can; and events that happen to it,
 // among them dilemmas, whose options the government chooses from.
@@ -46,7 +46,11 @@
 //                                                 waiting with one of its options
 //   optionsFor(bloc, event)                       -> the options a dilemma leaves the bloc's
 //                                                 government, whoever holds its statutes
-//   policyChangeCost(bloc, model, id, level)      -> { capital, law }
+//   policyChangeCost(bloc, model, id, level)      -> { capital, law, banned }
+//   takesLaw(bloc, model, id)                     -> whether another step of a policy takes a
+//                                                 law
+//   lawTurnsOf(bloc, model, key)                  -> the turns a law on a policy or a
+//                                                 statute takes to come to its vote
 //   statuteChangeCost(bloc, model, id)            -> the capital it costs to hand one over
 //   governmentChangeCost(bloc, model, ids)        -> the capital a new coalition costs
 //   supportOf(bloc, model)                        -> { legitimacy, popularity }, as a bloc's
@@ -54,6 +58,8 @@
 //                                                    move not made yet
 //   capitalIncomeOf(bloc, model)                  -> the capital a turn brings, the
 //                                                 stances' upkeep taken off
+//   capitalProfitOf(bloc, model)                  -> what of that the budget's balance
+//                                                 brings, or takes, if its regime has it
 //   capitalChangeOf(bloc, model)                  -> what a turn adds to the capital: its
 //                                                 income, less what wanes
 //   capitalTargetOf(bloc, model)                  -> where the capital settles at this
@@ -62,7 +68,10 @@
 //   costFactorOf(bloc, model)                     -> what every capital cost is
 //                                                 multiplied by (its authority)
 //   collectionOf(bloc, model)                     -> the share of the revenue and the
-//                                                 taxes it collects (its authority)
+//                                                 taxes it collects
+//   collectionRuleOf(bloc, model)                 -> the rule of that, which reads its
+//                                                 authority, or what its regime says; null
+//                                                 for all of it
 //   debtLimitOf(bloc, model)                      -> the debt it defaults at, which grows
 //                                                 with its output
 //   turnsToDefault(bloc, model)                   -> the turns before it gets there, at
@@ -72,13 +81,14 @@
 //                                                 from 1; 0 for one not in force
 //   claimOf(bloc, model, id)                      -> the claim in force of a statute
 //   claimWait(bloc, model, claimId)               -> { missing, turns, share }: what a claim
-//                                                 still takes before a law can bring it in;
-//                                                 null for one that no iggy makes
+//                                                 still takes before a law can bring it in
 //   decreePush(bloc, model, claimId, iggyId)      -> how far what a regime decrees would push
 //                                                 an iggy's approval
 //   carryOut(bloc, model, law, turnNumber)        puts a law in force, in place on the bloc
 //   electionIn(bloc, model, turnNumber)           -> the turns left to its next election;
 //                                                 null under a regime that holds none
+//   mandateOf(bloc, model, share)                 -> the capital an election won with that
+//                                                 share of the vote brings
 //   lawPassChance(bloc, model, key, to)           -> the chance a law passes now: a policy's
 //                                                 to a level, or a statute's to a claim
 //   lawVote(bloc, model, key, to)                 -> { support, votes }: how such a law
@@ -111,7 +121,8 @@
 //   news        what happened during the last turn: { type, ... } with type law-passed,
 //               law-failed (key: the policy or the statute, to: the level or the claim it
 //               was to go to), regime-in-reach (key: the regime that can be put to the vote
-//               from now on), election-won, election-lost, stances-lapsed,
+//               from now on), election-won (share: of the vote, capital: what it
+//               brought), election-lost (share), stances-lapsed,
 //               situation-started, situation-ended (key: the situation), event (key: the
 //               event, a dilemma's too), choice (key: the option, event: its dilemma,
 //               ignored: true when the turn took the default for an undecided government;
@@ -271,6 +282,9 @@ function fadeEvents(bloc, model) {
     });
 }
 
+// What is different under the bloc's regime (rules.json regimes rule, model.js).
+const ruleOf = (bloc, model) => model.regimeById.get(bloc.regime).rule;
+
 // What a stance does to an iggy (rules.json stances), or null for none.
 function stanceOf(bloc, model, iggyId) {
     const stance = bloc.stances?.[iggyId];
@@ -346,10 +360,17 @@ export function capitalUpkeepOf(bloc, model) {
     return model.iggys.reduce((sum, iggy) => sum + (stanceOf(bloc, model, iggy.id)?.upkeep ?? 0), 0);
 }
 
+// What the budget's balance brings in political capital each turn, or with a deficit, takes,
+// under a regime that runs on profit; nothing under any other.
+export function capitalProfitOf(bloc, model) {
+    const { profit } = ruleOf(bloc, model);
+    return profit ? profit * budgetOf(bloc, model).balance : 0;
+}
+
 // The political capital a bloc's government gains each turn (rules.json capital income),
-// less what its stances take.
+// less what its stances take, and with its profit (capitalProfitOf).
 export function capitalIncomeOf(bloc, model) {
-    return evaluate(model.rules.capital.income, bloc.values) - capitalUpkeepOf(bloc, model);
+    return evaluate(model.rules.capital.income, bloc.values) - capitalUpkeepOf(bloc, model) + capitalProfitOf(bloc, model);
 }
 
 // What a turn adds to the political capital, or takes from it: its income, less the
@@ -374,10 +395,13 @@ export function costFactorOf(bloc, model) {
     return rule ? Math.max(0, evaluate(rule, bloc.values)) : 1;
 }
 
-// The share of what its revenue and taxes come to that the government collects
-// (rules.json budget collection): with less authority, more slips past it.
+// The rule of what the government collects of its revenue and taxes: the budget's (rules.json
+// budget collection), by its authority, as with less of it more slips past; or its regime's own.
+export const collectionRuleOf = (bloc, model) => ruleOf(bloc, model).collection ?? model.rules.budget.collection;
+
+// The share of what its revenue and taxes come to that the government collects.
 export function collectionOf(bloc, model) {
-    const rule = model.rules.budget.collection;
+    const rule = collectionRuleOf(bloc, model);
     return rule ? Math.max(0, evaluate(rule, bloc.values)) : 1;
 }
 
@@ -512,11 +536,9 @@ function turnsHeld(bloc, claimId) {
 // palace's take anything: a regime can be put to the vote once its iggy has held all else it
 // claims for as many turns as the palace's hold. missing: how many of those statutes it does not
 // hold; turns: how many more turns it has to hold them all, none once it is ready; and share:
-// how far it has come, from 0 to 1, each of them counting by how long it has held it. Null for a
-// regime that no iggy claims, which never comes to a vote.
+// how far it has come, from 0 to 1, each of them counting by how long it has held it.
 export function claimWait(bloc, model, claimId) {
     const { iggy, statute } = model.claimById.get(claimId);
-    if (!iggy) return null;
     const { hold } = model.statuteById.get(statute);
     const others = !hold ? [] : model.statutes.flatMap(({ claims }) => claims).filter(claim => claim.iggy === iggy && claim.statute !== statute);
     const held = others.map(({ id }) => Math.min(hold, turnsHeld(bloc, id)));
@@ -597,6 +619,13 @@ export function carryOut(bloc, model, { key, to }, turnNumber) {
 export function electionIn(bloc, model, turnNumber) {
     const { elections } = model.regimeById.get(bloc.regime);
     return elections ? elections - (turnNumber - bloc.regimeSince) % elections : null;
+}
+
+// The political capital an election won with a share of the vote brings, by the regime's
+// mandate; nothing under one that gives none.
+export function mandateOf(bloc, model, share) {
+    const { mandate } = ruleOf(bloc, model);
+    return mandate ? Math.max(0, finite(mandate(share))) : 0;
 }
 
 // What pushes each stat and iggy approval this turn: every effect, read through its
@@ -906,26 +935,53 @@ export function startingBlocs(model, blocTree) {
 // stance }. weight is its share of all the weight (voteWeights). stance is how it stands,
 // from 0 (against) to 1 (for): from its approval of the government, as far either way as the
 // law would do it good or harm (gainsOf). So a government its iggys trust passes more, and an
-// iggy that does not trust it only backs what it gains by.
+// iggy that does not trust it only backs what it gains by. Under a regime whose coalition votes
+// as one, all of it stands as its partner with the most weight does.
 export function lawVote(bloc, model, key, to) {
     const weights = voteWeights(bloc, model);
     const gains = gainsOf(bloc, model, key, to);
     const votes = model.iggys.map(({ id }) => ({ id, weight: weights.get(id), stance: clamp01(bloc.values[id] + gains.get(id)) }));
+    if (ruleOf(bloc, model).asOne) {
+        const partners = votes.filter(({ id }) => bloc.government.includes(id));
+        const { stance } = partners.reduce((lead, vote) => (vote.weight > lead.weight ? vote : lead));
+        partners.forEach(vote => { vote.stance = stance; });
+    }
     return { support: votes.reduce((sum, { weight, stance }) => sum + weight * stance, 0), votes };
 }
 
+// Whether the bloc's regime forbids moving a policy to a level, as it lets it go no further.
+const isBanned = (bloc, model, id, level) => ruleOf(bloc, model).bans.includes(id) && level > bloc.values[id];
+
 // The chance a law passes now: its support (lawVote) through the rules' pass formula, times
-// the government's legitimacy through theirs.
+// the government's legitimacy through theirs. None for what the regime forbids; and under one
+// that leaves nothing to luck, all or nothing, by whether it has half the vote behind it.
 export function lawPassChance(bloc, model, key, to) {
+    if (isBanned(bloc, model, key, to)) return 0;
+    const { support } = lawVote(bloc, model, key, to);
+    if (ruleOf(bloc, model).certain) return support >= 0.5 ? 1 : 0;
     const { pass, legitimacy } = model.rules.laws;
-    return clamp01(finite(pass(lawVote(bloc, model, key, to).support)) * finite(legitimacy(bloc.values.legitimacy)));
+    return clamp01(finite(pass(support)) * finite(legitimacy(bloc.values.legitimacy)));
 }
 
-// What moving a policy to a level costs: { capital, law }. Within its step (stepOf), it
-// costs its capital in proportion to the move, and is immediate. Into another step, it is a
-// law (law: true), which takes the policy's turns and can fail, unless it takes no turns, and
-// costs no less than a step's share of its capital for every step it moves; bringing it in
-// (from 0) or ending it (to 0) costs all of it. Authority scales every cost (costFactorOf).
+// Whether moving a policy into another of its steps takes a law: unless it takes no turns, or
+// an order is enough for it under the bloc's regime.
+export function takesLaw(bloc, model, id) {
+    return model.policyById.get(id).turns > 0 && !ruleOf(bloc, model).orders.includes(id);
+}
+
+// The turns a law on a policy or a statute takes to come to its vote, as many times its own as
+// the bloc's regime says.
+export function lawTurnsOf(bloc, model, key) {
+    const { turns } = model.policyById.get(key) ?? model.statuteById.get(key);
+    return Math.round(turns * ruleOf(bloc, model).laws.turns);
+}
+
+// What moving a policy to a level costs: { capital, law, banned }. Within its step (stepOf),
+// it costs its capital in proportion to the move, and is immediate. Into another step, it is a
+// law (law: true), which takes its turns (lawTurnsOf) and can fail, unless it takes none
+// (takesLaw), and costs no less than a step's share of its capital for every step it moves;
+// bringing it in (from 0) or ending it (to 0) costs all of it. Authority scales every cost
+// (costFactorOf), and the regime, those of laws. banned: whether the regime forbids it.
 export function policyChangeCost(bloc, model, id, level) {
     const policy = model.policyById.get(id);
     const current = bloc.values[id];
@@ -933,16 +989,19 @@ export function policyChangeCost(bloc, model, id, level) {
     const share = (current === 0) !== (level === 0)
         ? 1
         : Math.max(Math.abs(level - current), moved / model.rules.laws.steps.length);
+    const law = moved > 0 && takesLaw(bloc, model, id);
     return {
-        capital: policy.capital * share * costFactorOf(bloc, model),
-        law: moved > 0 && policy.turns > 0
+        capital: policy.capital * share * costFactorOf(bloc, model) * (law ? ruleOf(bloc, model).laws.capital : 1),
+        law,
+        banned: isBanned(bloc, model, id, level)
     };
 }
 
 // What handing a statute over costs: its capital (rules.json statutes, or the palace's own), the
-// same for any of its claims, scaled by authority (costFactorOf). It always takes a law.
+// same for any of its claims, scaled by authority (costFactorOf), and by the regime, as it
+// always takes a law.
 export function statuteChangeCost(bloc, model, id) {
-    return model.statuteById.get(id).capital * costFactorOf(bloc, model);
+    return model.statuteById.get(id).capital * costFactorOf(bloc, model) * ruleOf(bloc, model).laws.capital;
 }
 
 // What a new coalition of ids costs: the rules' government capital for each iggy that
@@ -961,6 +1020,7 @@ export function governmentChangeCost(bloc, model, ids) {
 //   unknown   no policy has that id
 //   level     the level is not a number
 //   pending   a law for that policy is already on its way
+//   banned    the bloc's regime forbids it
 //   capital   not enough political capital
 export function setPolicy(world, model, id, level) {
     if (world.over) return { world, error: 'over' };
@@ -971,25 +1031,26 @@ export function setPolicy(world, model, id, level) {
     const target = clamp01(level);
     if (target === bloc.values[id]) return { world, error: null };
     const cost = policyChangeCost(bloc, model, id, target);
+    if (cost.banned) return { world, error: 'banned' };
     if (cost.capital > bloc.capital) return { world, error: 'capital' };
 
     const next = structuredClone(world);
     const nextBloc = next.bloc;
     nextBloc.capital -= cost.capital;
-    if (cost.law) nextBloc.laws.push({ key: id, to: target, turnsLeft: model.policyById.get(id).turns });
+    if (cost.law) nextBloc.laws.push({ key: id, to: target, turnsLeft: lawTurnsOf(bloc, model, id) });
     else nextBloc.values[id] = target;
     return { world: next, error: null };
 }
 
 // A statute move: a law to hand the statute id over to another of its claims, which takes its
-// turns, and can fail. Errors as setPolicy(), with 'unknown' for what is no claim to it, or a
-// regime that is no iggy's, and 'waiting' for one whose iggy has yet to hold all else it claims
-// for long enough (claimWait).
+// turns, and can fail. Errors as setPolicy(), with 'unknown' for what is no claim to it, and
+// 'waiting' for a regime whose iggy has yet to hold all else it claims for long enough
+// (claimWait).
 export function setStatute(world, model, id, claimId) {
     if (world.over) return { world, error: 'over' };
     const { bloc } = world;
     const statute = model.statuteById.get(id);
-    if (!statute?.claims.some(claim => claim.id === claimId && claim.iggy)) return { world, error: 'unknown' };
+    if (!statute?.claims.some(claim => claim.id === claimId)) return { world, error: 'unknown' };
     if (bloc.laws.some(law => law.key === id)) return { world, error: 'pending' };
     if (claimOf(bloc, model, id).id === claimId) return { world, error: null };
     if (claimWait(bloc, model, claimId).turns) return { world, error: 'waiting' };
@@ -998,7 +1059,7 @@ export function setStatute(world, model, id, claimId) {
 
     const next = structuredClone(world);
     next.bloc.capital -= cost;
-    next.bloc.laws.push({ key: id, to: claimId, turnsLeft: statute.turns });
+    next.bloc.laws.push({ key: id, to: claimId, turnsLeft: lawTurnsOf(bloc, model, id) });
     return { world: next, error: null };
 }
 
@@ -1199,12 +1260,17 @@ function playTurn(world, model, rng, market) {
         return fall('default', 'debt');
     }
 
-    // Elections, in a regime that holds them: popularity is the vote, and below a
-    // majority the government is out.
+    // Elections, in a regime that holds them: popularity is the vote. Below a majority the
+    // government is out; with one, it has its mandate (mandateOf).
     if (electionIn(bloc, model, world.turn) === 1) {
-        const won = values.popularity >= rules.government.majority;
-        report(won ? 'election-won' : 'election-lost', { share: values.popularity });
-        if (!won) return fall('election', 'election');
+        const share = values.popularity;
+        if (share < rules.government.majority) {
+            report('election-lost', { share });
+            return fall('election', 'election');
+        }
+        const capital = mandateOf(bloc, model, share);
+        bloc.capital += capital;
+        report('election-won', { share, capital });
     }
 
     // Revolts: an angry iggy with clout can bring the government down; the first one
