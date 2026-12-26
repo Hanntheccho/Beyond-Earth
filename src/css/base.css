@@ -194,6 +194,8 @@ body::after {
     height: 1.2em;
     vertical-align: -.2em;
 }
+/* It, and the amount or the first word of the name it goes with, on the same line. */
+.inline-kept { white-space: nowrap; }
 
 /* ------------------------------------------------------------- what folds away */
 /* A box as it opens or closes (unfold.js): what does not fit in it yet is cut off, and the

@@ -280,7 +280,7 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
    in its figure, are as quiet as the word would be. */
 .factsheet-entry-mark { flex: none; }
 .factsheet-entry-mark,
-.factsheet-entry-figure > .is-quiet > .inline-icon { opacity: .6; }
+.factsheet-entry-figure > .is-quiet .inline-icon { opacity: .6; }
 /* A policy not in force, with no law on its way; an iggy out of the coalition. */
 .factsheet-entry.is-dimmed :is(.factsheet-name, .factsheet-entry-level) { color: var(--clr-data); }
 

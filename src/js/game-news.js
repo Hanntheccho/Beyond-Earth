@@ -66,28 +66,51 @@ const WORD_ICONS = { capital: numberIcon('capital'), approval: numberIcon('appro
 const WORD_MARKS = /\{(capital|approval|clout|support)\}/g;
 const ICON_MARKS = /\{(capital|approval|clout|support|icon:[^}]+)\}/g;
 const KEY_MARKS = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
+// A stretch of a text with a mark in it and no space but no-break ones.
+const MARKED_PIECES = /[^ \n]*\{(?:capital|approval|clout|support|icon:[^}]+)\}[^ \n]*/g;
 
-// A text's nodes: its words, and an image in the line for each mark, one that stands for a
-// word reading out as the word and any other as nothing, as its name comes before it. No text
-// makes none.
+// The image of a mark, as match has it (ICON_MARKS): one that stands for a word reads out as
+// the word, and any other as nothing, as its name comes after it.
+function markImage(match) {
+    const image = document.createElement('img');
+    image.className = 'inline-icon';
+    const word = match in WORD_ICONS ? match : '';
+    image.src = word ? WORD_ICONS[word] : match.slice('icon:'.length);
+    image.alt = word;
+    return image;
+}
+
+// The nodes of a stretch of text: its words, and the image of each mark in it.
+function markNodes(text) {
+    const nodes = [];
+    let from = 0;
+    for (const match of text.matchAll(ICON_MARKS)) {
+        if (match.index > from) nodes.push(document.createTextNode(text.slice(from, match.index)));
+        nodes.push(markImage(match[1]));
+        from = match.index + match[0].length;
+    }
+    if (from < text.length) nodes.push(document.createTextNode(text.slice(from)));
+    return nodes;
+}
+
+// A text's nodes: its words, and an image in the line for each mark. A line can break beside an
+// image even at a no-break space, so what one holds to an image, an amount before it or the
+// first word of a name after it, goes with it in a piece that never breaks (.inline-kept,
+// base.css). No text makes none.
 export function iconText(text) {
     const source = String(text ?? '');
     const nodes = [];
     let from = 0;
-    const words = to => {
-        if (to > from) nodes.push(document.createTextNode(source.slice(from, to)));
-    };
-    for (const match of source.matchAll(ICON_MARKS)) {
-        words(match.index);
-        const image = document.createElement('img');
-        image.className = 'inline-icon';
-        const word = match[1] in WORD_ICONS ? match[1] : '';
-        image.src = word ? WORD_ICONS[word] : match[1].slice('icon:'.length);
-        image.alt = word;
-        nodes.push(image);
-        from = match.index + match[0].length;
+    for (const { 0: piece, index } of source.matchAll(MARKED_PIECES)) {
+        if (!piece.includes('\u00a0')) continue;
+        nodes.push(...markNodes(source.slice(from, index)));
+        const kept = document.createElement('span');
+        kept.className = 'inline-kept';
+        kept.append(...markNodes(piece));
+        nodes.push(kept);
+        from = index + piece.length;
     }
-    words(source.length);
+    nodes.push(...markNodes(source.slice(from)));
     return nodes;
 }
 
