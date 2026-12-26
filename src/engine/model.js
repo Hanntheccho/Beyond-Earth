@@ -47,6 +47,11 @@ export const PALACE = 'palace';
 // any regime can have: its level is how honest the vote is.
 export const ELECTIONS = 'elections';
 
+// Whom an event's effects and texts can name by the part they play, as who that is depends on
+// the bloc (world.js whoIs): the ruler, the iggy whose regime is in force, and the ousted, the
+// one whose regime it took the place of.
+export const ROLES = ['ruler', 'ousted'];
+
 function compile(text, where) {
     try {
         return compileFormula(text);
@@ -76,7 +81,7 @@ export function createModel(files) {
     };
     const addKey = (entry, kind, name) => {
         if (typeof entry?.id !== 'string' || !entry.id) throw new Error(`data/model/${name}.json: an entry has no id`);
-        if (kinds.has(entry.id)) throw new Error(`data/model/${name}.json: the key "${entry.id}" is already taken`);
+        if (kinds.has(entry.id) || ROLES.includes(entry.id)) throw new Error(`data/model/${name}.json: the key "${entry.id}" is already taken`);
         kinds.set(entry.id, kind);
     };
     // A key that has a value to read, as all have but a statute's: its claims have theirs.
@@ -190,10 +195,11 @@ export function createModel(files) {
     // An event's effects, and each of its options', are written with it (events.json): a
     // push for each stat or iggy, which acts in full while its key reads 1 and fades with
     // it. Each is an effect like the rest, read with no inertia, so the turn and the fact
-    // sheets treat it as they do any other. A claim's are written the same way.
+    // sheets treat it as they do any other, but for one on a part to play (ROLES), whose iggy
+    // they look up (world.js whoIs). A claim's are written the same way.
     const inlineEffects = (entry, where, inertia = 0) => Object.entries(entry.effects ?? {}).map(([toKey, push]) => {
         const toKind = kinds.get(toKey);
-        if (toKind !== 'stat' && toKind !== 'iggy') throw new Error(`${where} effects: "${toKey}" must be a stat or an iggy`);
+        if (toKind !== 'stat' && toKind !== 'iggy' && !ROLES.includes(toKey)) throw new Error(`${where} effects: "${toKey}" must be a stat or an iggy`);
         if (!Number.isFinite(push)) throw new Error(`${where} effects.${toKey}: must be a number`);
         return { fromKey: entry.id, toKey, formula: x => push * x, inertia };
     });
@@ -339,9 +345,12 @@ export function createModel(files) {
     // its effects say all the while, and its money and capital come at once. An event with
     // options is a dilemma: the government chooses one, whose key, money and capital do the
     // same. An option with a claim to a statute is its holder's own way out, there only while
-    // that claim is in force (world.js optionsFor). A dilemma left undecided takes its default
-    // option (default, or else its first), of those that are there whoever holds what, and
-    // which can take no capital (world.js). Each option knows its event.
+    // that claim is in force (world.js optionsFor). One that proposes a claim puts it to the
+    // vote, at no more capital than its own, so its dilemma only comes while that can be done
+    // (world.js canPropose). A dilemma left undecided takes its default option (default, or else
+    // its first), of those that are there whoever holds what, and which can take no capital and
+    // propose nothing (world.js). Each option knows its event. An event that follows a statute
+    // comes for sure, on the turn a law hands it over, and by no chance.
     const lastsOf = (value, fallback, where) => {
         if (value === undefined) return fallback;
         if (!Number.isInteger(value) || value < 1) throw new Error(`${where}: lasts must be a whole number of turns, 1 or more`);
@@ -370,26 +379,31 @@ export function createModel(files) {
         const lasts = lastsOf(event.lasts, eventRules.lasts, where);
         const options = optionsOf(event).map(option => {
             const at = `${where} option "${option.id}"`;
-            if (option.claim !== undefined && kinds.get(option.claim) !== 'claim') throw new Error(`${at}: "${option.claim}" is not a claim to a statute`);
+            ['claim', 'proposes'].forEach(field => {
+                if (option[field] !== undefined && kinds.get(option[field]) !== 'claim') throw new Error(`${at}: "${option[field]}" is not a claim to a statute`);
+            });
             return {
                 ...option,
                 event: event.id,
                 claim: option.claim ?? null,
+                proposes: option.proposes ?? null,
                 lasts: lastsOf(option.lasts, lasts, at),
                 money: amountOf(option.money, at, 'money'),
                 capital: amountOf(option.capital, at, 'capital'),
                 default: option.default === true
             };
         });
-        const always = options.filter(({ claim }) => !claim);
+        const always = options.filter(({ claim, proposes }) => !claim && !proposes);
         const fallback = always.find(option => option.default) ?? always[0] ?? null;
-        if (options.length && !fallback) throw new Error(`${where}: needs an option with no claim, for an undecided government to take whoever holds what`);
+        if (options.length && !fallback) throw new Error(`${where}: needs an option with no claim that proposes none, for an undecided government to take whoever holds what`);
+        if (event.follows !== undefined && kinds.get(event.follows) !== 'statute') throw new Error(`${where}: follows "${event.follows}", which is not a statute`);
         if (fallback && fallback.capital < 0) throw new Error(`${where}: its default option "${fallback.id}" cannot take capital, as it is what an undecided government does`);
         return {
             ...event,
             when,
             regimes: regimesNamed,
             chance: makeRule(event.chance ?? 0, `${where} chance`),
+            follows: event.follows ?? null,
             lasts,
             money: amountOf(event.money, where, 'money'),
             capital: amountOf(event.capital, where, 'capital'),

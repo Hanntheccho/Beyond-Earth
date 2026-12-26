@@ -8,8 +8,8 @@
 // do an iggy's clout and approval (the marks, below). It also knows which section of the
 // government window each news item is about (newsSection).
 import { isSome, percent, signedFormat } from './numbers.js';
-import { PALACE } from '../engine/model.js';
-import { stepOf, turnDate } from '../engine/world.js';
+import { PALACE, ROLES } from '../engine/model.js';
+import { stepOf, turnDate, whoIs } from '../engine/world.js';
 
 // An iggy's name in a bloc.
 export function iggyName(game, blocKey, iggyId) {
@@ -122,9 +122,14 @@ export function plainText(text) {
 
 // What a key is called in a bloc, and its icon (null for none): { name, icon }, or null for
 // a key the model does not have. Every model key has a kind (model.js kinds); a derived
-// key goes by its own name, with its icon, if any (DERIVED_ICONS).
+// key goes by its own name, with its icon, if any (DERIVED_ICONS). A part to play (model.js
+// ROLES) goes by the iggy that plays it, or is null while nobody does.
 export function keyName(game, blocKey, key) {
-    const { model } = game;
+    const { model, world } = game;
+    if (ROLES.includes(key)) {
+        const iggy = whoIs(blocKey === world.blocKey ? world.bloc : game.starts.get(blocKey), model, key);
+        return iggy ? keyName(game, blocKey, iggy) : null;
+    }
     const claimIcon = id => {
         const { statute, iggy } = model.claimById.get(id);
         return statute === PALACE ? regimeIcon(id) : iggyIcon(iggy);
@@ -204,6 +209,14 @@ export function lawText(model, { key, to }) {
     return `A law to bring it to ${percent(to)}${step ? `, ${step},` : ''}`;
 }
 
+// The same as a headline has it, by the marks of both: its policy, and the step it was to bring
+// it into, or its level without one; or its statute, and the claim it was to hand it over to.
+export function lawMark(game, { key, to }) {
+    const { model, world } = game;
+    const mark = id => keyMark(game, world.blocKey, id);
+    return `${mark(key)} to ${model.claimById.has(to) ? claimWords(model, to, mark(to)) : stepName(model, key, to) || percent(to)}`;
+}
+
 // A vote, or the popularity that will be one: to a tenth of a percent, rounded down, so
 // a share short of a majority never reads as one.
 export function formatVote(share) {
@@ -248,12 +261,9 @@ export function formatTurnDate(model, turnNumber) {
 export function describeNews(game, item) {
     const { model, world } = game;
     const mark = key => keyMark(game, world.blocKey, key);
-    // A law, by its policy and the step it was to bring it into, or its level without one, or
-    // by its statute and the claim it was to hand it over to.
-    const law = () => `${mark(item.key)} to ${model.claimById.has(item.to) ? claimWords(model, item.to, mark(item.to)) : stepName(model, item.key, item.to) || percent(item.to)}`;
     switch (item.type) {
-        case 'law-passed': return ['Law passed', law()];
-        case 'law-failed': return ['Law failed', law()];
+        case 'law-passed': return ['Law passed', lawMark(game, item)];
+        case 'law-failed': return ['Law failed', lawMark(game, item)];
         case 'regime-in-reach': return ['Regime in reach', regimeMark(model, item.key)];
         case 'election-won': return ['Election won', `${formatVote(item.share)} of the vote${isSome(item.capital) ? `, ${signedFormat.format(item.capital)}\u00a0${CAPITAL}` : ''}`];
         case 'election-lost': return ['Election lost', `${formatVote(item.share)} of the vote`];

@@ -373,6 +373,51 @@
         "text": "But who will guard the guards themselves?",
         "by": "Juvenal",
         "on": ["borrowedUniforms"]
+    },
+    {
+        "text": "Government of the people, by the people, for the people, shall not perish from the earth.",
+        "by": "Abraham Lincoln",
+        "on": ["millionNames"]
+    },
+    {
+        "text": "Political power grows out of the barrel of a gun.",
+        "by": "Mao Zedong",
+        "on": ["bootsOnStairs"]
+    },
+    {
+        "text": "Give us an organisation of revolutionaries, and we shall overturn the whole of Russia!",
+        "by": "Vladimir Lenin",
+        "on": ["everyWhistle"]
+    },
+    {
+        "text": "Each state retains its sovereignty, freedom, and independence.",
+        "by": "Articles of Confederation",
+        "on": ["farEnd"]
+    },
+    {
+        "text": "After all, the chief business of the American people is business.",
+        "by": "Calvin Coolidge",
+        "on": ["fairOffer"]
+    },
+    {
+        "text": "Render therefore unto Caesar the things which are Caesar's; and unto God the things that are God's.",
+        "by": "Gospel of Matthew",
+        "on": ["candlesAtGate"]
+    },
+    {
+        "text": "Knowledge itself is power.",
+        "by": "Francis Bacon",
+        "on": ["nineVolumes"]
+    },
+    {
+        "text": "Bureaucracy, the giant power wielded by pigmies, came into the world.",
+        "by": "Honoré de Balzac",
+        "on": ["signHere"]
+    },
+    {
+        "text": "If we want things to stay as they are, things will have to change.",
+        "by": "Giuseppe Tomasi di Lampedusa",
+        "on": ["movingDay"]
     }
 ]
 

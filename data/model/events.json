@@ -1288,6 +1288,276 @@
       "chance": { "fromKey": "reconstruction", "formula": "0.08*max(0,x-0.3)" },
       "good": true,
       "effects": { "economy": 0.04, "displacement": -0.02, "syndicates": 0.05, "displaced": 0.05 }
+    },
+    {
+      "id": "millionNames",
+      "name": "A Million Names",
+      "desc": "The {displaced} have wheeled a petition up to the palace, in forty prams. It has a million names on it, and asks for one thing: that somebody counts them.",
+      "chance": 0.05,
+      "lasts": 12,
+      "options": [
+        {
+          "id": "voteOnVoting",
+          "name": "Put It to the Vote",
+          "desc": "It seems only fair to vote on whether to vote.",
+          "proposes": "democracy",
+          "effects": { "displaced": 0.08 }
+        },
+        {
+          "id": "checkNames",
+          "name": "Check the Names",
+          "desc": "Every one of them, by hand, in good light. There is no hurry.",
+          "default": true,
+          "effects": { "displaced": -0.06 }
+        },
+        {
+          "id": "turnPrams",
+          "name": "Turn the Prams Round",
+          "desc": "The palace has no ramp, and no opening hours.",
+          "lasts": 24,
+          "effects": { "displaced": -0.15, "authority": 0.03, "order": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "bootsOnStairs",
+      "name": "Boots on the Stairs",
+      "desc": "Forty officers of the {military} have come up the palace stairs in full dress, in step. They would only like to ask, very politely, who is in charge.",
+      "chance": 0.05,
+      "lasts": 12,
+      "options": [
+        {
+          "id": "putQuestion",
+          "name": "Put the Question",
+          "desc": "To everybody, out loud, with the generals in the front row.",
+          "proposes": "stratocracy",
+          "effects": { "military": 0.08 }
+        },
+        {
+          "id": "returnSalute",
+          "name": "Return the Salute",
+          "desc": "And ask after their families, until it is time for lunch.",
+          "default": true,
+          "effects": { "military": -0.06 }
+        },
+        {
+          "id": "downAgain",
+          "name": "Send Them Down Again",
+          "desc": "By the same stairs, and in step. The palace gives the orders here.",
+          "lasts": 24,
+          "effects": { "military": -0.15, "authority": 0.03, "order": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "everyWhistle",
+      "name": "Every Whistle at Once",
+      "desc": "At noon, every factory whistle in the bloc goes off, and does not stop. One party would be enough, say {syndicates}, and they happen to have one.",
+      "chance": 0.05,
+      "lasts": 12,
+      "options": [
+        {
+          "id": "askEverybody",
+          "name": "Ask Everybody Else",
+          "desc": "One question, and one answer. They should like that.",
+          "proposes": "partitocracy",
+          "effects": { "syndicates": 0.08 }
+        },
+        {
+          "id": "waitForSteam",
+          "name": "Wait for the Steam",
+          "desc": "It has to run out at some point.",
+          "default": true,
+          "effects": { "syndicates": -0.06 }
+        },
+        {
+          "id": "cutSteam",
+          "name": "Cut the Steam",
+          "desc": "The whistles are for the shifts, and the next one starts now.",
+          "lasts": 24,
+          "effects": { "syndicates": -0.15, "authority": 0.03, "order": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "farEnd",
+      "name": "The Far End of the Table",
+      "desc": "The {elites} have had you to dinner, and seated you at the far end. Between the fish and the meat, they agreed that they could run things among themselves.",
+      "chance": 0.05,
+      "lasts": 12,
+      "options": [
+        {
+          "id": "raiseGlass",
+          "name": "Raise a Glass to It",
+          "desc": "And have it put to the vote, before anybody is sober.",
+          "proposes": "confederacy",
+          "effects": { "elites": 0.08 }
+        },
+        {
+          "id": "praiseFish",
+          "name": "Praise the Fish",
+          "desc": "It was excellent fish. The rest can wait for the coffee.",
+          "default": true,
+          "effects": { "elites": -0.06 }
+        },
+        {
+          "id": "leaveEarly",
+          "name": "Leave Before the Meat",
+          "desc": "The palace has a cook of its own.",
+          "lasts": 24,
+          "effects": { "elites": -0.15, "authority": 0.03, "separatism": 0.03 }
+        }
+      ]
+    },
+    {
+      "id": "fairOffer",
+      "name": "A Fair Offer",
+      "desc": "{corporations} have made an offer for the whole bloc: a good price, a new logo, and a seat on the board for whoever signs first.",
+      "chance": 0.05,
+      "lasts": 12,
+      "options": [
+        {
+          "id": "askShareholders",
+          "name": "Ask the Shareholders",
+          "desc": "That would be everybody, for one afternoon.",
+          "proposes": "corporatocracy",
+          "effects": { "corporations": 0.08 }
+        },
+        {
+          "id": "betterPrice",
+          "name": "Ask for a Better Price",
+          "desc": "It is only polite, and it will keep the lawyers busy.",
+          "default": true,
+          "effects": { "corporations": -0.06 }
+        },
+        {
+          "id": "notForSale",
+          "name": "Not for Sale",
+          "desc": "Have it framed, and hung by the door they came in through.",
+          "lasts": 24,
+          "effects": { "corporations": -0.15, "authority": 0.03, "economy": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "candlesAtGate",
+      "name": "Candles at the Gate",
+      "desc": "For three nights, the {faithful} have knelt round the palace with candles. They would like it blessed. After that, they would like it.",
+      "chance": 0.05,
+      "lasts": 12,
+      "options": [
+        {
+          "id": "letHeavenVote",
+          "name": "Let Heaven Have Its Say",
+          "desc": "By the usual means. It gets one vote, like anybody else.",
+          "proposes": "theocracy",
+          "effects": { "faithful": 0.08 }
+        },
+        {
+          "id": "kneelForPhoto",
+          "name": "Kneel for a Photograph",
+          "desc": "One knee, five minutes, and a good light.",
+          "default": true,
+          "effects": { "faithful": -0.06 }
+        },
+        {
+          "id": "openWindows",
+          "name": "Open the Windows",
+          "desc": "There is a terrible draught in the palace. It is hard on candles.",
+          "lasts": 24,
+          "effects": { "faithful": -0.15, "authority": 0.03, "order": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "nineVolumes",
+      "name": "Proof in Nine Volumes",
+      "desc": "The {technocrats} have sent the palace a proof, in nine volumes, that they should be running it. The ninth is all footnotes. The footnotes are correct.",
+      "chance": 0.05,
+      "lasts": 12,
+      "options": [
+        {
+          "id": "checkByVote",
+          "name": "Check It by Vote",
+          "desc": "The bloc has not read the nine volumes either.",
+          "proposes": "technocracy",
+          "effects": { "technocrats": 0.08 }
+        },
+        {
+          "id": "askSummary",
+          "name": "Ask for a Summary",
+          "desc": "On one page, in plain words. It should take them a year.",
+          "default": true,
+          "effects": { "technocrats": -0.06 }
+        },
+        {
+          "id": "propDoor",
+          "name": "Prop a Door with It",
+          "desc": "There is one in the east wing that will not stay open.",
+          "lasts": 24,
+          "effects": { "technocrats": -0.15, "authority": 0.03, "reconstruction": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "signHere",
+      "name": "Sign Here",
+      "desc": "The {bureaucrats} have handed in the form for taking over the government. It is filled in correctly, in triplicate, and lacks only a signature.",
+      "chance": 0.05,
+      "lasts": 12,
+      "options": [
+        {
+          "id": "moreSignatures",
+          "name": "Ask for More Signatures",
+          "desc": "A form of this kind wants everybody's.",
+          "proposes": "bureaucracy",
+          "effects": { "bureaucrats": 0.08 }
+        },
+        {
+          "id": "wrongBox",
+          "name": "Send It Back",
+          "desc": "The date goes in the other box.",
+          "default": true,
+          "effects": { "bureaucrats": -0.06 }
+        },
+        {
+          "id": "loseForm",
+          "name": "Lose the Form",
+          "desc": "It happens to everybody else's.",
+          "lasts": 24,
+          "effects": { "bureaucrats": -0.15, "authority": 0.02, "welfare": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "movingDay",
+      "name": "Moving Day",
+      "desc": "Moving in: {ruler}, who are measuring the windows already. What becomes of those who leave is up to you.",
+      "follows": "palace",
+      "lasts": 24,
+      "options": [
+        {
+          "id": "goodCar",
+          "name": "Give Them the Good Car",
+          "desc": "And a medal each, and a pension to go with it.",
+          "money": -15,
+          "effects": { "ousted": 0.12, "ruler": -0.05 }
+        },
+        {
+          "id": "countSpoons",
+          "name": "Count the Spoons",
+          "desc": "Once before they go, and once after.",
+          "default": true,
+          "money": 2,
+          "effects": { "ousted": -0.05 }
+        },
+        {
+          "id": "ballroomTrial",
+          "name": "Put Them on Trial",
+          "desc": "In the ballroom. It has the most chairs.",
+          "effects": { "ousted": -0.2, "ruler": 0.08, "authority": 0.04, "order": -0.04 }
+        }
+      ]
     }
   ]
 }

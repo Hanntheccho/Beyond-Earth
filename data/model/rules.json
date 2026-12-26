@@ -75,6 +75,7 @@
       "name": "Democracy",
       "claim": "Ballot Box",
       "desc": "Everyone gets a vote, and every government gets a turn at losing one.",
+      "leaves": "The {displaced} leave the doors open behind them, and the lights on, in case anybody else needs the place.",
       "clout": { "displaced": 1.5, "syndicates": 1.5, "bureaucrats": 1.2 },
       "policies": { "elections": 1 },
       "rule": {
@@ -88,6 +89,7 @@
       "name": "Stratocracy",
       "claim": "Barracks",
       "desc": "Quiet streets, full cells, and a curfew for anyone with questions.",
+      "leaves": "The {military} march out in step, and take the maps with them.",
       "clout": { "military": 2 },
       "policies": { "martialLaw": 0.5, "conscription": 0.3, "elections": 0 },
       "rule": {
@@ -100,6 +102,7 @@
       "name": "Partitocracy",
       "claim": "Party Line",
       "desc": "Bread and work for all, and one name on every ballot.",
+      "leaves": "{syndicates} turn the portraits to the wall on their way out. The star stays on the roof, as nobody has a ladder.",
       "clout": { "syndicates": 1.5, "military": 1.5, "technocrats": 1.2 },
       "policies": { "reliefAid": 0.4, "martialLaw": 0.2, "nationalisation": 0.3, "elections": 0.5 },
       "rule": {
@@ -112,6 +115,7 @@
       "name": "Confederacy",
       "claim": "Round Table",
       "desc": "Every governor is king at home, and the government a guest in its own palace.",
+      "leaves": "The {elites} go home to palaces of their own, and take the silver, which they say was always theirs.",
       "clout": { "elites": 2 },
       "policies": { "memberCharters": 0.6 },
       "rule": {
@@ -124,6 +128,7 @@
       "name": "Corporatocracy",
       "claim": "Boardroom",
       "desc": "Citizens become staff, the levy becomes a bonus, and every gate is open for business.",
+      "leaves": "{corporations} take the chairs, the carpets and the coffee machine. All of it, it turns out, was leased.",
       "clout": { "corporations": 2 },
       "policies": { "reclamationContracts": 0.6, "corporateLevy": 0, "customsUnion": 0.5 },
       "rule": {
@@ -136,6 +141,7 @@
       "name": "Theocracy",
       "claim": "Pulpit",
       "desc": "The sermon is the law, the day of rest is compulsory, and so is the sermon.",
+      "leaves": "The {faithful} leave a candle in every window, and a note that says they will pray for whoever comes next.",
       "clout": { "faithful": 2 },
       "policies": { "faithCouncils": 0.6, "restDays": 0.5 },
       "rule": {
@@ -149,6 +155,7 @@
       "name": "Technocracy",
       "claim": "Ivory Tower",
       "desc": "The model rules, the towers hum, and whoever disagrees can be upgraded.",
+      "leaves": "The {technocrats} log out, one by one. Nobody thinks of the password until they are past the gates.",
       "clout": { "technocrats": 2 },
       "policies": { "augmentationGrants": 0.5, "scrubberTowers": 0.4 },
       "rule": {
@@ -161,6 +168,7 @@
       "name": "Bureaucracy",
       "claim": "Red Tape",
       "desc": "Every post is won by exam, every form is in order, and nobody remembers who is in charge.",
+      "leaves": "The {bureaucrats} hand over four hundred keys, each with a receipt, and none with a label.",
       "clout": { "bureaucrats": 2 },
       "policies": { "civilService": 0.6 },
       "rule": {

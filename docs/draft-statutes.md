@@ -236,6 +236,36 @@ Tried with the game's own engine:
 - A simple player set on one regime gets it in about one game in seven within ten years, and never did in the Union. The votes on the way are the hard part, not the wait.
 - It is no free way out. A Partitocracy makes a democracy's next election easier to win, as its Approved Lists take less of the vote, but its rations and its factories bankrupt a government that does nothing about the money, at about the time it would have voted.
 
+### Asking for it
+
+An iggy that could have its regime put to the vote does not wait for ever to be asked. Each has a dilemma of its own, which comes once its regime is in reach, sooner or later, and again some years on if nothing came of it:
+
+| Regime | How they ask | A yes | Put them off | Send them away |
+| --- | --- | --- | --- | --- |
+| Democracy | A Million Names, in forty prams | Put It to the Vote | Check the Names | Turn the Prams Round |
+| Stratocracy | Boots on the Stairs | Put the Question | Return the Salute | Send Them Down Again |
+| Partitocracy | Every Whistle at Once | Ask Everybody Else | Wait for the Steam | Cut the Steam |
+| Confederacy | The Far End of the Table | Raise a Glass to It | Praise the Fish | Leave Before the Meat |
+| Corporatocracy | A Fair Offer | Ask the Shareholders | Ask for a Better Price | Not for Sale |
+| Theocracy | Candles at the Gate | Let Heaven Have Its Say | Kneel for a Photograph | Open the Windows |
+| Technocracy | Proof in Nine Volumes | Check It by Vote | Ask for a Summary | Prop a Door with It |
+| Bureaucracy | Sign Here | Ask for More Signatures | Send It Back | Lose the Form |
+
+- A yes puts it to the vote at once, for no political capital, as they have done the asking. It is a law like any other from there on, with its debate and its chance, which the option shows.
+- Put off, they mind a little: about 3 points of approval. Sent away, they mind for two years, by about 10. An undecided government puts them off.
+
+### Moving Day
+
+The day the palace changes hands, a dilemma comes for sure. Whoever makes way says goodbye in their own fashion: the Armed Forces march out in step, and take the maps with them, and the Bureaucrats hand over four hundred keys, each with a receipt, and none with a label. Then comes the rule the new regime plays by, and a choice, what becomes of those who leave:
+
+| Answer | Those who leave | Those who move in | Else |
+| --- | --- | --- | --- |
+| Give Them the Good Car | 8 points happier | 3 less | It costs money |
+| Count the Spoons | 3 less | | A little money |
+| Put Them on Trial | 13 less | 5 more | More Authority, less Public Order |
+
+It matters most where they are strong: within two years, those put on trial bring the government down four times as often as the others.
+
 ## In the window
 
 A section between the iggys and the policies. Each statute is a row: its name, then the name it is held as, where a policy has its step, and under them a cell for each iggy that claims it, by its icon: white for the holder, and green or red for how a vote to hand it over would go, as on the policies' sliders. The row names the claim of the cell pointed at, and a press on it picks that claim, and opens its line, what it takes, the vote, and what it moves: the good and the harm it brings, and those that leave with the old holder. The enact key puts it to the vote. While it waits for that, the row counts down the turns, and the cell it is to go to is framed, as the turn panel lists it.
@@ -290,8 +320,6 @@ The Palace could settle the open win condition: choose, as a game starts, the re
 
 ### Smaller things
 
-- An iggy at the palace's gate that asks for it: a dilemma, to promise the vote, or to refuse it and take the anger.
-- An event for the day a new regime comes in, with a line from whoever moves out.
 - Claims that move the affys as well: whoever believes in untouched bodies would surely notice Showrooms.
 - Claims that make a policy cheaper, or keep it from going far.
 - A ticker that speaks for whoever holds The Airwaves.

@@ -139,11 +139,12 @@ Some first ideas did worse, and are out:
 - Under the bloc's name, a line says what is different under its regime, in the government window and in the popup of every bloc on the globe, so it can be read before the bloc is chosen.
 - The Palace's cells are green or red for how a vote would go now, as the other statutes' are, though most of them cannot come to one yet. The icon of one whose iggy is not ready is faint, and the brighter the closer it is. So a green cell with a faint icon says who to give a statute to: in the Andean Compact, a Partitocracy would pass nine times in ten, if only the Casinos Obreros had the water and the guns.
 - Where an order is enough, a policy's slider has no votes to color it, and moves at once. What scripture forbids is red all the way up.
+- Whoever could have their regime put to the vote ends up asking for it, and the day one comes in is Moving Day: both are under [The Palace](draft-statutes.md#asking-for-it).
 - An election to come says how honest it is, and what winning it would bring, and one won, what it brought. The Elections' own details say what a win takes, and what it would bring with today's vote, at every step of the slider.
 
 ## How it is built
 
-- Each regime in `rules.json` has its two names (`name` and `claim`), its line, its clout, its policies and its `rule`: a line of its own, and what it changes, as data. Its id and its banner's file follow its name.
+- Each regime in `rules.json` has its two names (`name` and `claim`), its line and the one it leaves with, its clout, its policies and its `rule`: a line of its own, and what it changes, as data. Its id and its banner's file follow its name.
 - The engine reads each part of a rule in one place, where what it changes is worked out: what a law costs and how long it takes, how it is voted, what the taxes bring in, what a turn adds to the capital, and what an election brings. A new regime can have any mix of them.
 - `tools/validate.mjs` warns when a regime has no rule, or one that changes nothing, and reports an order or a ban for what is no policy, elections that a rigged vote would make harder to win, and a regime that no iggy seizes.
 - Every saved game starts over, once: a save has to have the very keys that the model has, and the regimes' changed.

@@ -94,8 +94,8 @@ import { playSound } from './audio.js';
 import { applyChoice, applyGovernment, applyPolicy, applyStance, applyStatute, lastMove, subscribeGame } from './game.js';
 import {
     affyIcon, APPROVAL, CAPITAL, CLOUT, describeFall, formatMoney, formatTurnDate, formatVote, iggyIcon, iggyName, iconMark,
-    iconText, keyMark, keyName, kindIcon, lawText, markKeys, measureMark, moneyParts, numberIcon, plainText, regimeMark, revoltMark, stepName,
-    SUPPORT, watchedMark
+    iconText, keyMark, keyName, kindIcon, lawMark, lawText, markKeys, measureMark, moneyParts, numberIcon, plainText, regimeMark, revoltMark,
+    stepName, SUPPORT, watchedMark
 } from './game-news.js';
 import { detailsOf, element, iconed, iconImage, placeNodes, titleBar, titleInfo } from './elements.js';
 import { countdown } from './countdown.js';
@@ -114,7 +114,7 @@ import {
     budgetOf, capitalChangeOf, capitalProfitOf, capitalTargetOf, capitalUpkeepOf, claimOf, claimWait, cloutShares, cloutTier, collectionOf,
     collectionRuleOf, costFactorOf, debtLimitOf, decreePush, electionIn, governmentChangeCost, growthOf, ideologyOf, lawPassChance, lawTurnsOf,
     lawVote, mandateOf, moodOf, optionsFor, outputTargetOf, policyChangeCost, policyPush, revoltChance, situationsOf, statuteChangeCost,
-    stepOf, supportOf, takesLaw, voteNeeded
+    stepOf, supportOf, takesLaw, voteNeeded, whoIs
 } from '../engine/world.js';
 
 export const SECTIONS = ['event', 'government', 'stats', 'affys', 'situations', 'events', 'iggys', 'statutes', 'policies', 'budget'];
@@ -468,9 +468,10 @@ function pushesFrom(ctx, key) {
     (model.outgoing.get(key) || []).forEach(effect => {
         const push = reachOf(effect);
         if (!push) return;
-        const stat = model.statById.get(effect.toKey);
+        const toKey = whoIs(ctx.bloc, model, effect.toKey);
+        const stat = model.statById.get(toKey);
         if (stat) stats.push(pushOf(ctx, stat.id, push, stat.trend));
-        else iggys.set(effect.toKey, (iggys.get(effect.toKey) || 0) + push);
+        else iggys.set(toKey, (iggys.get(toKey) || 0) + push);
     });
     return { stats, iggys };
 }
@@ -489,7 +490,7 @@ function iggyPushes(ctx, iggys, least = STILL) {
 function moversOf(ctx, key, trend = 'positive') {
     const { model, bloc } = ctx;
     const pushes = new Map();
-    model.effects.filter(effect => effect.toKey === key).forEach(effect => {
+    model.effects.filter(effect => whoIs(bloc, model, effect.toKey) === key).forEach(effect => {
         pushes.set(effect.fromKey, (pushes.get(effect.fromKey) ?? 0) + reachOf(effect));
     });
     // An affy's policy pleases and angers the iggys by their ideology as well.
@@ -2040,11 +2041,34 @@ function outcomeOf(ctx, entry, costs = true) {
     return [lines];
 }
 
-// One of a dilemma's options: its name, what it is, and what it does. The own way out of the
-// iggy that holds a statute has its icon before its name. With controls, while the dilemma
-// waits, its name is the key that chooses it, with its cost in political capital, dimmed while
-// the capital falls short of it; a refusal says why on the section's note line. Once the
-// government has chosen, the choice stands out and the rest dim.
+// What an event tells: its own words, and if it follows the palace, before them, those of the
+// regime that has just made way (rules.json regimes leaves).
+function eventText(ctx, event) {
+    const { model, bloc } = ctx;
+    const gone = event.follows === PALACE ? model.regimeById.get(bloc.lastRegime) : null;
+    return ctx.marks([gone?.leaves, event.desc].filter(Boolean).join(' '));
+}
+
+// The vote that an option puts a claim to, while it can still be chosen: the law it puts on its
+// way, the turns it takes, and its chance as things stand.
+function proposalLine(ctx, { proposes }) {
+    const { model, bloc } = ctx;
+    const { statute } = model.claimById.get(proposes);
+    const line = element('p', 'factsheet-details-change');
+    line.append(...partNodes([
+        { text: `${lawMark(ctx.game, { key: statute, to: proposes })}, by a law over ${plural(lawTurnsOf(bloc, model, statute), 'turn')}: ` },
+        chancePart(ctx, statute, proposes),
+        { text: `, for no ${CAPITAL}.` }
+    ]));
+    return line;
+}
+
+// One of a dilemma's options: its name, what it is, the vote it starts, if it does
+// (proposalLine), and what it does. The own way out of the iggy that holds a statute has its
+// icon before its name. With controls, while the dilemma waits, its name is the key that chooses
+// it, with its cost in political capital, dimmed while the capital falls short of it; a refusal
+// says why on the section's note line. Once the government has chosen, the choice stands out
+// and the rest dim.
 function choiceBlock(ctx, option, waiting, chosen) {
     const { model } = ctx;
     const block = element('div', `factsheet-choice${option.id === chosen ? ' is-chosen' : chosen ? ' is-dimmed' : ''}`);
@@ -2062,14 +2086,17 @@ function choiceBlock(ctx, option, waiting, chosen) {
     }
     block.append(name);
     if (option.desc) block.append(element('p', 'factsheet-details-label', ctx.marks(option.desc)));
+    if (option.proposes && waiting) block.append(proposalLine(ctx, option));
     block.append(...outcomeOf(ctx, option, false));
     return block;
 }
 
 // The event the bloc played faces (world.js), as Democracy 4 shows one: the dilemma
 // waiting for the government's choice, or else what the last turn brought. Its quote, if it
-// has one, its name with its icon, what happened and what that does; then a dilemma's
-// options (optionsFor, choiceBlock), or for an event with none, a key that takes note of
+// has one, its name with its icon, what happened (eventText) and what that does, and on the day
+// the palace changes hands, the rule its new regime plays by; then a dilemma's options
+// (optionsFor, choiceBlock), the one chosen among them, though a vote it has started cannot be
+// started again, or for an event with none, a key that takes note of
 // it, which closes its window (events.js, data-event-done). Its title bar says which it is,
 // and at its end the date it came, and whether a dilemma still waits for the government's
 // choice. Only the bloc played has one.
@@ -2085,8 +2112,10 @@ function eventSection(ctx) {
     body.innerHTML = quoteOf(event.id);
     const head = element('p', 'factsheet-event-name icon-name');
     head.append(iconImage(kindIcon('event')), element('span', '', event.name));
-    body.append(head, element('p', 'factsheet-event-desc', ctx.marks(event.desc)), ...outcomeOf(ctx, event));
-    optionsFor(bloc, event).forEach(option => body.append(choiceBlock(ctx, option, waiting, chosen)));
+    body.append(head, element('p', 'factsheet-event-desc', eventText(ctx, event)), ...outcomeOf(ctx, event));
+    if (event.follows === PALACE) body.append(element('p', 'factsheet-details-label', `${regimeMark(model, bloc.regime)}: ${ctx.marks(model.regimeById.get(bloc.regime).rule.desc)}`));
+    const left = optionsFor(bloc, model, event);
+    event.options.filter(option => left.includes(option) || option.id === chosen).forEach(option => body.append(choiceBlock(ctx, option, waiting, chosen)));
     if (!event.options.length && ctx.controls) {
         const noted = key('factsheet-choice-key', 'event-noted', () => {}, 'Noted');
         noted.dataset.eventDone = '';

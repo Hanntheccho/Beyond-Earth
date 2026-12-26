@@ -44,8 +44,10 @@
 //                                                 suppress it, or neither (null)
 //   choose(world, model, choiceId)                -> { world, error } answer the dilemma
 //                                                 waiting with one of its options
-//   optionsFor(bloc, event)                       -> the options a dilemma leaves the bloc's
+//   optionsFor(bloc, model, event)                -> the options a dilemma leaves the bloc's
 //                                                 government, whoever holds its statutes
+//   whoIs(bloc, model, key)                       -> the iggy that plays a part there (model.js
+//                                                 ROLES), or null; any other key as it is
 //   policyChangeCost(bloc, model, id, level)      -> { capital, law, banned }
 //   takesLaw(bloc, model, id)                     -> whether another step of a policy takes a
 //                                                 law
@@ -136,6 +138,7 @@
 //
 // BLOC
 //   regime      its regime's id (the regimes in rules.json), the claim to the palace in force
+//   lastRegime  the one it took the place of, by a law; null for the one the game started with
 //   electionsSince  the turn its elections came in, which its terms count from; the start of
 //               the game for those it started with
 //   government  the ids of the iggys in its governing coalition, in the model's order
@@ -176,7 +179,7 @@
 //
 // A turn reads every value as it stood when the turn began, so the order of the effects
 // never matters, and a change reaches the next link of the effect graph a turn later.
-import { ELECTIONS, PALACE } from './model.js';
+import { ELECTIONS, PALACE, ROLES } from './model.js';
 import { createRng } from './rng.js';
 
 const clamp01 = value => Math.min(1, Math.max(0, value));
@@ -232,12 +235,14 @@ const holds = (condition, values) => (condition.rises ? finite(values[condition.
 
 // The chance an event happens to the bloc on turn turnNumber, from 0 to 1: none while its
 // cooldown since it last happened runs (rules.json events), under a regime it does not
-// name, or while one of its conditions does not hold; else what its chance gives.
+// name, while one of its conditions does not hold, or while a claim that one of its options
+// proposes cannot come to a vote; else what its chance gives.
 function eventChance(bloc, model, event, turnNumber) {
     const last = bloc.events?.[event.id];
     if (last !== undefined && turnNumber - last < model.rules.events.cooldown) return 0;
     if (event.regimes.length && !event.regimes.includes(bloc.regime)) return 0;
     if (!event.when.every(condition => holds(condition, bloc.values))) return 0;
+    if (event.options.some(({ proposes }) => proposes && !canPropose(bloc, model, proposes))) return 0;
     return clamp01(evaluate(event.chance, bloc.values));
 }
 
@@ -269,9 +274,14 @@ function setOff(bloc, model, entry) {
 }
 
 // The government's answer to the dilemma waiting, in place on the bloc: what the option
-// does sets off, and the dilemma waits no more.
+// does sets off, the claim it proposes, if it does, is on its way to the vote, and the dilemma
+// waits no more.
 function takeChoice(bloc, model, option) {
     setOff(bloc, model, option);
+    if (option.proposes) {
+        const { id, statute } = model.claimById.get(option.proposes);
+        bloc.laws.push({ key: statute, to: id, turnsLeft: lawTurnsOf(bloc, model, statute) });
+    }
     bloc.dilemma = null;
 }
 
@@ -286,6 +296,13 @@ function fadeEvents(bloc, model) {
 
 // What is different under the bloc's regime (rules.json regimes rule, model.js).
 const ruleOf = (bloc, model) => model.regimeById.get(bloc.regime).rule;
+
+// The iggy that plays a part in the bloc (model.js ROLES), by its id: the one whose regime is in
+// force, or the one whose regime was before it; null while nobody does. Any other key is itself.
+export function whoIs(bloc, model, key) {
+    if (!ROLES.includes(key)) return key;
+    return model.regimeById.get(key === 'ruler' ? bloc.regime : bloc.lastRegime)?.iggy ?? null;
+}
 
 // What a stance does to an iggy (rules.json stances), or null for none.
 function stanceOf(bloc, model, iggyId) {
@@ -551,6 +568,13 @@ export function claimWait(bloc, model, claimId) {
     };
 }
 
+// Whether a claim could be put to the vote now, but for the capital: one not in force, with no
+// law on its statute on the way, and nothing left to wait for (claimWait).
+function canPropose(bloc, model, claimId) {
+    const { statute } = model.claimById.get(claimId);
+    return bloc.values[claimId] !== 1 && !bloc.laws.some(({ key }) => key === statute) && !claimWait(bloc, model, claimId).turns;
+}
+
 // How far the policies a regime decrees would push an iggy's approval, from where they push it
 // now; nothing for a claim to any other statute, which decrees none.
 export function decreePush(bloc, model, claimId, iggyId) {
@@ -618,6 +642,7 @@ export function carryOut(bloc, model, { key, to }, turnNumber) {
     }
     handOver(bloc, statute, to);
     if (key !== PALACE) return;
+    bloc.lastRegime = bloc.regime;
     bloc.regime = to;
     Object.entries(model.regimeById.get(to).policies).forEach(([id, level]) => setLevel(bloc, id, level, turnNumber));
 }
@@ -652,7 +677,7 @@ function pushesOf(bloc, model) {
     const add = (key, push) => pushes.set(key, (pushes.get(key) || 0) + push);
     model.effects.forEach(effect => {
         const input = effect.inertia ? average(history[effect.fromKey], effect.inertia + 1) : values[effect.fromKey];
-        if (input || !effect.restsAtZero) add(effect.toKey, finite(effect.formula(input)));
+        if (input || !effect.restsAtZero) add(whoIs(bloc, model, effect.toKey), finite(effect.formula(input)));
     });
     const { inside, outside } = model.rules.government;
     model.iggys.forEach(iggy => {
@@ -778,6 +803,7 @@ function foundBloc(profile, model, measure) {
 
     const bloc = {
         regime: profile.regime,
+        lastRegime: null,
         electionsSince: 0,
         government: [],
         values,
@@ -1136,10 +1162,11 @@ export function setStance(world, model, iggyId, stance) {
     return { world: next, error: null };
 }
 
-// The options a dilemma leaves a bloc's government: the ones that are always there, and of
-// those with a claim to a statute (model.js), the one in force's, its holder's own way out.
-export function optionsFor(bloc, event) {
-    return event.options.filter(({ claim }) => !claim || bloc.values[claim] === 1);
+// The options a dilemma leaves a bloc's government: the ones that are always there; of those
+// with a claim to a statute (model.js), the one in force's, its holder's own way out; and of
+// those that propose one, the ones whose claim can still come to a vote.
+export function optionsFor(bloc, model, event) {
+    return event.options.filter(({ claim, proposes }) => (!claim || bloc.values[claim] === 1) && (!proposes || canPropose(bloc, model, proposes)));
 }
 
 // A dilemma's answer: the government chooses one of the options of the dilemma waiting
@@ -1151,7 +1178,7 @@ export function choose(world, model, choiceId) {
     if (world.over) return { world, error: 'over' };
     const event = model.eventById.get(world.bloc.dilemma);
     if (!event) return { world, error: 'none' };
-    const option = optionsFor(world.bloc, event).find(entry => entry.id === choiceId);
+    const option = optionsFor(world.bloc, model, event).find(entry => entry.id === choiceId);
     if (!option) return { world, error: 'unknown' };
     if (option.capital < 0 && -option.capital > world.bloc.capital) return { world, error: 'capital' };
 
@@ -1195,12 +1222,16 @@ function playTurn(world, model, rng, market) {
     values.output = Number.isFinite(measured) && measured > 0 ? measured : bloc.outputLevel;
 
     // Laws whose turns are up pass or fail, with the chance their support gives them.
+    const enacted = [];
     bloc.laws = bloc.laws.filter(law => {
         law.turnsLeft -= 1;
         if (law.turnsLeft > 0) return true;
         const { key, to } = law;
         const passed = rng.next() < lawPassChance(bloc, model, key, to);
-        if (passed) carryOut(bloc, model, law, world.turn + 1);
+        if (passed) {
+            carryOut(bloc, model, law, world.turn + 1);
+            enacted.push(key);
+        }
         report(passed ? 'law-passed' : 'law-failed', { key, to });
         return false;
     });
@@ -1308,9 +1339,10 @@ function playTurn(world, model, rng, market) {
         return fall('revolution', situation.id);
     }
 
-    // Events: at most one a turn, each at its chance (rollEvent). What it does sets off at
-    // once, and a dilemma waits for the government's choice (choose) until the next turn.
-    const event = rollEvent(world, model, rng);
+    // Events: at most one a turn, the one that follows a statute handed over this turn, or else
+    // each at its chance (rollEvent). What it does sets off at once, and a dilemma waits for the
+    // government's choice (choose) until the next turn.
+    const event = model.events.find(({ follows }) => enacted.includes(follows)) ?? rollEvent(world, model, rng);
     if (event) {
         setOff(bloc, model, event);
         bloc.events[event.id] = world.turn + 1;

@@ -1326,7 +1326,7 @@ async function checkModel() {
         error('model', `src/engine could not be loaded, so ${dir} was not checked: ${e.message}`);
         return;
     }
-    const { compileFormula, createModel, MODEL_FILES, DERIVED_KEYS, ELECTIONS, MEASURES, PALACE } = engine;
+    const { compileFormula, createModel, MODEL_FILES, DERIVED_KEYS, ELECTIONS, MEASURES, PALACE, ROLES } = engine;
     const errorsBefore = errors.length;
 
     const files = {};
@@ -1519,6 +1519,7 @@ async function checkModel() {
             if (!isObject(regime)) return;
             if (kinds.get(regime.id) === 'claim') regimeIds.add(regime.id);
             if (typeof regime.desc !== 'string' || !regime.desc.trim()) warn('model', `${at}: has no desc, so the palace's details do not say what it is like`);
+            if (typeof regime.leaves !== 'string' || !regime.leaves.trim()) warn('model', `${at}: has no leaves, so it says nothing as it makes way for another`);
             if (typeof regime.claim !== 'string' || !regime.claim.trim()) error('model', `${at}: needs a claim, what the palace turns into under it, as its name there`);
             else if (/^the\s/i.test(regime.claim)) warn('model', `${at}: its claim "${regime.claim}" starts with "The", as only a statute's name does`);
             else if (regime.claim === regime.name) warn('model', `${at}: its claim is its own name again, so the palace says no more than the top bar does`);
@@ -1820,9 +1821,11 @@ async function checkModel() {
     // and its money and capital come at once. A dilemma's options do the same once chosen,
     // and an undecided government takes its default option, which can take no capital. An
     // option with a claim to a statute is its holder's own way out, there only while that
-    // claim is in force (world.js optionsFor), so it cannot be the default. An event's
-    // effects, and an option's, are pushes like effects.json's, so they count as what reads
-    // its key and what pushes a stat or iggy.
+    // claim is in force (world.js optionsFor), and one that proposes a claim puts it to the
+    // vote, there only while that can be done, so neither can be the default. One that follows
+    // a statute comes as it is handed over, by no chance. An event's effects, and an option's,
+    // are pushes like effects.json's, so they count as what reads its key and what pushes a
+    // stat or iggy; one can be on a part to play too (model.js ROLES).
     const checkOutcome = (entry, at, quiet) => {
         if (entry.lasts !== undefined && !(Number.isInteger(entry.lasts) && entry.lasts >= 1)) {
             error('model', `${at}: lasts must be a whole number of turns, 1 or more`);
@@ -1836,8 +1839,8 @@ async function checkModel() {
         } else {
             Object.entries(entry.effects ?? {}).forEach(([toKey, push]) => {
                 const toKind = kinds.get(toKey);
-                if (toKind !== 'stat' && toKind !== 'iggy') {
-                    error('model', `${at}: effects names "${toKey}", which is not a stat or an iggy`);
+                if (toKind !== 'stat' && toKind !== 'iggy' && !ROLES.includes(toKey)) {
+                    error('model', `${at}: effects names "${toKey}", which is not a stat, an iggy or a part to play (${ROLES.join(', ')})`);
                 } else if (!isNumber(push)) {
                     error('model', `${at}: effects.${toKey} must be a number, its push`);
                 } else if (push === 0) {
@@ -1845,7 +1848,7 @@ async function checkModel() {
                 } else {
                     if (Math.abs(push) > 1) warn('model', `${at}: effects.${toKey} pushes by more than the whole 0 to 1 range`);
                     pushes += 1;
-                    pushedKeys.add(toKey);
+                    if (!ROLES.includes(toKey)) pushedKeys.add(toKey);
                     if (typeof entry.id === 'string') readKeys.add(entry.id);
                 }
             });
@@ -1857,7 +1860,13 @@ async function checkModel() {
     events.forEach((event, index) => {
         if (!isObject(event)) return;
         const at = label('events', index, event);
-        if (event.chance === undefined) {
+        if (event.follows !== undefined) {
+            if (kinds.get(event.follows) !== 'statute') error('model', `${at}: follows "${event.follows}", which is not a statute`);
+            else if (events.findIndex(entry => entry?.follows === event.follows) < index) warn('model', `${at}: follows "${event.follows}", as an event before it does, which alone comes as it is handed over`);
+            ['chance', 'when', 'regimes'].filter(field => event[field] !== undefined).forEach(field => {
+                warn('model', `${at}: has a ${field}, but it follows a statute, so it comes whenever that is handed over`);
+            });
+        } else if (event.chance === undefined) {
             warn('model', `${at}: has no chance, so it never happens`);
         } else {
             checkRule(event.chance, `${at} chance`);
@@ -1895,17 +1904,21 @@ async function checkModel() {
         if (event.good !== undefined && typeof event.good !== 'boolean') error('model', `${at}: good must be true or false`);
         if (event.options !== undefined && !Array.isArray(event.options)) error('model', `${at}: options must be a list`);
         const options = optionsOf(event);
-        // The options that are there whoever holds what.
-        const always = options.filter(option => isObject(option) && option.claim === undefined);
+        // The options that are there whoever holds what, and whatever can come to a vote.
+        const always = options.filter(option => isObject(option) && option.claim === undefined && option.proposes === undefined);
         // A dilemma's own effects are optional: what it does may lie in its options alone.
         checkOutcome(event, at, options.length > 0);
-        if (options.length && !always.length) error('model', `${at}: each of its options is a claim's, so an undecided government has none to take; it needs one that is always there`);
+        if (options.length && !always.length) error('model', `${at}: each of its options is a claim's, or proposes one, so an undecided government has none to take; it needs one that is always there`);
         else if (options.length === 1) warn('model', `${at}: a dilemma with a single option leaves nothing to choose; give it another, or make it an event with no options`);
         options.forEach((option, optionIndex) => {
             if (!isObject(option)) return;
             const where = optionLabel(at, optionIndex, option);
             if (option.default !== undefined && typeof option.default !== 'boolean') error('model', `${where}: default must be true or false`);
             checkOutcome(option, where, false);
+            if (option.proposes !== undefined) {
+                if (kinds.get(option.proposes) !== 'claim') error('model', `${where}: proposes "${option.proposes}", which is not a claim to a statute`);
+                if (option.default === true) error('model', `${where}: it puts "${option.proposes}" to the vote, so it cannot be the default, which an undecided government takes`);
+            }
             if (option.claim === undefined) return;
             const holder = holderOf.get(option.claim);
             if (kinds.get(option.claim) !== 'claim') error('model', `${where}: "${option.claim}" is not a claim to a statute`);
@@ -1942,6 +1955,11 @@ async function checkModel() {
     statutes.forEach(statute => {
         if (kinds.get(statute?.id) !== 'statute' || claimsOf(statute).some(claim => askedOf.has(claim?.id))) return;
         warn('model', `statute "${statute.id}" has no dilemma of its own (one with an option for each of its claims), so nothing that happens to the bloc asks who holds it`);
+    });
+    // Every regime has a dilemma in which its iggy asks for it, once it can be put to the vote.
+    const proposed = new Set(events.flatMap(optionsOf).filter(isObject).map(option => option.proposes));
+    regimeIds.forEach(id => {
+        if (!proposed.has(id)) warn('model', `regime "${id}" has no dilemma that proposes it, so its iggy never asks for the palace`);
     });
     // And every affy's zealots, who can overthrow the government while they are out, bring
     // a dilemma that reads their situation, so it has an answer to them.
@@ -1988,7 +2006,7 @@ async function checkModel() {
         if (typeof text !== 'string') return;
         for (const match of text.matchAll(/\{([^}]*)\}/g)) {
             const key = match[1];
-            if (WORD_MARKS.includes(key) || kinds.has(key)) continue;
+            if (WORD_MARKS.includes(key) || ROLES.includes(key) || kinds.has(key)) continue;
             warn('model', `${at}: its desc names {${key}}, which is no key, so the mark shows as it is`);
         }
     };
@@ -2004,6 +2022,7 @@ async function checkModel() {
     checkMarks(palace?.desc, `${rulesAt} palace`);
     (Array.isArray(regimes) ? regimes : []).forEach((regime, index) => {
         checkMarks(regime?.desc, `${rulesAt} regimes[${index}]`);
+        checkMarks(regime?.leaves, `${rulesAt} regimes[${index}] leaves`);
         checkMarks(regime?.rule?.desc, `${rulesAt} regimes[${index}] rule`);
     });
 
