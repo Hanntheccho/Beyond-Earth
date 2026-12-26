@@ -139,6 +139,76 @@
           "effects": { "separatism": -0.1, "authority": -0.1 }
         }
       ]
+    },
+    {
+      "id": "guns",
+      "name": "The Guns",
+      "desc": "Who carries them, and in whose name.",
+      "claims": [
+        {
+          "id": "garrisons",
+          "iggy": "military",
+          "name": "Garrisons",
+          "desc": "One uniform in every town, and every town pays for the cloth.",
+          "effects": { "separatism": -0.1, "economy": -0.05 }
+        },
+        {
+          "id": "securityFirms",
+          "iggy": "corporations",
+          "name": "Security Firms",
+          "desc": "Trade is safe, help comes within minutes, and the law comes with a logo.",
+          "effects": { "economy": 0.05, "corporatePower": 0.1 }
+        },
+        {
+          "id": "workersGuards",
+          "iggy": "syndicates",
+          "name": "Workers' Guards",
+          "desc": "Armbands at the factory gates, and a brawl for every strikebreaker the company sends.",
+          "effects": { "corporatePower": -0.1, "order": -0.1 }
+        },
+        {
+          "id": "sheriffs",
+          "iggy": "elites",
+          "name": "Sheriffs",
+          "desc": "Quiet roads, a jail in every county, and a border wherever two of them meet.",
+          "effects": { "order": 0.1, "separatism": 0.1 }
+        }
+      ]
+    },
+    {
+      "id": "airwaves",
+      "name": "The Airwaves",
+      "desc": "Who tells the news.",
+      "claims": [
+        {
+          "id": "pressReleases",
+          "iggy": "bureaucrats",
+          "name": "Press Releases",
+          "desc": "The same good news in every member, and no shortage has ever been reported.",
+          "effects": { "separatism": -0.1, "welfare": -0.1 }
+        },
+        {
+          "id": "pirateRadios",
+          "iggy": "displaced",
+          "name": "Pirate Radios",
+          "desc": "They say where the bread is, who is hiding it, and which member it was meant for.",
+          "effects": { "welfare": 0.1, "separatism": 0.1 }
+        },
+        {
+          "id": "eveningPrayers",
+          "iggy": "faithful",
+          "name": "Evening Prayers",
+          "desc": "The government is blessed every night at nine, between two words from the sponsors.",
+          "effects": { "authority": 0.1, "corporatePower": 0.1 }
+        },
+        {
+          "id": "factCheckers",
+          "iggy": "technocrats",
+          "name": "Fact Checkers",
+          "desc": "They began with the adverts, and have now reached the government's speeches.",
+          "effects": { "corporatePower": -0.1, "authority": -0.1 }
+        }
+      ]
     }
   ]
 }

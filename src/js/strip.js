@@ -1,9 +1,9 @@
 // strip.js - Strips (.factsheet-strip, factsheet.css): a whole split into its parts, in one
 // line, in the fact sheets (factsheet.js): the bloc's people among the affys, all the
 // clout among the iggys, and a law's vote among them. Each part is as wide as its
-// share of the whole, by its icon, or two side by side, unless it is too small for them, over
-// the color of what it means. A strip that stays on show as its parts change eases them from
-// where they are to their new places (easeStrip); with reduced motion, they are there at once.
+// share of the whole, by its icon, unless it is too small for one, over the color of what it
+// means. A strip that stays on show as its parts change eases them from where they are to
+// their new places (easeStrip); with reduced motion, they are there at once.
 import { element, iconImage } from './elements.js';
 import { motionPreference } from './motion.js';
 
@@ -45,13 +45,11 @@ export function setPart(part, { share, depth, tone = '', title, figure = '', ord
     part.classList.toggle('has-figure', Boolean(figure));
 }
 
-// A part of a strip, made of node, a key or not: its color, and on it, its icon, or a list of
-// two, and the figure that can take their place; look: what it shows (setPart).
+// A part of a strip, made of node, a key or not: its color, and on it, its icon, and the
+// figure that can take the icon's place; look: what it shows (setPart).
 export function stripPart(node, icon, look) {
-    const icons = [icon].flat();
     node.classList.add('factsheet-strip-part');
-    node.classList.toggle('has-two', icons.length > 1);
-    node.append(element('span', 'factsheet-strip-color'), ...icons.map(path => iconImage(path)), element('span', 'factsheet-strip-figure'));
+    node.append(element('span', 'factsheet-strip-color'), iconImage(icon), element('span', 'factsheet-strip-figure'));
     setPart(node, look);
     return node;
 }

@@ -151,9 +151,6 @@
     height: 1.4em;
     object-fit: contain;
 }
-/* Two icons stand side by side, the first one saying whose the second is. */
-.factsheet-strip-part.has-two > img { translate: .95em 0; }
-.factsheet-strip-part.has-two > img:first-of-type { translate: -.95em 0; }
 .factsheet-strip-figure { color: var(--clr-body); }
 .factsheet-strip-part:is(.is-small, .has-figure) > img,
 .factsheet-strip-part:not(.has-figure) > .factsheet-strip-figure { opacity: 0; }
@@ -171,6 +168,8 @@ button.factsheet-strip-part:is(:hover, :focus-visible, .is-open),
 }
 .factsheet-strip-part.is-held > img { filter: invert(1); }
 .light-theme .factsheet-strip-part.is-held > img { filter: none; }
+/* A regime that no iggy claims is fainter than one that only is out of reach. */
+.factsheet-strip-part.is-unclaimed:not(.is-held) > img { opacity: .35; }
 /* A vote's has a mark across it that always stands in the middle, on purpose, though the gaps
    between the parts can put half of the vote a touch to its side. */
 .factsheet-strip.has-middle::after {

@@ -72,7 +72,8 @@
 //                                                 from 1; 0 for one not in force
 //   claimOf(bloc, model, id)                      -> the claim in force of a statute
 //   claimWait(bloc, model, claimId)               -> { missing, turns, share }: what a claim
-//                                                 still takes before a law can bring it in
+//                                                 still takes before a law can bring it in;
+//                                                 null for one that no iggy makes
 //   decreePush(bloc, model, claimId, iggyId)      -> how far what a regime decrees would push
 //                                                 an iggy's approval
 //   carryOut(bloc, model, law, turnNumber)        puts a law in force, in place on the bloc
@@ -509,16 +510,18 @@ function turnsHeld(bloc, claimId) {
 
 // What a claim still takes before a law can bring it in: { missing, turns, share }. Only the
 // palace's take anything: a regime can be put to the vote once its iggy has held all else it
-// claims for as many turns as the palace's hold. missing: the other statutes it claims and does
-// not hold, by id; turns: how many more turns it has to hold them all, none once it is ready;
-// and share: how far it has come, from 0 to 1, each of them counting by how long it has held it.
+// claims for as many turns as the palace's hold. missing: how many of those statutes it does not
+// hold; turns: how many more turns it has to hold them all, none once it is ready; and share:
+// how far it has come, from 0 to 1, each of them counting by how long it has held it. Null for a
+// regime that no iggy claims, which never comes to a vote.
 export function claimWait(bloc, model, claimId) {
     const { iggy, statute } = model.claimById.get(claimId);
+    if (!iggy) return null;
     const { hold } = model.statuteById.get(statute);
     const others = !hold ? [] : model.statutes.flatMap(({ claims }) => claims).filter(claim => claim.iggy === iggy && claim.statute !== statute);
     const held = others.map(({ id }) => Math.min(hold, turnsHeld(bloc, id)));
     return {
-        missing: others.filter(({ id }) => bloc.values[id] !== 1).map(claim => claim.statute),
+        missing: others.filter(({ id }) => bloc.values[id] !== 1).length,
         turns: held.length ? hold - Math.min(...held) : 0,
         share: held.length ? held.reduce((sum, turns) => sum + turns, 0) / (hold * held.length) : 1
     };
@@ -1125,7 +1128,7 @@ function playTurn(world, model, rng, market) {
     // Remember the values the turn starts from, for the effects that read with inertia, and to
     // tell how long each claim has been in force. An iggy that has now held all else it claims
     // for long enough can have its regime put to the vote (claimWait).
-    const outOfReach = model.regimes.filter(({ id }) => id !== bloc.regime && claimWait(bloc, model, id).turns);
+    const outOfReach = model.regimes.filter(({ id }) => id !== bloc.regime && claimWait(bloc, model, id)?.turns);
     Object.entries(history).forEach(([key, past]) => {
         past.push(values[key]);
         if (past.length > (model.memory.get(key) ?? 0)) past.shift();

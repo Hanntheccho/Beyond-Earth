@@ -184,8 +184,8 @@ function whatLiesAhead(danger) {
     });
     // A regime whose iggy holds all else it claims, and only has to go on holding it for a while.
     model.regimes.forEach(({ id, iggy }) => {
-        const { missing, turns } = claimWait(bloc, model, id);
-        if (!turns || missing.length || id === bloc.regime) return;
+        const { missing, turns } = claimWait(bloc, model, id) ?? {};
+        if (!turns || missing || id === bloc.regime) return;
         const chance = percent(lawPassChance(bloc, model, PALACE, id));
         rows.push({
             turns, text: keyMark(game, blocKey, id), stands: chance, isBad: false,

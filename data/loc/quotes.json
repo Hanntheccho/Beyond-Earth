@@ -162,7 +162,7 @@
     {
         "text": "The sky above the port was the color of television, tuned to a dead channel.",
         "by": "William Gibson",
-        "on": ["poiNSA004"]
+        "on": ["deadAir", "poiNSA004"]
     },
     {
         "text": "The fault, dear Brutus, is not in our stars, but in ourselves.",
@@ -368,6 +368,11 @@
         "text": "When the well's dry, we know the worth of water.",
         "by": "Benjamin Franklin",
         "on": ["dayZero"]
+    },
+    {
+        "text": "But who will guard the guards themselves?",
+        "by": "Juvenal",
+        "on": ["borrowedUniforms"]
     }
 ]
 
