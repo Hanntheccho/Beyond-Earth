@@ -1,7 +1,7 @@
 [
     {
         "text": "Last one to die, Please turn off the light.",
-        "by": "Unknown",
+        "by": "Graffiti in Children of Men",
         "on": ["poiNAU006"]
     },
     {
@@ -11,7 +11,7 @@
     },
     {
         "text": "There all joints are so frail but the lands are enormous, there all trains were derailed to make room for the columns. Some words are for kitchens, and some for street corners. There eagles were ditched in favor of broilers, and even when kissing, I follow drill orders.",
-        "by": "Unknown",
+        "by": "Ilya Kormiltsev",
         "on": ["poiSLA003"]
     },
     {
@@ -186,18 +186,18 @@
     },
     {
         "text": "Innocence, once lost, can never be regained. Darkness, once gazed upon, can never be lost.",
-        "by": "Unknown",
+        "by": "John Milton, attributed",
         "on": ["sealedArchive"]
     },
     {
         "text": "I have gazed from the towers of Beijing and dived to the depths of old New York. Were they so very different then? The sea calls us to join it.",
-        "by": "Unknown",
-        "on": ["poiCHI002"]
+        "by": "Daoming Sochua",
+        "on": ["poiCHI002", "poiCHI010"]
     },
     {
         "text": "Our home is beneath the waves, our families are gone, and the future is a void that stretches across the horizon. At least our youth was merry.",
-        "by": "Unknown",
-        "on": ["refugeeFlotilla"]
+        "by": "Dyzek Bazinsz",
+        "on": ["refugeeFlotilla", "poiGER012"]
     },
     {
         "text": "The network node is the antithesis of the Golden Ages. Its purpose is not to enhance global communication, but to wall off entire countries. It does not democratize information, but attaches a price tag to propaganda. It does not bring people closer together. It pushes them further apart.",
@@ -206,18 +206,18 @@
     },
     {
         "text": "Even in our darkest hour, as the world itself falls around us, we hope, we believe, that at the end of this tunnel there will be light, and that light lies in the stars.",
-        "by": "Unknown",
-        "on": ["faithHealers"]
+        "by": "Frederico Watanabe",
+        "on": ["faithHealers", "poiBRA012"]
     },
     {
         "text": "Humanity will end just like it started, with a rock to the back of the head.",
-        "by": "Unknown",
-        "on": ["poiNAU015"]
+        "by": "Antony Beaton",
+        "on": ["poiNAU015", "poiNAU016"]
     },
     {
         "text": "Every animal has a predator, and Earth has one too, known as Humanity.",
-        "by": "Unknown",
-        "on": ["turnedRiver"]
+        "by": "Lucio Ximenes",
+        "on": ["turnedRiver", "poiBRA010"]
     },
     {
         "text": "I planted one seed in the ash of Punjab. Not so that it would feed me, but so that someone would remember how.",
