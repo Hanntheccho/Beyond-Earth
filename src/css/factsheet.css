@@ -681,6 +681,13 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 }
 .factsheet-chip,
 .factsheet-effects-fade { white-space: nowrap; }
+/* One that is a key opens what it names, which is underlined while it is pointed at, as an entry's
+   name is. */
+button.factsheet-chip { width: 100%; }
+button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
 .factsheet-effects-fade { margin-left: auto; }
 
 /* ------------------------------------------------------------- flows */

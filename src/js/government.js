@@ -21,7 +21,6 @@ export const GOVERNMENT_SECTIONS = ['government', 'stats', 'affys', 'situations'
 
 const view = document.getElementById('government-view');
 const sheet = view?.querySelector('[data-government-sheet]');
-const body = view?.querySelector('.view-window-body');
 let shownOver = false;
 
 // The sections folded away stay so between visits, under this key (storage.js).
@@ -35,11 +34,8 @@ const shown = sheet ? renderFactsheet(sheet, null, { sections: GOVERNMENT_SECTIO
 // a situation that has ended, it stays at the section.
 export function showGovernmentSection(section, id = null) {
     openView('government');
-    shown?.open(section);
     queueMicrotask(() => {
-        const node = sheet?.querySelector(`[data-section="${CSS.escape(section)}"]`);
-        if (!body || !node) return;
-        body.scrollTop += node.getBoundingClientRect().top - body.getBoundingClientRect().top;
+        shown?.show(section);
         if (id) shown?.show(section, id);
     });
 }

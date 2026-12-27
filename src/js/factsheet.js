@@ -90,7 +90,8 @@
 // the statutes and the policies all have one shape (entry). What moves what is drawn rather
 // than told: a flow has the thing's icon in the middle, with links that run into it from what
 // moves it, and out of it to what it moves (flow), as the market links of a bloc or a corp do
-// in the market window (feed-panels.js). The iggys' section is live (LIVE_PARTS): made once
+// in the market window (feed-panels.js); a press on a name in it opens that in its own section,
+// where the sheet has one (KIND_SECTIONS). The iggys' section is live (LIVE_PARTS): made once
 // and kept across the sheet's renders, so the strip of the clout moves from turn to turn; the
 // rest are made anew on every render. A number's change is how far it moved last turn, as in
 // the top bar, or what the next one adds; its sparkline runs over the turns played so far, as
@@ -127,6 +128,14 @@ export const SECTIONS = ['event', 'government', 'stats', 'affys', 'situations', 
 // sections (government.js GOVERNMENT_SECTIONS), in the same order, each brought down to how
 // the bloc stands.
 export const POI_SECTIONS = ['government', 'stats', 'affys', 'situations', 'iggys', 'statutes'];
+
+// The section that lists each kind of key (model.js kinds); and for the numbers the engine works out,
+// which are listed nowhere but for the undecided, the one that explains each, as the top bar has it
+// (top-bar.js).
+const KIND_SECTIONS = {
+    stat: 'stats', situation: 'situations', event: 'events', choice: 'events', iggy: 'iggys', claim: 'statutes', policy: 'policies'
+};
+const DERIVED_SECTIONS = { neutrality: 'affys', legitimacy: 'iggys', popularity: 'iggys', debt: 'budget', output: 'budget' };
 
 // An iggy leans toward an affy once its ideology toward it reaches this.
 const LEANING = 0.15;
@@ -245,7 +254,7 @@ function titled(title, ...content) {
 // Everything the bloc sections share: the bloc, its names, its past, and how it shows. The
 // bloc played is live; any other is as a game with it starts (game.starts), with no past. A
 // preview (isPreview) shows how either stands, and not how it moves.
-function blocContext(blocKey, game, { controls, isPreview }) {
+function blocContext(blocKey, game, { controls, isPreview, opens = () => null }) {
     const { model, world, trail, starts } = game;
     const isPlayer = blocKey === world.blocKey;
     const bloc = isPlayer ? world.bloc : starts.get(blocKey);
@@ -265,6 +274,8 @@ function blocContext(blocKey, game, { controls, isPreview }) {
         // every key it names so (game-news.js).
         mark: key => keyMark(game, blocKey, key),
         marks: text => markKeys(game, blocKey, text),
+        // What a press on a key's name opens in the sheet (renderFactsheet): a function, or null.
+        opens,
         // An amount of the bloc's money, in its currency, and its figure and currency apart.
         money: (amount, signed = false) => formatMoney(game, blocKey, amount, signed),
         moneyParts: (amount, signed = false) => moneyParts(game, blocKey, amount, signed),
@@ -462,11 +473,11 @@ function shareOf({ model, bloc }, policyId, key, level) {
 // One push, as the sheet shows it: the key at its other end, with its name and its icon in
 // the bloc (keyName, game-news.js); push, how far all of it goes; its tone, what that means
 // for what it pushes, by that one's trend (toneOf); and level, how much of it there is now,
-// from 0 to 1, for one that pushes. The output, the one key with no icon, goes by the blocs',
-// as it does in the market window.
+// from 0 to 1, for one that pushes; and open, what a press on its name opens, if anything. The
+// output, the one key with no icon, goes by the blocs', as it does in the market window.
 function pushOf(ctx, key, push, trend, level) {
     const { name, icon } = keyName(ctx.game, ctx.blocKey, key);
-    return { key, name, icon: icon ?? kindIcon('bloc'), push, tone: toneOf(push, trend), level };
+    return { key, name, icon: icon ?? kindIcon('bloc'), push, tone: toneOf(push, trend), level, open: ctx.opens(key) };
 }
 
 // What more of a key pushes, through the effects that read it (model.js outgoing): the
@@ -517,11 +528,14 @@ function moversOf(ctx, key, trend = 'positive') {
 
 // A chip: the icon and name of what is at a push's other end, and an arrow for the way the
 // push goes, up or down, doubled when that is far (STRONG_PUSH), in the color of what it
-// means: good news, bad news, or neither.
-function effectChip({ icon, name, push, tone }) {
+// means: good news, bad news, or neither. It is a key where the sheet has what it names (open).
+function effectChip({ key: id, icon, name, push, tone, open }) {
     const chip = iconed(icon, element('span', 'factsheet-chip-name', name), `factsheet-chip is-${tone}`);
     chip.append(element('span', '', (push > 0 ? '↑' : '↓').repeat(Math.abs(push) >= STRONG_PUSH ? 2 : 1)));
-    return chip;
+    if (!open) return chip;
+    const opener = key(`${chip.className} btn-plain`, `chip:${id}`, open);
+    opener.append(...chip.childNodes);
+    return opener;
 }
 
 // The lines of what an event does: a line of chips each, with no name, as the icons tell
@@ -563,9 +577,10 @@ function flowArm(side, { pushes, into = false, label }, chipOf) {
     const gap = Math.min(LINK_GAP, HUB_ROWS / pushes.length) * LINK_ROW;
     const [atName, atHub] = side === 'left' ? [0, LINK_WIDTH] : [LINK_WIDTH, 0];
     inOrder(pushes).forEach((item, index) => {
-        const chip = chipOf(item);
-        chip.setAttribute('role', 'listitem');
-        names.append(chip);
+        const row = element('div');
+        row.setAttribute('role', 'listitem');
+        row.append(chipOf(item));
+        names.append(row);
         const ends = [[atName, (index + 0.5) * LINK_ROW], [atHub, height / 2 + (index - (pushes.length - 1) / 2) * gap]];
         const [[fromX, fromY], [toX, toY]] = into ? ends : ends.reverse();
         const path = `M${fromX},${fromY} C${LINK_WIDTH / 2},${fromY} ${LINK_WIDTH / 2},${toY} ${toX},${toY}`;
@@ -2242,9 +2257,9 @@ const LIVE_PARTS = { iggys: iggysPart };
 //   isPreview    true for a preview of a bloc: how it stands, at a glance, and no more
 //   foldedKey    where the sections folded away are kept between visits (storage.js), if
 //                they are
-// Returns { stop, open, show }: stop() ends the updates, open(section) unfolds a section that is
-// folded away, for what is about to show it, and show(section, id) does too, then opens what is
-// under the line of an id in it, such as a situation's, and brings it into sight.
+// Returns { stop, show }: stop() ends the updates, and show(section, id) unfolds a section, if it is
+// folded away, then opens what is under the line of an id in it, such as a situation's, and brings
+// it into sight, or without one, scrolls to where the section starts.
 export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls = false, isPreview = false, foldedKey = null } = {}) {
     let game = null;
     let queued = false;
@@ -2253,11 +2268,6 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     // the timer of the render that then waits.
     let showMove = null;
     let waiting = 0;
-    const open = section => {
-        if (!view.folded.delete(section)) return;
-        view.remember();
-        view.folds.get(section)?.(true);
-    };
     // What is kept across renders: what the sections made anew keep (MADE), the live
     // sections of the bloc on show (LIVE_PARTS), by section, the ones folded away, and what
     // folds each (foldable), by its id. With it goes what shows a thing of another section (show).
@@ -2266,10 +2276,25 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
         live: new Map(), folds: new Map(),
         folded: new Set(foldedKey ? (readStored(foldedKey) ?? '').split(',').filter(Boolean) : []),
         remember: () => { if (foldedKey) writeStored(foldedKey, [...view.folded].join(',')); },
-        show: (section, id) => {
-            open(section);
-            openById(view.openDetails, id);
+        show: (section, id = null) => {
+            if (view.folded.delete(section)) {
+                view.remember();
+                view.folds.get(section)?.(true);
+            }
+            const isListed = openById(view.openDetails, id);
+            const [box, node] = [scrollerOf(host), host.querySelector(`[data-section="${CSS.escape(section)}"]`)];
+            if (!isListed && box && node) box.scrollTop += node.getBoundingClientRect().top - box.getBoundingClientRect().top;
+            // The focus goes along from what was pressed here, which may go away with what it was in.
+            if (!host.contains(document.activeElement)) return;
+            host.querySelector(`[data-focus-key="${CSS.escape(isListed ? `details:${id}` : `fold:${section}`)}"]`)?.focus({ preventScroll: true });
         }
+    };
+    // What a press on a key's name opens (show), if the sheet has the section it is in, or null: a
+    // claim's is its statute, and an affy, one of the stats, has a section of its own.
+    const opens = key => {
+        const { affys, claimById, kinds } = game.model;
+        const section = affys.includes(key) ? 'affys' : DERIVED_SECTIONS[key] ?? KIND_SECTIONS[kinds.get(key)];
+        return sections.includes(section) ? () => view.show(section, claimById.get(key)?.statute ?? key) : null;
     };
     host.classList.add('factsheet');
     // Its numbers are read closely, so the screen's text glitches leave them alone (glitch.js).
@@ -2281,7 +2306,7 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     function contextNow() {
         const blocKey = blocKeyNow();
         return game && blocKey && (blocKey === game.world.blocKey || game.starts.has(blocKey))
-            ? blocContext(blocKey, game, { controls, isPreview })
+            ? blocContext(blocKey, game, { controls, isPreview, opens })
             : null;
     }
 
@@ -2365,7 +2390,6 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
             clearTimeout(waiting);
             stopGame();
         },
-        open,
         show: view.show
     };
 }
