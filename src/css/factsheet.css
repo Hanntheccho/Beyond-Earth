@@ -864,6 +864,7 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
    filled, in reverse, like a main key. Its name alone, once the dilemma is decided. */
 .factsheet-choice-key {
     --btn-lift: 0;
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -877,6 +878,22 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
     text-align: left;
 }
 .factsheet-choice-price { flex: none; }
+/* They light up, twice, at a press on the turn key while they are on the screen already
+   (events.js). */
+.factsheet-choices.is-calling .factsheet-choice-key:not(:disabled)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    corner-shape: inherit;
+    background-color: var(--clr-body);
+    opacity: 0;
+    pointer-events: none;
+    animation: factsheet-choice-call 450ms ease-in-out 2;
+}
+@keyframes factsheet-choice-call {
+    50% { opacity: .5; }
+}
 .factsheet-choice-key:not(:disabled):is(:hover, :focus-visible) {
     background-color: var(--clr-body);
     color: var(--clr);

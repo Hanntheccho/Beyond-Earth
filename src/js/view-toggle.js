@@ -71,9 +71,11 @@ export function closeViews() {
     Object.keys(views).forEach(id => setViewOpen(id, false));
 }
 
-// Opens a window and brings it in front.
+// Opens a window and brings it in front. Returns whether it was not there already.
 export function openView(id) {
+    const wasThere = isInFront(id);
     setViewOpen(id, true);
+    return !wasThere;
 }
 
 // Closes a window.

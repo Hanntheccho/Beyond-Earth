@@ -94,7 +94,7 @@
 /* Once the government has fallen (body.is-over, end.js), they are rings of hourglasses that have run
    out (--img-over-url, tokens.css), in the color of bad news, the first of them close round the globe,
    and turn as they did. On the turn that brings it (is-falling), they come down out of the dark, to land as the sound
-   of the fall does (sounds.js FALL_SECONDS, SINKING_SECONDS). Of the markers and the signs, only the
+   of the fall does (sounds.js NEWS_SECONDS, SINKING_SECONDS). Of the markers and the signs, only the
    emblem of the bloc that fell is left. */
 .globe-ring { --over-opacity: .55; }
 .light-theme .globe-ring { --over-opacity: .8; }

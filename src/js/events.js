@@ -16,9 +16,18 @@ const view = document.getElementById('event-view');
 const sheet = view?.querySelector('[data-event-sheet]');
 if (sheet) renderFactsheet(sheet, null, { sections: EVENT_SECTIONS, controls: true });
 
-// Opens the event window, in front.
+// Opens the event window, in front, or if it is there already, has a dilemma's answers light up for
+// a moment (is-calling, factsheet.css), as they are what is waited for. Returns whether it opened.
 export function showEvent() {
-    openView('event');
+    if (openView('event')) return true;
+    const answers = sheet?.querySelector('.factsheet-choices');
+    if (answers) {
+        answers.classList.remove('is-calling');
+        void answers.offsetWidth; // restart the animation
+        answers.classList.add('is-calling');
+        answers.scrollIntoView({ block: 'nearest' });
+    }
+    return false;
 }
 
 view?.addEventListener('click', event => {

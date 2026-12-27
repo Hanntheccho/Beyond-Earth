@@ -48,6 +48,9 @@ const [A0, A1, A2] = [27.5, 55, 110];
 const [E1, E2, C3] = [41.2, 82.4, 130.8];
 const B_FLAT1 = 58.3;
 const chord = (gain, seconds, at = 0) => [A1, E2, C3].flatMap(hz => hum(hz, gain, seconds, at, 0.05));
+// The same with its third a half step up, which turns it from dark to warm, for good news alone.
+const C_SHARP3 = 138.6;
+const warmChord = (gain, seconds, at, attack) => [A1, E2, C_SHARP3].flatMap(hz => hum(hz, gain, seconds, at, attack));
 
 // ----------------------------------------------------------------- the sounds
 
@@ -56,9 +59,9 @@ const chord = (gain, seconds, at = 0) => [A1, E2, C3].flatMap(hz => hum(hz, gain
 const STAMP_SECONDS = 0.1;
 // When what rises for a new game lands.
 const LANDING_SECONDS = 0.7;
-// When what a fall brings down gives way, once the turn that brought it has rung out, and how long
-// it sinks before it lands.
-const FALL_SECONDS = 0.7;
+// When what a turn brings is heard, once the turn itself has rung out.
+const NEWS_SECONDS = 0.7;
+// How long what a fall brings down sinks before it lands.
 const SINKING_SECONDS = 1.2;
 
 const SOUNDS = {
@@ -97,9 +100,23 @@ const SOUNDS = {
     // The government falls, on the heels of a turn: a new game's sound the other way round. Its chord
     // gives way, as the notes under it sink back into the deep, and lands there, with a dull bell.
     fall: [
-        ...[E2, C3].flatMap(hz => hum(hz, 0.09, 1.6, FALL_SECONDS, 0.05)),
-        ...hum([A1, A0], 0.3, 3.6, FALL_SECONDS, 0.45, SINKING_SECONDS), ...hum([A2, A1], 0.09, 3, FALL_SECONDS, 0.3, SINKING_SECONDS),
-        ...boom([E2, A0], 0.5, 2.6, FALL_SECONDS + SINKING_SECONDS), ...bell(A2, 0.12, 2.8, FALL_SECONDS + SINKING_SECONDS)
+        ...[E2, C3].flatMap(hz => hum(hz, 0.09, 1.6, NEWS_SECONDS, 0.05)),
+        ...hum([A1, A0], 0.3, 3.6, NEWS_SECONDS, 0.45, SINKING_SECONDS), ...hum([A2, A1], 0.09, 3, NEWS_SECONDS, 0.3, SINKING_SECONDS),
+        ...boom([E2, A0], 0.5, 2.6, NEWS_SECONDS + SINKING_SECONDS), ...bell(A2, 0.12, 2.8, NEWS_SECONDS + SINKING_SECONDS)
+    ],
+    // An event, or a dilemma that waits: two knocks at the door, and a hum left hanging.
+    call: [...blow([110, 62], 0.34, 0.3, NEWS_SECONDS), ...blow([110, 62], 0.4, 0.45, NEWS_SECONDS + 0.24), ...hum(E2, 0.14, 2, NEWS_SECONDS + 0.3, 0.35)],
+    // A crisis begins: a blow, and the ground slides away under it, to the note that fits it least.
+    crisis: [
+        ...blow([E2, A1], 0.36, 0.6, NEWS_SECONDS),
+        ...hum([E2, B_FLAT1], 0.28, 3, NEWS_SECONDS, 0.15, 0.9), ...hum([2 * E2, 2 * B_FLAT1], 0.09, 2.6, NEWS_SECONDS, 0.15, 0.9)
+    ],
+    // A good situation begins: a warm chord swells, and dies away.
+    boon: [...warmChord(0.1, 2.8, NEWS_SECONDS, 0.7)],
+    // An election won: a new game's sound, in short and in warm.
+    elected: [
+        ...hum([A0, A1], 0.24, 0.62, NEWS_SECONDS, 0.5),
+        ...blow([E2, A1], 0.44, 1.4, NEWS_SECONDS + 0.5), ...warmChord(0.1, 3, NEWS_SECONDS + 0.5, 0.05)
     ]
 };
 

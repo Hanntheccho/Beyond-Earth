@@ -9,7 +9,7 @@
 // Whatever else is to change from one turn to the next goes in playTurn() too. A turn
 // played while the views are still tweening the last one makes them go on from where they
 // are. A month passing is heavier than a click: each turn played has its own sound
-// (sounds.js), with another after it if it brings the government down, breaks the signal
+// (sounds.js), with another after it for what it brings (soundNews), breaks the signal
 // everywhere at once (glitch.js glitchTurn), and sweeps a dark band down the screen (.vfx-turn,
 // vfx.css) while the key's icon turns once (is-turning, turn-panel.css); with reduced motion, the
 // sounds alone.
@@ -85,7 +85,20 @@ function playTurn() {
     const outputBefore = playedOutput();
     simulation.tick();
     playGameTurn(outputBefore);
-    if (game?.world.over) playSound('fall');
+    if (game) soundNews();
+}
+
+// What a turn brings is heard after its boom (sounds.js), the weightiest of it alone, so it never
+// piles up: the government's fall, an election won, a crisis that begins, an event or a dilemma, or
+// a good situation that begins.
+function soundNews() {
+    const { model, world } = game;
+    const begins = isGood => world.news.some(({ type, key }) => type === 'situation-started' && Boolean(model.situationById.get(key)?.good) === isGood);
+    if (world.over) playSound('fall');
+    else if (world.news.some(({ type }) => type === 'election-won')) playSound('elected');
+    else if (begins(false)) playSound('crisis');
+    else if (world.news.some(({ type }) => type === 'event')) playSound('call');
+    else if (begins(true)) playSound('boon');
 }
 
 // ----------------------------------------------------------------- the key
@@ -122,8 +135,8 @@ turnKey?.addEventListener('click', () => {
     }
     if (keyState === 'fallen' && performance.now() - fellAt < FALL_PAUSE_MS) return;
     if (keyState === 'waiting') {
-        playSound('open');
-        showEvent();
+        if (showEvent()) playSound('open');
+        else playSound('click');
     } else {
         playSound('close');
         leaveGame();
