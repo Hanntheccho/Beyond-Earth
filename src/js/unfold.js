@@ -29,16 +29,17 @@ export const scrollerOf = node => node.closest('.view-window-body, .tooltip-text
 
 // Keeps a line where it is on the screen (from), whatever opens and shuts round it, or takes it
 // only as far up as it takes to have all of what is under it (node) in sight too, or where that
-// does not fit, to right under its section's title, which sticks at the top. Called with all of it
-// as it will be in the end; returns what leads the line there, by scrolling their box, given how
-// much of the way is done, from 0 to 1.
-function bringAlong(line, node, from) {
+// does not fit, to right under its section's title, which sticks at the top; or to where it is to
+// be, if that is known, so far down the box they scroll in (at). Called with all of it as it will be
+// in the end; returns what leads the line there, by scrolling their box, given how much of the way
+// is done, from 0 to 1.
+function bringAlong(line, node, from, at = null) {
     const scroller = scrollerOf(line);
     if (!scroller) return () => {};
     const title = line.closest('.factsheet-section')?.querySelector(':scope > .title-bar');
     const { top, bottom } = scroller.getBoundingClientRect();
     const height = node.getBoundingClientRect().bottom - line.getBoundingClientRect().top;
-    const way = Math.max(top + (title?.offsetHeight ?? 0), Math.min(from, bottom - height)) - from;
+    const way = (at === null ? Math.max(top + (title?.offsetHeight ?? 0), Math.min(from, bottom - height)) : top + at) - from;
     return share => {
         // The box may move too, as its window opens, or is dragged.
         const moved = scroller.getBoundingClientRect().top - top;
@@ -106,15 +107,16 @@ export function unfold(node, isOpen) {
 }
 
 // Opens a box under a line, and shuts the others, what was open before it, all in one move, which
-// leaves the line where it was pressed, or brings it up with the box (bringAlong).
-export function openUnder(line, node, others = []) {
+// leaves the line where it was pressed, or brings it up with the box, or to where it is to be (at,
+// bringAlong).
+export function openUnder(line, node, others = [], at = null) {
     const top = line.getBoundingClientRect().top;
     // The one that opens goes last, so on each frame it leads the line once the rest have moved.
     const boxes = [...others.filter(box => box.isConnected), node];
     const from = boxes.map(drawn);
     boxes.forEach(box => settle(box, box === node));
     const to = boxes.map(box => (box === node ? whole(box) : SHUT));
-    const along = bringAlong(line, node, top);
+    const along = bringAlong(line, node, top, at);
     if (motionPreference.matches) {
         along(1);
         return;

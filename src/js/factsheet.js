@@ -103,7 +103,7 @@ import {
     iconText, keyMark, keyName, kindIcon, lawMark, lawText, LEGITIMACY, markKeys, measureMark, moneyParts, numberIcon, overthrowName, plainText, POPULARITY,
     regimeMark, revoltMark, stepMark, stepName, SUPPORT, TURN, turnsText, watchedMark
 } from './game-news.js';
-import { detailsOf, element, iconed, iconImage, openById, placeNodes, titleBar, titleInfo } from './elements.js';
+import { detailsOf, element, iconed, iconImage, openById, openNow, placeNodes, shutOpen, titleBar, titleInfo } from './elements.js';
 import { countdown } from './countdown.js';
 import { createGauge } from './gauges.js';
 import { defaultIn, electionAhead, headingNote, headingOf, turnsTo } from './heading.js';
@@ -114,6 +114,7 @@ import { createSparkline, updateSparkline } from './sparkline.js';
 import { readStored, writeStored } from './storage.js';
 import { easeStrip, setPart, stripPart } from './strip.js';
 import { appendSvg } from './svg.js';
+import { motionPreference } from './motion.js';
 import { easeHeight, scrollerOf, settle, unfold } from './unfold.js';
 import { ELECTIONS, PALACE } from '../engine/model.js';
 import {
@@ -128,6 +129,20 @@ export const SECTIONS = ['event', 'government', 'stats', 'affys', 'situations', 
 // sections (government.js GOVERNMENT_SECTIONS), in the same order, each brought down to how
 // the bloc stands.
 export const POI_SECTIONS = ['government', 'stats', 'affys', 'situations', 'iggys', 'statutes'];
+
+// Each section's name and icon, for its title bar, where the government's goes by its bloc's name,
+// and for the key that goes to it (government.js). An event's, alone in its window, has its own.
+export const SECTION_TITLES = {
+    government: { text: 'Government', icon: kindIcon('bloc') },
+    stats: { text: 'Stats', icon: kindIcon('stat') },
+    affys: { text: 'Affys', icon: kindIcon('affy') },
+    situations: { text: 'Situations', icon: kindIcon('situation') },
+    events: { text: 'Events', icon: kindIcon('event') },
+    iggys: { text: 'Iggys', icon: kindIcon('iggy') },
+    statutes: { text: 'Statutes', icon: kindIcon('statute') },
+    policies: { text: 'Policies', icon: kindIcon('policy') },
+    budget: { text: 'Budget', icon: numberIcon('reserves') }
+};
 
 // The section that lists each kind of key (model.js kinds); and for the numbers the engine works out,
 // which are listed nowhere but for the undecided, the one that explains each, as the top bar has it
@@ -699,7 +714,7 @@ function governmentSection(ctx) {
         facts.push({ name: 'Election', text: `in ${turnsText(left)}${honesty ? `, by ${honesty}` : ''}${vote}`, className: isLost ? 'is-negative' : '' });
     }
     if (!fallen) facts.push({ name: regime.name, text: ctx.marks(regime.rule.desc) });
-    const title = ctx.isPreview ? null : { text: ctx.blocName, icon: kindIcon('bloc'), info: regimeMark(model, bloc.regime), isTitle: true };
+    const title = ctx.isPreview ? null : { ...SECTION_TITLES.government, text: ctx.blocName, info: regimeMark(model, bloc.regime), isTitle: true };
     return [titled(title, gaugeRow([
         capitalGauge(ctx),
         reservesGauge(ctx),
@@ -793,7 +808,7 @@ function statsSection(ctx, { openDetails, show }) {
             .map(stat => `${stat.name} ${points(lastMove(stat.id))}`);
         return signed(names, isGood, isGood ? 'rising' : 'falling', `${plural(names.length, 'stat')} ${isGood ? 'better' : 'worse'} than last turn`);
     });
-    return [listed({ text: 'Stats', icon: kindIcon('stat'), info }, 'factsheet-gauges', stats.flatMap(stat => {
+    return [listed({ ...SECTION_TITLES.stats, info }, 'factsheet-gauges', stats.flatMap(stat => {
         const value = bloc.values[stat.id];
         const { state, line, notes: standing } = standingOf(ctx, stat.id);
         const signs = now.filter(({ situation }) => situation.key === stat.id).map(item => signKey(item, id => show('situations', id)));
@@ -882,7 +897,7 @@ function affysSection(ctx, openDetails) {
         tally(zealots, false, false, named, count => `${plural(count, 'affy')} whose zealots may rise`),
         labelled(element('span', '', `${iconMark(affyIcon(leader))}\u00a0${share}\u00a0${SUPPORT}`), `${plainText(ctx.mark(leader))} lead with ${share} support`)
     ];
-    return [titled({ text: 'Affys', icon: kindIcon('affy'), info }, strip, ...boxes)];
+    return [titled({ ...SECTION_TITLES.affys, info }, strip, ...boxes)];
 }
 
 // ----------------------------------------------------------------- situations and events
@@ -1045,7 +1060,7 @@ function situationsSection(ctx, openDetails) {
         return made;
     });
     if (!nodes.length) nodes.push(element('p', 'factsheet-empty', 'None for now'));
-    return [listed({ text: 'Situations', icon: kindIcon('situation'), info }, 'factsheet-entries', nodes)];
+    return [listed({ ...SECTION_TITLES.situations, info }, 'factsheet-entries', nodes)];
 }
 
 // The events the bloc still feels (world.js), until what they do has faded: each event, and
@@ -1061,7 +1076,7 @@ function eventsSection(ctx, openDetails) {
         .sort((a, b) => b.left - a.left);
     if (!felt.length) return [];
     const info = labelled(element('span', '', String(felt.length)), `${plural(felt.length, 'event')} still felt: ${felt.map(({ item }) => item.name).join(', ')}`);
-    return [listed({ text: 'Events', icon: kindIcon('event'), info }, 'factsheet-entries', felt.flatMap(({ item, left }) => {
+    return [listed({ ...SECTION_TITLES.events, info }, 'factsheet-entries', felt.flatMap(({ item, left }) => {
         const turns = Math.max(1, Math.round(left * item.lasts));
         const figure = element('span', 'factsheet-entry-figure');
         figure.append(countdown(turns));
@@ -1255,7 +1270,7 @@ function iggysPart(blocKey, view) {
     strip.setAttribute('aria-label', 'How the clout is split');
     const list = element('div', 'factsheet-entries');
     const note = noteLine({});
-    const node = foldable(titled({ text: 'Iggys', icon: kindIcon('iggy') }, strip, list, note), 'iggys', view);
+    const node = foldable(titled(SECTION_TITLES.iggys, strip, list, note), 'iggys', view);
     let info = titleInfo(null);
     node.querySelector(':scope > .title-bar').append(info);
     const parts = new Map();
@@ -1784,7 +1799,7 @@ function statutesSection(ctx, view) {
             `${ctx.name(id)}: ${names.join(', ')}`
         ))
     ];
-    return [listed({ text: 'Statutes', icon: kindIcon('statute'), info }, 'factsheet-entries', nodes)];
+    return [listed({ ...SECTION_TITLES.statutes, info }, 'factsheet-entries', nodes)];
 }
 
 // ----------------------------------------------------------------- policies
@@ -2014,7 +2029,7 @@ function policiesSection(ctx, view) {
         lawsTally(ctx, model.policyById),
         labelled(element('span', '', `${inForce}/${model.policies.length}`), `${inForce} of ${model.policies.length} policies in force`)
     ];
-    return [listed({ text: 'Policies', icon: kindIcon('policy'), info }, 'factsheet-entries', nodes)];
+    return [listed({ ...SECTION_TITLES.policies, info }, 'factsheet-entries', nodes)];
 }
 
 // ----------------------------------------------------------------- budget
@@ -2109,7 +2124,7 @@ function budgetSection(ctx, view) {
         content.push(list);
         setSide(view.budgetSide);
     }
-    return [titled({ text: 'Budget', icon: numberIcon('reserves'), info }, ...content)];
+    return [titled({ ...SECTION_TITLES.budget, info }, ...content)];
 }
 
 // ----------------------------------------------------------------- event
@@ -2257,10 +2272,15 @@ const LIVE_PARTS = { iggys: iggysPart };
 //   isPreview    true for a preview of a bloc: how it stands, at a glance, and no more
 //   foldedKey    where the sections folded away are kept between visits (storage.js), if
 //                they are
-// Returns { stop, show }: stop() ends the updates, and show(section, id) unfolds a section, if it is
-// folded away, then opens what is under the line of an id in it, such as a situation's, and brings
-// it into sight, or without one, scrolls to where the section starts.
-export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls = false, isPreview = false, foldedKey = null } = {}) {
+//   onDraw       runs each time the sheet has been drawn
+//   onWay        hears whether there is a way back, as that changes
+// Returns { stop, show, back, forget }. stop() ends the updates. show(section, id) unfolds a section,
+// if it is folded away, then opens what is under the line of an id in it, such as a situation's, and
+// brings it into sight, or without one, scrolls to where the section starts; at once with fromAfar,
+// for a press outside the sheet. back() undoes the last of these: what was open then opens, where it
+// was on the screen, or if nothing was, what is open shuts, and the sheet scrolls to where it was.
+// forget() leaves the way back behind.
+export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls = false, isPreview = false, foldedKey = null, onDraw = () => {}, onWay = () => {} } = {}) {
     let game = null;
     let queued = false;
     let stopped = false;
@@ -2268,6 +2288,25 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     // the timer of the render that then waits.
     let showMove = null;
     let waiting = 0;
+    // The way back: where the sheet was at each press that led elsewhere in it (show), the last one
+    // last, each what was open then (openNow, elements.js), if anything, and how far it was scrolled.
+    const way = [];
+    const whereNow = () => ({ ...openNow(view.openDetails), top: scrollerOf(host)?.scrollTop ?? 0 });
+    const forget = () => {
+        way.length = 0;
+        onWay(false);
+    };
+    const scrollTo = (top, isAtOnce = false) => scrollerOf(host)?.scrollTo({ top, behavior: isAtOnce || motionPreference.matches ? 'instant' : 'smooth' });
+    const scrollToSection = (section, isAtOnce) => {
+        const node = host.querySelector(`[data-section="${CSS.escape(section)}"]`);
+        const box = scrollerOf(host);
+        if (node && box) scrollTo(box.scrollTop + node.getBoundingClientRect().top - box.getBoundingClientRect().top, isAtOnce);
+    };
+    const unfoldSection = section => {
+        if (!view.folded.delete(section)) return;
+        view.remember();
+        view.folds.get(section)?.(true);
+    };
     // What is kept across renders: what the sections made anew keep (MADE), the live
     // sections of the bloc on show (LIVE_PARTS), by section, the ones folded away, and what
     // folds each (foldable), by its id. With it goes what shows a thing of another section (show).
@@ -2276,19 +2315,30 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
         live: new Map(), folds: new Map(),
         folded: new Set(foldedKey ? (readStored(foldedKey) ?? '').split(',').filter(Boolean) : []),
         remember: () => { if (foldedKey) writeStored(foldedKey, [...view.folded].join(',')); },
-        show: (section, id = null) => {
-            if (view.folded.delete(section)) {
-                view.remember();
-                view.folds.get(section)?.(true);
-            }
+        show: (section, id = null, { fromAfar = false } = {}) => {
+            way.push(whereNow());
+            onWay(true);
+            unfoldSection(section);
+            if (fromAfar) scrollToSection(section, true);
             const isListed = openById(view.openDetails, id);
-            const [box, node] = [scrollerOf(host), host.querySelector(`[data-section="${CSS.escape(section)}"]`)];
-            if (!isListed && box && node) box.scrollTop += node.getBoundingClientRect().top - box.getBoundingClientRect().top;
+            if (!isListed && !fromAfar) scrollToSection(section);
             // The focus goes along from what was pressed here, which may go away with what it was in.
             if (!host.contains(document.activeElement)) return;
             host.querySelector(`[data-focus-key="${CSS.escape(isListed ? `details:${id}` : `fold:${section}`)}"]`)?.focus({ preventScroll: true });
         }
     };
+    function back() {
+        const now = whereNow();
+        let place = way.pop();
+        // A press that led to where the sheet was already left nothing to undo.
+        while (place && place.id === now.id && Math.abs(place.top - now.top) < 1) place = way.pop();
+        onWay(way.length > 0);
+        if (!place) return;
+        if (place.section) unfoldSection(place.section);
+        if (openById(view.openDetails, place.id, place.at)) return;
+        shutOpen(view.openDetails);
+        scrollTo(place.top);
+    }
     // What a press on a key's name opens (show), if the sheet has the section it is in, or null: a
     // claim's is its statute, and an affy, one of the stats, has a section of its own.
     const opens = key => {
@@ -2354,6 +2404,7 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
         placeNodes(host, nodes);
         if (box) box.scrollTop = top;
         if (focused) host.querySelector(`[data-focus-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+        onDraw();
     }
     function requestRender() {
         if (showMove) {
@@ -2378,6 +2429,7 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     };
 
     const stopGame = subscribeGame(current => {
+        if (current !== game) forget();
         game = current;
         requestRender();
     });
@@ -2390,7 +2442,9 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
             clearTimeout(waiting);
             stopGame();
         },
-        show: view.show
+        show: view.show,
+        back,
+        forget
     };
 }
 

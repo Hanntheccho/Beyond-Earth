@@ -29,6 +29,7 @@ import { createCloseKey } from './tooltips.js';
 import { readStored, writeStored } from './storage.js';
 import { bringToFront, floatingBoxOf } from './front.js';
 import { closeBox } from './closing.js';
+import { backKey, sideKey } from './elements.js';
 import { POI_SECTIONS, renderFactsheet } from './factsheet.js';
 import { regimeMark } from './game-news.js';
 import { newGame, subscribeGame } from './game.js';
@@ -147,9 +148,9 @@ function buildTitle(id, blocKey, popup) {
 
 // A POI's two sides in its text box: the description (story) and the fact sheet (sheet),
 // with an icon key for each, stacked in the popup's left border under its close key
-// (.side-keys, buttons.css). The fact sheet is only made, and kept up to date, once its
-// side is shown. onSide hears of each side shown. Returns the keys' column and what stops
-// the sheet's updates.
+// (.side-keys, buttons.css), over the one that goes back to where the fact sheet was, there only
+// while it can. The fact sheet is only made, and kept up to date, once its side is shown. onSide
+// hears of each side shown. Returns the keys' column and what stops the sheet's updates.
 function buildSides(dataKey, text, story, onSide) {
     const sheet = document.createElement('div');
     sheet.hidden = true;
@@ -159,26 +160,26 @@ function buildSides(dataKey, text, story, onSide) {
     column.setAttribute('role', 'group');
     column.setAttribute('aria-label', 'Popup side');
     let data = null;
-    const keys = SIDES.map(([side, label, icon]) => {
-        const key = document.createElement('button');
-        key.type = 'button';
-        key.className = 'side-key';
-        key.setAttribute('aria-label', label);
-        key.title = label;
-        const image = document.createElement('img');
-        image.src = icon;
-        image.alt = '';
-        key.append(image);
-        key.addEventListener('click', () => show(side));
-        column.append(key);
-        return [side, key];
-    });
+    let hasWay = false;
+    const keys = SIDES.map(([side, label, icon]) => [side, sideKey(label, icon, () => show(side))]);
+    const back = backKey(() => data?.back());
+    const showBack = () => { back.hidden = !hasWay || sheet.hidden; };
+    column.append(...keys.map(([, key]) => key), back);
     function show(side) {
         story.hidden = side !== 'briefing';
         sheet.hidden = side !== 'data';
         keys.forEach(([keySide, key]) => key.setAttribute('aria-pressed', String(keySide === side)));
+        showBack();
         onSide(side);
-        if (side === 'data') data ??= renderFactsheet(sheet, dataKey, { sections: POI_SECTIONS, isPreview: true, foldedKey: POI_FOLDED_STORAGE_KEY });
+        if (side === 'data') {
+            data ??= renderFactsheet(sheet, dataKey, {
+                sections: POI_SECTIONS, isPreview: true, foldedKey: POI_FOLDED_STORAGE_KEY,
+                onWay: is => {
+                    hasWay = is;
+                    showBack();
+                }
+            });
+        }
         text.scrollTop = 0;
         writeStored(POI_SIDE_STORAGE_KEY, side);
     }

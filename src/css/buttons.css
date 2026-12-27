@@ -17,9 +17,11 @@
                    the top of the box's thick left border (the view windows, the
                    options menu, the tooltips and the POI popup).
      .side-key     on a button: an icon alone, as big as the close key, in a .side-keys
-                   column under it; dimmed but while pressed.
+                   column under it; dimmed but while pressed, or while what it goes to is in
+                   sight (.is-in-sight).
      .side-keys    on a container: side keys stacked in a box's thick left border right
-                   under its close key (the POI popup's sides, pois.js).
+                   under its close key (the POI popup's sides, pois.js; the government
+                   window's sections, government.js), and last, the way back (.is-back).
 
    States: aria-pressed="true" (toggles), aria-expanded="true" (buttons that open
    something) and aria-current (the current item of a trail) share one "on" look, so no
@@ -223,9 +225,19 @@
 }
 /* The light theme inverts the icon after it is dimmed, so there it comes out lighter. */
 .light-theme .side-key > img { filter: brightness(var(--side-brightness)) var(--img-filter); }
+/* An icon with no frame of its own, such as a section's, gets one like the others'. */
+.side-key > .is-bare {
+    box-sizing: border-box;
+    padding: calc(var(--border-left) * .08);
+    border: calc(var(--border-left) * .1) solid #fff;
+}
 .side-key:hover,
 .side-key:focus-visible { --side-brightness: .8; }
-.side-key[aria-pressed="true"] { --side-brightness: 1; }
+.side-key:is([aria-pressed="true"], .is-in-sight, .is-back) { --side-brightness: 1; }
+.side-key:disabled {
+    --side-brightness: .31;
+    opacity: 1;
+}
 
 /* ------------------------------------------------------------- containers */
 /* Side keys: a column of side keys in a box's thick left border, right under its close

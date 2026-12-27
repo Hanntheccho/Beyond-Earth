@@ -4,7 +4,7 @@
 // do with them too (ledger.js), and the POIs' popups and tooltips take their titles from here
 // (poi-data.js).
 import { iconText, plainText } from './game-news.js';
-import { openUnder, unfold } from './unfold.js';
+import { openUnder, scrollerOf, unfold } from './unfold.js';
 
 // An element, with its class and its text, in which political capital goes by its icon
 // (CAPITAL, iconText in game-news.js).
@@ -21,6 +21,26 @@ export function iconImage(icon, className = '') {
     image.src = icon;
     image.alt = '';
     return image;
+}
+
+// A side key (.side-key, buttons.css), in the thick left border of a window or a popup: its icon
+// alone, with its name for a tooltip. isBare: the icon has no frame of its own.
+export function sideKey(name, icon, press, { isBare = false } = {}) {
+    const node = element('button', 'side-key');
+    node.type = 'button';
+    node.title = name;
+    node.setAttribute('aria-label', name);
+    node.append(iconImage(icon, isBare ? 'is-bare' : ''));
+    node.addEventListener('click', press);
+    return node;
+}
+
+// The one that goes back to where a sheet was (factsheet.js), there only while it can.
+export function backKey(press) {
+    const node = sideKey('Back to where you were', 'assets/btn/back.svg', press);
+    node.classList.add('is-back');
+    node.hidden = true;
+    return node;
 }
 
 // What comes after an icon, on its line (.icon-name, base.css).
@@ -67,16 +87,18 @@ export function detailsOf(id, openDetails, line, fill, onToggle) {
         if (isOpen && !body.hasChildNodes()) body.append(...fill());
         if (isOpen) openDetails.add(id);
         else openDetails.delete(id);
-        if (isOpen) openIn.set(openDetails, { box, shut: () => set(false) });
+        if (isOpen) openIn.set(openDetails, { id, line, box, shut: () => set(false) });
         else if (openIn.get(openDetails)?.box === box) openIn.delete(openDetails);
         onToggle(isOpen);
     };
-    const open = () => {
-        if (isOpen) return;
-        const before = openIn.get(openDetails);
+    const show = at => {
+        const before = isOpen ? null : openIn.get(openDetails);
         before?.shut();
         set(true);
-        openUnder(line, box, before ? [before.box] : []);
+        openUnder(line, box, before ? [before.box] : [], at);
+    };
+    const open = () => {
+        if (!isOpen) show();
     };
     const toggle = () => {
         if (!isOpen) {
@@ -89,20 +111,36 @@ export function detailsOf(id, openDetails, line, fill, onToggle) {
     box.hidden = !isOpen;
     set(isOpen);
     if (!openers.has(openDetails)) openers.set(openDetails, new Map());
-    openers.get(openDetails).set(id, () => {
-        if (!box.isConnected) return false;
-        if (isOpen) openUnder(line, box);
-        else open();
-        return true;
+    openers.get(openDetails).set(id, at => {
+        if (box.isConnected) show(at);
+        return box.isConnected;
     });
     const refresh = () => body.replaceChildren(...(isOpen ? fill() : []));
     return { box, open, toggle, refresh };
 }
 
 // Opens what a window has under the line of an id, as a press on that line would, or if it is open
-// already, only brings it into sight. Returns whether the window has it, as it may have gone since,
-// like a situation that has ended.
-export const openById = (openDetails, id) => openers.get(openDetails)?.get(id)?.() ?? false;
+// already, only brings it into sight. at: how far down the box it scrolls in its line is to end up,
+// if that is known. Returns whether the window has it, as it may have gone since, like a situation
+// that has ended.
+export const openById = (openDetails, id, at) => openers.get(openDetails)?.get(id)?.(at) ?? false;
+
+// What is open in a window: its id, its section, and how far down the box it scrolls in its line is
+// (at), for openById to bring it back there; or nothing, as while its section is folded away.
+export function openNow(openDetails) {
+    const { id, line } = openIn.get(openDetails) ?? {};
+    if (!line?.offsetParent) return {};
+    const at = line.getBoundingClientRect().top - scrollerOf(line).getBoundingClientRect().top;
+    return { id, section: line.closest('[data-section]')?.dataset.section, at };
+}
+
+// Shuts what is open in a window, if anything.
+export function shutOpen(openDetails) {
+    const open = openIn.get(openDetails);
+    if (!open) return;
+    open.shut();
+    unfold(open.box, false);
+}
 
 // Puts nodes in host, in order: what is not among them leaves, what is in its place already
 // is left alone, and the rest goes in around it.
