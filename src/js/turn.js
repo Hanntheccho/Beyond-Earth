@@ -9,9 +9,10 @@
 // Whatever else is to change from one turn to the next goes in playTurn() too. A turn
 // played while the views are still tweening the last one makes them go on from where they
 // are. A month passing is heavier than a click: each turn played has its own sound
-// (sounds.js), breaks the signal everywhere at once (glitch.js glitchTurn),
-// and sweeps a dark band down the screen (.vfx-turn, vfx.css) while the key's icon turns
-// once (is-turning, turn-panel.css); with reduced motion, the sound alone.
+// (sounds.js), with another after it if it brings the government down, breaks the signal
+// everywhere at once (glitch.js glitchTurn), and sweeps a dark band down the screen (.vfx-turn,
+// vfx.css) while the key's icon turns once (is-turning, turn-panel.css); with reduced motion, the
+// sounds alone.
 //
 // The key says what a press does (KEY_LOOKS): it plays the next turn; while a dilemma
 // waits for the player's choice (game.js), as in Democracy 4, it plays none, and opens the
@@ -84,6 +85,7 @@ function playTurn() {
     const outputBefore = playedOutput();
     simulation.tick();
     playGameTurn(outputBefore);
+    if (game?.world.over) playSound('fall');
 }
 
 // ----------------------------------------------------------------- the key

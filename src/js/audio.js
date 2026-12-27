@@ -2,7 +2,7 @@
 // volume slider in the options menu. Every choice is remembered between visits. sounds.js
 // makes the sounds; which press makes which is here (PRESS_SOUNDS), but for the few that
 // what the press did plays itself, as it alone knows how it came out (playSound): the turn key's
-// (turn.js), a new game or a globe marker's popup (pois.js), a move refused (factsheet.js).
+// and a government's fall (turn.js), a new game or a globe marker's popup (pois.js), a move refused (factsheet.js).
 import { makeSound } from './sounds.js';
 import { readFlag, readPercent, writeFlag, writeStored } from './storage.js';
 

@@ -31,11 +31,12 @@ const blow = (hz, gain, seconds, at = 0) => deep(BLOW_OVERTONES, { hz, gain, sec
 // A boom: a blow that sinks for as long as it lasts.
 const boom = (hz, gain, seconds, at = 0) => deep(BLOW_OVERTONES, { hz, gain, seconds, at, attack: 0.012 });
 // A hum: two deep notes a hair apart, so they slowly beat against each other, with more
-// overtones than a blow, as it has no start to be heard by.
+// overtones than a blow, as it has no start to be heard by. One that slides does so for as long as
+// it lasts, or gets there sooner (slide) and holds as it dies away.
 const HUM_OVERTONES = [[1, 1, 1], [2, 0.65, 0.9], [3, 0.4, 0.8], [4, 0.22, 0.7], [5, 0.1, 0.6]];
 const BEAT_HZ = 1.7;
-const hum = (hz, gain, seconds, at = 0, attack = seconds * 0.3) => [0, BEAT_HZ]
-    .flatMap(apart => deep(HUM_OVERTONES, { hz: [hz].flat().map(pitch => pitch + apart), gain: gain / 2, seconds, at, attack }));
+const hum = (hz, gain, seconds, at = 0, attack = seconds * 0.3, slide = seconds) => [0, BEAT_HZ]
+    .flatMap(apart => deep(HUM_OVERTONES, { hz: [hz].flat().map(pitch => pitch + apart), gain: gain / 2, seconds, at, attack, slide }));
 // A bell: overtones that belong to no one note, the higher ones gone the sooner.
 const BELL_OVERTONES = [[1, 1, 1], [2.4, 0.4, 0.6], [3.9, 0.15, 0.35]];
 const bell = (hz, gain, seconds, at = 0) => deep(BELL_OVERTONES, { hz, gain, seconds, at, attack: 0.01 });
@@ -55,6 +56,10 @@ const chord = (gain, seconds, at = 0) => [A1, E2, C3].flatMap(hz => hum(hz, gain
 const STAMP_SECONDS = 0.1;
 // When what rises for a new game lands.
 const LANDING_SECONDS = 0.7;
+// When what a fall brings down gives way, once the turn that brought it has rung out, and how long
+// it sinks before it lands.
+const FALL_SECONDS = 0.7;
+const SINKING_SECONDS = 1.2;
 
 const SOUNDS = {
     // Any key with no sound of its own.
@@ -88,7 +93,14 @@ const SOUNDS = {
     ],
     // A turn, a month gone by: a low boom that sinks as it fades, with a hum that sinks with
     // it, and a faint bell above both.
-    turn: [...boom([92, 34], 0.56, 1.8), ...hum([92, 34], 0.14, 1.8, 0, 0.16), ...bell(165, 0.035, 1.6, 0.02)]
+    turn: [...boom([92, 34], 0.56, 1.8), ...hum([92, 34], 0.14, 1.8, 0, 0.16), ...bell(165, 0.035, 1.6, 0.02)],
+    // The government falls, on the heels of a turn: a new game's sound the other way round. Its chord
+    // gives way, as the notes under it sink back into the deep, and lands there, with a dull bell.
+    fall: [
+        ...[E2, C3].flatMap(hz => hum(hz, 0.09, 1.6, FALL_SECONDS, 0.05)),
+        ...hum([A1, A0], 0.3, 3.6, FALL_SECONDS, 0.45, SINKING_SECONDS), ...hum([A2, A1], 0.09, 3, FALL_SECONDS, 0.3, SINKING_SECONDS),
+        ...boom([E2, A0], 0.5, 2.6, FALL_SECONDS + SINKING_SECONDS), ...bell(A2, 0.12, 2.8, FALL_SECONDS + SINKING_SECONDS)
+    ]
 };
 
 // ----------------------------------------------------------------- making them
