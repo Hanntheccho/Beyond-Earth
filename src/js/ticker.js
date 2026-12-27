@@ -9,6 +9,7 @@ import { describeNews, formatTurnDate, iconText, keyMark, newsKey, newsSection, 
 import { percent, points, toneOf } from './numbers.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
+import { ease, lerp, TWEEN_MS } from './tween.js';
 
 // ----------------------------------------------------------------- the stats
 
@@ -18,7 +19,7 @@ import { showGovernmentSection } from './government.js';
 // of what that means, and a sparkline of its past (sparkline.js). Each turn puts the ones that
 // moved the most first and starts the line over, at rest for a moment, so what has just changed
 // is read at once; then it scrolls by, round and round, unless it fits whole. The items are
-// persistent, and their numbers tween from one turn to the next. The marquee is driven in JS at
+// persistent, and their numbers tween from one turn to the next (tween.js). The marquee is driven in JS at
 // a constant px/s, so changes in text width never make it jump. It holds still while it is
 // pointed at, so a press lands on the stat it was aimed at; it pauses while the ticker is off
 // screen or hidden, and with reduced motion the line stands still. Once the government has fallen
@@ -31,11 +32,8 @@ import { showGovernmentSection } from './government.js';
 
     const SPEED = 50;       // marquee speed in px per second
     const REST_MS = 4000;   // how long the line stands still as a turn starts it over
-    const DURATION = 700;   // number tween; a turn mid-tween goes on from what is on screen
     const OVER_TIMES = 60;  // more "game over" than fit on any screen
     const TONES = ['positive', 'negative', 'neutrale'];
-    const ease = t => 1 - Math.pow(1 - t, 3);
-    const lerp = (a, b, t) => a + (b - a) * t;
 
     const items = new Map(); // by stat id
     let shown = '';
@@ -115,7 +113,7 @@ import { showGovernmentSection } from './government.js';
         let tweening = false;
         items.forEach(item => {
             if (item.done) return;
-            const progress = motionPreference.matches ? 1 : Math.min(1, (now - item.t0) / DURATION);
+            const progress = motionPreference.matches ? 1 : Math.min(1, (now - item.t0) / TWEEN_MS);
             item.cur = { value: lerp(item.from.value, item.to.value, ease(progress)), change: lerp(item.from.change, item.to.change, ease(progress)) };
             paint(item);
             if (progress < 1) tweening = true; else item.done = true;

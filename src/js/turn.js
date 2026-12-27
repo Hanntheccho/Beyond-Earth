@@ -7,8 +7,8 @@
 // ledgers and the ticker, and the game plays a turn of the bloc played (game.js), which
 // reads how far the market moved its output, and which the POI fact sheets follow.
 // Whatever else is to change from one turn to the next goes in playTurn() too. A turn
-// played while the views are still tweening the last one makes them go on from where they
-// are. A month passing is heavier than a click: each turn played has its own sound
+// played while the views are still tweening the last one (tween.js) makes them go on from where
+// they are. A month passing is heavier than a click: each turn played has its own sound
 // (sounds.js), with another after it for what it brings (soundNews), breaks the signal
 // everywhere at once (glitch.js glitchTurn), and sweeps a dark band down the screen (.vfx-turn,
 // vfx.css) while the key's icon turns once (is-turning, turn-panel.css); with reduced motion, the
@@ -40,6 +40,7 @@ import { amountFormat, chanceText, isSome, percent } from './numbers.js';
 import { playSound } from './audio.js';
 import { glitchTurn } from './glitch.js';
 import { motionPreference } from './motion.js';
+import { tweenFigures } from './tween.js';
 import { PALACE } from '../engine/model.js';
 import { claimWait, electionIn, lawPassChance, mandateOf, revoltChance, situationsOf, voteNeeded } from '../engine/world.js';
 
@@ -330,6 +331,6 @@ subscribeGame(current => {
     showAlert(alertLevel(danger.chance, world.bloc.values.debt), fallen);
     const rows = fallen ? [] : whatLiesAhead(danger).map(aheadKey);
     if (!rows.length) rows.push(fallen ? noteLine(describeFall(game), 'is-negative') : noteLine('Nothing due'));
-    aheadHost?.replaceChildren(...rows);
+    if (aheadHost) tweenFigures(aheadHost, game, () => aheadHost.replaceChildren(...rows));
 });
 

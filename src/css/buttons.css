@@ -20,8 +20,9 @@
                    column under it; dimmed but while pressed, or while what it goes to is in
                    sight (.is-in-sight).
      .side-keys    on a container: side keys stacked in a box's thick left border right
-                   under its close key (the POI popup's sides, pois.js; the government
-                   window's sections, government.js), and last, the way back (.is-back).
+                   under its close key (the POI popup's sides, pois.js; the sections of the
+                   government and the market window, section-keys.js), and last, the way back
+                   (.is-back).
 
    States: aria-pressed="true" (toggles), aria-expanded="true" (buttons that open
    something) and aria-current (the current item of a trail) share one "on" look, so no

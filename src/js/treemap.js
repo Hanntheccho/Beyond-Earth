@@ -4,7 +4,8 @@
 // A tile with more in it shows what that is: its own items, laid out inside it as its parts,
 // each in its own color. Opening the tile zooms in on it until it is the whole board, and
 // going back zooms out of it again (showLevel). The ledger beside a board and its tiles point
-// each other out (linkPointing).
+// each other out (linkPointing). A tile that is about to open something says so first, in a
+// treemap:open event, so its window can lead back from there (feed-panels.js).
 // Each is a [data-treemap] in index.html that also declares its feed, and mounts once that
 // loads.
 import { motionPreference } from './motion.js';
@@ -13,13 +14,11 @@ import { lightOwn } from './own-bloc.js';
 import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { CHAR_WIDTH, appendSvg as add } from './svg.js';
+import { ease, lerp, TWEEN_MS } from './tween.js';
 
 (function () {
-    // Tween settings.
-    const DURATION = 700;
+    // What a tile tweens between (tween.js).
     const TWEEN_PROPS = ['x', 'y', 'w', 'h', 'pct'];
-    const ease = t => 1 - Math.pow(1 - t, 3);
-    const lerp = (a, b, t) => a + (b - a) * t;
     // The zoom between levels (showLevel). It sets off gently, as the new level is still being
     // drawn then, and what a late frame would skip shows less.
     const ZOOM = { duration: 600, easing: 'cubic-bezier(.4, 0, .2, 1)' };
@@ -171,7 +170,9 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
         const backButton = options.backButton || null;
         const nameElement = options.nameElement || null;
         const labelSize = options.useTags ? TAG_LABEL_SIZE : LABEL_SIZE;
-        backButton?.addEventListener('click', goBack);
+        backButton?.addEventListener('click', () => goTo(path.at(-2) ?? options.root));
+        // The way back (feed-panels.js) can ask for any level, by the node whose children it shows.
+        host.addEventListener('treemap:show', ({ detail }) => goTo(detail.node ?? options.root));
 
         // Persistent render state: the level on the board, its box and the svg in it, and its
         // tiles, by key, which survive between ticks and only get new targets.
@@ -310,7 +311,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
             const reduced = motionPreference.matches;
             let active = false;
             tiles.forEach(tile => {
-                const progress = reduced ? 1 : Math.min(1, (now - tile.t0) / DURATION);
+                const progress = reduced ? 1 : Math.min(1, (now - tile.t0) / TWEEN_MS);
                 const eased = ease(progress);
                 TWEEN_PROPS.forEach(prop => { tile.cur[prop] = lerp(tile.from[prop], tile.to[prop], eased); });
                 paint(tile);
@@ -382,10 +383,11 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
         // Puts the level at the end of the path on the board, and its name and back key in the
         // title bar: the back key, below the root level, says the level it goes up to. Coming
         // from another level, the board zooms in on the tile opened, or out of the one closed,
-        // whose key it is: that tile, on the level above, and all of the level under it cover
+        // whose node it is: that tile, on the level above, and all of the level under it cover
         // the same part of the board all the way, while one fades into the other. Each level
         // has a box of its own, so the browser draws both once, and then only moves and fades
-        // the two pictures; it would draw an svg moved by itself anew on every frame.
+        // the two pictures; it would draw an svg moved by itself anew on every frame. Without a
+        // tile to zoom through, the level takes its place at once.
         function showLevel({ opened = null, closed = null } = {}) {
             const node = path.at(-1) ?? options.root;
             const left = level;
@@ -405,11 +407,12 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
             }
 
             if (!left) return;
-            if (motionPreference.matches) {
+            const through = opened ?? (closed && tiles.get(keyOf(closed)));
+            if (!through || motionPreference.matches) {
                 left.remove();
                 return;
             }
-            const { x, y, w, h } = (opened ?? tiles.get(closed)).cur;
+            const { x, y, w, h } = through.cur;
             const inTile = `translate(${x}px, ${y}px) scale(${w / width}, ${h / height})`;
             const pastBoard = `translate(${-x * width / w}px, ${-y * height / h}px) scale(${width / w}, ${height / h})`;
             left.classList.add('is-leaving');
@@ -418,16 +421,30 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
             level.animate({ transform: [opened ? inTile : pastBoard, 'none'], opacity: [0, 1] }, ZOOM);
         }
 
+        // The nodes opened from the root to get to a node, that one last.
+        function pathTo(node, from = options.root) {
+            if (from === node) return [];
+            for (const child of getChildren(from)) {
+                const rest = pathTo(node, child);
+                if (rest) return [child, ...rest];
+            }
+            return null;
+        }
+
+        // Goes to a node's level, under the one on the board or over it, however far.
+        function goTo(node) {
+            const before = path.splice(0, path.length, ...(pathTo(node) ?? []));
+            if (path.at(-1) === before.at(-1)) return;
+            const isUnder = path.length > before.length;
+            showLevel(isUnder ? { opened: tiles.get(keyOf(path[before.length])) } : { closed: before[path.length] });
+        }
+
         // Opens a tile of the level on the board. One on a level on its way out still has the
         // focus, so a key held down, or pressed again, keeps pressing it.
         function open(tile) {
             if (tiles.get(keyOf(tile.item)) !== tile) return;
-            path.push(tile.item);
-            showLevel({ opened: tile });
-        }
-
-        function goBack() {
-            showLevel({ closed: keyOf(path.pop()) });
+            tellOpening(tile.group);
+            goTo(tile.item);
         }
 
         host.replaceChildren();
@@ -435,6 +452,9 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
         resizer.observe(host);
         return render;
     }
+
+    // Says that a tile is about to open something.
+    const tellOpening = tile => tile.dispatchEvent(new CustomEvent('treemap:open', { bubbles: true }));
 
     // Has the tiles of a board and the rows of the ledger under it, in the same panel, point
     // each other out: what is pointed at lights both (is-pointed, treemap.css and
@@ -458,7 +478,10 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
         panel.addEventListener('pointerleave', () => point(null));
         panel.addEventListener('click', event => {
             const tile = event.target.closest('.treemap-tile:not(.has-children)');
-            if (tile) panel.querySelector(`.ledger-row.is-key[data-item-key="${CSS.escape(tile.dataset.itemKey)}"]`)?.click();
+            const row = tile && panel.querySelector(`.ledger-row.is-key[data-item-key="${CSS.escape(tile.dataset.itemKey)}"]`);
+            if (!row) return;
+            if (!row.matches('.is-open')) tellOpening(tile);
+            row.click();
         });
     }
 

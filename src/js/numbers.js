@@ -2,7 +2,7 @@
 // they are: in the top bar (top-bar.js), the turn panel (turn.js), the ticker (ticker.js)
 // and the fact sheets (factsheet.js), and in their gauges (gauges.js); and those of a feed's
 // items (simulation.js) in the market window: its treemaps (treemap.js), its ledgers
-// (ledger.js) and its market links (feed-panels.js). Money is written by game-news.js, as it
+// (ledger.js) and its market links (feed-links.js). Money is written by game-news.js, as it
 // takes the bloc's currency, and so is a vote, which is never rounded up to a majority.
 export const amountFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 // Whether there is any of an amount to show, as amountFormat rounds it.

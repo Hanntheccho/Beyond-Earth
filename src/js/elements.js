@@ -76,15 +76,21 @@ const openers = new WeakMap();
 // openDetails holds its id. It is the same wherever it is pressed, on its line or on a tile that
 // stands for it: one is open at a time in a window, so it shuts the one before it, and it comes
 // into sight with its line, all easing (unfold.js). onToggle hears whether it is open. refresh()
-// fills it anew, for a line that stays as what it is of changes.
+// fills it anew, for a line that stays as what it is of changes; a shut one, as it opens next, so one
+// that is still easing shut keeps what it had.
 export function detailsOf(id, openDetails, line, fill, onToggle) {
     const box = element('div', 'factsheet-details');
     const body = element('div', 'factsheet-details-body');
     box.append(body);
     let isOpen = openDetails.has(id);
+    let isDue = true;
+    const refresh = () => {
+        isDue = !isOpen;
+        if (isOpen || box.hidden) body.replaceChildren(...(isOpen ? fill() : []));
+    };
     const set = shown => {
         isOpen = shown;
-        if (isOpen && !body.hasChildNodes()) body.append(...fill());
+        if (isOpen && isDue) refresh();
         if (isOpen) openDetails.add(id);
         else openDetails.delete(id);
         if (isOpen) openIn.set(openDetails, { id, line, box, shut: () => set(false) });
@@ -115,7 +121,6 @@ export function detailsOf(id, openDetails, line, fill, onToggle) {
         if (box.isConnected) show(at);
         return box.isConnected;
     });
-    const refresh = () => body.replaceChildren(...(isOpen ? fill() : []));
     return { box, open, toggle, refresh };
 }
 

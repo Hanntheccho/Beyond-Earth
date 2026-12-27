@@ -670,7 +670,7 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-effects-line + .factsheet-effects-line { margin-top: var(--gap-s); }
 .factsheet-details-label { color: var(--clr-p); }
 /* What an event does, the money, the stats and the iggys a line each with no name, as their
-   icons tell them apart: each one's icon, name and arrow (factsheet.js effectChip), wrapping
+   icons tell them apart: each one's icon, name and arrow (flow.js effectChip), wrapping
    closer than the lines stand; and at the end of the first one after the money's, how long
    it takes to fade. */
 .factsheet-effects-line {
@@ -691,7 +691,7 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
 .factsheet-effects-fade { margin-left: auto; }
 
 /* ------------------------------------------------------------- flows */
-/* What moves something, and what it moves (factsheet.js flow): its icon in the middle, the
+/* What moves something, and what it moves (flow.js): its icon in the middle, the
    hub, and an arm on each side, a chip a row against its links, which gather at the hub. The
    arms mirror each other, so the chips' icons stand where their links end. */
 .factsheet-flow {
@@ -786,10 +786,12 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
 .factsheet-flow-arm.is-in.is-right .factsheet-flow-links::after { right: 100%; }
 .factsheet-flow-arm.is-in.is-right .factsheet-flow-links::after,
 .factsheet-flow-arm.is-out.is-left .factsheet-chip::before { scale: -1 1; }
-/* The market links' (feed-panels.js linksFlow), into the bloc or corp they push: from its icon
-   out, each chip has its name, its figure and its sparkline, in columns, with the figure
-   against the sparkline on either side. The pulses rest while they are out of sight. */
+/* The market links' (feed-links.js), into the bloc or the corp they push, or out of the good that
+   pushes: from its icon out, each chip has its name, its figure and its sparkline, if it has one, in
+   columns, with the figure against the sparkline on either side. The player's bloc is lit among
+   them, as its row is (ledger.css). The pulses rest while they are out of sight. */
 .factsheet-flow.is-links { --flow-row: 2em; }
+.factsheet-chip.is-own { background-color: color-mix(in srgb, var(--clr-body), transparent 80%); }
 .is-links .factsheet-chip-name { flex: 1; }
 .is-links .is-left .factsheet-chip-name { text-align: right; }
 .factsheet-chip-figure {
@@ -798,6 +800,11 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
     text-align: right;
 }
 .is-links .is-left .factsheet-chip-figure { text-align: left; }
+/* What the output brings, in the budget (factsheet.js outputDetails): amounts, each as wide as it is. */
+.is-output .is-right .factsheet-chip-figure {
+    width: auto;
+    padding-left: 1ch;
+}
 .is-away .factsheet-pulse { animation-play-state: paused; }
 
 /* ------------------------------------------------------------- the budget's lines */

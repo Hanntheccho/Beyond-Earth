@@ -45,13 +45,16 @@
 //                                     it a growing tree, and options.icon is its items'
 //                                     icon
 //   iconOf(node)          -> the icon of the feed a node's tree belongs to ('' for none)
+//   feedOf(node)          -> that feed's id
 //   setGrowth(id, rates)              the growth per tick of a growing feed's top-level
 //                                     items, by key
 //   setRelations(data)                load data/relations.json
-//   getRelationsTo(node) -> the relations that push a registered node, as
-//                           [{ from, weight }] with the live "from" nodes
+//   getRelationsTo(node) -> the relations that push a registered node, and
+//   getRelationsFrom(node)  those that it pushes others by, each as [{ from, to, weight }],
+//                           with the live nodes
 //   distanceFromStart(node) -> log distance of a node (or a snapshot copy) from its
 //                           starting value, as the relations measure it
+//   trendTicks                        how many ticks trendPercent spans (TREND_TICKS)
 //   start()                           warm up the history, or take up the saved numbers,
 //                                     and publish them (feed-loader.js, once the trees
 //                                     are in)
@@ -67,9 +70,10 @@ export const simulation = (function () {
     // Relations from relations.json: the "from" item's movement pushes the "to" item
     // (e.g. oil price -> an energy company).
     let relations = [];
-    // Relations resolved against the registered trees: the nodes they link, grouped
-    // by target node. Trees never change shape after registration (only their values
-    // move), so this is rebuilt only when a tree or the relations change.
+    // Relations resolved against the registered trees: the nodes they link, grouped by the
+    // one they push, and by the one they start from. Trees never change shape after
+    // registration (only their values move), so this is rebuilt only when a tree or the
+    // relations change.
     let resolved = null;
     // How far each relation target was pushed by its relations during the last tick
     // (a fraction of its value). Relations that start from it pass that push on
@@ -266,24 +270,35 @@ export const simulation = (function () {
     function getResolvedRelations() {
         if (resolved) return resolved;
         const nodeIndex = createNodeIndex();
-        // Target node -> its incoming relations as { from: node, weight }. A relation
-        // whose key matches no node is skipped (tools/validate.mjs reports those).
+        // Each node -> its incoming relations, and its outgoing ones, as { from, to, weight }
+        // with the nodes. A relation whose key matches no node is skipped (tools/validate.mjs
+        // reports those).
         const byTarget = new Map();
-        relations.forEach(relation => {
-            const from = findNodeByKey(relation.fromKey, nodeIndex);
-            const to = findNodeByKey(relation.toKey, nodeIndex);
+        const byStart = new Map();
+        const add = (map, node, relation) => {
+            if (!map.has(node)) map.set(node, []);
+            map.get(node).push(relation);
+        };
+        relations.forEach(({ fromKey, toKey, weight }) => {
+            const from = findNodeByKey(fromKey, nodeIndex);
+            const to = findNodeByKey(toKey, nodeIndex);
             if (!from || !to) return;
-            if (!byTarget.has(to)) byTarget.set(to, []);
-            byTarget.get(to).push({ from, weight: Number(relation.weight) || 0 });
+            const relation = { from, to, weight: Number(weight) || 0 };
+            add(byTarget, to, relation);
+            add(byStart, from, relation);
         });
-        resolved = { byTarget };
+        resolved = { byTarget, byStart };
         return resolved;
     }
 
-    // The relations that push a node (an empty list when nothing does). The views use
-    // it to show what moves an item; the list is shared, so it must not be changed.
+    // The relations that push a node, and those that it pushes others by (an empty list when
+    // there are none). The views use them to show what moves an item, and what it moves; the
+    // lists are shared, so they must not be changed.
     function getRelationsTo(node) {
         return getResolvedRelations().byTarget.get(node) || [];
+    }
+    function getRelationsFrom(node) {
+        return getResolvedRelations().byStart.get(node) || [];
     }
 
     // One simulation step. Runs in four passes over all registered trees:
@@ -506,10 +521,13 @@ export const simulation = (function () {
         getFeed,
         registerTree,
         iconOf: node => treeOfNode.get(node)?.icon || '',
+        feedOf: node => treeOfNode.get(node)?.key ?? null,
         setGrowth,
         setRelations,
         getRelationsTo,
+        getRelationsFrom,
         distanceFromStart,
+        trendTicks: TREND_TICKS,
         start,
         tick
     };

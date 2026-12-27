@@ -6,14 +6,14 @@
 // iggys, statutes, policies and budget, over the bloc's icon, faint, as its POI's popup has
 // it, whose preview of the bloc has some of the same sections, in brief. Each folds away
 // under its title, and has a key down the window's thick left border that goes to it, over the one
-// that goes back to where the window was. The top bar's numbers (top-bar.js), the turn panel's rows (turn.js), the ticker's
-// stats and headlines (ticker.js) and the signs on the globe (globe-signs.js) each open it on the
-// section that explains what they show, scrolled to it, and open the very thing they name there, if
-// they name one (showGovernmentSection).
-import { backKey, element, sideKey } from './elements.js';
+// that goes back to where the window was (section-keys.js). The top bar's numbers (top-bar.js), the
+// turn panel's rows (turn.js), the ticker's stats and headlines (ticker.js) and the signs on the
+// globe (globe-signs.js) each open it on the section that explains what they show, scrolled to it,
+// and open the very thing they name there, if they name one (showGovernmentSection).
 import { renderFactsheet, SECTION_TITLES } from './factsheet.js';
 import { subscribeGame } from './game.js';
 import { getPois, showPoiArt } from './poi-data.js';
+import { mountSectionKeys } from './section-keys.js';
 import { openView } from './view-toggle.js';
 
 // The fact sheet's sections the window shows; the sheet keeps them in its own order
@@ -22,45 +22,19 @@ export const GOVERNMENT_SECTIONS = ['government', 'stats', 'affys', 'situations'
 
 const view = document.getElementById('government-view');
 const sheet = view?.querySelector('[data-government-sheet]');
-const body = view?.querySelector('.view-window-body');
 
-// The keys down the window's thick left border (.side-keys, buttons.css): one for each section, by
-// the icon of its title, lit while any of the section is in sight, so the lit ones say what part of
-// the page is on the screen, and disabled while there is no such section, as when no event is felt;
-// and last, the way back, while there is one.
-const keys = new Map(GOVERNMENT_SECTIONS.map(section => {
-    const { text, icon } = SECTION_TITLES[section];
-    return [section, sideKey(text, icon, () => shown?.show(section), { isBare: true })];
-}));
-const back = backKey(() => shown?.back());
-const column = element('div', 'side-keys');
-column.setAttribute('role', 'group');
-column.setAttribute('aria-label', 'Sections');
-column.append(...keys.values(), back);
-view?.querySelector('.close-key').after(column);
-
-// How much of the window's foot, in percent, a section has to reach past to be in sight.
-const EDGE = 5;
-const watcher = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => {
-    keys.get(target.dataset.section)?.classList.toggle('is-in-sight', isIntersecting);
-}), { root: body, rootMargin: `0px 0px -${EDGE}% 0px` });
-
-// Follows the sections as they were last drawn.
-function followSections() {
-    watcher.disconnect();
-    keys.forEach((key, section) => {
-        const node = sheet.querySelector(`[data-section="${section}"]`);
-        key.disabled = !node;
-        if (node) watcher.observe(node);
-        else key.classList.remove('is-in-sight');
-    });
-}
+// The keys down the window's thick left border (section-keys.js). A section that is not there, as
+// when no event is felt, has its key disabled.
+const keys = view ? mountSectionKeys(view, GOVERNMENT_SECTIONS.map(id => ({ id, ...SECTION_TITLES[id] })), {
+    show: section => shown?.show(section),
+    back: () => shown?.back()
+}) : null;
 
 // The sections folded away stay so between visits, under this key (storage.js).
 const FOLDED_STORAGE_KEY = 'be-folded-government';
 const shown = sheet ? renderFactsheet(sheet, null, {
     sections: GOVERNMENT_SECTIONS, controls: true, foldedKey: FOLDED_STORAGE_KEY,
-    onDraw: followSections, onWay: hasWay => { back.hidden = !hasWay; }
+    onDraw: keys.follow, onWay: keys.setWay
 }) : null;
 
 // Opens the window on a section, one of GOVERNMENT_SECTIONS, unfolded and scrolled so that

@@ -252,13 +252,13 @@
     <!-- Main Content: the view windows over the globe (layout.css): the market, the government window and the event window. The first two open and close with their keys (view-toggle.js): the market with the MondayMarket key in the ticker, the government window with the bloc's name in the top bar, whose numbers open it on one of its sections, as the turn panel's rows and the ticker's stats and headlines do; the event window opens by itself when a turn brings an event or a dilemma (events.js). Each closes with the close key at the top of its thick left border too (.close-key), and moves by dragging it from anywhere but its keys, links and scrollbar (view-window.js), while a double-click on its bare edges, its thick left border above all, puts it back. The government window shows every section of the bloc's fact sheet on one page, and whatever opens it on one scrolls to it. The points of interest open from the globe markers, in a popup that is part of the content too (pois.js) -->
     <main class="div-main" id="main-content">
 
-        <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger (feed-panels.js); the MondayMarket key in the ticker opens and closes it (view-toggle.js). A press on a bloc or a corp opens its market links, all that pushes it, as a graph: under its row, or on top of its members once its tile is opened. What is pointed at, a tile, a row or a link, tells its name, its value and its change. The treemaps declare the blocs and corps feeds (data-treemap and data-url), and the goods ledger its own (data-feed). The blocs feed grows (data-growth): a bloc never swings at random as a whole, but grows by the rate the game gives it, the bloc played by its economy, and moves with its market links (simulation.js setGrowth). data-icon on a feed's declaration is the icon its items' names start with in the ledgers. The treemaps and ledgers only draw while they are on screen.
+        <!-- Market, a window: the blocs treemap and ledger, the corps treemap and ledger, then the goods ledger (feed-panels.js); the MondayMarket key in the ticker opens and closes it (view-toggle.js). A press on a bloc or a corp opens its market links, all that pushes it, as a graph: under its row, or on top of its members once its tile is opened; and one on a good, all that it pushes (feed-links.js). A turn shuts what is open under a row. Each panel is one of its sections (data-section), by its feed's name, with a key down the window's thick left border (section-keys.js). What is pointed at, a tile, a row or a link, tells its name, its value and its change. The treemaps declare the blocs and corps feeds (data-treemap and data-url), and the goods ledger its own (data-feed). The blocs feed grows (data-growth): a bloc never swings at random as a whole, but grows by the rate the game gives it, the bloc played by its economy, and moves with its market links (simulation.js setGrowth). data-icon on a feed's declaration is the icon its items' names start with in the ledgers. The treemaps and ledgers only draw while they are on screen, but for the ledgers' first rows.
              data-sort orders a ledger (ledger.js SORTS): the biggest first, by "value" or by "change" -->
         <article class="view-window market-view" id="market-view" aria-label="Market" hidden>
             <button type="button" class="close-key" data-view-close aria-label="Close market"><img src="assets/btn/close.svg" alt=""></button>
             <div class="view-window-body">
                 <!-- Each panel's title bar (layout.css) names what it lists; over a treemap and its ledger, it names the level on screen, the feed itself at first, its back key goes up a level (treemap.js), and its end shows what that level comes to and how it moves (data-ledger-total, ledger.js) -->
-                <div class="div-win" data-treemap-panel>
+                <div class="div-win" data-section="blocs" data-treemap-panel>
                     <div class="title-bar">
                         <button type="button" class="btn-nav" data-treemap-back hidden><img src="assets/btn/back.svg" alt=""></button>
                         <span class="title-bar-name icon-name" role="heading" aria-level="2"><img src="assets/kinds/bloc.svg" alt=""><span data-treemap-name aria-live="polite">MONDAYMARKET · blocs</span></span>
@@ -268,7 +268,7 @@
                     <div class="ledger" data-ledger="blocs" data-sort="value"></div>
                 </div>
 
-                <div class="div-win" data-treemap-panel>
+                <div class="div-win" data-section="corps" data-treemap-panel>
                     <div class="title-bar">
                         <button type="button" class="btn-nav" data-treemap-back hidden><img src="assets/btn/back.svg" alt=""></button>
                         <span class="title-bar-name icon-name" role="heading" aria-level="2"><img src="assets/kinds/corp.svg" alt=""><span data-treemap-name aria-live="polite">MONDAYMARKET · corps</span></span>
@@ -278,7 +278,7 @@
                     <div class="ledger" data-ledger="corps" data-sort="value"></div>
                 </div>
 
-                <div class="div-win">
+                <div class="div-win" data-section="goods">
                     <div class="title-bar"><span class="title-bar-name icon-name" role="heading" aria-level="2"><img src="assets/kinds/good.svg" alt="">MONDAYMARKET · goods</span></div>
                     <div class="ledger" data-ledger="goods" data-sort="change" data-feed="goods" data-url="data/good-data.json" data-icon="assets/kinds/good.svg"></div>
                 </div>

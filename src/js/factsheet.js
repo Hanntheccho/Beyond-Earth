@@ -70,7 +70,8 @@
 //               change costs and brings (any law on its way too), how the iggys would vote
 //               on it, and what more of it moves, as a flow that follows the slider
 //   budget      the reserves, or the debt, the income and the spending, the output that
-//               brings the money in and the share of it collected, in gauges; and for the
+//               brings the money in and the share of it collected, in gauges, of which the
+//               output's opens what moves it and what it brings, as a flow; and for the
 //               bloc played, each line of income and spending, which a press on either's
 //               gauge narrows down to its own
 //
@@ -89,8 +90,8 @@
 // glance are gauges (gauges.js), the top bar's own; the situations, the events, the iggys,
 // the statutes and the policies all have one shape (entry). What moves what is drawn rather
 // than told: a flow has the thing's icon in the middle, with links that run into it from what
-// moves it, and out of it to what it moves (flow), as the market links of a bloc or a corp do
-// in the market window (feed-panels.js); a press on a name in it opens that in its own section,
+// moves it, and out of it to what it moves (flow.js), as the market links of a bloc, a corp or a good
+// do in the market window (feed-links.js); a press on a name in it opens that in its own section,
 // where the sheet has one (KIND_SECTIONS). The iggys' section is live (LIVE_PARTS): made once
 // and kept across the sheet's renders, so the strip of the clout moves from turn to turn; the
 // rest are made anew on every render. A number's change is how far it moved last turn, as in
@@ -103,8 +104,11 @@ import {
     iconText, keyMark, keyName, kindIcon, lawMark, lawText, LEGITIMACY, markKeys, measureMark, moneyParts, numberIcon, overthrowName, plainText, POPULARITY,
     regimeMark, revoltMark, stepMark, stepName, SUPPORT, TURN, turnsText, watchedMark
 } from './game-news.js';
-import { detailsOf, element, iconed, iconImage, openById, openNow, placeNodes, shutOpen, titleBar, titleInfo } from './elements.js';
+import { detailsOf, element, iconed, iconImage, openById, placeNodes, titleBar, titleInfo } from './elements.js';
 import { countdown } from './countdown.js';
+import { outputMoves } from './feed-links.js';
+import { feedSections, showFeed } from './feed-panels.js';
+import { arrowsOf, effectChip, figureChip, flow } from './flow.js';
 import { createGauge } from './gauges.js';
 import { defaultIn, electionAhead, headingNote, headingOf, turnsTo } from './heading.js';
 import { getLocalization, quoteOf } from './loc.js';
@@ -113,9 +117,9 @@ import { amountFormat, chanceText, isSome, natureOf, percent, points, signedForm
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { readStored, writeStored } from './storage.js';
 import { easeStrip, setPart, stripPart } from './strip.js';
-import { appendSvg } from './svg.js';
-import { motionPreference } from './motion.js';
+import { tweenFigures } from './tween.js';
 import { easeHeight, scrollerOf, settle, unfold } from './unfold.js';
+import { createWay } from './way.js';
 import { ELECTIONS, PALACE } from '../engine/model.js';
 import {
     budgetOf, capitalChangeOf, capitalProfitOf, capitalTargetOf, capitalUpkeepOf, claimOf, claimWait, cloutShares, cloutTier, collectionOf,
@@ -161,17 +165,8 @@ const SLIDER_STEP = 5;
 const VOTE_TINT = 60;
 // An iggy whose stance on a law is this close to the middle, either way, is undecided on it.
 const UNDECIDED = 0.05;
-// In the details: a push smaller than NOTICEABLE_PUSH is left out where many come
-// together, and one at least as big as STRONG_PUSH gets a double arrow.
+// In the details, a push smaller than this is left out where many come together.
 const NOTICEABLE_PUSH = 0.03;
-const STRONG_PUSH = 0.15;
-// A flow's links (flowArm) are drawn in units of their own, which factsheet.css stretches to
-// the room they have: how wide they are, how tall a row is, and at the hub, how far apart
-// they end, in rows, and the most rows all of them take there.
-const LINK_WIDTH = 100;
-const LINK_ROW = 20;
-const LINK_GAP = 0.3;
-const HUB_ROWS = 1.4;
 // How long the rest of the sheet waits for a move that a live section shows by itself
 // (makeMove), in ms: until all that sets moving there is at rest (factsheet.css, strip.js).
 const MOVE_MS = 700;
@@ -541,18 +536,6 @@ function moversOf(ctx, key, trend = 'positive') {
         });
 }
 
-// A chip: the icon and name of what is at a push's other end, and an arrow for the way the
-// push goes, up or down, doubled when that is far (STRONG_PUSH), in the color of what it
-// means: good news, bad news, or neither. It is a key where the sheet has what it names (open).
-function effectChip({ key: id, icon, name, push, tone, open }) {
-    const chip = iconed(icon, element('span', 'factsheet-chip-name', name), `factsheet-chip is-${tone}`);
-    chip.append(element('span', '', (push > 0 ? '↑' : '↓').repeat(Math.abs(push) >= STRONG_PUSH ? 2 : 1)));
-    if (!open) return chip;
-    const opener = key(`${chip.className} btn-plain`, `chip:${id}`, open);
-    opener.append(...chip.childNodes);
-    return opener;
-}
-
 // The lines of what an event does: a line of chips each, with no name, as the icons tell
 // money, a stat and an iggy apart; an empty one is left out.
 function effectLines(lines) {
@@ -563,63 +546,6 @@ function effectLines(lines) {
         line.append(...chips);
         node.append(line);
     });
-    return node;
-}
-
-// ----------------------------------------------------------------- flows
-
-// The good news first and the bad news last, so in an arm of a flow the links of a color run
-// side by side, and the strongest first in each.
-const TONES = ['positive', 'neutrale', 'negative'];
-const inOrder = pushes => pushes.slice().sort((a, b) => TONES.indexOf(a.tone) - TONES.indexOf(b.tone) || Math.abs(b.push) - Math.abs(a.push));
-
-// One arm of a flow (flow), on the side "left" or "right" of its hub: a chip a row (chipOf),
-// and a link from each to the hub, or from the hub to each, which gather there. A link is as
-// thick as its push is strong, in its color, and pulses run down it the way it pushes, as
-// bright as there is of it now: its own level, or the flow's (factsheet.css). into: whether
-// the arm pushes into the hub, or out of it; label: what it holds, in words, for a screen
-// reader. An arm with nothing to show stays empty.
-function flowArm(side, { pushes, into = false, label }, chipOf) {
-    const arm = element('div', `factsheet-flow-arm is-${side} ${into ? 'is-in' : 'is-out'}`);
-    if (!pushes.length) return arm;
-    const names = element('div', 'factsheet-flow-names');
-    names.setAttribute('role', 'list');
-    names.setAttribute('aria-label', label);
-    const links = element('div', 'factsheet-flow-links');
-    links.setAttribute('aria-hidden', 'true');
-    const height = pushes.length * LINK_ROW;
-    const svg = appendSvg(links, 'svg', { viewBox: `0 0 ${LINK_WIDTH} ${height}`, preserveAspectRatio: 'none' });
-    const gap = Math.min(LINK_GAP, HUB_ROWS / pushes.length) * LINK_ROW;
-    const [atName, atHub] = side === 'left' ? [0, LINK_WIDTH] : [LINK_WIDTH, 0];
-    inOrder(pushes).forEach((item, index) => {
-        const row = element('div');
-        row.setAttribute('role', 'listitem');
-        row.append(chipOf(item));
-        names.append(row);
-        const ends = [[atName, (index + 0.5) * LINK_ROW], [atHub, height / 2 + (index - (pushes.length - 1) / 2) * gap]];
-        const [[fromX, fromY], [toX, toY]] = into ? ends : ends.reverse();
-        const path = `M${fromX},${fromY} C${LINK_WIDTH / 2},${fromY} ${LINK_WIDTH / 2},${toY} ${toX},${toY}`;
-        const link = appendSvg(svg, 'g', { class: `is-${item.tone}` });
-        link.style.setProperty('--index', String(index));
-        link.style.setProperty('--push', Math.abs(item.push).toFixed(3));
-        if (item.key) link.dataset.key = item.key;
-        if (item.level !== undefined) link.style.setProperty('--flow-level', item.level.toFixed(3));
-        appendSvg(link, 'path', { d: path });
-        appendSvg(link, 'path', { class: 'factsheet-pulse', d: path });
-    });
-    arm.append(...(side === 'left' ? [names, links] : [links, names]));
-    return arm;
-}
-
-// What moves something, and what it moves, drawn as Democracy 4 draws its web of causes, so
-// no words need to say which is which: its icon in the middle, the hub, and an arm on each
-// side (flowArm). level: how much of it there is now, from 0 to 1. The market links' has chips
-// of its own, and can say under the icon what they come to together (feed-panels.js).
-export function flow(icon, level, left, right, { className = '', chipOf = effectChip, sum = null } = {}) {
-    const node = element('div', `factsheet-flow ${className}`.trim());
-    node.style.setProperty('--flow-level', String(level));
-    node.append(flowArm('left', left, chipOf), iconImage(icon, 'factsheet-flow-hub'), flowArm('right', right, chipOf));
-    if (sum) node.append(sum);
     return node;
 }
 
@@ -2034,25 +1960,87 @@ function policiesSection(ctx, view) {
 
 // ----------------------------------------------------------------- budget
 
-// A line of the budget (budgetOf in world.js): its name after its icon, what it brings or
-// takes a turn, and its share of all that comes in, or goes out (of). The bloc's own revenue
-// and the interest on the debt, the treasury's own lines, go by the reserves' icon, and a
-// policy by the policies'.
+// What a line of the budget is, by its key (budgetOf in world.js): its name, its icon, and what it is
+// in words. The bloc's own revenue and the interest on the debt, the treasury's own lines, go by the
+// reserves' icon, and a policy by the policies'.
+function budgetWords(ctx, key) {
+    const policy = ctx.model.policyById.get(key);
+    if (policy) return { name: policy.name, icon: kindIcon('policy'), about: plainText(ctx.marks(policy.desc)) };
+    return {
+        icon: numberIcon('reserves'),
+        ...(key === 'revenue'
+            ? { name: 'Revenue', about: 'What the bloc\'s own enterprises and duties bring in; it follows the bloc\'s output on the market' }
+            : { name: 'Interest on the debt', about: 'A share of the debt each turn, which grows with the debt' })
+    };
+}
+
+// A line of the budget: its name after its icon, what it brings or takes a turn, and its share of all
+// that comes in, or goes out (of).
 function budgetLine(ctx, line, of) {
-    const policy = ctx.model.policyById.get(line.key);
-    const isRevenue = line.key === 'revenue';
+    const { name, icon, about } = budgetWords(ctx, line.key);
     const node = element('div', 'factsheet-line');
-    node.title = policy
-        ? plainText(ctx.marks(policy.desc))
-        : isRevenue
-            ? 'What the bloc\'s own enterprises and duties bring in; it follows the bloc\'s output on the market'
-            : 'A share of the debt each turn, which grows with the debt';
+    node.title = about;
     node.append(
-        iconed(policy ? kindIcon('policy') : numberIcon('reserves'), element('span', '', policy?.name ?? (isRevenue ? 'Revenue' : 'Interest on the debt'))),
+        iconed(icon, element('span', '', name)),
         element('span', moneyClass(line.amount), ctx.money(line.amount, true)),
         element('span', 'factsheet-line-share', percent(Math.abs(line.amount) / of))
     );
     return node;
+}
+
+// What the output is, in words, for its gauge's tooltip and what that opens; and for the tooltip,
+// what that draws.
+const OUTPUT_DESC = 'What the bloc makes (its GDP) on the market, against where it stood when the game started.';
+const OUTPUT_FOLLOWERS = 'The revenue, the taxes and the debt limit follow it.';
+
+// What the output brings the government, each a push out of it: the revenue and the taxes that follow
+// it, by what they come to a turn, each as thick as it is big, against the biggest; what it pushes in
+// the bloc; and the debt that it can carry (debtLimitOf, world.js), which follows it as well.
+function broughtBy(ctx) {
+    const { model, bloc } = ctx;
+    const { income, debtLimit } = model.rules.budget;
+    const followed = id => (id === 'revenue' ? income.fromKey : model.policyById.get(id)?.scale);
+    const lines = budgetOf(bloc, model).lines.filter(line => followed(line.key) === 'output');
+    const most = Math.max(...lines.map(({ amount }) => Math.abs(amount)));
+    const { stats, iggys } = pushesFrom(ctx, 'output');
+    return [
+        ...lines.map(({ key: id, amount }) => {
+            const { name, icon, about } = budgetWords(ctx, id);
+            return {
+                key: id, name, icon, title: about, figure: ctx.money(amount, true),
+                push: amount / most, tone: amount < 0 ? 'negative' : 'positive', open: ctx.opens(id)
+            };
+        }),
+        ...[...stats, ...iggyPushes(ctx, iggys)].map(item => ({ ...item, figure: arrowsOf(item.push) })),
+        {
+            name: 'Debt limit', icon: numberIcon('reserves'), title: `The debt at which the government defaults, and falls: ${percent(debtLimit)} of a year's output`,
+            figure: ctx.money(debtLimitOf(bloc, model)), push: debtLimit, tone: 'neutrale'
+        }
+    ];
+}
+
+// What a press on the output's gauge opens, as on a stat's: what it is, where its economy takes it
+// (note), and a flow, by the blocs' icon, as in pushOf: into it what moves it, the economy and all the
+// blocs, corps and goods that push it on the market, each kind together, whose names open their lists
+// there; and out of it what it brings. Each keeps its place in it from turn to turn.
+function outputDetails(ctx, note) {
+    const feeds = feedSections.map(feed => ({
+        ...feed,
+        open: () => {
+            playSound('open');
+            showFeed(feed.id);
+        }
+    }));
+    return [
+        element('p', 'factsheet-details-label', OUTPUT_DESC),
+        element('p', 'factsheet-details-change', note),
+        flow(
+            kindIcon('bloc'), 1,
+            { pushes: outputMoves(feeds, ctx.opens), into: true, isSteady: true, label: 'Moved by' },
+            { pushes: broughtBy(ctx), isSteady: true, label: 'Brings' },
+            { className: 'is-links is-output', chip: figureChip }
+        )
+    ];
 }
 
 // The budget, as Democracy 4 shows it: the reserves, or the debt, what comes in, in green,
@@ -2060,7 +2048,8 @@ function budgetLine(ctx, line, of) {
 // when the game started, and the share of it collected; then, for the bloc played, each
 // line of income, then of spending, the biggest first. A press on the income's gauge, or on
 // the spending's, leaves its own lines alone, and another brings the rest back
-// (view.budgetSide). The title bar has the balance, in green for a surplus and in red for a
+// (view.budgetSide); and one on the output's opens what moves it, and what it brings, under
+// them all. The title bar has the balance, in green for a surplus and in red for a
 // deficit, after a warning once a default is in sight (defaultIn, heading.js).
 function budgetSection(ctx, view) {
     const { model, bloc } = ctx;
@@ -2106,14 +2095,25 @@ function budgetSection(ctx, view) {
             own.forEach(line => { line.hidden = side !== null && id !== side; });
         });
     }
+    // The output's gauge, a key for the bloc played, as a stat's is.
+    const homeKey = model.rules.output.level?.fromKey;
+    const outputNote = homeKey ? `${ctx.mark(homeKey)} takes it toward ${percent(outputTargetOf(bloc, model))}.` : '';
+    const output = createGauge({
+        label: 'Output',
+        title: plainText(`${OUTPUT_DESC} ${OUTPUT_FOLLOWERS} ${outputNote}`),
+        does: 'Opens what moves it and what it brings',
+        press: ctx.isPlayer ? () => details.toggle() : null
+    });
+    output.fill({ value: percent(values.output), change: ctx.moves(growth, `${growthFormat.format(Math.round(growth * 10000) / 100 || 0)}%`), history: ctx.past('output'), trend: trendOf(ctx.past('output')) });
+    const details = ctx.isPlayer ? detailsOf('output', view.openDetails, output.node, () => outputDetails(ctx, outputNote), shown => {
+        output.key.setAttribute('aria-expanded', String(shown));
+        output.node.classList.toggle('is-open', shown);
+    }) : null;
+    if (output.key) output.key.dataset.focusKey = 'details:output';
     const content = [gaugeRow([
         reservesGauge(ctx),
         ...sides.map(side => side.gauge),
-        filledGauge({
-            label: 'Output',
-            title: `The bloc's output (its GDP) on the market, against where it stood when the game started; its economy takes it toward ${percent(outputTargetOf(bloc, model))}. The revenue, the taxes and the debt limit follow it`,
-            fill: { value: percent(values.output), change: ctx.moves(growth, `${growthFormat.format(Math.round(growth * 10000) / 100 || 0)}%`), history: ctx.past('output'), trend: trendOf(ctx.past('output')) }
-        }),
+        output.node,
         filledGauge({
             label: 'Collection',
             title: `The share of what the revenue and the taxes come to that the government collects${follows}`,
@@ -2121,7 +2121,7 @@ function budgetSection(ctx, view) {
         })
     ])];
     if (ctx.isPlayer) {
-        content.push(list);
+        content.push(details.box, list);
         setSide(view.budgetSide);
     }
     return [titled({ ...SECTION_TITLES.budget, info }, ...content)];
@@ -2282,9 +2282,8 @@ const LIVE_PARTS = { iggys: iggysPart };
 // Returns { stop, show, back, forget }. stop() ends the updates. show(section, id) unfolds a section,
 // if it is folded away, then opens what is under the line of an id in it, such as a situation's, and
 // brings it into sight, or without one, scrolls to where the section starts; at once with fromAfar,
-// for a press outside the sheet. back() undoes the last of these: what was open then opens, where it
-// was on the screen, or if nothing was, what is open shuts, and the sheet scrolls to where it was.
-// forget() leaves the way back behind.
+// for a press outside the sheet. back() undoes the last of these, and forget() leaves the way back
+// behind (way.js).
 export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls = false, isPreview = false, foldedKey = null, onDraw = () => {}, onWay = () => {} } = {}) {
     let game = null;
     let queued = false;
@@ -2293,20 +2292,6 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     // the timer of the render that then waits.
     let showMove = null;
     let waiting = 0;
-    // The way back: where the sheet was at each press that led elsewhere in it (show), the last one
-    // last, each what was open then (openNow, elements.js), if anything, and how far it was scrolled.
-    const way = [];
-    const whereNow = () => ({ ...openNow(view.openDetails), top: scrollerOf(host)?.scrollTop ?? 0 });
-    const forget = () => {
-        way.length = 0;
-        onWay(false);
-    };
-    const scrollTo = (top, isAtOnce = false) => scrollerOf(host)?.scrollTo({ top, behavior: isAtOnce || motionPreference.matches ? 'instant' : 'smooth' });
-    const scrollToSection = (section, isAtOnce) => {
-        const node = host.querySelector(`[data-section="${CSS.escape(section)}"]`);
-        const box = scrollerOf(host);
-        if (node && box) scrollTo(box.scrollTop + node.getBoundingClientRect().top - box.getBoundingClientRect().top, isAtOnce);
-    };
     const unfoldSection = section => {
         if (!view.folded.delete(section)) return;
         view.remember();
@@ -2321,29 +2306,22 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
         folded: new Set(foldedKey ? (readStored(foldedKey) ?? '').split(',').filter(Boolean) : []),
         remember: () => { if (foldedKey) writeStored(foldedKey, [...view.folded].join(',')); },
         show: (section, id = null, { fromAfar = false } = {}) => {
-            way.push(whereNow());
-            onWay(true);
+            way.leave();
             unfoldSection(section);
-            if (fromAfar) scrollToSection(section, true);
+            let isLed = fromAfar && way.goTo(section, true);
             const isListed = openById(view.openDetails, id);
-            if (!isListed && !fromAfar) scrollToSection(section);
+            if (!isListed && !fromAfar) isLed = way.goTo(section);
+            if (!isListed && !isLed) way.tidy();
             // The focus goes along from what was pressed here, which may go away with what it was in.
             if (!host.contains(document.activeElement)) return;
             host.querySelector(`[data-focus-key="${CSS.escape(isListed ? `details:${id}` : `fold:${section}`)}"]`)?.focus({ preventScroll: true });
         }
     };
-    function back() {
-        const now = whereNow();
-        let place = way.pop();
-        // A press that led to where the sheet was already left nothing to undo.
-        while (place && place.id === now.id && Math.abs(place.top - now.top) < 1) place = way.pop();
-        onWay(way.length > 0);
-        if (!place) return;
-        if (place.section) unfoldSection(place.section);
-        if (openById(view.openDetails, place.id, place.at)) return;
-        shutOpen(view.openDetails);
-        scrollTo(place.top);
-    }
+    // The way back from each press that led elsewhere in it (show).
+    const way = createWay(host, view.openDetails, {
+        onWay,
+        prepare: ({ section }) => { if (section) unfoldSection(section); }
+    });
     // What a press on a key's name opens (show), if the sheet has the section it is in, or null: a
     // claim's is its statute, and an affy, one of the stats, has a section of its own.
     const opens = key => {
@@ -2385,13 +2363,19 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
         return part.nodes;
     }
 
-    // The sections are made anew, but for the live ones, which stay where they are, so what
-    // moves in them goes on (placeNodes). The scroll position and the focused control are kept
-    // across it.
+    // The numbers tween from what they were to what they are (tween.js), but in a preview, which
+    // shows how a bloc stands, and not how it moves.
     function render() {
         queued = false;
         clearTimeout(waiting);
         if (stopped) return;
+        if (isPreview) draw();
+        else tweenFigures(host, game, draw);
+    }
+    // The sections are made anew, but for the live ones, which stay where they are, so what
+    // moves in them goes on (placeNodes). The scroll position and the focused control are kept
+    // across it.
+    function draw() {
         const box = scrollerOf(host);
         const top = box?.scrollTop ?? 0;
         const focused = host.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
@@ -2434,7 +2418,7 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     };
 
     const stopGame = subscribeGame(current => {
-        if (current !== game) forget();
+        if (current !== game) way.forget();
         game = current;
         requestRender();
     });
@@ -2448,8 +2432,8 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
             stopGame();
         },
         show: view.show,
-        back,
-        forget
+        back: way.back,
+        forget: way.forget
     };
 }
 

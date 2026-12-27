@@ -6,11 +6,13 @@
 // and there can be the same kind of box on top of them all (above).
 // The market window has one ledger per <div data-ledger="feed id"> in index.html (the
 // blocs, corps and goods), which feed-panels.js mounts.
-// Rows are persistent (keyed by tag/name): the numbers are tweened between redraws, and
+// Rows are persistent (keyed by tag/name): the numbers are tweened between redraws (tween.js), and
 // rows slide to their new place when the order changes (FLIP technique via the Web
-// Animations API). A ledger redraws on its feed's ticks, and whenever its owner asks. The
-// sort picks the order (SORTS); data-sort sets it in index.html. The numbers are amounts and their change in percent, and the colors
-// follow the way each row's change goes, none counting as up.
+// Animations API). A ledger redraws on its feed's ticks, and whenever its owner asks, while it
+// is in sight; out of sight, it rests, but for its first rows, drawn as its feed loads, so its
+// window opens as long as it is going to be. The sort picks the order (SORTS); data-sort sets it
+// in index.html. The numbers are amounts and their change in percent, and the colors follow the
+// way each row's change goes, none counting as up.
 // What a ledger's items come to is at the end of the title bar above them (.title-bar-info,
 // layout.css). Where they are the parts of one thing, such as a bloc's members, or all the
 // blocs, that is the thing itself, in a ledger of its own there, of one row (is-total,
@@ -25,12 +27,10 @@ import { lightOwn } from './own-bloc.js';
 import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
+import { ease, lerp, tweenFigures, TWEEN_MS } from './tween.js';
 
-// Number tween and row slide; a turn played mid-tween goes on from the numbers on screen.
-const DURATION = 700;
+// How long a row takes to slide to its new place.
 const REORDER_DURATION = 500;
-const ease = t => 1 - Math.pow(1 - t, 3);
-const lerp = (a, b, t) => a + (b - a) * t;
 const keyOf = item => item.tag || item.name;
 
 // What a row shows of an item of a feed's tree: its name after its feed's icon
@@ -65,7 +65,8 @@ const SORTS = {
 //                  when their rows do, as a treemap's levels come and go: one Set for all the
 //                  ledgers of a window, where one is open at a time (elements.js detailsOf)
 //   above()        the nodes that go on top of the rows, if any, made anew on every redraw
-// Returns what redraws it with the items as they are now.
+// Returns what redraws it with the items as they are now: once it is in sight, or at once, for rows
+// that are others than before, which the page may be longer or shorter with (isAtOnce).
 export function mountLedger(host, { feed, items, sort = 'value', opens = () => null, openRows = new Set(), above = () => [] }) {
     host.classList.add('ledger');
     if (!SORTS[sort]) console.warn(`Ledger "${host.dataset.ledger ?? ''}": unknown sort "${sort}", so it sorts by value`);
@@ -80,6 +81,7 @@ export function mountLedger(host, { feed, items, sort = 'value', opens = () => n
     let raf = 0;
     let inViewport = false;
     let renderQueued = false;
+    let isDue = false;
 
     function createRow(line) {
         const row = document.createElement('div');
@@ -183,7 +185,7 @@ export function mountLedger(host, { feed, items, sort = 'value', opens = () => n
         const reduced = motionPreference.matches;
         let active = false;
         rows.forEach(entry => {
-            const progress = reduced ? 1 : Math.min(1, (now - entry.t0) / DURATION);
+            const progress = reduced ? 1 : Math.min(1, (now - entry.t0) / TWEEN_MS);
             const eased = ease(progress);
             entry.cur.value = lerp(entry.from.value, entry.to.value, eased);
             entry.cur.change = lerp(entry.from.change, entry.to.change, eased);
@@ -238,7 +240,7 @@ export function mountLedger(host, { feed, items, sort = 'value', opens = () => n
 
         // Apply the new order, then set tween targets and the way each row goes.
         const top = above();
-        leadBody.replaceChildren(...top);
+        tweenFigures(leadBody, feed, () => leadBody.replaceChildren(...top));
         placeNodes(host, [...(top.length ? [lead] : []), ...order.flatMap(key => nodesOf(rows.get(key)))]);
         const flashes = [];
         shown.forEach(({ line }) => {
@@ -283,12 +285,15 @@ export function mountLedger(host, { feed, items, sort = 'value', opens = () => n
     // A feed tick can reach the ledger more than once in a task (its own subscription,
     // and its owner's refresh, say once a treemap draws): those merge into one render
     // with the latest items.
-    function requestRender() {
+    function requestRender(isAtOnce = false) {
+        isDue ||= isAtOnce;
         if (renderQueued) return;
         renderQueued = true;
         queueMicrotask(() => {
             renderQueued = false;
-            if (!document.hidden && inViewport) render();
+            if (document.hidden || !(inViewport || isDue || !order.length)) return;
+            isDue = false;
+            render();
         });
     }
 
@@ -302,8 +307,8 @@ export function mountLedger(host, { feed, items, sort = 'value', opens = () => n
             requestRender();
         }
     });
-    feed.subscribe(requestRender);
-    document.addEventListener('visibilitychange', requestRender);
+    feed.subscribe(() => requestRender());
+    document.addEventListener('visibilitychange', () => requestRender());
     return requestRender;
 }
 

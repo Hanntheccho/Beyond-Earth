@@ -29,6 +29,7 @@ import { headingNote, headingOf } from './heading.js';
 import { amountFormat, percent, points, signedFormat } from './numbers.js';
 import { getPois } from './poi-data.js';
 import { showGovernmentSection } from './government.js';
+import { tweenFigures } from './tween.js';
 import { budgetOf, capitalChangeOf, capitalTargetOf, cloutShares, voteNeeded } from '../engine/world.js';
 
 const bar = document.querySelector('.top-bar');
@@ -82,9 +83,11 @@ async function showArt(blocKey) {
     }
 }
 
-subscribeGame(game => {
-    // Without the name's two lines in index.html (validate.mjs warns), the bar stays empty.
-    if (!title || !subtitle) return;
+// Its numbers tween from one turn, or one move, to the next (tween.js).
+// Without the name's two lines in index.html (validate.mjs warns), the bar stays empty.
+if (title && subtitle) subscribeGame(game => tweenFigures(bar, game, () => show(game)));
+
+function show(game) {
     const { model, world, blocNames } = game;
     const { blocKey, bloc } = world;
     const { values } = bloc;
@@ -143,5 +146,5 @@ subscribeGame(game => {
         `Every iggy's approval, weighted by clout, and how far it moved last turn${votes ? `. It is the vote: winning an election takes ${percent(least)}` : ''}`,
         headingNote(heading)
     ].filter(Boolean).join('\n'));
-});
+}
 

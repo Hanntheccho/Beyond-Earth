@@ -102,12 +102,16 @@ function publish() {
     saveSoon();
 }
 
-// The bloc played's output on the market now (simulation.js), or null before the game
-// and the market have loaded.
+// The bloc played, as the item of its feed (simulation.js), or null before the game and the market
+// have loaded.
+export function playedItem() {
+    return simulation.getFeed(OUTPUT_FEED).root?.children.find(item => item.tag === game?.world.blocKey) ?? null;
+}
+
+// Its output on the market now, or null.
 export function playedOutput() {
-    if (!game) return null;
-    const node = simulation.getFeed(OUTPUT_FEED).root?.children.find(item => item.tag === game.world.blocKey);
-    return node?.value > 0 ? node.value : null;
+    const value = playedItem()?.value;
+    return value > 0 ? value : null;
 }
 
 // Puts a game on the page: its world, its past and its news so far.
