@@ -86,14 +86,15 @@
 }
 /* The outline is quieter than the label: solid on a tile that opens (treemap.js adds
    has-children), and dashed on one with nothing in it. It is in the text color on the tile
-   pointed at, here or at its row in the ledger beside the board (treemap.js linkPointing). */
+   pointed at, here or at its row in the ledger beside the board (treemap.js linkPointing), and
+   on the player's bloc all along (own-bloc.js). */
 .treemap-surface {
     stroke: var(--treemap-color, var(--clr-neutrale));
     stroke-opacity: .75;
     stroke-width: var(--stroke-width);
 }
 .treemap-tile:not(.has-children) > .treemap-surface { stroke-dasharray: var(--stroke-dasharray); }
-.treemap-tile:is(.is-pointed, :focus-visible) > .treemap-surface {
+.treemap-tile:is(.is-pointed, .is-own, :focus-visible) > .treemap-surface {
     stroke: var(--clr-body);
     stroke-opacity: 1;
     stroke-width: calc(2 * var(--stroke-width));

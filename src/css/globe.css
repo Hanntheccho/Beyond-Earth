@@ -171,6 +171,9 @@
     opacity: .2;
 }
 .globe-marker img:hover { opacity: 1; }
+/* The player's bloc is lit all along (own-bloc.js), over the markers round it. */
+.globe-marker.is-own img { opacity: 1; }
+.globe-marker.is-own { z-index: 2; }
 /* A marker torn along with the globe (glitch.js) flares up to full sight, like a
    spike in the signal. One glitching on its own keeps its faint look. */
 .globe-marker.is-flaring img { opacity: 1; }

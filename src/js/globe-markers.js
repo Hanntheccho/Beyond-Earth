@@ -4,10 +4,13 @@
  * Markers are HTML buttons in #globe-markers, positioned each frame with the same
  * orthographic projection as the globe shader. globe-markers-link.js relies on
  * the data-id set on each button. globe.js passes one entry per POI with a globe
- * marker, already checked by poi-data.js: { id, label, icon, lat, lon, altitudeKm, size }.
+ * marker, already checked by poi-data.js: { id, label, icon, lat, lon, altitudeKm, size },
+ * and blocKey, the key of the bloc it is about, if any, whose marker is lit while it is the
+ * player's (own-bloc.js).
  */
 
 import { DEG_R, EARTH_RADIUS_KM } from './globe-gl.js';
+import { lightOwn } from './own-bloc.js';
 
 export function createGlobeMarkers(layer, canvas) {
   const instances = [];
@@ -27,6 +30,10 @@ export function createGlobeMarkers(layer, canvas) {
     button.setAttribute('aria-label', entry.label);
     button.dataset.label = entry.label;
     button.dataset.id = entry.id;
+    if (entry.blocKey) {
+      button.dataset.itemKey = entry.blocKey;
+      lightOwn(button);
+    }
     button.title = entry.label;
     const image = document.createElement('img');
     // poi-data.js has already resolved the icon to a full URL.

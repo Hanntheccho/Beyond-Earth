@@ -398,6 +398,7 @@ function main() {
         id: poi.id,
         label: typeof localization[poi.id] === 'string' ? localization[poi.id] : poi.id,
         icon: poi.icon,
+        blocKey: poi.dataKey,
         ...poi.globe,
       })));
       pois.forEach((poi) => {

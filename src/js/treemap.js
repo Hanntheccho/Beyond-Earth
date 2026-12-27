@@ -9,6 +9,7 @@
 // loads.
 import { motionPreference } from './motion.js';
 import { changeFormat, itemTooltip, trendOf } from './numbers.js';
+import { lightOwn } from './own-bloc.js';
 import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { CHAR_WIDTH, appendSvg as add } from './svg.js';
@@ -215,6 +216,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
                 tabindex: canDrill ? '0' : null,
                 role: canDrill ? 'button' : null
             });
+            lightOwn(group);
             const tile = {
                 item,
                 group,

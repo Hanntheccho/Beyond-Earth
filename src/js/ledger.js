@@ -21,6 +21,7 @@
 import { detailsOf, element, placeNodes } from './elements.js';
 import { motionPreference } from './motion.js';
 import { amountFormat, itemTooltip, percentText, trendOf } from './numbers.js';
+import { lightOwn } from './own-bloc.js';
 import { simulation } from './simulation.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
@@ -84,6 +85,7 @@ export function mountLedger(host, { feed, items, sort = 'value', opens = () => n
         const row = document.createElement('div');
         row.className = 'ledger-row';
         row.dataset.itemKey = line.key;
+        lightOwn(row);
         const span = (className, text = '') => {
             const node = document.createElement('span');
             node.className = className;
