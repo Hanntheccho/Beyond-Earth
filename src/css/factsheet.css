@@ -839,12 +839,7 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
 .factsheet-event > * + *,
 .factsheet-choice > * + * { margin-top: var(--gap-s); }
 .factsheet-event > blockquote + p { margin-top: var(--gap-s); }
-.factsheet-event-name {
-    color: var(--clr-body);
-    font-size: var(--fnt-size-h3);
-    font-weight: bold;
-}
-.factsheet-event.is-good .factsheet-event-name { color: var(--clr-positive); }
+.factsheet-section.is-good > .title-bar .title-bar-name { color: var(--clr-positive); }
 .factsheet-event-desc,
 .factsheet-choice .factsheet-details-label { color: var(--clr-p); }
 .factsheet-choice {

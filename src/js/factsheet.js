@@ -99,7 +99,7 @@
 import { playSound } from './audio.js';
 import { applyChoice, applyGovernment, applyPolicy, applyStance, applyStatute, lastMove, subscribeGame } from './game.js';
 import {
-    affyIcon, APPROVAL, CAPITAL, CLOUT, describeFall, formatMoney, formatTurnDate, formatVote, iggyIcon, iggyName, iconMark,
+    affyIcon, APPROVAL, CAPITAL, CLOUT, describeFall, formatMoney, formatVote, iggyIcon, iggyName, iconMark,
     iconText, keyMark, keyName, kindIcon, lawMark, lawText, LEGITIMACY, markKeys, measureMark, moneyParts, numberIcon, overthrowName, plainText, POPULARITY,
     regimeMark, revoltMark, stepMark, stepName, SUPPORT, TURN, turnsText, watchedMark
 } from './game-news.js';
@@ -2205,14 +2205,12 @@ function choiceBlock(ctx, option, waiting, chosen) {
 }
 
 // The event the bloc played faces (world.js), as Democracy 4 shows one: the dilemma
-// waiting for the government's choice, or else what the last turn brought. Its quote, if it
-// has one, its name with its icon, what happened (eventText) and what that does, and on the day
-// the palace changes hands, the rule its new regime plays by; then a dilemma's options
-// (optionsFor, choiceBlock), the one chosen among them, though a vote it has started cannot be
-// started again, or for an event with none, a key that takes note of
-// it, which closes its window (events.js, data-event-done). Its title bar says which it is,
-// and at its end the date it came, and whether a dilemma still waits for the government's
-// choice. Only the bloc played has one.
+// waiting for the government's choice, or else what the last turn brought. Its name goes in the
+// title bar, in green for good news; then its quote, if it has one, what happened (eventText) and
+// what that does, and on the day the palace changes hands, the rule its new regime plays by; then a
+// dilemma's options (optionsFor, choiceBlock), the one chosen among them, though a vote it has
+// started cannot be started again, or for an event with none, a key that takes note of
+// it, which closes its window (events.js, data-event-done). Only the bloc played has one.
 function eventSection(ctx) {
     const { model, world, bloc } = ctx;
     if (!ctx.isPlayer) return [];
@@ -2221,11 +2219,9 @@ function eventSection(ctx) {
     if (!event) return [];
     const waiting = bloc.dilemma === event.id;
     const chosen = world.news.find(item => item.type === 'choice' && item.event === event.id)?.key ?? null;
-    const body = element('div', `factsheet-event${event.good ? ' is-good' : ''}`);
+    const body = element('div', 'factsheet-event');
     body.innerHTML = quoteOf(event.id);
-    const head = element('p', 'factsheet-event-name icon-name');
-    head.append(iconImage(kindIcon('event')), element('span', '', event.name));
-    body.append(head, element('p', 'factsheet-event-desc', eventText(ctx, event)), ...outcomeOf(ctx, event));
+    body.append(element('p', 'factsheet-event-desc', eventText(ctx, event)), ...outcomeOf(ctx, event));
     if (event.follows === PALACE) body.append(element('p', 'factsheet-details-label', `${regimeMark(model, bloc.regime)}: ${ctx.marks(model.regimeById.get(bloc.regime).rule.desc)}`));
     const left = optionsFor(bloc, model, event);
     event.options.filter(option => left.includes(option) || option.id === chosen).forEach(option => body.append(choiceBlock(ctx, option, waiting, chosen)));
@@ -2235,9 +2231,9 @@ function eventSection(ctx) {
         body.append(noted);
     }
     if (ctx.controls && waiting) body.append(noteLine(ctx));
-    const date = formatTurnDate(model, bloc.events?.[event.id] ?? world.turn);
-    const state = !event.options.length ? null : waiting ? 'to decide before the next turn' : 'decided';
-    return [titled({ text: event.options.length ? 'Dilemma' : 'Event', icon: kindIcon('event'), info: [state, date] }, body)];
+    const section = titled({ text: event.name, icon: kindIcon('event') }, body);
+    section.classList.toggle('is-good', Boolean(event.good));
+    return [section];
 }
 
 // ----------------------------------------------------------------- the sheet
