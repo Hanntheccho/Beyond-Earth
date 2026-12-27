@@ -68,8 +68,10 @@
         border-top-left-radius: var(--panel-cut);
         corner-shape: bevel;
     }
-    /* A main key (buttons.css) has the docked panels' cuts on both corners, smaller. */
-    .btn-main {
+    /* A main key (buttons.css) has the docked panels' cuts on both corners, smaller, and so do the
+       keys that answer a dilemma (factsheet.css). */
+    .btn-main,
+    .factsheet-choice-key {
         border-radius: calc(var(--panel-cut) * .6) 0;
         corner-shape: bevel;
     }

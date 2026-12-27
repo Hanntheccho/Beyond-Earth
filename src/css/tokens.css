@@ -69,9 +69,11 @@
     /* The government window's width (layout.css): what the screen has between two turn panels,
        as the window sits in its middle, within bounds. */
     --government-window-width: clamp(640px, 100vw - 2 * (var(--turn-panel-width) + var(--space-s)), 960px);
-    /* The event window's width (layout.css), narrower: it holds one event and its
-       options, read top to bottom. */
+    /* The event window's width (layout.css), narrower: it holds one event, read top to bottom; and
+       with a dilemma in it, whose options go side by side, wider, but no wider than the government
+       window may be. */
     --event-window-width: 560px;
+    --dilemma-window-width: min(860px, var(--government-window-width));
     /* The POI popup's width when it holds a fact sheet as well as its briefing
        (.poi-popup.has-data in pois.css), wider than a plain popup. */
     --poi-popup-data-width: 620px;

@@ -819,12 +819,11 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
 
 /* ------------------------------------------------------------- the event window */
 /* The event window's section (factsheet.js eventSection), in lines rather than rows: the
-   event's quote (typography.css); its name after its icon, a size up in the body color
-   (green for good news), what happened, and what it does; then each of a dilemma's
-   options, set apart by a border: the key that chooses it, across the window, with its
-   cost in political capital (by its icon), then what it is and what it does. Once chosen,
-   the choice stands out and the rest dim. Its lines are paragraphs, in the sheet's own
-   type. */
+   event's quote (typography.css), what happened, and what it does, under its name in the title
+   bar (in green for good news); then a dilemma's options, side by side, each under a border: the
+   key that chooses it, with its cost in political capital (by its icon), then what it is and
+   what it does. Once chosen, the choice stands out and the rest dim. Its lines are paragraphs,
+   in the sheet's own type. */
 .factsheet-event {
     padding-top: var(--gap-s);
     color: var(--clr-data);
@@ -842,20 +841,53 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
 .factsheet-section.is-good > .title-bar .title-bar-name { color: var(--clr-positive); }
 .factsheet-event-desc,
 .factsheet-choice .factsheet-details-label { color: var(--clr-p); }
+/* As many go in a row as factsheet.js says (--in-row), or where they would be too narrow to read
+   that way, each goes under the one before it: three need more room than two. */
+.factsheet-choices {
+    display: grid;
+    grid-template-columns: repeat(var(--in-row), minmax(0, 1fr));
+    gap: var(--gap-s) var(--space-m);
+}
+@container (max-width: 54em) {
+    .factsheet-choices:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 36em) {
+    .factsheet-choices { grid-template-columns: minmax(0, 1fr); }
+}
 .factsheet-choice {
     padding-top: var(--gap-s);
     border-top: var(--border);
 }
-/* The key that chooses an option, or takes note of an event: a full key, in the sheet's own
-   type size, with what it costs in political capital after its name (by its icon,
-   .inline-icon in base.css), which wraps if it must. Its name alone, once the dilemma is
-   decided. */
+/* The key that chooses an option, or takes note of an event: a main key's shape (panels.css), in
+   outline, as none of them is the one to press, in the sheet's own type size, with what it costs
+   in political capital at its end (by its icon, .inline-icon in base.css). Pointed at, it is
+   filled, in reverse, like a main key. Its name alone, once the dilemma is decided. */
 .factsheet-choice-key {
+    --btn-lift: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1ch;
     width: 100%;
-    padding: .3em 1ch;
+    padding: .6em 1.4ch;
+    border: 2px solid var(--clr-body);
+    background: none;
+    color: var(--clr-body);
     font-size: inherit;
     text-align: left;
 }
+.factsheet-choice-price { flex: none; }
+.factsheet-choice-key:not(:disabled):is(:hover, :focus-visible) {
+    background-color: var(--clr-body);
+    color: var(--clr);
+}
+.factsheet-choice-key:focus-visible {
+    outline: 2px solid var(--clr);
+    outline-offset: -6px;
+}
+/* The icons are white, which only shows on the light theme's dark key as it is. */
+.factsheet-choice-key:not(:disabled):is(:hover, :focus-visible) img { filter: invert(1); }
+.light-theme .factsheet-choice-key:not(:disabled):is(:hover, :focus-visible) img { filter: none; }
 .factsheet-choice-name {
     color: var(--clr-body);
     font-weight: bold;

@@ -2179,8 +2179,8 @@ function proposalLine(ctx, { proposes }) {
 // One of a dilemma's options: its name, what it is, the vote it starts, if it does
 // (proposalLine), and what it does. The own way out of the iggy that holds a statute has its
 // icon before its name. With controls, while the dilemma waits, its name is the key that chooses
-// it, with its cost in political capital, dimmed while the capital falls short of it; a refusal
-// says why on the section's note line. Once the government has chosen, the choice stands out
+// it, with its cost in political capital at its end, dimmed while the capital falls short of it; a
+// refusal says why on the section's note line. Once the government has chosen, the choice stands out
 // and the rest dim.
 function choiceBlock(ctx, option, waiting, chosen) {
     const { model } = ctx;
@@ -2190,7 +2190,8 @@ function choiceBlock(ctx, option, waiting, chosen) {
     const text = claim ? ctx.mark(option.id) : option.name;
     let name;
     if (ctx.controls && waiting) {
-        name = key('factsheet-choice-key', `choice:${option.id}`, () => refuse(ctx, applyChoice(option.id)), priced(text, cost));
+        name = key('factsheet-choice-key', `choice:${option.id}`, () => refuse(ctx, applyChoice(option.id)));
+        name.append(element('span', '', text), ...(isSome(cost) ? [' ', element('span', 'factsheet-choice-price', capitalAmount(cost))] : []));
         name.disabled = cost > ctx.bloc.capital;
         const whose = claim ? `Only there while ${ctx.name(claim.iggy)} hold ${model.statuteById.get(claim.statute).name}. ` : '';
         name.title = cost > ctx.bloc.capital ? `Takes ${amountFormat.format(cost)} capital, more than there is` : `${whose}Choose this, and the next turn goes on from it`;
@@ -2208,9 +2209,10 @@ function choiceBlock(ctx, option, waiting, chosen) {
 // waiting for the government's choice, or else what the last turn brought. Its name goes in the
 // title bar, in green for good news; then its quote, if it has one, what happened (eventText) and
 // what that does, and on the day the palace changes hands, the rule its new regime plays by; then a
-// dilemma's options (optionsFor, choiceBlock), the one chosen among them, though a vote it has
-// started cannot be started again, or for an event with none, a key that takes note of
-// it, which closes its window (events.js, data-event-done). Only the bloc played has one.
+// dilemma's options (optionsFor, choiceBlock), side by side, so they can be told against each other,
+// the one chosen among them, though a vote it has started cannot be started again; or for an event
+// with none, a key that takes note of it, which closes its window (events.js, data-event-done). Only
+// the bloc played has one.
 function eventSection(ctx) {
     const { model, world, bloc } = ctx;
     if (!ctx.isPlayer) return [];
@@ -2224,7 +2226,14 @@ function eventSection(ctx) {
     body.append(element('p', 'factsheet-event-desc', eventText(ctx, event)), ...outcomeOf(ctx, event));
     if (event.follows === PALACE) body.append(element('p', 'factsheet-details-label', `${regimeMark(model, bloc.regime)}: ${ctx.marks(model.regimeById.get(bloc.regime).rule.desc)}`));
     const left = optionsFor(bloc, model, event);
-    event.options.filter(option => left.includes(option) || option.id === chosen).forEach(option => body.append(choiceBlock(ctx, option, waiting, chosen)));
+    const options = event.options.filter(option => left.includes(option) || option.id === chosen);
+    if (options.length) {
+        const choices = element('div', 'factsheet-choices');
+        // As many as go in a row at most: all of them, or half where they fill two.
+        choices.style.setProperty('--in-row', String(options.length === 4 ? 2 : Math.min(options.length, 3)));
+        choices.append(...options.map(option => choiceBlock(ctx, option, waiting, chosen)));
+        body.append(choices);
+    }
     if (!event.options.length && ctx.controls) {
         const noted = key('factsheet-choice-key', 'event-noted', () => {}, 'Noted');
         noted.dataset.eventDone = '';
