@@ -70,34 +70,35 @@ Measured on 2026-12-27, for the fine-tuning: every bloc from its start, with eac
 
 | Policy | First step: popularity | Money | Nine stats | In full: popularity | Money | Nine stats |
 | --- | --- | --- | --- | --- | --- | --- |
-| Relief Aid | +5.5 | -6.5 | +38 | +6.9 | -23.5 | +68 |
-| Faith Councils | +3.4 | -0.9 | +6 | +8.2 | -2.8 | +14 |
-| Resettlement | +3.8 | -4.5 | +22 | +3.4 | -16.2 | +44 |
-| Heritage Schools | +3.9 | -0.9 | +4 | +9.1 | -3 | +7 |
-| Member Charters | +4.5 | -2.6 | +14 | +5 | -9.1 | +19 |
-| Martial Law | +3.3 | -4 | +25 | -2.8 | -16 | +28 |
-| Terraforming | +4 | -4.8 | +11 | +8.8 | -15.5 | +19 |
-| Reclamation Contracts | +4.1 | -4.9 | +16 | +7.4 | -16.8 | +22 |
-| Common Treasury | +3.9 | -5.6 | +16 | +3.5 | -21.9 | +19 |
-| Augmentation Grants | +2.4 | -3 | +3 | +6.5 | -9.1 | +8 |
-| Conscription | +3.4 | -4.3 | +12 | +0.7 | -14.5 | +8 |
-| Elections | +2.6 | -1.5 | +6 | +2.5 | -5.4 | +10 |
+| Relief Aid | +5.5 | -6.6 | +38 | +5.5 | -24.4 | +64 |
+| Faith Councils | +3.4 | -0.9 | +6 | +8.4 | -2.8 | +15 |
+| Resettlement | +3.9 | -4.5 | +22 | +3.8 | -16.2 | +44 |
+| Heritage Schools | +3.9 | -1 | +4 | +9.1 | -3.1 | +7 |
+| Martial Law | +3.4 | -4.3 | +20 | -1.6 | -15 | +47 |
+| Reclamation Contracts | +4.6 | -4.8 | +18 | +8.1 | -16.7 | +24 |
+| Member Charters | +4.6 | -2.6 | +14 | +5.3 | -9 | +20 |
+| Terraforming | +4.3 | -4.7 | +11 | +9.3 | -15.4 | +18 |
+| Common Treasury | +4 | -5.6 | +16 | +3.7 | -21.9 | +20 |
+| Augmentation Grants | +2.4 | -3.1 | +3 | +6.5 | -9.1 | +8 |
+| Conscription | +3.4 | -4.3 | +12 | +0.8 | -14.5 | +8 |
+| Elections | +2.6 | -1.5 | +6 | +2.7 | -5.3 | +11 |
 | Customs Union | +2.2 | -2 | +11 | -1.4 | -7.3 | +9 |
-| Nationalisation | +1.9 | -4 | +11 | -3.3 | -14.8 | +2 |
-| Corporate Levy | +0.5 | +4.7 | +5 | -5.4 | +10.7 | -9 |
-| Rejuvenation Licences | +2 | +2.8 | +1 | -1.6 | +7.9 | -10 |
-| Land Reform | +2.2 | -2.4 | +6 | -3.9 | -9.3 | -3 |
-| Civil Service | +1.6 | -4.4 | +8 | -2.3 | -14.6 | +8 |
-| Rest Days | +2 | -2.3 | +2 | +0.5 | -8.1 | -8 |
-| Scrubber Towers | +1.9 | -4.9 | +5 | +1 | -16.4 | +9 |
-| Biosphere Regeneration | +1.6 | -4.3 | +4 | +1.7 | -14 | +1 |
-| Income Tax | -0.9 | +6.6 | -1 | -7.6 | +16.4 | -19 |
+| Corporate Levy | +0.6 | +4.7 | +5 | -5.1 | +10.8 | -9 |
+| Rejuvenation Licences | +2 | +2.8 | +1 | -1.7 | +7.8 | -11 |
+| Biosphere Regeneration | +1.9 | -3.6 | +9 | +2.7 | -11.2 | +11 |
+| Civil Service | +1.5 | -3.2 | +10 | -2.2 | -10.7 | +11 |
+| Scrubber Towers | +2.1 | -4.2 | +8 | +1.8 | -13 | +16 |
+| Land Reform | +1.6 | -2.4 | +6 | -2 | -8.9 | +12 |
+| Rest Days | +2.2 | -2.3 | +3 | +0.9 | -8 | +1 |
+| Nationalisation | +1.3 | -4.1 | +8 | +0.3 | -14 | +15 |
+| Income Tax | -0.9 | +6.6 | -1 | -7.6 | +16.5 | -18 |
 
 - Member Charters were the one policy with no price in money, and so were in force in nearly every game. Now the members keep a share of the taxes. A player that weighs them goes past half in 27% of its games, against 59%.
-- Relief Aid brings the most by far, and still does. A higher price made the game harder and no less certain to have it, so it stays as it was.
+- Relief Aid brings the most by far, and still does. A higher price made the game harder and no less certain to have it, so its price stays, but its top step now costs the Economy a little and angers the Corporations more. A careful player went there in nine games of ten, and now does in one of four.
 - Heritage Schools and Faith Councils look cheap for what they bring. Their price is the zealots they grow.
-- Scrubber Towers, Biosphere Regeneration and the Civil Service bring the least for their money.
-- The first step of every policy but the Income Tax makes the government more popular in nearly every bloc. So money is all that holds a player back from having a little of everything.
+- Scrubber Towers, Biosphere Regeneration and the Civil Service brought the least for their money. They now cost less, and the towers and the clerks do a little more.
+- Martial Law, Nationalisation, Land Reform and Rest Days pay only when taken far: their main good builds up along the slider, where that of the others levels off. Nobody used to take them to their top step, so nobody saw a Command Economy or a Fallow Year. Now it happens in about one game in ten, and in one in three for Land Reform.
+- The first step of every policy but the Income Tax makes the government more popular in nearly every bloc. So money is all that holds a player back from having a little of everything, about 15 of the 22 at the end of a game. A price for having one at all, however low its level, was tried: it bankrupted the player, who dropped none for it. An upkeep in political capital for each, as the stances have, might do it, but that is for the engine.
 
 ## How it plays
 

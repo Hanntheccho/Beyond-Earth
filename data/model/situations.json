@@ -150,8 +150,8 @@
       "name": "Failing State",
       "desc": "Beyond the capital, the government's writ is a rumour: its checkpoints stand unmanned, its taxes unpaid and its decrees unread.",
       "key": "authority",
-      "below": 0.18,
-      "ends": 0.24
+      "below": 0.3,
+      "ends": 0.36
     },
     {
       "id": "famine",
@@ -166,8 +166,8 @@
       "name": "Crumbling Cities",
       "desc": "Bridges close, sea walls crack and the grid fails district by district, faster than any crew can mend it.",
       "key": "reconstruction",
-      "below": 0.15,
-      "ends": 0.2
+      "below": 0.25,
+      "ends": 0.29
     },
     {
       "id": "purityCrusade",

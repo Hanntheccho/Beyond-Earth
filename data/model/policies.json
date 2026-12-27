@@ -132,7 +132,7 @@
       "level": 0.2,
       "capital": 8,
       "turns": 4,
-      "cost": "14*x"
+      "cost": "11*x"
     },
     {
       "id": "memberCharters",
@@ -176,7 +176,7 @@
       "level": 0,
       "capital": 8,
       "turns": 6,
-      "cost": "14*x"
+      "cost": "12*x"
     },
     {
       "id": "heritageSchools",
@@ -200,7 +200,7 @@
       "level": 0,
       "capital": 8,
       "turns": 6,
-      "cost": "12*x"
+      "cost": "10*x"
     },
     {
       "id": "augmentationGrants",
