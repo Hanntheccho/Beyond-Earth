@@ -138,11 +138,12 @@
       "id": "memberCharters",
       "name": "Member Charters",
       "category": "government",
-      "desc": "Written autonomy for the bloc's members, in return for their loyalty.",
+      "desc": "Written autonomy for the bloc's members, and a share of the taxes, in return for their loyalty.",
       "steps": ["Consultation", "Home Rule", "Sovereign Members"],
       "level": 0.2,
       "capital": 12,
-      "turns": 6
+      "turns": 6,
+      "cost": "10*x"
     },
     {
       "id": "commonTreasury",

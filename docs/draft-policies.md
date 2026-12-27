@@ -21,7 +21,7 @@ All of them cost money every turn, the Common Treasury the most, and Land Reform
 
 ## Their dilemmas
 
-Each has one, which can come once the policy is past half, and grows likelier the further it goes.
+Each has one, which can come from the policy's middle step on, and grows likelier the further it goes. It came past half at first, where nine of the policies hardly ever go, so most of these were never seen.
 
 | Policy | Its dilemma | What happens |
 | --- | --- | --- |
@@ -63,6 +63,41 @@ Tried with an automated player that only wants to stay in power, in six games of
 - The first two years differ more. Two blocs have 35% of their moves in common on average, against 39%, and the two most alike 59%, against 83%: Conosur and the Slavic Federation then, more alike than two games of the same bloc (67%).
 - The last years do not. After twenty years, the player has brought most of the six back in, Reclamation Contracts in 84% of its games, though only nine blocs of sixteen start with them. What makes them so good is still to be looked at.
 - With no Income Tax at all, the Union seemed to fall sooner: 47% of 32 games lasted ten years, against 66%. So it keeps a small one, with which 53% of 40 do, against 63%, which could be chance.
+
+## What each brings for its price
+
+Measured on 2026-12-27, for the fine-tuning: every bloc from its start, with each policy at a level and without it, three years on, with nobody playing and no events. Popularity and the nine stats together are in points, on average over the sixteen blocs, and money in units a turn, of which a bloc's output is a hundred.
+
+| Policy | First step: popularity | Money | Nine stats | In full: popularity | Money | Nine stats |
+| --- | --- | --- | --- | --- | --- | --- |
+| Relief Aid | +5.5 | -6.5 | +38 | +6.9 | -23.5 | +68 |
+| Faith Councils | +3.4 | -0.9 | +6 | +8.2 | -2.8 | +14 |
+| Resettlement | +3.8 | -4.5 | +22 | +3.4 | -16.2 | +44 |
+| Heritage Schools | +3.9 | -0.9 | +4 | +9.1 | -3 | +7 |
+| Member Charters | +4.5 | -2.6 | +14 | +5 | -9.1 | +19 |
+| Martial Law | +3.3 | -4 | +25 | -2.8 | -16 | +28 |
+| Terraforming | +4 | -4.8 | +11 | +8.8 | -15.5 | +19 |
+| Reclamation Contracts | +4.1 | -4.9 | +16 | +7.4 | -16.8 | +22 |
+| Common Treasury | +3.9 | -5.6 | +16 | +3.5 | -21.9 | +19 |
+| Augmentation Grants | +2.4 | -3 | +3 | +6.5 | -9.1 | +8 |
+| Conscription | +3.4 | -4.3 | +12 | +0.7 | -14.5 | +8 |
+| Elections | +2.6 | -1.5 | +6 | +2.5 | -5.4 | +10 |
+| Customs Union | +2.2 | -2 | +11 | -1.4 | -7.3 | +9 |
+| Nationalisation | +1.9 | -4 | +11 | -3.3 | -14.8 | +2 |
+| Corporate Levy | +0.5 | +4.7 | +5 | -5.4 | +10.7 | -9 |
+| Rejuvenation Licences | +2 | +2.8 | +1 | -1.6 | +7.9 | -10 |
+| Land Reform | +2.2 | -2.4 | +6 | -3.9 | -9.3 | -3 |
+| Civil Service | +1.6 | -4.4 | +8 | -2.3 | -14.6 | +8 |
+| Rest Days | +2 | -2.3 | +2 | +0.5 | -8.1 | -8 |
+| Scrubber Towers | +1.9 | -4.9 | +5 | +1 | -16.4 | +9 |
+| Biosphere Regeneration | +1.6 | -4.3 | +4 | +1.7 | -14 | +1 |
+| Income Tax | -0.9 | +6.6 | -1 | -7.6 | +16.4 | -19 |
+
+- Member Charters were the one policy with no price in money, and so were in force in nearly every game. Now the members keep a share of the taxes. A player that weighs them goes past half in 27% of its games, against 59%.
+- Relief Aid brings the most by far, and still does. A higher price made the game harder and no less certain to have it, so it stays as it was.
+- Heritage Schools and Faith Councils look cheap for what they bring. Their price is the zealots they grow.
+- Scrubber Towers, Biosphere Regeneration and the Civil Service bring the least for their money.
+- The first step of every policy but the Income Tax makes the government more popular in nearly every bloc. So money is all that holds a player back from having a little of everything.
 
 ## How it plays
 

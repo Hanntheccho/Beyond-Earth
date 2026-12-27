@@ -1949,6 +1949,12 @@ async function checkModel() {
         if (kinds.get(policy?.id) !== 'policy' || eventKeys.has(policy.id)) return;
         warn('model', `policy "${policy.id}" has no event of its own (one whose chance or when reads it), so pushing it far never comes back to the government`);
     });
+    // So does every iggy, one that its approval brings, so that it has its say, and the
+    // government an answer, before it revolts.
+    iggys.forEach(iggy => {
+        if (kinds.get(iggy?.id) !== 'iggy' || eventKeys.has(iggy.id)) return;
+        warn('model', `iggy "${iggy.id}" has no event of its own (one whose chance or when reads its approval), so it says nothing before it revolts`);
+    });
     // Every statute has a dilemma with an option for whoever holds it, so that who does
     // matters to what happens to the bloc.
     const askedOf = new Set(events.flatMap(optionsOf).filter(isObject).map(option => option.claim));

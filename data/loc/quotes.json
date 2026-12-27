@@ -418,6 +418,36 @@
         "text": "If we want things to stay as they are, things will have to change.",
         "by": "Giuseppe Tomasi di Lampedusa",
         "on": ["movingDay"]
+    },
+    {
+        "text": "More light!",
+        "by": "Johann Wolfgang von Goethe, last words",
+        "on": ["scheduledMaintenance"]
+    },
+    {
+        "text": "A map is not the territory it represents.",
+        "by": "Alfred Korzybski",
+        "on": ["newMap"]
+    },
+    {
+        "text": "Let the dead bury their dead.",
+        "by": "Gospel of Matthew",
+        "on": ["noWeddings"]
+    },
+    {
+        "text": "Let no one ignorant of geometry enter.",
+        "by": "Over the door of Plato's Academy",
+        "on": ["seeMe"]
+    },
+    {
+        "text": "There ain't no such thing as a free lunch.",
+        "by": "Robert A. Heinlein",
+        "on": ["yearsOfLunch"]
+    },
+    {
+        "text": "Give me your tired, your poor, your huddled masses yearning to breathe free.",
+        "by": "Emma Lazarus",
+        "on": ["tentsOnLawn"]
     }
 ]
 
