@@ -109,6 +109,32 @@
       ]
     },
     {
+      "id": "orangeRiver",
+      "name": "The Orange River",
+      "desc": "The river below the mines you sold runs orange. {corporations} say that it always did, and have sent a brochure. The fish have no comment.",
+      "chance": 0.25,
+      "when": [{ "key": "sellRights", "below": 0.6 }, { "key": "sellRights", "above": 0.03 }],
+      "options": [
+        {
+          "id": "buyMinesBack",
+          "name": "Buy the Mines Back",
+          "desc": "As a going concern, river included. They ask a little more than they paid, and call it growth.",
+          "money": -55,
+          "lasts": 24,
+          "effects": { "corporatePower": -0.06, "corporations": -0.08, "biosphere": 0.04, "syndicates": 0.05, "displaced": 0.06 }
+        },
+        {
+          "id": "bottledWater",
+          "name": "Hand Out Bottled Water",
+          "desc": "With a picture of a river on the label. {corporations} do the bottling.",
+          "default": true,
+          "money": -5,
+          "lasts": 24,
+          "effects": { "biosphere": -0.04, "corporatePower": 0.02, "corporations": 0.04, "displaced": -0.08 }
+        }
+      ]
+    },
+    {
       "id": "seaWallBreach",
       "name": "Sea Wall Breach",
       "desc": "A storm surge has broken the sea wall of a coastal city, and the water is still coming in.",
@@ -155,6 +181,30 @@
           "default": true,
           "lasts": 24,
           "effects": { "separatism": 0.05, "elites": -0.15, "military": 0.06, "order": -0.04, "authority": 0.03 }
+        }
+      ]
+    },
+    {
+      "id": "bestOfThree",
+      "name": "Best of Three",
+      "desc": "The member you let vote has chosen to stay, by four hundred ballots. The {elites} accept the result. They would only like to hear it again, to be sure.",
+      "chance": 0.25,
+      "when": [{ "key": "allowVote", "below": 0.6 }, { "key": "allowVote", "above": 0.03 }],
+      "options": [
+        {
+          "id": "voteAgain",
+          "name": "Let Them Vote Again",
+          "desc": "And again after that, if need be. The ballots are printed in bulk now, which is cheaper.",
+          "lasts": 24,
+          "effects": { "elites": 0.1, "separatism": 0.03, "authority": -0.03 }
+        },
+        {
+          "id": "onceIsEnough",
+          "name": "Once Is Enough",
+          "desc": "Democracy, the government explains, is not a subscription.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "elites": -0.1, "authority": 0.03, "military": 0.05 }
         }
       ]
     },
@@ -380,6 +430,32 @@
       ]
     },
     {
+      "id": "builtTheBoats",
+      "name": "They Built the Boats",
+      "desc": "The people you took in from the sea turn out to have built the boats as well. They would like a yard, some timber, and a word with whoever designed the navy's.",
+      "good": true,
+      "chance": 0.25,
+      "when": [{ "key": "takeThemIn", "below": 0.6 }, { "key": "takeThemIn", "above": 0.03 }],
+      "options": [
+        {
+          "id": "giveYard",
+          "name": "Give Them a Yard",
+          "desc": "By summer there are ferries. By autumn there is a waiting list.",
+          "money": -15,
+          "lasts": 24,
+          "effects": { "economy": 0.03, "displacement": -0.02, "displaced": 0.1, "syndicates": 0.04 }
+        },
+        {
+          "id": "joinNavy",
+          "name": "Sign Them Up for the Navy",
+          "desc": "The new ships float. The admirals say that this was always the plan.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "military": 0.1, "order": 0.02, "displaced": -0.03 }
+        }
+      ]
+    },
+    {
       "id": "sealedArchive",
       "name": "The Sealed Archive",
       "desc": "Crews rebuilding a ruined city break into an archive sealed before the Great Mistake: its research, its blueprints, and the records of the people who brought it about. Whoever holds {archives} is already at the door.",
@@ -431,6 +507,30 @@
           "desc": "Ten to four, one box at a time. The grandchildren of the guilty have booked every seat until spring.",
           "lasts": 24,
           "effects": { "bureaucrats": 0.1, "separatism": -0.03, "authority": -0.03, "elites": -0.1 }
+        }
+      ]
+    },
+    {
+      "id": "somebodyBuiltIt",
+      "name": "Somebody Built It",
+      "desc": "Somebody has followed a blueprint from the archive you opened. The engine stands in a barn, it hums, and three villages have light without a wire. The birds have left.",
+      "chance": 0.25,
+      "when": [{ "key": "openArchive", "below": 0.6 }, { "key": "openArchive", "above": 0.03 }],
+      "options": [
+        {
+          "id": "plugItIn",
+          "name": "Plug It In",
+          "desc": "Cheap light for half the bloc, and a faint taste of metal. It was an engine like this one that broke the sky.",
+          "lasts": 24,
+          "effects": { "economy": 0.05, "welfare": 0.02, "technocrats": 0.1, "supremacy": 0.02, "biosphere": -0.05, "faithful": -0.08 }
+        },
+        {
+          "id": "takeItApart",
+          "name": "Take It Apart",
+          "desc": "Into crates, the crates into a mine, and the mine off the map. The villages go back to candles.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "technocrats": -0.1, "faithful": 0.08, "biosphere": 0.02, "displaced": -0.03 }
         }
       ]
     },
@@ -545,6 +645,32 @@
           "desc": "They did arrive, if only by being born. The form does not ask how.",
           "lasts": 24,
           "effects": { "displaced": 0.1, "displacement": -0.03, "separatism": 0.03, "military": -0.1 }
+        }
+      ]
+    },
+    {
+      "id": "topOfClass",
+      "name": "Top of the Class",
+      "desc": "One of the forty children you wrote in has come first in the whole bloc at mathematics. The old families have asked to see her paper. So has the university.",
+      "good": true,
+      "chance": 0.25,
+      "when": [{ "key": "writeThemIn", "below": 0.6 }, { "key": "writeThemIn", "above": 0.03 }],
+      "options": [
+        {
+          "id": "sendToUniversity",
+          "name": "Send Her to the University",
+          "desc": "With a stipend, a coat and a seat by the window. Next year, four hundred like her sit the exam.",
+          "money": -10,
+          "lasts": 24,
+          "effects": { "displaced": 0.08, "technocrats": 0.08, "economy": 0.02, "elites": -0.06 }
+        },
+        {
+          "id": "onPoster",
+          "name": "Put Her on a Poster",
+          "desc": "With a pencil in her hand, and a flag painted in behind. She had asked for a calculator.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "displaced": 0.05, "separatism": -0.02, "authority": 0.02, "technocrats": -0.04 }
         }
       ]
     },
@@ -685,6 +811,156 @@
           "desc": "The guards kept order at a dangerous checkpoint, and the matter is closed.",
           "default": true,
           "effects": { "corporations": 0.06, "corporatePower": 0.03, "syndicates": -0.06, "displaced": -0.08 }
+        }
+      ]
+    },
+    {
+      "id": "changeInOnions",
+      "name": "Change in Onions",
+      "desc": "Nobody has seen a coin in months. The shops give change in onions, and the onions have started to go up.",
+      "chance": { "fromKey": "economy", "formula": "0.1*max(0,0.45-x)" },
+      "lasts": 6,
+      "effects": { "economy": -0.03 },
+      "options": [
+        {
+          "id": "strikeCoins",
+          "name": "Strike New Coins",
+          "desc": "With a ship on one side, and a promise on the other. People still bite them first.",
+          "money": -20,
+          "lasts": 12,
+          "effects": { "economy": 0.04, "corporations": 0.05, "bureaucrats": 0.04 }
+        },
+        {
+          "id": "takeOnions",
+          "name": "Take the Onions",
+          "desc": "The tax offices accept them by the sack. By Friday, you can tell who works there.",
+          "default": true,
+          "lasts": 12,
+          "effects": { "economy": -0.02, "authority": -0.02, "displaced": 0.06, "bureaucrats": -0.08 }
+        }
+      ]
+    },
+    {
+      "id": "betterKettle",
+      "name": "A Better Kettle",
+      "desc": "A workshop in a back street has made a kettle that boils on one candle. Three other blocs want to buy it, and {corporations} want to have made it.",
+      "good": true,
+      "chance": { "fromKey": "economy", "formula": "0.08*max(0,x-0.45)" },
+      "options": [
+        {
+          "id": "lendWorkshop",
+          "name": "Lend Them the Money",
+          "desc": "A bigger shed, forty hands, and their own name on the lid.",
+          "money": -10,
+          "lasts": 24,
+          "effects": { "economy": 0.04, "corporatePower": -0.03, "syndicates": 0.1, "corporations": -0.06 }
+        },
+        {
+          "id": "sellPatent",
+          "name": "Sell the Patent",
+          "desc": "{corporations} pay well, and by spring it comes in six colours. The workshop is sent one, framed.",
+          "default": true,
+          "money": 10,
+          "lasts": 24,
+          "effects": { "economy": 0.02, "corporatePower": 0.03, "corporations": 0.08, "syndicates": -0.06 }
+        }
+      ]
+    },
+    {
+      "id": "somethingLeftOver",
+      "name": "Something Left Over",
+      "desc": "The treasury has counted three times, and there is money left over. Nobody there has seen this happen before, and there is no form for it.",
+      "good": true,
+      "chance": { "fromKey": "economy", "formula": "0.1*max(0,x-0.45)" },
+      "when": [{ "key": "debt", "below": 0 }],
+      "money": 20,
+      "options": [
+        {
+          "id": "giveItBack",
+          "name": "Give It Back",
+          "desc": "An envelope for every household. Most of them look for the catch, and keep the envelope.",
+          "money": -20,
+          "lasts": 12,
+          "effects": { "welfare": 0.04, "syndicates": 0.1, "displaced": 0.1 }
+        },
+        {
+          "id": "putItBy",
+          "name": "Put It By",
+          "desc": "In a vault, for a bad year. The vault has to be found first, and dusted.",
+          "default": true,
+          "lasts": 12,
+          "effects": { "bureaucrats": 0.06, "authority": 0.02, "syndicates": -0.05, "displaced": -0.05 }
+        }
+      ]
+    },
+    {
+      "id": "cookbook",
+      "name": "The Cookbook",
+      "desc": "The {bureaucrats} have printed a cookbook for hard times, and it has sold out in a day. People are boiling it.",
+      "chance": { "fromKey": "welfare", "formula": "0.12*max(0,0.38-x)" },
+      "lasts": 6,
+      "effects": { "order": -0.03 },
+      "options": [
+        {
+          "id": "armyLarder",
+          "name": "Open the Army's Larder",
+          "desc": "Tins from before the Great Mistake. The soldiers stand and watch them go.",
+          "lasts": 12,
+          "effects": { "welfare": 0.05, "displaced": 0.08, "syndicates": 0.04, "military": -0.13 }
+        },
+        {
+          "id": "secondEdition",
+          "name": "Print a Second Edition",
+          "desc": "By popular demand, and on thicker paper.",
+          "default": true,
+          "lasts": 12,
+          "effects": { "welfare": -0.02, "displaced": -0.07, "bureaucrats": 0.06, "corporations": 0.03 }
+        }
+      ]
+    },
+    {
+      "id": "mayorOfQueue",
+      "name": "The Mayor of the Queue",
+      "desc": "The queue for the capital's last hospital is eleven days long. It has a barber, a newspaper and, since yesterday, a mayor.",
+      "chance": { "fromKey": "welfare", "formula": "0.1*max(0,0.42-x)" },
+      "options": [
+        {
+          "id": "receiveMayor",
+          "name": "Receive the Mayor",
+          "desc": "She asks for forty beds and a second door, and leaves early, to keep her place.",
+          "money": -15,
+          "effects": { "welfare": 0.05, "displaced": 0.1, "technocrats": 0.06 }
+        },
+        {
+          "id": "sellPlaces",
+          "name": "Sell Places in It",
+          "desc": "By auction, from the front. {corporations} hold the hammer, and the mayor resigns in the newspaper.",
+          "default": true,
+          "money": 5,
+          "effects": { "corporatePower": 0.03, "corporations": 0.06, "welfare": -0.03, "displaced": -0.1 }
+        }
+      ]
+    },
+    {
+      "id": "nobodyCame",
+      "name": "Nobody Came",
+      "desc": "The soup kitchens of the capital opened this morning, and nobody came. The cooks waited until noon, and then ate it themselves.",
+      "good": true,
+      "chance": { "fromKey": "welfare", "formula": "0.08*max(0,x-0.45)" },
+      "options": [
+        {
+          "id": "closeKitchens",
+          "name": "Close the Kitchens",
+          "desc": "A medal and a ladle for every cook. The halls turn out to be good for dancing.",
+          "money": 5,
+          "effects": { "economy": 0.02, "syndicates": 0.03, "faithful": -0.08, "displaced": -0.04 }
+        },
+        {
+          "id": "keepOneOpen",
+          "name": "Keep One Open",
+          "desc": "For the company. Old soldiers come, and people who have lost an argument at home.",
+          "default": true,
+          "effects": { "faithful": 0.07, "displaced": 0.06, "military": 0.04 }
         }
       ]
     },
@@ -902,6 +1178,31 @@
           "default": true,
           "lasts": 24,
           "effects": { "purity": 0.03, "technocrats": -0.14, "military": 0.04, "order": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "secondPile",
+      "name": "The Second Pile",
+      "desc": "The capital's pumps have stopped, and nobody knows how to start them again. There was a manual. It was in the library you let burn, in the second pile.",
+      "chance": 0.25,
+      "when": [{ "key": "burnLibrary", "below": 0.6 }, { "key": "burnLibrary", "above": 0.03 }],
+      "options": [
+        {
+          "id": "writeToAuthor",
+          "name": "Write to the Author",
+          "desc": "She lives abroad now, and remembers you. The answer comes by return, with a bill and a reading list.",
+          "money": -25,
+          "lasts": 24,
+          "effects": { "technocrats": 0.08, "welfare": 0.02, "purity": -0.02 }
+        },
+        {
+          "id": "everyLever",
+          "name": "Try Every Lever",
+          "desc": "There are sixty. The fifty-eighth opens something, though not the pumps.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "welfare": -0.04, "reconstruction": -0.03, "technocrats": -0.06 }
         }
       ]
     },

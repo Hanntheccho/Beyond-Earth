@@ -448,6 +448,66 @@
         "text": "Give me your tired, your poor, your huddled masses yearning to breathe free.",
         "by": "Emma Lazarus",
         "on": ["tentsOnLawn"]
+    },
+    {
+        "text": "In nature nothing exists alone.",
+        "by": "Rachel Carson",
+        "on": ["orangeRiver"]
+    },
+    {
+        "text": "A ship in harbor is safe, but that is not what ships are built for.",
+        "by": "John A. Shedd",
+        "on": ["builtTheBoats"]
+    },
+    {
+        "text": "Manuscripts don't burn.",
+        "by": "Mikhail Bulgakov",
+        "on": ["secondPile"]
+    },
+    {
+        "text": "When you see something that is technically sweet, you go ahead and do it.",
+        "by": "J. Robert Oppenheimer",
+        "on": ["somebodyBuiltIt"]
+    },
+    {
+        "text": "The existence of a nation is, if you will pardon me the metaphor, a daily plebiscite.",
+        "by": "Ernest Renan",
+        "on": ["bestOfThree"]
+    },
+    {
+        "text": "The mind does not require filling like a bottle, but rather, like wood, it only requires kindling.",
+        "by": "Plutarch",
+        "on": ["topOfClass"]
+    },
+    {
+        "text": "Bad money drives out good.",
+        "by": "Gresham's law",
+        "on": ["changeInOnions"]
+    },
+    {
+        "text": "Build a better mousetrap, and the world will beat a path to your door.",
+        "by": "Ralph Waldo Emerson, paraphrased",
+        "on": ["betterKettle"]
+    },
+    {
+        "text": "Annual income twenty pounds, annual expenditure nineteen nineteen and six, result happiness.",
+        "by": "Charles Dickens",
+        "on": ["somethingLeftOver"]
+    },
+    {
+        "text": "Food is the first thing. Morals follow on.",
+        "by": "Bertolt Brecht",
+        "on": ["cookbook"]
+    },
+    {
+        "text": "An Englishman, even if he is alone, forms an orderly queue of one.",
+        "by": "George Mikes",
+        "on": ["mayorOfQueue"]
+    },
+    {
+        "text": "Sometime they'll give a war and nobody will come.",
+        "by": "Carl Sandburg",
+        "on": ["nobodyCame"]
     }
 ]
 
