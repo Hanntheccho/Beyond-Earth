@@ -1,6 +1,6 @@
 # Draft: New policies
 
-These eight are in the game, and every name and number can still change. A ninth came later, Elections, with the regimes: it is in [their draft](draft-regimes.md#who-gets-a-vote). What each does exactly is in `data/model/policies.json` and `data/model/effects.json`, and their dilemmas are in `data/model/events.json`.
+These eight are in the game, and every name and number can still change. A ninth came later, Elections, with the regimes: it is in [their draft](draft-regimes.md#who-gets-a-vote). Two more, Embassies and Border Forts, came with Tension, and are in [its own](draft-tension.md). What each does exactly is in `data/model/policies.json` and `data/model/effects.json`, and their dilemmas are in `data/model/events.json`.
 
 ## Why these eight
 
@@ -41,20 +41,20 @@ Six policies are in force in a bloc whose lore says nothing about them: Relief A
 | Bloc | Also starts with | Goes without | From its lore |
 | --- | --- | --- | --- |
 | North American Union | Standing Contracts, Land Grants, Sea Walls, and half the usual Income Tax | | ARC rebuilds the coasts and runs what it rebuilds. Its Settlement Committee "has resettled two million refugees", and most Districts pay Central "nothing beyond lip service". |
-| Mediterranean Bloc | Single Currency, Secret Ballots | Member Charters | Franco-Iberia has "nothing but contempt for the weakened nation-states" around it. |
+| Mediterranean Bloc | Single Currency, Secret Ballots, Watchtowers | Member Charters | Franco-Iberia has "nothing but contempt for the weakened nation-states" around it. |
 | INTEGR | Ration Cards, Fair Share, Approved Lists, Field Offices, Road Money, Quiet Days | Reclamation Contracts | Green Austerity goes "from rationing to direct oversight of land use", in a "mutually supportive" economy. |
-| Pact of Hyderabad | Sovereign Members, Draft Lottery, Road Money | Reclamation Contracts | It is "closer to an extensive non-aggression pact than to a union", and "only Bharat's money and reinforcements" keep West Bengal's government alive. |
+| Pact of Hyderabad | Sovereign Members, Draft Lottery, Road Money, Fortified Lines | Reclamation Contracts | It is "closer to an extensive non-aggression pact than to a union", and "only Bharat's money and reinforcements" keep West Bengal's government alive. |
 | Pan-Asian Cooperative | Cheaper Tolls, Field Offices | Member Charters | It is "tied together by trade", and regional autonomy is what its two cliques are fighting over. |
 | Polystralia | New Towns, Approved Lists, and half the usual Relief Aid | Member Charters | Resettlement "shapes nearly everything" in Nusantara, aid budgets are shrinking, and the smaller partners "are not getting a fair go". |
 | Slavic Federation | Golden Shares, Road Money | Reclamation Contracts | The Balkans had "decades of prosperity under a single economic plan", Eurasia "sends out regular relief aid", and restoring Siberia is "an impossible task". |
-| Brasilia | Everyone Serves, Key Industries, and half the usual Relief Aid | Reclamation Contracts, Member Charters | "The stifling dirigisme of the military regime", in a bloc that is fully mobilised. |
-| North Sea Alliance | Home Rule, Road Money | Corporate Levy | Iceland "keeps a great deal of autonomy", and gives companies "a safe place to dodge taxes". England has "its benefactors in the Scottish Highlands". |
+| Brasilia | Everyone Serves, Key Industries, Watchtowers, and half the usual Relief Aid | Reclamation Contracts, Member Charters | "The stifling dirigisme of the military regime", in a bloc that is fully mobilised. |
+| North Sea Alliance | Home Rule, Road Money, Envoys | Corporate Levy | Iceland "keeps a great deal of autonomy", and gives companies "a safe place to dodge taxes". England has "its benefactors in the Scottish Highlands". |
 | People's African Union | Draft Lottery, Fair Share, Field Offices, Road Money | Reclamation Contracts, Member Charters | "The second-largest army in the world", boards that report to boards, railways, and a dream of "a united, centralized Africa". |
 | Andean Compact | Idle Fields, Standing Contracts, Home Rule | Civil Service | Its indigenous groups "hold the land", under "a modest central government", in "a confederation more than a state". It has no Conscription, as its generals complain. |
-| Central Asian Federation | Field Offices | Reclamation Contracts | It has "thousands of statisticians", and "escaped most of the Great Mistake", so there is little to rebuild. Its people are "hard to mobilize". |
+| Central Asian Federation | Field Offices, Envoys | Reclamation Contracts | It has "thousands of statisticians", and "escaped most of the Great Mistake", so there is little to rebuild. Its people are "hard to mobilize". |
 | Al-Falah | Draft Lottery, Quiet Days | Income Tax | Egypt's armies are "poor, hungry and enormous". The oil pays for the rest. |
 | Bamako Compact | Standing Contracts | Civil Service | Morgan Industries is "negotiating the handover of the country's public services" in Benin. |
-| Kimpwanza League | Golden Shares | Reclamation Contracts | It "distrusts corporations". |
+| Kimpwanza League | Golden Shares, Fortified Lines | Reclamation Contracts | It "distrusts corporations". |
 | Conosur | Road Money | Corporate Levy | Its capital sends local centres "aid to keep them afloat", and the rich give "donations" in place of taxes. |
 
 Tried with an automated player that only wants to stay in power, in six games of every bloc, before and after:
@@ -66,39 +66,41 @@ Tried with an automated player that only wants to stay in power, in six games of
 
 ## What each brings for its price
 
-Measured on 2026-12-27, for the fine-tuning: every bloc from its start, with each policy at a level and without it, three years on, with nobody playing and no events. Popularity and the nine stats together are in points, on average over the sixteen blocs, and money in units a turn, of which a bloc's output is a hundred.
+Measured on 2026-12-27, for the fine-tuning: every bloc from its start, with each policy at a level and without it, three years on, with nobody playing and no events. Popularity and the ten stats together are in points, on average over the sixteen blocs, and money in units a turn, of which a bloc's output is a hundred.
 
-| Policy | First step: popularity | Money | Nine stats | In full: popularity | Money | Nine stats |
+| Policy | First step: popularity | Money | Ten stats | In full: popularity | Money | Ten stats |
 | --- | --- | --- | --- | --- | --- | --- |
 | Relief Aid | +5.5 | -6.6 | +38 | +5.5 | -24.4 | +64 |
 | Faith Councils | +3.4 | -0.9 | +6 | +8.4 | -2.8 | +15 |
-| Resettlement | +3.9 | -4.5 | +22 | +3.8 | -16.2 | +44 |
-| Heritage Schools | +3.9 | -1 | +4 | +9.1 | -3.1 | +7 |
-| Martial Law | +3.4 | -4.3 | +20 | -1.6 | -15 | +47 |
-| Reclamation Contracts | +4.6 | -4.8 | +18 | +8.1 | -16.7 | +24 |
-| Member Charters | +4.6 | -2.6 | +14 | +5.3 | -9 | +20 |
-| Terraforming | +4.3 | -4.7 | +11 | +9.3 | -15.4 | +18 |
+| Resettlement | +3.9 | -4.5 | +22 | +3.8 | -16.1 | +45 |
+| Heritage Schools | +3.9 | -0.9 | +4 | +9.1 | -3 | +7 |
+| Reclamation Contracts | +4.6 | -4.7 | +18 | +8.1 | -16.6 | +24 |
+| Martial Law | +3.4 | -4.2 | +20 | -1.6 | -14.8 | +47 |
+| Member Charters | +4.6 | -2.6 | +15 | +5.3 | -9 | +21 |
+| Terraforming | +4.3 | -4.7 | +11 | +9.2 | -15.4 | +14 |
+| Border Forts | +4 | -4.8 | +17 | +0.5 | -18.4 | +16 |
+| Embassies | +2.5 | -2.6 | +17 | +0.3 | -8.6 | +24 |
 | Common Treasury | +4 | -5.6 | +16 | +3.7 | -21.9 | +20 |
-| Augmentation Grants | +2.4 | -3.1 | +3 | +6.5 | -9.1 | +8 |
-| Conscription | +3.4 | -4.3 | +12 | +0.8 | -14.5 | +8 |
-| Elections | +2.6 | -1.5 | +6 | +2.7 | -5.3 | +11 |
-| Customs Union | +2.2 | -2 | +11 | -1.4 | -7.3 | +9 |
-| Corporate Levy | +0.6 | +4.7 | +5 | -5.1 | +10.8 | -9 |
-| Rejuvenation Licences | +2 | +2.8 | +1 | -1.7 | +7.8 | -11 |
-| Biosphere Regeneration | +1.9 | -3.6 | +9 | +2.7 | -11.2 | +11 |
-| Civil Service | +1.5 | -3.2 | +10 | -2.2 | -10.7 | +11 |
-| Scrubber Towers | +2.1 | -4.2 | +8 | +1.8 | -13 | +16 |
-| Land Reform | +1.6 | -2.4 | +6 | -2 | -8.9 | +12 |
-| Rest Days | +2.2 | -2.3 | +3 | +0.9 | -8 | +1 |
-| Nationalisation | +1.3 | -4.1 | +8 | +0.3 | -14 | +15 |
-| Income Tax | -0.9 | +6.6 | -1 | -7.6 | +16.5 | -18 |
+| Augmentation Grants | +2.4 | -3 | +3 | +6.5 | -9 | +8 |
+| Conscription | +3.4 | -4.3 | +11 | +0.3 | -14.7 | -1 |
+| Elections | +2.6 | -1.5 | +6 | +2.7 | -5.4 | +12 |
+| Customs Union | +2.2 | -1.9 | +11 | -1.4 | -7.3 | +9 |
+| Corporate Levy | +0.6 | +4.7 | +5 | -5.1 | +10.6 | -9 |
+| Rejuvenation Licences | +2 | +2.8 | +1 | -1.7 | +7.9 | -11 |
+| Biosphere Regeneration | +2 | -3.6 | +9 | +2.7 | -11.3 | +12 |
+| Scrubber Towers | +2.1 | -4.2 | +9 | +1.8 | -13 | +17 |
+| Civil Service | +1.5 | -3.2 | +10 | -2.2 | -10.6 | +11 |
+| Land Reform | +1.6 | -2.4 | +6 | -2 | -9 | +13 |
+| Rest Days | +2.2 | -2.3 | +3 | +0.9 | -8.1 | +2 |
+| Nationalisation | +1.3 | -4 | +8 | +0.3 | -14.1 | +15 |
+| Income Tax | -0.9 | +6.6 | -1 | -7.6 | +16.3 | -19 |
 
 - Member Charters were the one policy with no price in money, and so were in force in nearly every game. Now the members keep a share of the taxes. A player that weighs them goes past half in 27% of its games, against 59%.
 - Relief Aid brings the most by far, and still does. A higher price made the game harder and no less certain to have it, so its price stays, but its top step now costs the Economy a little and angers the Corporations more. A careful player went there in nine games of ten, and now does in one of four.
 - Heritage Schools and Faith Councils look cheap for what they bring. Their price is the zealots they grow.
 - Scrubber Towers, Biosphere Regeneration and the Civil Service brought the least for their money. They now cost less, and the towers and the clerks do a little more.
 - Martial Law, Nationalisation, Land Reform and Rest Days pay only when taken far: their main good builds up along the slider, where that of the others levels off. Nobody used to take them to their top step, so nobody saw a Command Economy or a Fallow Year. Now it happens in about one game in ten, and in one in three for Land Reform.
-- The first step of every policy but the Income Tax makes the government more popular in nearly every bloc. So money is all that holds a player back from having a little of everything, about 15 of the 22 at the end of a game. A price for having one at all, however low its level, was tried: it bankrupted the player, who dropped none for it. An upkeep in political capital for each, as the stances have, might do it, but that is for the engine.
+- The first step of every policy but the Income Tax makes the government more popular in nearly every bloc. So money is all that holds a player back from having a little of everything, about 17 of the 24 at the end of a game. A price for having one at all, however low its level, was tried: it bankrupted the player, who dropped none for it. An upkeep in political capital for each, as the stances have, might do it, but that is for the engine.
 
 ## How it plays
 

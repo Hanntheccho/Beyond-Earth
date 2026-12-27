@@ -965,6 +965,101 @@
       ]
     },
     {
+      "id": "arrestedCow",
+      "name": "The Arrested Cow",
+      "desc": "A cow has walked across the border, and the neighbours have arrested it for spying. So far, it has not denied it.",
+      "chance": { "fromKey": "tension", "formula": "0.1*max(0,x-0.4)" },
+      "options": [
+        {
+          "id": "askForCow",
+          "name": "Ask for It Back",
+          "desc": "In writing, politely, and by name. It comes home within the month, a little fatter, with a visa.",
+          "lasts": 24,
+          "effects": { "tension": -0.07, "faithful": 0.06, "corporations": 0.04, "military": -0.05 }
+        },
+        {
+          "id": "fetchCow",
+          "name": "Fetch It",
+          "desc": "By night, with forty men and a rope. They bring back two.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "tension": 0.08, "military": 0.07, "elites": 0.04, "faithful": -0.04 }
+        }
+      ]
+    },
+    {
+      "id": "secondCow",
+      "name": "The Second Cow",
+      "desc": "The neighbours would like their cow back, the second one. They have sent a division to ask.",
+      "chance": 0.25,
+      "when": [{ "key": "fetchCow", "below": 0.6 }, { "key": "fetchCow", "above": 0.03 }],
+      "options": [
+        {
+          "id": "giveCowBack",
+          "name": "Give It Back",
+          "desc": "Washed, with a ribbon. The first one watches it go from the fence.",
+          "lasts": 12,
+          "effects": { "tension": -0.1, "military": -0.05, "elites": -0.03 }
+        },
+        {
+          "id": "cowIsOurs",
+          "name": "Say That It Is Ours",
+          "desc": "It has settled in, and answers to a new name. The division stays the winter.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "tension": 0.1, "military": 0.06, "separatism": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "onlyExercise",
+      "name": "Only an Exercise",
+      "desc": "The neighbours have sixty thousand men on the border. It is only an exercise, they say, and could we name a good hotel in the capital?",
+      "chance": { "fromKey": "tension", "formula": "0.12*max(0,x-0.5)" },
+      "options": [
+        {
+          "id": "ownExercise",
+          "name": "Hold One of Our Own",
+          "desc": "Facing theirs, for a week, and a little louder. Both sides go home deaf, and on time.",
+          "money": -20,
+          "lasts": 12,
+          "effects": { "tension": -0.07, "military": 0.1, "economy": -0.02 }
+        },
+        {
+          "id": "bookHotel",
+          "name": "Name the Hotel",
+          "desc": "With a discount for generals. It is harder to shell a town where your shoes are out for polishing.",
+          "default": true,
+          "lasts": 12,
+          "effects": { "tension": -0.05, "military": -0.1, "authority": -0.02, "corporations": 0.03 }
+        }
+      ]
+    },
+    {
+      "id": "twoGoalsEach",
+      "name": "Two Goals Each",
+      "desc": "The garrisons on either side of the border have played each other at football. It ended two all, and nobody will say whose idea it was.",
+      "good": true,
+      "chance": { "fromKey": "tension", "formula": "0.1*max(0,0.4-x)" },
+      "options": [
+        {
+          "id": "makeLeague",
+          "name": "Make It a League",
+          "desc": "Every second Sunday, with a cup. The wire comes down where the goals are.",
+          "lasts": 24,
+          "effects": { "tension": -0.05, "syndicates": 0.05, "faithful": 0.04, "military": -0.08 }
+        },
+        {
+          "id": "askForNames",
+          "name": "Ask for the Names",
+          "desc": "Of the whole team, and of the goalkeeper twice. The next match goes unreported.",
+          "default": true,
+          "lasts": 12,
+          "effects": { "military": 0.08, "authority": 0.03, "tension": 0.04, "syndicates": -0.04 }
+        }
+      ]
+    },
+    {
       "id": "boughtYears",
       "name": "Bought Years",
       "desc": "A corporate clinic sells decades of extra life to those who can pay for them, and its queue is all executives and generals.",
@@ -1489,6 +1584,49 @@
           "desc": "The winter is long, and the smoke knows its way home.",
           "default": true,
           "effects": { "displaced": 0.1, "economy": 0.02, "corporations": 0.04, "biosphere": -0.04, "technocrats": -0.12 }
+        }
+      ]
+    },
+    {
+      "id": "wrongWayRound",
+      "name": "The Wrong Way Round",
+      "desc": "The longest of the {borderForts} is finished, and its guns point inward. The engineers say that it depends on how you hold the plan.",
+      "chance": { "fromKey": "borderForts", "formula": "0.15*max(0,x-0.35)" },
+      "options": [
+        {
+          "id": "turnFort",
+          "name": "Turn It Round",
+          "desc": "Concrete does not turn. A second one goes up behind the first, and they face each other for a while.",
+          "money": -25,
+          "effects": { "syndicates": 0.08, "elites": 0.05, "tension": -0.02 }
+        },
+        {
+          "id": "leaveFort",
+          "name": "Leave It as It Is",
+          "desc": "The nearest member can see it from the kitchen, and has gone very quiet.",
+          "default": true,
+          "effects": { "elites": -0.12, "separatism": 0.03, "authority": 0.03, "order": 0.02 }
+        }
+      ]
+    },
+    {
+      "id": "humsABit",
+      "name": "It Hums a Little",
+      "desc": "The {embassies} go both ways. The neighbours have found a microphone in the chandelier of theirs, and sent it back with a note: it hums.",
+      "chance": { "fromKey": "embassies", "formula": "0.15*max(0,x-0.35)" },
+      "options": [
+        {
+          "id": "betterMicrophone",
+          "name": "Send a Better One",
+          "desc": "With a ribbon. They laugh for a week, and then begin to dictate their letters to it.",
+          "effects": { "tension": -0.04, "technocrats": 0.07, "corporations": 0.03, "military": -0.08 }
+        },
+        {
+          "id": "blameElectrician",
+          "name": "Blame the Electrician",
+          "desc": "Dismissed at noon, and decorated at one, by the back door.",
+          "default": true,
+          "effects": { "tension": 0.04, "military": 0.08, "bureaucrats": 0.05, "technocrats": -0.05 }
         }
       ]
     },

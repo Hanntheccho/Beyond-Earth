@@ -146,6 +146,15 @@
       "good": true
     },
     {
+      "id": "boredSentries",
+      "name": "Bored Sentries",
+      "desc": "The sentries on either side of the border play cards through the wire, and know each other's birthdays.",
+      "key": "tension",
+      "below": 0.2,
+      "ends": 0.27,
+      "good": true
+    },
+    {
       "id": "failingState",
       "name": "Failing State",
       "desc": "Beyond the capital, the government's writ is a rumour: its checkpoints stand unmanned, its taxes unpaid and its decrees unread.",
@@ -168,6 +177,15 @@
       "key": "reconstruction",
       "below": 0.25,
       "ends": 0.29
+    },
+    {
+      "id": "borderWar",
+      "name": "Border War",
+      "desc": "Shells land on both sides of the line, and each side has a photograph of the other one starting it. The front holds for as long as the {military} care to hold it.",
+      "key": "tension",
+      "above": 0.65,
+      "ends": 0.55,
+      "revolution": { "fromKey": "military", "formula": "0.06*max(0,0.65-x)" }
     },
     {
       "id": "purityCrusade",

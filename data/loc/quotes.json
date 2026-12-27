@@ -508,6 +508,36 @@
         "text": "Sometime they'll give a war and nobody will come.",
         "by": "Carl Sandburg",
         "on": ["nobodyCame"]
+    },
+    {
+        "text": "The first casualty when war comes is truth.",
+        "by": "Hiram Johnson, attributed",
+        "on": ["arrestedCow"]
+    },
+    {
+        "text": "Possession is nine points of the law.",
+        "by": "Proverb",
+        "on": ["secondCow"]
+    },
+    {
+        "text": "If you want peace, prepare for war.",
+        "by": "Vegetius",
+        "on": ["onlyExercise"]
+    },
+    {
+        "text": "It is war minus the shooting.",
+        "by": "George Orwell, on football",
+        "on": ["twoGoalsEach"]
+    },
+    {
+        "text": "Before I built a wall I'd ask to know what I was walling in or walling out.",
+        "by": "Robert Frost",
+        "on": ["wrongWayRound"]
+    },
+    {
+        "text": "An ambassador is an honest man, sent to lie abroad for the good of his country.",
+        "by": "Sir Henry Wotton",
+        "on": ["humsABit"]
     }
 ]
 

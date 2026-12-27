@@ -23,6 +23,17 @@
       "cost": "12*x"
     },
     {
+      "id": "borderForts",
+      "name": "Border Forts",
+      "category": "security",
+      "desc": "Concrete, wire and searchlights along every border, and a gate that takes its time.",
+      "steps": ["Watchtowers", "Fortified Lines", "Closed Borders"],
+      "level": 0,
+      "capital": 8,
+      "turns": 5,
+      "cost": "15*x"
+    },
+    {
       "id": "reliefAid",
       "name": "Relief Aid",
       "category": "welfare",
@@ -133,6 +144,17 @@
       "capital": 8,
       "turns": 4,
       "cost": "11*x"
+    },
+    {
+      "id": "embassies",
+      "name": "Embassies",
+      "category": "government",
+      "desc": "A house in every capital that will have one, to talk, to trade and to listen at doors.",
+      "steps": ["Letters", "Envoys", "Joint Councils"],
+      "level": 0,
+      "capital": 8,
+      "turns": 3,
+      "cost": "9*x"
     },
     {
       "id": "memberCharters",

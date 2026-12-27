@@ -81,6 +81,17 @@
       "creep": -0.001
     },
     {
+      "id": "tension",
+      "name": "Tension",
+      "category": "state",
+      "desc": "How close the neighbours are to war with the bloc.",
+      "trend": "negative",
+      "start": 0.35,
+      "speed": 0.05,
+      "volatility": 0.04,
+      "creep": 0.001
+    },
+    {
       "id": "purity",
       "name": "Purity",
       "category": "affy",
