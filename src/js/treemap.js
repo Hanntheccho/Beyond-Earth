@@ -235,9 +235,10 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
             group.addEventListener('pointerenter', () => { tile.titleEl.textContent = itemTooltip(tile.item); });
             if (canDrill) {
                 group.addEventListener('click', () => open(tile));
-                // A tile is no button, so a key press on it is made a click here.
+                // A tile is no button, so a key press on it is made a click here, but for one that
+                // was for the turn key (turn.js).
                 group.addEventListener('keydown', event => {
-                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')) return;
                     event.preventDefault();
                     group.dispatchEvent(new MouseEvent('click', { bubbles: true }));
                 });

@@ -16,7 +16,8 @@
 // The key says what a press does (KEY_LOOKS): it plays the next turn; while a dilemma
 // waits for the player's choice (game.js), as in Democracy 4, it plays none, and opens the
 // event window that asks it (events.js); and once the government has fallen, it goes
-// back to the first screen (start.js), where the next game is chosen.
+// back to the first screen (start.js), where the next game is chosen. The space bar presses it
+// too, but for that last.
 //
 // What lies ahead (whatLiesAhead) is listed soonest first, each a key that opens what
 // explains it, the very thing it names wherever the government window lists it (government.js),
@@ -90,7 +91,7 @@ function playTurn() {
 // What the key shows, by what a press on it does: the words, their icon, and a tooltip.
 // index.html has it as it is when ready.
 const KEY_LOOKS = {
-    ready: { label: 'Next turn', icon: 'assets/btn/next.svg', title: '' },
+    ready: { label: 'Next turn', icon: 'assets/btn/next.svg', title: 'Play the next turn (Space)' },
     waiting: { label: 'Decide', icon: kindIcon('event'), title: 'A dilemma waits for your choice before the next turn' },
     fallen: { label: 'New game', icon: 'assets/btn/play.svg', title: 'Your government has fallen: choose a bloc for a new game' }
 };
@@ -126,6 +127,22 @@ turnKey?.addEventListener('click', () => {
         leaveGame();
     }
 });
+
+// The space bar presses the key, once however long it is held, whatever the pointer pressed last;
+// but a control that the Tab key went to keeps it, as that is how it is pressed (isTabbing: Tab was
+// used since the pointer last pressed anything; :focus-visible cannot tell, as this very press makes
+// it match). Once the government has fallen it does nothing, so no press too many leaves the game
+// behind. A browser may press what has the focus as the bar comes up again, so that is kept from it
+// too.
+let isTabbing = false;
+window.addEventListener('pointerdown', () => { isTabbing = false; }, { capture: true });
+['keydown', 'keyup'].forEach(type => window.addEventListener(type, event => {
+    if (event.key === 'Tab') isTabbing = true;
+    if (event.key !== ' ' || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (isTabbing && document.activeElement?.matches('button, input, [role="button"]')) return;
+    event.preventDefault();
+    if (type === 'keydown' && !event.repeat && game && !game.isChoosing && keyState !== 'fallen') turnKey?.click();
+}, { capture: true }));
 
 // ----------------------------------------------------------------- what lies ahead
 
