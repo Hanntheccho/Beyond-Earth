@@ -66,7 +66,7 @@
     },
     {
       "id": "reconstructionBoom",
-      "name": "Reconstruction Boom",
+      "name": "Busy Cranes",
       "desc": "Cranes on every skyline: rebuilding pays, and the work draws people out of the camps and into the cities.",
       "key": "reconstruction",
       "above": 0.5,
@@ -75,11 +75,74 @@
     },
     {
       "id": "economicBoom",
-      "name": "Economic Boom",
-      "desc": "Full order books, rising wages and investors who answer the phone: for once, the bloc's members want to be in it.",
+      "name": "Ringing Tills",
+      "desc": "The tills ring until late, wages rise, and investors answer the phone: for once, the bloc's members want to be in it.",
       "key": "economy",
       "above": 0.65,
       "ends": 0.58,
+      "good": true
+    },
+    {
+      "id": "wordOfLaw",
+      "name": "Word of Law",
+      "desc": "What the government decides in the morning is done by the evening, even in towns that have never seen a minister.",
+      "key": "authority",
+      "above": 0.6,
+      "ends": 0.54,
+      "good": true
+    },
+    {
+      "id": "brokenMonopolies",
+      "name": "Broken Monopolies",
+      "desc": "Where one company used to be, there are four bakers in a row, and each of them is the cheapest.",
+      "key": "corporatePower",
+      "below": 0.25,
+      "ends": 0.31,
+      "good": true
+    },
+    {
+      "id": "oneFlag",
+      "name": "One Flag",
+      "desc": "The members fly the bloc's flag without being asked, and most of them hang it the right way up.",
+      "key": "separatism",
+      "below": 0.4,
+      "ends": 0.47,
+      "good": true
+    },
+    {
+      "id": "unlockedDoors",
+      "name": "Unlocked Doors",
+      "desc": "People have stopped locking their doors, and the shops stay open after dark. The police have time for a choir.",
+      "key": "order",
+      "above": 0.6,
+      "ends": 0.53,
+      "good": true
+    },
+    {
+      "id": "fullPlates",
+      "name": "Full Plates",
+      "desc": "The ration cards lie forgotten in a drawer, and people have begun to complain about the cooking.",
+      "key": "welfare",
+      "above": 0.6,
+      "ends": 0.53,
+      "good": true
+    },
+    {
+      "id": "emptyCamps",
+      "name": "Empty Camps",
+      "desc": "The last tents have been sold to a circus. The guards still turn up in the mornings, out of habit.",
+      "key": "displacement",
+      "below": 0.15,
+      "ends": 0.21,
+      "good": true
+    },
+    {
+      "id": "clearSkies",
+      "name": "Clear Skies",
+      "desc": "From the capital, you can see the mountains, and at night, the stars. Children ask what the masks in the hall were for.",
+      "key": "biosphere",
+      "above": 0.45,
+      "ends": 0.39,
       "good": true
     },
     {

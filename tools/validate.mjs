@@ -1784,6 +1784,13 @@ async function checkModel() {
             const how = stat.trend === 'neutral' ? 'its support grows too far' : side === 'above' ? 'it rises too far' : 'it falls too far';
             warn('model', `stat "${stat.id}" has no situation for when ${how} (a situation with its key and ${side}), so the bloc slides there unannounced`);
         }
+        // And one that is good news for when it goes far the right way, but for the affys,
+        // which have none: more of one is neither good nor bad.
+        if (stat.trend === 'neutral') return;
+        const better = side === 'above' ? 'below' : 'above';
+        if (!situations.some(item => isObject(item) && item.key === stat.id && item.good === true && item[better] !== undefined)) {
+            warn('model', `stat "${stat.id}" has no good situation for when it goes far the right way (one with its key, ${better} and good), so there is only a crisis to stay out of, and nothing to reach`);
+        }
     });
     const revoltLine = isNumber(rules?.revolt?.below) ? rules.revolt.below : null;
     iggys.forEach(iggy => {
