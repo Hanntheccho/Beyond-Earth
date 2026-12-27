@@ -135,13 +135,16 @@ turnKey?.addEventListener('click', () => {
 // used since the pointer last pressed anything; :focus-visible cannot tell, as this very press makes
 // it match). Once the government has fallen it does nothing, so no press too many leaves the game
 // behind. A browser may press what has the focus as the bar comes up again, so that is kept from it
-// too.
+// too; and it would ring what the pointer left the focus on, as if the keyboard had gone there, so
+// that lets go of it.
 let isTabbing = false;
 window.addEventListener('pointerdown', () => { isTabbing = false; }, { capture: true });
 ['keydown', 'keyup'].forEach(type => window.addEventListener(type, event => {
     if (event.key === 'Tab') isTabbing = true;
     if (event.key !== ' ' || event.ctrlKey || event.altKey || event.metaKey) return;
-    if (isTabbing && document.activeElement?.matches('button, input, [role="button"]')) return;
+    const control = document.activeElement?.closest('button, input, [role="button"]');
+    if (control && isTabbing) return;
+    control?.blur();
     event.preventDefault();
     if (type === 'keydown' && !event.repeat && game && !game.isChoosing && keyState !== 'fallen') turnKey?.click();
 }, { capture: true }));
