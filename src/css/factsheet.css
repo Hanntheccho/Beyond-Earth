@@ -107,7 +107,7 @@
     border-bottom: var(--border-thin);
     border-left: var(--border-thin);
 }
-.factsheet-gauges > .gauge:is(.is-open, [aria-pressed="true"]) { background-color: var(--factsheet-open); }
+.factsheet-gauges > .gauge:is(.is-open, :has(> [aria-pressed="true"])) { background-color: var(--factsheet-open); }
 
 /* ------------------------------------------------------------- strips */
 /* A whole split into its parts, in one line (strip.js): the bloc's people among the
@@ -618,6 +618,17 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-sign.is-rising { --sign: url("../../assets/interface/rising.svg"); }
 .factsheet-sign.is-falling { --sign: url("../../assets/interface/falling.svg"); }
 .factsheet-sign.is-near { opacity: .45; }
+/* One that is a key, which opens what it stands for: by its stat's name, or on the globe
+   (globe.css). While it is pointed at, it is lit, and framed: the key is, as the sign's mask
+   would cut the frame off. */
+.factsheet-sign-key { display: grid; }
+.factsheet-sign-key > .is-positive { color: var(--clr-positive); }
+.factsheet-sign-key > .is-negative { color: var(--clr-negative); }
+.factsheet-sign-key:is(:hover, :focus-visible) {
+    outline: 1px solid var(--clr-body);
+    outline-offset: 1px;
+}
+.factsheet-sign-key:is(:hover, :focus-visible) > .factsheet-sign { opacity: 1; }
 /* A law on its way, before the bar of its policy or the strip of its statute: the turns left to
    its vote, and its sign. */
 .factsheet-entry-vote {

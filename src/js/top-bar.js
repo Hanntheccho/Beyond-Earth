@@ -139,7 +139,7 @@ subscribeGame(game => {
         line: least, heading,
         state: votes && values.popularity < least ? 'negative' : ''
     });
-    gauges.popularity.node.title = plainText([
+    gauges.popularity.key.title = plainText([
         `Every iggy's approval, weighted by clout, and how far it moved last turn${votes ? `. It is the vote: winning an election takes ${percent(least)}` : ''}`,
         headingNote(heading)
     ].filter(Boolean).join('\n'));

@@ -2,16 +2,18 @@
 // the top bar (top-bar.js) and in the fact sheets (factsheet.js): its icon if it has one,
 // its value with its unit and how far it moves, over its name, a sparkline of its past if
 // it is given one, and a meter along its foot (meter.js), with its marks, if any. A gauge that
-// does something when pressed is a key.
+// does something when pressed has a key, which covers it all but its signs: those can be keys of
+// their own, which no key can hold.
 import { iconText, plainText } from './game-news.js';
 import { createMeter, paint } from './meter.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 
-// A gauge: { node, fill }, its element and what fills it anew. options:
+// A gauge: { node, key, fill }, its element, its key, or null without one, and what fills it anew.
+// options:
 //   icon      its icon's path, if any
 //   label     its name, which fill can change
-//   title     its tooltip
-//   press     what a press on it runs, if anything, which makes the gauge a key; and does,
+//   title     its tooltip, its key's if it has one
+//   press     what a press on it runs, if anything, which gives the gauge its key; and does,
 //             what that does, in words, for a screen reader
 // fill() takes, each one left out for what the gauge goes without:
 //   label     its name anew
@@ -26,7 +28,8 @@ import { createSparkline, updateSparkline } from './sparkline.js';
 //   state     "positive" or "negative" for good or bad news as it stands, such as money
 //             that comes in, a debt, or a stat in its crisis, which colors its value and its
 //             meter
-//   signs     the nodes that go at the end of its name's line, such as the sign of a crisis
+//   signs     the nodes that go at the end of its name's line, such as the sign of a crisis,
+//             which can be keys
 //   history   its past, oldest first, for its sparkline; trend, the sparkline's tone
 export function createGauge({ icon = '', label = '', title = '', does = '', press = null }) {
     const span = (className, text = '') => {
@@ -35,13 +38,16 @@ export function createGauge({ icon = '', label = '', title = '', does = '', pres
         node.textContent = text;
         return node;
     };
-    const node = document.createElement(press ? 'button' : 'div');
-    node.className = press ? 'gauge btn-plain' : 'gauge';
-    if (press) {
-        node.type = 'button';
-        node.addEventListener('click', () => press());
+    const node = document.createElement('div');
+    node.className = 'gauge';
+    const key = press ? document.createElement('button') : null;
+    if (key) {
+        key.type = 'button';
+        key.className = 'gauge-key btn-plain';
+        key.addEventListener('click', () => press());
+        node.append(key);
     }
-    if (title) node.title = title;
+    if (title) (key ?? node).title = title;
     if (icon) {
         const image = document.createElement('img');
         image.src = icon;
@@ -54,6 +60,8 @@ export function createGauge({ icon = '', label = '', title = '', does = '', pres
     const labelEl = span('gauge-label', label);
     const signsEl = span('gauge-signs');
     node.append(figures, labelEl, signsEl);
+    // Its key says them to a screen reader (fill).
+    if (key) [figures, labelEl].forEach(part => part.setAttribute('aria-hidden', 'true'));
     let meter = null;
     let spark = null;
 
@@ -77,9 +85,9 @@ export function createGauge({ icon = '', label = '', title = '', does = '', pres
             spark ??= createSparkline(node, 'gauge-spark');
             updateSparkline(spark, history, trend === 'neutrale' ? null : trend === 'positive');
         }
-        if (press) node.setAttribute('aria-label', `${labelEl.textContent}: ${value}${unit ? ` ${plainText(unit)}` : ''}${change ? `, ${change} ${per}`.trimEnd() : ''}${heading ? `, heading for ${heading.value}` : ''}. ${does}`);
+        key?.setAttribute('aria-label', `${labelEl.textContent}: ${value}${unit ? ` ${plainText(unit)}` : ''}${change ? `, ${change} ${per}`.trimEnd() : ''}${heading ? `, heading for ${heading.value}` : ''}. ${does}`);
         return node;
     }
-    return { node, fill };
+    return { node, key, fill };
 }
 

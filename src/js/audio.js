@@ -115,14 +115,15 @@ const PRESS_SOUNDS = [
     ['input[type="checkbox"], input[type="radio"]', key => (key.checked ? 'on' : 'off')],
     ['.factsheet-entry button.factsheet-strip-part', key => (isOn(key) ? 'on' : 'off')],
     ['input', null],
-    ['.gauge[aria-pressed], .side-key', key => (isOn(key) ? 'on' : 'off')],
-    // What opens and closes inside a box: a treemap's levels, a fact sheet's sections, the
-    // details of its stats, its entries and the parts of its strips, and what a ledger's rows
-    // open.
+    ['.gauge-key[aria-pressed], .side-key', key => (isOn(key) ? 'on' : 'off')],
+    // What opens and closes inside a box: a treemap's levels, a fact sheet's sections, what a
+    // stat's sign stands for, the details of its stats, its entries and the parts of its strips,
+    // and what a ledger's rows open.
     ['.treemap-tile.has-children', 'unfold'],
     ['.btn-nav', 'fold'],
     ['.title-bar.is-foldable', key => (key.classList.contains('is-folded') ? 'fold' : 'unfold')],
-    ['button.gauge, button.factsheet-strip-part, .factsheet-entry, .ledger-row.is-key', key => (key.classList.contains('is-open') ? 'unfold' : 'fold')],
+    ['.factsheet-sign-key', 'unfold'],
+    ['.gauge:has(> .gauge-key), button.factsheet-strip-part, .factsheet-entry, .ledger-row.is-key', key => (key.classList.contains('is-open') ? 'unfold' : 'fold')],
     ['button', 'click']
 ];
 

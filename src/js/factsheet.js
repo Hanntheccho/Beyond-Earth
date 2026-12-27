@@ -22,10 +22,10 @@
 //               once it has
 //   stats       the stats, in gauges, each in red while its crisis is in force, and in green
 //               while its boom is, with the sign of either, as the situations have it, from when
-//               it draws near; with a mark where the one in force ends, or else where the crisis
-//               begins, and another where it is heading; a press on one opens what it is, and what
-//               moves it and what it moves, as a flow (below), as all that opens under its line,
-//               one at a time (elements.js detailsOf)
+//               it draws near, which opens it there; with a mark where the one in force ends, or
+//               else where the crisis begins, and another where it is heading; a press on one
+//               opens what it is, and what moves it and what it moves, as a flow (below), as all
+//               that opens under its line, one at a time (elements.js detailsOf)
 //   affys       how the bloc's people split between the affys and the undecided, in a
 //               strip like a vote's, the opposed affys across from each other and the
 //               undecided in the middle, each by the name of its movement in the bloc, as
@@ -764,11 +764,11 @@ function standingOf(ctx, id) {
 // moved last turn, in the color of what that means for the stat, and its past. The value and the
 // meter are in the color of how the stat stands (standingOf), and of none while nothing is wrong
 // with it, so what needs looking at stands out, whichever way the stat is better, with the sign
-// of its crisis or its boom at the end of its name (situationSign); the meter has a mark at its
-// line, and another where the stat of the bloc played is heading, unless it is heading nowhere. A
-// press on one opens what it is, what moves it, and what it moves. The affys have a section of
-// their own.
-function statsSection(ctx, openDetails) {
+// of its crisis or its boom at the end of its name, which opens that under Situations (signKey);
+// the meter has a mark at its line, and another where the stat of the bloc played is heading,
+// unless it is heading nowhere. A press on one opens what it is, what moves it, and what it moves.
+// The affys have a section of their own.
+function statsSection(ctx, { openDetails, show }) {
     const { model, bloc } = ctx;
     const stats = model.stats.filter(stat => !model.affys.includes(stat.id));
     const moving = ctx.isPlayer && !ctx.isPreview ? stats : [];
@@ -781,13 +781,10 @@ function statsSection(ctx, openDetails) {
     return [listed({ text: 'Stats', icon: kindIcon('stat'), info }, 'factsheet-gauges', stats.flatMap(stat => {
         const value = bloc.values[stat.id];
         const { state, line, notes: standing } = standingOf(ctx, stat.id);
-        const signs = now.filter(({ situation }) => situation.key === stat.id).map(item => {
-            const { sign, words } = situationSign(item);
-            return labelled(sign, `${item.situation.name}, ${words}`);
-        });
+        const signs = now.filter(({ situation }) => situation.key === stat.id).map(item => signKey(item, id => show('situations', id)));
         const heading = ctx.heading(stat.id, { trend: stat.trend });
         const notes = [NATURE_NOTES[natureOf(stat)], ...standing, creepNote(stat), headingNote(heading)].filter(Boolean).join(' ');
-        const { node, fill } = createGauge({
+        const { node, key: opener, fill } = createGauge({
             label: stat.name,
             icon: kindIcon('stat'),
             title: plainText(`${ctx.marks(stat.desc)} ${notes}`),
@@ -795,9 +792,9 @@ function statsSection(ctx, openDetails) {
             press: () => details.toggle()
         });
         fill({ value: percent(value), level: value, state, line, heading, signs, ...ctx.moving(stat.id, stat.trend) });
-        node.dataset.focusKey = `details:${stat.id}`;
+        opener.dataset.focusKey = `details:${stat.id}`;
         const details = detailsOf(stat.id, openDetails, node, () => statDetails(ctx, stat.id, { desc: stat.desc, notes, trend: stat.trend }), shown => {
-            node.setAttribute('aria-expanded', String(shown));
+            opener.setAttribute('aria-expanded', String(shown));
             node.classList.toggle('is-open', shown);
         });
         return [node, details.box];
@@ -900,11 +897,24 @@ function situationsInOrder(ctx) {
     return situationsNow(ctx).sort((a, b) => rank(a) - rank(b) || (a.active ? 0 : a.turns - b.turns));
 }
 
-// The situations of the bloc played, by their signs, for the globe (globe-signs.js): each { id,
-// name, words, sign }, with how it stands in words.
-export function situationSigns(game) {
+// The sign of one of them wherever it stands without its line, by its stat's name or on the globe:
+// a key, which opens the situation (press, given its id), with its name (data-label) and how it
+// stands in its tooltip.
+function signKey(item, press) {
+    const { id, name } = item.situation;
+    const { sign, words } = situationSign(item);
+    const node = key('factsheet-sign-key btn-plain', `sign:${id}`, () => press(id));
+    node.append(sign);
+    node.dataset.label = name;
+    node.title = `${name}, ${words}`;
+    node.setAttribute('aria-label', `${node.title}. Opens it under Situations`);
+    return node;
+}
+
+// The situations of the bloc played, by their signs (signKey), for the globe (globe-signs.js).
+export function situationKeys(game, press) {
     const ctx = blocContext(game.world.blocKey, game, { controls: false, isPreview: false });
-    return situationsInOrder(ctx).map(item => ({ id: item.situation.id, name: item.situation.name, ...situationSign(item) }));
+    return situationsInOrder(ctx).map(item => signKey(item, press));
 }
 
 // How many of them are in force, or are not yet (inForce), of the good ones or of the bad ones,
@@ -2041,18 +2051,18 @@ function budgetSection(ctx, view) {
         { id: 'spending', label: 'Spending', title: 'What the policies and the interest on the debt take a turn', amount: spending, sign: -1 }
     ].map(({ id, label, title, amount, sign }) => {
         const { figure, unit } = ctx.moneyParts(amount);
-        const gauge = filledGauge({
+        const { node: gauge, key: picker, fill } = createGauge({
             label,
             title: ctx.isPlayer ? `${title}. Press to see its lines alone, or all of them again` : title,
             does: 'Shows its lines alone',
-            press: ctx.isPlayer ? () => setSide(view.budgetSide === id ? null : id) : null,
-            fill: { value: figure, unit, level: amount / most, state: sign > 0 ? 'positive' : 'negative' }
+            press: ctx.isPlayer ? () => setSide(view.budgetSide === id ? null : id) : null
         });
-        gauge.dataset.focusKey = `budget:${id}`;
+        fill({ value: figure, unit, level: amount / most, state: sign > 0 ? 'positive' : 'negative' });
+        if (picker) picker.dataset.focusKey = `budget:${id}`;
         const own = !ctx.isPlayer ? [] : lines.filter(line => line.amount * sign > 0)
             .sort((a, b) => (b.amount - a.amount) * sign)
             .map(line => budgetLine(ctx, line, amount));
-        return { id, gauge, lines: own };
+        return { id, gauge, picker, lines: own };
     });
     // What the share collected follows: the bloc's authority, or what its regime says.
     const from = collectionRuleOf(bloc, model)?.fromKey;
@@ -2061,8 +2071,8 @@ function budgetSection(ctx, view) {
     list.append(...sides.flatMap(side => side.lines));
     function setSide(side) {
         view.budgetSide = side;
-        sides.forEach(({ id, gauge, lines: own }) => {
-            gauge.setAttribute('aria-pressed', String(id === side));
+        sides.forEach(({ id, picker, lines: own }) => {
+            picker?.setAttribute('aria-pressed', String(id === side));
             own.forEach(line => { line.hidden = side !== null && id !== side; });
         });
     }
@@ -2209,7 +2219,7 @@ function eventSection(ctx) {
 const MADE = {
     event: ctx => eventSection(ctx),
     government: ctx => governmentSection(ctx),
-    stats: (ctx, view) => statsSection(ctx, view.openDetails),
+    stats: (ctx, view) => statsSection(ctx, view),
     affys: (ctx, view) => affysSection(ctx, view.openDetails),
     situations: (ctx, view) => situationsSection(ctx, view.openDetails),
     events: (ctx, view) => eventsSection(ctx, view.openDetails),
@@ -2232,9 +2242,9 @@ const LIVE_PARTS = { iggys: iggysPart };
 //   isPreview    true for a preview of a bloc: how it stands, at a glance, and no more
 //   foldedKey    where the sections folded away are kept between visits (storage.js), if
 //                they are
-// Returns { stop, open, show }: stop() ends the updates, open(id) unfolds a section that is
-// folded away, for what is about to show it, and show(id) opens what is under the line of an id,
-// such as a situation's.
+// Returns { stop, open, show }: stop() ends the updates, open(section) unfolds a section that is
+// folded away, for what is about to show it, and show(section, id) does too, then opens what is
+// under the line of an id in it, such as a situation's, and brings it into sight.
 export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls = false, isPreview = false, foldedKey = null } = {}) {
     let game = null;
     let queued = false;
@@ -2243,14 +2253,23 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     // the timer of the render that then waits.
     let showMove = null;
     let waiting = 0;
+    const open = section => {
+        if (!view.folded.delete(section)) return;
+        view.remember();
+        view.folds.get(section)?.(true);
+    };
     // What is kept across renders: what the sections made anew keep (MADE), the live
     // sections of the bloc on show (LIVE_PARTS), by section, the ones folded away, and what
-    // folds each (foldable), by its id.
+    // folds each (foldable), by its id. With it goes what shows a thing of another section (show).
     const view = {
         openDetails: new Set(), enacted: null, budgetSide: null,
         live: new Map(), folds: new Map(),
         folded: new Set(foldedKey ? (readStored(foldedKey) ?? '').split(',').filter(Boolean) : []),
-        remember: () => { if (foldedKey) writeStored(foldedKey, [...view.folded].join(',')); }
+        remember: () => { if (foldedKey) writeStored(foldedKey, [...view.folded].join(',')); },
+        show: (section, id) => {
+            open(section);
+            openById(view.openDetails, id);
+        }
     };
     host.classList.add('factsheet');
     // Its numbers are read closely, so the screen's text glitches leave them alone (glitch.js).
@@ -2346,12 +2365,8 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
             clearTimeout(waiting);
             stopGame();
         },
-        open: id => {
-            if (!view.folded.delete(id)) return;
-            view.remember();
-            view.folds.get(id)?.(true);
-        },
-        show: id => openById(view.openDetails, id)
+        open,
+        show: view.show
     };
 }
 

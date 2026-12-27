@@ -38,7 +38,7 @@ export function showGovernmentSection(section, id = null) {
         const node = sheet?.querySelector(`[data-section="${CSS.escape(section)}"]`);
         if (!body || !node) return;
         body.scrollTop += node.getBoundingClientRect().top - body.getBoundingClientRect().top;
-        if (id) shown?.show(id);
+        if (id) shown?.show(section, id);
     });
 }
 

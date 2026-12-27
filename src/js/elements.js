@@ -89,12 +89,13 @@ export function detailsOf(id, openDetails, line, fill, onToggle) {
     box.hidden = !isOpen;
     set(isOpen);
     if (!openers.has(openDetails)) openers.set(openDetails, new Map());
-    openers.get(openDetails).set(id, open);
+    openers.get(openDetails).set(id, () => (isOpen ? openUnder(line, box) : open()));
     const refresh = () => body.replaceChildren(...(isOpen ? fill() : []));
     return { box, open, toggle, refresh };
 }
 
-// Opens what a window has under the line of an id, as a press on that line would, if it is shut.
+// Opens what a window has under the line of an id, as a press on that line would, or if it is open
+// already, only brings it into sight.
 export const openById = (openDetails, id) => openers.get(openDetails)?.get(id)?.();
 
 // Puts nodes in host, in order: what is not among them leaves, what is in its place already

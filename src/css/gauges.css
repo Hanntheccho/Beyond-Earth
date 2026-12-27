@@ -9,6 +9,7 @@
     --size: var(--gauge-value-size, var(--fnt-size-h2));
     --pad: var(--gauge-pad, var(--space-s));
     position: relative;
+    isolation: isolate; /* its key goes behind what it shows, and no further */
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-content: center;
@@ -59,8 +60,8 @@
     line-height: 1.3;
     text-transform: uppercase;
 }
-.gauge :is(.gauge-value, .gauge-change, .gauge-signs > *).is-positive { color: var(--clr-positive); }
-.gauge :is(.gauge-value, .gauge-change, .gauge-signs > *).is-negative { color: var(--clr-negative); }
+.gauge :is(.gauge-value, .gauge-change).is-positive { color: var(--clr-positive); }
+.gauge :is(.gauge-value, .gauge-change).is-negative { color: var(--clr-negative); }
 /* The shared sparkline (base.css), as tall as the value beside it. */
 .gauge-spark {
     grid-row: 1;
@@ -77,11 +78,18 @@
     bottom: var(--track-height);
     left: var(--pad);
 }
-/* A gauge that is a key. Its focus ring is drawn inside it, as its box may cut off what lies
-   past its edge. */
-button.gauge:hover,
-button.gauge:focus-visible { background-color: var(--clr-pressed-background); }
-button.gauge:focus-visible {
+/* The key of a gauge that does something when pressed: it covers the gauge, behind all that
+   shows there, which lets the pointer through to it, but for the signs that are keys too. Its
+   focus ring is drawn inside it, as its box may cut off what lies past its edge. */
+.gauge-key {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+.gauge-key ~ * { pointer-events: none; }
+.gauge-key ~ .gauge-signs > button { pointer-events: auto; }
+.gauge-key:is(:hover, :focus-visible) { background-color: var(--clr-pressed-background); }
+.gauge-key:focus-visible {
     outline: 1px solid var(--clr-body);
     outline-offset: -4px;
 }

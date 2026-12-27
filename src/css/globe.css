@@ -180,8 +180,8 @@
 .globe-marker:focus-visible { z-index: 3; }
 
 /* The signs of the player's situations (globe-signs.js), in a row under its bloc's marker, which
-   they follow (globe-markers.js). Each is a key, with a label like a marker's, but in one place
-   for them all, under the middle of the row. */
+   they follow (globe-markers.js). Each is a key (.factsheet-sign-key, factsheet.css), with a label
+   like a marker's, but in one place for them all, under the middle of the row. */
 .globe-signs {
     position: absolute;
     top: 0;
@@ -193,16 +193,8 @@
     font-size: var(--fnt-size-bttn);
 }
 .globe-signs.is-away { visibility: hidden; }
-.globe-sign { display: grid; }
 .globe-sign::after {
     top: calc(100% + 8px);
     bottom: auto;
-}
-.globe-sign > .is-positive { color: var(--clr-positive); }
-.globe-sign > .is-negative { color: var(--clr-negative); }
-.globe-sign:is(:hover, :focus-visible) > .factsheet-sign {
-    outline: 1px solid var(--clr-body);
-    outline-offset: 1px;
-    opacity: 1;
 }
 
