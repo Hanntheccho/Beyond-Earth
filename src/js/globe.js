@@ -305,10 +305,11 @@ function main() {
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
 
-  canvas.addEventListener('wheel', (ev) => {
+  // The markers and the signs lie over the globe, and the wheel zooms it over them just the same.
+  [canvas, markerLayer].forEach((node) => node.addEventListener('wheel', (ev) => {
     ev.preventDefault();
     zoomBy(Math.exp(-ev.deltaY * 0.0016));
-  }, { passive: false });
+  }, { passive: false }));
 
   canvas.addEventListener('dblclick', () => zoomBy(1.7));
 

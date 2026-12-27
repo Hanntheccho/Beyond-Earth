@@ -14,6 +14,8 @@ import { lightOwn } from './own-bloc.js';
 
 export function createGlobeMarkers(layer, canvas) {
   const instances = [];
+  // The signs under the marker of the player's bloc, which they follow (globe-signs.js).
+  const signs = layer.querySelector('.globe-signs');
   // The markers stick to the globe as it moves, but for one glide: as they show again
   // after a drag, from where they were before it to where it left the globe (the layer's
   // is-gliding class, globe.css). draggedSincePlaced: a drag went by since they were last
@@ -79,6 +81,7 @@ export function createGlobeMarkers(layer, canvas) {
     const phi0 = view.lat / DEG_R;
     const cosPhi0 = Math.cos(phi0), sinPhi0 = Math.sin(phi0);
     const globeRadius = view.s * DEG_R;
+    let isOwnSeen = false;
 
     instances.forEach((instance) => {
       const { entry, button } = instance;
@@ -118,7 +121,13 @@ export function createGlobeMarkers(layer, canvas) {
         button.style.opacity = opacity;
         instance.opacity = opacity;
       }
+      if (signs && button.classList.contains('is-own')) {
+        isOwnSeen = true;
+        signs.style.transform = `translate(${x.toFixed(2)}px, ${(y + entry.size / 2).toFixed(2)}px) translate(-50%, 0)`;
+        signs.style.opacity = opacity;
+      }
     });
+    signs?.classList.toggle('is-away', !isOwnSeen);
   }
 
   return { add, render };

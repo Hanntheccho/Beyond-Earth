@@ -40,7 +40,9 @@ function bringAlong(line, node, from) {
     const height = node.getBoundingClientRect().bottom - line.getBoundingClientRect().top;
     const way = Math.max(top + (title?.offsetHeight ?? 0), Math.min(from, bottom - height)) - from;
     return share => {
-        const off = line.getBoundingClientRect().top - from - Math.round(way * share * devicePixelRatio) / devicePixelRatio;
+        // The box may move too, as its window opens, or is dragged.
+        const moved = scroller.getBoundingClientRect().top - top;
+        const off = line.getBoundingClientRect().top - moved - from - Math.round(way * share * devicePixelRatio) / devicePixelRatio;
         if (Math.abs(off) * devicePixelRatio >= 0.5) scroller.scrollTop += off;
     };
 }

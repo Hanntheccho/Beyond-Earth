@@ -315,7 +315,10 @@
     <section id="background-stage" aria-label="Global Visualization">
         <div class="globe-preview">
             <canvas id="map" class="globe-canvas" data-view="lon=-30&lat=15" tabindex="0" role="application" aria-label="Globe: arrow keys turn it, + and - zoom, Home zooms out"></canvas>
-            <div id="globe-markers" class="globe-marker-layer" role="group" aria-label="Globe hotspots"></div>
+            <div id="globe-markers" class="globe-marker-layer" role="group" aria-label="Globe hotspots">
+                <!-- The signs of the player's situations, under its bloc's marker, which they follow (globe-signs.js) -->
+                <div class="globe-signs is-away" role="group" aria-label="Your bloc's situations"></div>
+            </div>
             <div class="globe-ring" aria-hidden="true"></div>
             <div class="globe-ring is-middle" aria-hidden="true"></div>
             <div class="globe-ring is-outer" aria-hidden="true"></div>

@@ -103,7 +103,7 @@ const PRESS_SOUNDS = [
     // The keys of the windows and of the options menu, which open theirs or close it, and
     // the ones that open a window on what they show.
     ['.top-bar-name, .ticker-market, .options-toggle', key => (isOn(key) ? 'open' : 'close')],
-    ['.top-bar-items .gauge, .ticker-stats, .ticker-headline, .turn-row', 'open'],
+    ['.top-bar-items .gauge, .ticker-stats, .ticker-headline, .turn-row, .globe-sign', 'open'],
     // The player's moves.
     ['.factsheet-enact', 'enact'],
     ['.factsheet-choice-key', 'decide'],

@@ -128,12 +128,12 @@
    of jumping there: globe-markers.js sets is-gliding for that one move, and takes it off
    as soon as the globe moves another way. Reduced motion turns it off, as it does every
    button's transitions (reduced-motion.css). */
-.globe-marker-layer.is-gliding .globe-marker {
+.globe-marker-layer.is-gliding :is(.globe-marker, .globe-signs) {
     transition: transform var(--transition-time-mid) ease;
 }
-.globe-canvas.is-loaded + .globe-marker-layer .globe-marker { pointer-events: auto; }
+.globe-canvas.is-loaded + .globe-marker-layer :is(.globe-marker, .globe-sign) { pointer-events: auto; }
 
-.globe-marker::after {
+:is(.globe-marker, .globe-sign)::after {
     position: absolute;
     z-index: 1;
     bottom: calc(100% + 8px);
@@ -158,8 +158,7 @@
     text-transform: uppercase;
     letter-spacing: var(--letter-spacing);
 }
-.globe-marker:hover::after,
-.globe-marker:focus-visible::after {
+:is(.globe-marker, .globe-sign):is(:hover, :focus-visible)::after {
     opacity: 1;
     transform: translate(-50%, 0);
 }
@@ -179,4 +178,31 @@
 .globe-marker.is-flaring img { opacity: 1; }
 .globe-marker:hover,
 .globe-marker:focus-visible { z-index: 3; }
+
+/* The signs of the player's situations (globe-signs.js), in a row under its bloc's marker, which
+   they follow (globe-markers.js). Each is a key, with a label like a marker's, but in one place
+   for them all, under the middle of the row. */
+.globe-signs {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    display: flex;
+    gap: 4px;
+    padding-top: var(--gap-s);
+    font-size: var(--fnt-size-bttn);
+}
+.globe-signs.is-away { visibility: hidden; }
+.globe-sign { display: grid; }
+.globe-sign::after {
+    top: calc(100% + 8px);
+    bottom: auto;
+}
+.globe-sign > .is-positive { color: var(--clr-positive); }
+.globe-sign > .is-negative { color: var(--clr-negative); }
+.globe-sign:is(:hover, :focus-visible) > .factsheet-sign {
+    outline: 1px solid var(--clr-body);
+    outline-offset: 1px;
+    opacity: 1;
+}
 

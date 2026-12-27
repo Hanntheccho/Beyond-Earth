@@ -102,7 +102,7 @@ import {
     iconText, keyMark, keyName, kindIcon, lawMark, lawText, LEGITIMACY, markKeys, measureMark, moneyParts, numberIcon, overthrowName, plainText, POPULARITY,
     regimeMark, revoltMark, stepMark, stepName, SUPPORT, TURN, turnsText, watchedMark
 } from './game-news.js';
-import { detailsOf, element, iconed, iconImage, placeNodes, titleBar, titleInfo } from './elements.js';
+import { detailsOf, element, iconed, iconImage, openById, placeNodes, titleBar, titleInfo } from './elements.js';
 import { countdown } from './countdown.js';
 import { createGauge } from './gauges.js';
 import { defaultIn, electionAhead, headingNote, headingOf, turnsTo } from './heading.js';
@@ -893,6 +893,20 @@ function situationSign({ situation, active, near, turns }) {
     return { sign: signOf(situation.good, state), words: `${stands}${soon}` };
 }
 
+// The same in order: the bad ones the bloc is in, then the good ones, then those on their way, the
+// soonest first, then those no more than near.
+function situationsInOrder(ctx) {
+    const rank = item => (item.active ? (item.situation.good ? 1 : 0) : item.turns !== null ? 2 : 3);
+    return situationsNow(ctx).sort((a, b) => rank(a) - rank(b) || (a.active ? 0 : a.turns - b.turns));
+}
+
+// The situations of the bloc played, by their signs, for the globe (globe-signs.js): each { id,
+// name, words, sign }, with how it stands in words.
+export function situationSigns(game) {
+    const ctx = blocContext(game.world.blocKey, game, { controls: false, isPreview: false });
+    return situationsInOrder(ctx).map(item => ({ id: item.situation.id, name: item.situation.name, ...situationSign(item) }));
+}
+
 // How many of them are in force, or are not yet (inForce), of the good ones or of the bad ones,
 // for a title bar (signed); the sign of those that are not yet is lit if any of them is on its
 // way. nameOf: what one goes by in its tooltip, which adds the turns left to it; words: what
@@ -957,8 +971,7 @@ function dangerLine(ctx, entry) {
 // looming and the good ones in reach (tally).
 function situationsSection(ctx, openDetails) {
     const { model, bloc } = ctx;
-    const rank = item => (item.active ? (item.situation.good ? 1 : 0) : item.turns !== null ? 2 : 3);
-    const items = situationsNow(ctx).sort((a, b) => rank(a) - rank(b) || (a.active ? 0 : a.turns - b.turns));
+    const items = situationsInOrder(ctx);
     const info = [true, false].flatMap(inForce => [false, true].map(good => tally(items, inForce, good, ({ name }) => name,
         count => `${plural(count, `${good ? 'good' : 'bad'} situation`)} ${inForce ? 'in force' : good ? 'in reach' : 'looming'}`)));
     const nodes = items.flatMap(item => {
@@ -2219,8 +2232,9 @@ const LIVE_PARTS = { iggys: iggysPart };
 //   isPreview    true for a preview of a bloc: how it stands, at a glance, and no more
 //   foldedKey    where the sections folded away are kept between visits (storage.js), if
 //                they are
-// Returns { stop, open }: stop() ends the updates, and open(id) unfolds a section that is
-// folded away, for what is about to show it.
+// Returns { stop, open, show }: stop() ends the updates, open(id) unfolds a section that is
+// folded away, for what is about to show it, and show(id) opens what is under the line of an id,
+// such as a situation's.
 export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls = false, isPreview = false, foldedKey = null } = {}) {
     let game = null;
     let queued = false;
@@ -2336,7 +2350,8 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
             if (!view.folded.delete(id)) return;
             view.remember();
             view.folds.get(id)?.(true);
-        }
+        },
+        show: id => openById(view.openDetails, id)
     };
 }
 

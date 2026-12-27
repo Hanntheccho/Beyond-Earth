@@ -29,14 +29,16 @@ const shown = sheet ? renderFactsheet(sheet, null, { sections: GOVERNMENT_SECTIO
 
 // Opens the window on a section, one of GOVERNMENT_SECTIONS, unfolded and scrolled so that
 // it starts at the top of the window's content. The scroll waits for a render already on its
-// way (the sheet draws in a microtask, factsheet.js), so it lands on the section as drawn.
-export function showGovernmentSection(section) {
+// way (the sheet draws in a microtask, factsheet.js), so it lands on the section as drawn. id: what
+// is to open there too, such as a situation, if anything.
+export function showGovernmentSection(section, id = null) {
     openView('government');
     shown?.open(section);
     queueMicrotask(() => {
         const node = sheet?.querySelector(`[data-section="${CSS.escape(section)}"]`);
         if (!body || !node) return;
         body.scrollTop += node.getBoundingClientRect().top - body.getBoundingClientRect().top;
+        if (id) shown?.show(id);
     });
 }
 

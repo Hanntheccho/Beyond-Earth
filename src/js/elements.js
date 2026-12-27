@@ -46,8 +46,10 @@ export function titleBar(name, { icon = '', info = null, title = '', isTitle = f
     return bar;
 }
 
-// What is open under a line in each window, by what the window keeps of it (openDetails).
+// What is open under a line in each window, by what the window keeps of it (openDetails); and what
+// opens each thing there, by its id (openById).
 const openIn = new WeakMap();
+const openers = new WeakMap();
 
 // What a press opens under a line of a list, an entry, a stat, the affys' strip or a ledger's row:
 // a box across the list, filled the first time it opens, and kept open across renders while
@@ -86,9 +88,14 @@ export function detailsOf(id, openDetails, line, fill, onToggle) {
     };
     box.hidden = !isOpen;
     set(isOpen);
+    if (!openers.has(openDetails)) openers.set(openDetails, new Map());
+    openers.get(openDetails).set(id, open);
     const refresh = () => body.replaceChildren(...(isOpen ? fill() : []));
     return { box, open, toggle, refresh };
 }
+
+// Opens what a window has under the line of an id, as a press on that line would, if it is shut.
+export const openById = (openDetails, id) => openers.get(openDetails)?.get(id)?.();
 
 // Puts nodes in host, in order: what is not among them leaves, what is in its place already
 // is left alone, and the rest goes in around it.

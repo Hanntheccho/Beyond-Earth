@@ -32,6 +32,7 @@ import './js/top-bar.js';
 import './js/turn.js';
 import './js/tooltips.js';
 import './js/ticker.js';
+import './js/globe-signs.js';
 import './js/start.js';
 
 // Load and register the dataset feeds after their consumers have initialized.
