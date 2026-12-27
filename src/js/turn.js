@@ -19,7 +19,8 @@
 // back to the first screen (start.js), where the next game is chosen.
 //
 // What lies ahead (whatLiesAhead) is listed soonest first, each a key that opens what
-// explains it, with how it stands now and the turns left to it: a dilemma that waits, the
+// explains it, the very thing it names wherever the government window lists it (government.js),
+// with how it stands now and the turns left to it: a dilemma that waits, the
 // likeliest revolt or revolution, the laws on their way, the regimes soon in reach of a vote,
 // the next election, and as things stand (heading.js), the situations on their way, and a
 // default the debt is heading for.
@@ -170,7 +171,7 @@ function whatLiesAhead(danger) {
         rows.push({
             turns: 1, text: keyMark(game, blocKey, danger.key), stands: chance, isBad: true,
             about: `${danger.what}: its chance to bring your government down next turn is ${chance}`,
-            open: () => showGovernmentSection(danger.section)
+            open: () => showGovernmentSection(danger.section, danger.key)
         });
     }
     bloc.laws.forEach(law => {
@@ -178,7 +179,7 @@ function whatLiesAhead(danger) {
         rows.push({
             turns: law.turnsLeft, text: keyMark(game, blocKey, law.key), stands: chance, isBad: false,
             about: `${lawText(game, law)} comes to the vote ${inTurns(law.turnsLeft)}; its chance to pass, as things stand, is ${chance}`,
-            open: () => showGovernmentSection(model.statuteById.has(law.key) ? 'statutes' : 'policies')
+            open: () => showGovernmentSection(model.statuteById.has(law.key) ? 'statutes' : 'policies', law.key)
         });
     });
     // A regime whose iggy holds all else it claims, and only has to go on holding it for a while.
@@ -189,7 +190,7 @@ function whatLiesAhead(danger) {
         rows.push({
             turns, text: keyMark(game, blocKey, id), stands: chance, isBad: false,
             about: `${iggyName(game, blocKey, iggy)} hold all else they claim, so it can be put to the vote ${inTurns(turns)}; its chance to pass, as things stand, is ${chance}`,
-            open: () => showGovernmentSection('statutes')
+            open: () => showGovernmentSection('statutes', PALACE)
         });
     });
     situationsOf(bloc, model).forEach(({ situation, active, level }) => {
@@ -199,7 +200,7 @@ function whatLiesAhead(danger) {
         rows.push({
             turns, text: keyMark(game, blocKey, situation.id), stands, isBad: false, tone: situation.good ? 'positive' : 'negative',
             about: `As things stand, it begins ${inTurns(turns)}, as ${watchedMark(game, blocKey, situation.key)} goes ${situation.rises ? 'above' : 'below'} ${percent(situation.line)}, from ${stands} now`,
-            open: () => showGovernmentSection('situations')
+            open: () => showGovernmentSection('situations', situation.id)
         });
     });
     const election = electionIn(bloc, model, world.turn);

@@ -5,7 +5,7 @@ import { motionPreference } from './motion.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { dilemmaWaiting, lastMove, subscribeGame } from './game.js';
-import { describeNews, formatTurnDate, iconText, keyMark, newsSection, plainText } from './game-news.js';
+import { describeNews, formatTurnDate, iconText, keyMark, newsKey, newsSection, plainText } from './game-news.js';
 import { percent, points, toneOf } from './numbers.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
@@ -13,14 +13,15 @@ import { showGovernmentSection } from './government.js';
 // ----------------------------------------------------------------- the stats
 
 // The stats of the bloc the player governs, but its affys (data/model/stats.json), in
-// a key that opens the government window on them: each one's name after its icon, its
-// value, how far it moved last turn, in the color of what that means, and a sparkline of
-// its past (sparkline.js). Each turn puts the ones that moved the most first and starts the line
-// over, at rest for a moment, so what has just changed is read at once; then it scrolls
-// by, round and round, unless it fits whole. The items are persistent, and their numbers
-// tween from one turn to the next. The marquee is driven in JS at a constant px/s, so
-// changes in text width never make it jump. It pauses while the ticker is off screen or
-// hidden, and with reduced motion the line stands still.
+// a key that opens the government window on the one that is pressed, or from the keyboard, on
+// them all: each one's name after its icon, its value, how far it moved last turn, in the color
+// of what that means, and a sparkline of its past (sparkline.js). Each turn puts the ones that
+// moved the most first and starts the line over, at rest for a moment, so what has just changed
+// is read at once; then it scrolls by, round and round, unless it fits whole. The items are
+// persistent, and their numbers tween from one turn to the next. The marquee is driven in JS at
+// a constant px/s, so changes in text width never make it jump. It holds still while it is
+// pointed at, so a press lands on the stat it was aimed at; it pauses while the ticker is off
+// screen or hidden, and with reduced motion the line stands still.
 (function () {
     const line = document.querySelector('.ticker-line');
     const key = line?.closest('.ticker-stats');
@@ -42,8 +43,14 @@ import { showGovernmentSection } from './government.js';
     let raf = 0;
     let last = 0;
     let onScreen = false;
+    let isPointedAt = false;
 
-    key.addEventListener('click', () => showGovernmentSection('stats'));
+    key.addEventListener('click', event => showGovernmentSection('stats', event.target.closest('.ticker-item')?.dataset.id));
+    key.addEventListener('pointerenter', () => { isPointedAt = true; });
+    key.addEventListener('pointerleave', () => {
+        isPointedAt = false;
+        startLoop();
+    });
 
     new ResizeObserver(() => { lineWidth = line.offsetWidth; }).observe(line);
     // As the headlines take more of the ticker, a line still coming in comes in from there.
@@ -57,8 +64,8 @@ import { showGovernmentSection } from './government.js';
         line.style.transform = x ? `translate3d(${x}px, 0, 0)` : '';
     }
 
-    // A stat's item, under its name with its icon (keyMark, game-news.js).
-    function createItem(name) {
+    // A stat's item, by its id, under its name with its icon (keyMark, game-news.js).
+    function createItem(id, name) {
         const span = (className, text = '') => {
             const node = document.createElement('span');
             node.className = className;
@@ -66,6 +73,7 @@ import { showGovernmentSection } from './government.js';
             return node;
         };
         const node = span('ticker-item');
+        node.dataset.id = id;
         const value = span('ticker-value');
         const change = span('ticker-change');
         node.append(...iconText(name), ' ', value, ' ', change);
@@ -100,13 +108,13 @@ import { showGovernmentSection } from './government.js';
 
         if (!scrolls()) {
             x = 0;
-        } else if (now >= restsUntil) {
+        } else if (now >= restsUntil && !isPointedAt) {
             x -= SPEED * dt;
             if (x < -lineWidth) x = room;
         }
         applyTransform();
 
-        raf = !document.hidden && onScreen && (tweening || scrolls()) ? requestAnimationFrame(frame) : 0;
+        raf = !document.hidden && onScreen && (tweening || (scrolls() && !isPointedAt)) ? requestAnimationFrame(frame) : 0;
     }
 
     function startLoop() {
@@ -121,7 +129,7 @@ import { showGovernmentSection } from './government.js';
         const stats = model.stats.filter(stat => !model.affys.includes(stat.id));
         const moves = new Map(stats.map(stat => [stat.id, lastMove(stat.id)]));
         stats.forEach(stat => {
-            if (!items.has(stat.id)) items.set(stat.id, createItem(keyMark(game, world.blocKey, stat.id)));
+            if (!items.has(stat.id)) items.set(stat.id, createItem(stat.id, keyMark(game, world.blocKey, stat.id)));
             const item = items.get(stat.id);
             item.to = { value: world.bloc.values[stat.id], change: moves.get(stat.id) };
             item.from = item.cur ?? item.to;
@@ -165,7 +173,7 @@ import { showGovernmentSection } from './government.js';
 // ones before, each with its date, as many as fit whole. A dilemma's own gives way to the
 // one that says how it was decided. Each is a key that opens what it is about: the event
 // window for a dilemma that still waits (events.js), and for any other the government
-// window, on the section that explains it (newsSection).
+// window, on what it names (newsKey), in the section that explains it (newsSection).
 
 // The most headlines made, which is more than fit on a screen.
 const HEADLINES = 8;
@@ -199,7 +207,7 @@ function headline({ turn, item }) {
     key.append(date, ' ', lead, told);
     key.addEventListener('click', () => {
         if (item.type === 'event' && dilemmaWaiting() && item.key === game.world.bloc.dilemma) showEvent();
-        else showGovernmentSection(newsSection(game.model, item));
+        else showGovernmentSection(newsSection(game.model, item), newsKey(game.model, item));
     });
     return key;
 }

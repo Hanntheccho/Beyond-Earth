@@ -70,7 +70,8 @@
     content: "|" / "";
     margin: 0 1ch;
 }
-.ticker-stats:hover .ticker-item,
+/* The one pointed at is lit, as a press opens it. */
+.ticker-item:hover,
 .ticker-value { color: var(--clr-body); }
 .ticker-change { transition: color var(--transition-time-clr) ease; }
 .ticker-change.is-positive { color: var(--clr-positive); }

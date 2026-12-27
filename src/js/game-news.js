@@ -6,7 +6,7 @@
 // icons; an affy's name in a bloc is what its followers there are called. In the middle of a text, a name goes with its icon before it,
 // as it does everywhere else, and political capital by its icon alone, after its amount, as
 // do the vote and an iggy's clout and approval (the marks, below). It also knows which section
-// of the government window each news item is about (newsSection).
+// of the government window each news item is about (newsSection), and what opens there (newsKey).
 import { isSome, percent, signedFormat } from './numbers.js';
 import { PALACE, ROLES } from '../engine/model.js';
 import { stepOf, turnDate, whoIs } from '../engine/world.js';
@@ -329,6 +329,9 @@ export const NEWS_SECTIONS = {
     default: 'government'
 };
 export const newsSection = (model, { type, key }) => (model.statuteById.has(key) ? 'statutes' : NEWS_SECTIONS[type] ?? 'government');
+// What the headline opens in that section, by its id: what the news is about, which for a regime in
+// reach is the palace it claims; or null for news of the government itself, whose section has it all.
+export const newsKey = (model, item) => (newsSection(model, item) === 'government' ? null : model.regimeById.has(item.key) ? PALACE : item.key ?? null);
 
 // How the government fell (world.over), in a few words with the date, the iggy or the
 // situation that brought it down with its icon (the marks, iconText); a revolt says which

@@ -5,10 +5,11 @@
 // people split between the affys, the situations it is in and the events still felt, its
 // iggys, statutes, policies and budget, over the bloc's icon, faint, as its POI's popup has
 // it, whose preview of the bloc has some of the same sections, in brief. Each folds away
-// under its title. The top bar's numbers (top-bar.js), the turn panel's rows (turn.js) and the ticker's
-// stats and headlines (ticker.js) each open it on the section that explains what they show,
-// scrolled to it. When the government falls, the window opens on its government section, which
-// tells how it fell.
+// under its title. The top bar's numbers (top-bar.js), the turn panel's rows (turn.js), the ticker's
+// stats and headlines (ticker.js) and the signs on the globe (globe-signs.js) each open it on the
+// section that explains what they show, scrolled to it, and open the very thing they name there, if
+// they name one (showGovernmentSection). When the government falls, the window opens on its
+// government section, which tells how it fell.
 import { renderFactsheet } from './factsheet.js';
 import { subscribeGame } from './game.js';
 import { getPois, showPoiArt } from './poi-data.js';
@@ -30,7 +31,8 @@ const shown = sheet ? renderFactsheet(sheet, null, { sections: GOVERNMENT_SECTIO
 // Opens the window on a section, one of GOVERNMENT_SECTIONS, unfolded and scrolled so that
 // it starts at the top of the window's content. The scroll waits for a render already on its
 // way (the sheet draws in a microtask, factsheet.js), so it lands on the section as drawn. id: what
-// is to open there too, such as a situation, if anything.
+// is to open there too, such as a situation, if anything; for one that is no longer there, such as
+// a situation that has ended, it stays at the section.
 export function showGovernmentSection(section, id = null) {
     openView('government');
     shown?.open(section);
