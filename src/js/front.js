@@ -5,7 +5,10 @@
 // each box takes its z-index from its place in the stack (--stack, set here). A box comes
 // up with the boxes opened from it, such as the tooltips of a window's numbers, so
 // pressing a window never hides its own tooltips. A press anywhere in a box, before
-// anything inside handles it, or the focus coming into it brings it up.
+// anything inside handles it, or the focus coming into it brings it up. Escape closes the one
+// on top, whichever it is, and pressed again, the next one.
+import { isClosing } from './closing.js';
+
 const FLOATING = '.view-window, .tooltip-popup, .options-menu';
 
 // The boxes, bottom first, and the box each was opened from, if any.
@@ -50,4 +53,12 @@ export function stackPlace(box) {
 
 document.addEventListener('pointerdown', event => bringToFront(floatingBoxOf(event.target)), true);
 document.addEventListener('focusin', event => bringToFront(floatingBoxOf(event.target)));
+
+// Every box has its close key at the top of its thick left border (.close-key, buttons.css), which
+// knows how to close it. Held down, Escape closes no more than one.
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.repeat) return;
+    const top = stack.findLast(box => box.isConnected && !box.hidden && !isClosing(box));
+    top?.querySelector(':scope > .close-key')?.click();
+});
 

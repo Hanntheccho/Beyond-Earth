@@ -1,6 +1,6 @@
 // options-menu.js - Opens and closes the options panel (theme, audio, screen effects, motion).
 // Its toggle opens and closes it; its close key, at the top of its thick left border,
-// and Escape close it too. Unlike the tooltips, a click outside it leaves it open.
+// and Escape (front.js) close it too. Unlike the tooltips, a click outside it leaves it open.
 // Dragging it from anywhere but its controls (drag.js) moves it within the screen. Where
 // it was moved to is not kept: each time it opens, it is back at its spot beside its
 // toggle (options.css). It rises into place as it opens and sinks away as it closes, like
@@ -35,16 +35,11 @@ function setOpen(open) {
 if (optionsToggle && optionsMenu) {
     optionsToggle.addEventListener('click', () => setOpen(!isOpen()));
 
-    // The close key: the focus, which was on it, goes on to the toggle.
+    // The close key: the focus, if it was in the menu, goes on to the toggle.
     optionsMenu.querySelector('[data-options-close]')?.addEventListener('click', () => {
+        const hadFocus = optionsMenu.contains(document.activeElement);
         setOpen(false);
-        optionsToggle.focus();
-    });
-
-    document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || !isOpen()) return;
-        setOpen(false);
-        optionsToggle.focus();
+        if (hadFocus) optionsToggle.focus();
     });
 
     makeDraggable(optionsMenu, optionsMenu, {

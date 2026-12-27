@@ -83,11 +83,12 @@ export function closeView(id) {
 
 Object.entries(views).forEach(([id, view]) => {
     view.key?.addEventListener('click', () => toggleView(id));
-    // The close key closes its window, and the focus, which was on it, goes on to the
-    // window's key.
+    // The close key closes its window, as Escape does (front.js), and the focus, if it was in it,
+    // goes on to the window's key.
     view.element?.querySelector('[data-view-close]')?.addEventListener('click', () => {
+        const hadFocus = view.element.contains(document.activeElement);
         setViewOpen(id, false);
-        view.key?.focus();
+        if (hadFocus) view.key?.focus();
     });
 });
 

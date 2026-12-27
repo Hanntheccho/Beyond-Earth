@@ -15,7 +15,7 @@
 // included, which starts over; while a game is under way it is only an outline, and asks to
 // be pressed again before it ends it.
 // The popup can be dragged (drag.js) while it is open; the next one opens in the middle
-// again. It closes with its close key, at the top of its thick left border, on Escape,
+// again. It closes with its close key, at the top of its thick left border, on Escape (front.js),
 // and when its own marker is clicked again; another marker replaces it. Unlike the
 // tooltips, a press outside it leaves it open. It rises into place as it opens and sinks
 // away as it closes, like every floating box (base.css, closing.js). Opened from the
@@ -270,8 +270,4 @@ export async function togglePoi(id, opener, fromKeyboard = false) {
         console.error(`Error formatting localization ${key}:`, error);
     });
 }
-
-document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && open) closePoi(open.popup.contains(document.activeElement));
-});
 
