@@ -20,7 +20,7 @@ import { subscribeGame } from './game.js';
  *
  * The globe stands still until it is dragged, except that it swings smoothly to the
  * marker of the bloc played (game.js) when a game starts or the page loads, and after
- * every turn played.
+ * every turn played; not while the player is choosing one (start.js).
  *
  * The land mask starts downloading as soon as this module runs, and the loading
  * screen waits until it is ready to draw.
@@ -373,6 +373,7 @@ function main() {
   });
 
   subscribeGame((game) => {
+    if (game.isChoosing) return;
     const { blocKey, turn } = game.world;
     if (blocKey === focusedBloc && turn === focusedTurn) return;
     focusedBloc = blocKey;

@@ -1,11 +1,13 @@
 // game.js - The game on the page, as in Democracy 4: the player governs one bloc, any
 // bloc with a profile. It loads the model (data/model) and the bloc tree
-// (data/bloc-data.json), takes up the saved game (save.js), or starts one with the bloc
-// chosen last (the rules' playerBloc on a first visit; storage.js), plays one turn of it
-// each time the turn key plays one (turn.js), and makes the player's moves: policy changes,
-// statutes handed over, coalition changes, the stances toward the iggys (bolster or suppress),
-// and the answer to a dilemma.
-// newGame() starts again, with the same bloc or another. Views follow it with
+// (data/bloc-data.json), takes up the saved game (save.js), plays one turn of it each time the
+// turn key plays one (turn.js), and makes the player's moves: policy changes, statutes handed
+// over, coalition changes, the stances toward the iggys (bolster or suppress), and the answer to
+// a dilemma.
+// newGame() starts one, from the popup of the bloc chosen for it (pois.js). Until then, on a
+// first visit, or once a fallen government is left behind (leaveGame), the player is choosing
+// (isChoosing): the page shows the globe alone (start.js), over a game that nobody plays, as the
+// views need one to draw, and none is saved. Views follow it with
 // subscribeGame(): the top bar (top-bar.js), the turn panel (turn.js), the government
 // window (government.js), the event window (events.js), the ticker's headlines
 // (ticker.js) and the POI popups' fact sheets (factsheet.js).
@@ -29,23 +31,21 @@ import { createRng } from '../engine/rng.js';
 import { holdLoadingScreen } from './loading-screen.js';
 import { keepSaved, saveSoon, savedPart, shortened } from './save.js';
 import { simulation } from './simulation.js';
-import { readStored, writeStored } from './storage.js';
 
 // The turns the sparklines look back over.
 const TRAIL_LENGTH = 60;
 const LOG_LENGTH = 20;
-// Where the bloc chosen last is kept between visits.
-const BLOC_STORAGE_KEY = 'be-bloc';
 // The market feed whose top-level items are the blocs: it grows by the rates the game
 // gives it (data-growth in index.html), and its numbers are the blocs' output.
 const OUTPUT_FEED = 'blocs';
 
-// { model, world, rng, trail, log, starts, blocNames, currencies, resumed } once loaded:
+// { model, world, rng, trail, log, starts, blocNames, currencies, resumed, isChoosing } once loaded:
 // trail maps each key to its recent values, oldest first; log holds the news of the game so
 // far, newest first, each { turn, item } (keepNews); starts each bloc's key to its state at
 // the start of a game; blocNames each bloc's key to its name, and currencies to the
 // currency its market value is given in (its own unit in data/bloc-data.json, or the
-// tree's); and resumed is whether the game was taken up again from a save.
+// tree's); resumed is whether the game was taken up again from a save; and isChoosing whether the
+// player has yet to choose a bloc to play.
 let game = null;
 let blocTree = null;
 const listeners = new Set();
@@ -111,25 +111,27 @@ export function playedOutput() {
 }
 
 // Puts a game on the page: its world, its past and its news so far.
-function openGame(model, starts, world, trail, log, resumed) {
+function openGame(model, starts, world, trail, log, { resumed = false, isChoosing = false } = {}) {
     const blocNames = new Map((blocTree.children || []).map(node => [node.tag, node.name]));
     const currencies = new Map((blocTree.children || []).map(node => [node.tag, node.unit ?? blocTree.unit ?? '']));
-    game = { model, world, rng: createRng(world.rngState), trail, log, starts, blocNames, currencies, resumed };
-    writeStored(BLOC_STORAGE_KEY, world.blocKey);
+    game = { model, world, rng: createRng(world.rngState), trail, log, starts, blocNames, currencies, resumed, isChoosing };
 }
 
-// A new game with the bloc blocKey, from a new random seed.
-function startGame(model, starts, blocKey) {
+// A new game with the bloc blocKey, from a new random seed, or one that only stands in for it
+// until the player has chosen (isChoosing).
+function startGame(model, starts, blocKey, isChoosing = false) {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const world = createWorld(model, blocTree, seed, blocKey);
     const trail = new Map();
     record(trail, world);
-    openGame(model, starts, world, trail, [], false);
+    openGame(model, starts, world, trail, [], { isChoosing });
 }
 
-// The game as it is saved (save.js), or null before it has loaded.
+// The game as it is saved (save.js), or null before it has loaded; an empty one while the player
+// is choosing, so the next visit goes on from there.
 keepSaved('game', () => {
     if (!game) return null;
+    if (game.isChoosing) return {};
     const { world, trail, log } = game;
     return { world, log, trail: Object.fromEntries([...trail].map(([key, past]) => [key, past.map(shortened)])) };
 });
@@ -169,13 +171,13 @@ function fits(saved, model, starts) {
 // Takes up the saved game. Returns whether there was one to take up.
 function resumeGame(model, starts) {
     const saved = savedPart('game');
-    if (!saved) return false;
+    if (!saved?.world) return false;
     bringUpToDate(saved, starts);
     if (!fits(saved, model, starts)) {
-        console.warn('[Game] The saved game no longer fits the data files, so a new one starts.');
+        console.warn('[Game] The saved game no longer fits the data files, so it is dropped.');
         return false;
     }
-    openGame(model, starts, saved.world, new Map(Object.entries(saved.trail)), saved.log, true);
+    openGame(model, starts, saved.world, new Map(Object.entries(saved.trail)), saved.log, { resumed: true });
     return true;
 }
 
@@ -188,10 +190,7 @@ async function loadGame() {
         blocTree = tree;
         const model = createModel(Object.fromEntries(MODEL_FILES.map((name, index) => [name, parts[index]])));
         const starts = startingBlocs(model, blocTree);
-        if (!resumeGame(model, starts)) {
-            const stored = readStored(BLOC_STORAGE_KEY);
-            startGame(model, starts, starts.has(stored) ? stored : model.rules.playerBloc);
-        }
+        if (!resumeGame(model, starts)) startGame(model, starts, model.rules.playerBloc, true);
         publish();
     } catch (error) {
         console.error('[Game] The game could not be loaded.', error);
@@ -214,10 +213,17 @@ export function playGameTurn(outputBefore = null) {
     publish();
 }
 
-// A new game in place of the one on screen: with the bloc blocKey, or the same one again.
-export function newGame(blocKey = game?.world.blocKey) {
+// A new game with the bloc blocKey, in place of the one on screen.
+export function newGame(blocKey) {
     if (!game?.starts.has(blocKey)) return;
     startGame(game.model, game.starts, blocKey);
+    publish();
+}
+
+// Leaves the game on screen behind, for the player to choose the next one.
+export function leaveGame() {
+    if (!game) return;
+    game.isChoosing = true;
     publish();
 }
 

@@ -15,6 +15,23 @@
     inset: var(--top-bar-room) 0 var(--row-height);
     pointer-events: none;
 }
+/* The first screen (body.is-choosing, start.js): until a game is chosen, the globe and the
+   options key are all there is. The top bar, the turn panel and the ticker wait past the
+   screen's edges, out of reach of the pointer, the keyboard and screen readers, and slide in as
+   the game starts, and the danger alert (vfx.css) has nothing to warn of. With reduced motion,
+   they come and go at once (reduced-motion.css). */
+:is(.top-bar, .turn-panel, .ticker) {
+    transition:
+        translate var(--transition-time-emphasis) cubic-bezier(.2, .7, .2, 1),
+        visibility 0s;
+}
+.is-choosing :is(.top-bar, .turn-panel, .ticker) {
+    visibility: hidden;
+    transition-delay: 0s, var(--transition-time-emphasis);
+}
+.is-choosing .top-bar { translate: 0 -100%; }
+.is-choosing :is(.turn-panel, .ticker) { translate: 0 100%; }
+.is-choosing .vfx-alert { display: none; }
 /* The BYOND.svg logo, faint behind the page and centered on the screen, like the globe
    and the body's background art. Its width follows the image's proportions from the
    height, and the auto margins center it within the inset box. --img-filter adapts it
@@ -170,10 +187,6 @@
     height: 1.1em;
 }
 .title-bar.is-title > .title-bar-info { text-transform: uppercase; }
-.title-bar.is-title .inline-icon {
-    height: 1.6em;
-    vertical-align: -.45em;
-}
 /* In a window, bigger still, with as much room around it as over a popup's text
    (tooltip.css). The room above it is the window's own (.div-win), which it lies over, so it
    keeps it while it is stuck at the top (factsheet.css). */

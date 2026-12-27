@@ -436,8 +436,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
     // Has the tiles of a board and the rows of the ledger under it, in the same panel, point
     // each other out: what is pointed at lights both (is-pointed, treemap.css and
     // ledger.css), found by the item they share (data-item-key). A press on a tile with nothing
-    // in it is one on its row, if that is a key (is-key, ledger.js opens), and what it opens
-    // comes into sight.
+    // in it is one on its row, if that is a key (is-key, ledger.js opens).
     function linkPointing(panel) {
         let pointed = null;
         const point = target => {
@@ -456,12 +455,7 @@ import { CHAR_WIDTH, appendSvg as add } from './svg.js';
         panel.addEventListener('pointerleave', () => point(null));
         panel.addEventListener('click', event => {
             const tile = event.target.closest('.treemap-tile:not(.has-children)');
-            const row = tile && panel.querySelector(`.ledger-row.is-key[data-item-key="${CSS.escape(tile.dataset.itemKey)}"]`);
-            if (!row) return;
-            row.click();
-            if (!row.matches('.is-open')) return;
-            const box = row.closest('.view-window-body');
-            box.scrollBy({ top: row.getBoundingClientRect().top - box.getBoundingClientRect().top, behavior: motionPreference.matches ? 'auto' : 'smooth' });
+            if (tile) panel.querySelector(`.ledger-row.is-key[data-item-key="${CSS.escape(tile.dataset.itemKey)}"]`)?.click();
         });
     }
 

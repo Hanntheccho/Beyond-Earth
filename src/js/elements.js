@@ -4,7 +4,7 @@
 // do with them too (ledger.js), and the POIs' popups and tooltips take their titles from here
 // (poi-data.js).
 import { iconText, plainText } from './game-news.js';
-import { unfold } from './unfold.js';
+import { openUnder, unfold } from './unfold.js';
 
 // An element, with its class and its text, in which political capital goes by its icon
 // (CAPITAL, iconText in game-news.js).
@@ -46,31 +46,48 @@ export function titleBar(name, { icon = '', info = null, title = '', isTitle = f
     return bar;
 }
 
-// What a press on a line of a list opens under it, an entry's or a stat's in a fact sheet, or
-// a ledger row's: a box across the list, filled the first time it opens, and kept open across
-// renders while openDetails holds its id. It eases open and shut (unfold.js). onToggle hears
-// whether it is open. refresh() fills it anew, for a line that stays as what it is of changes.
-export function detailsOf(id, openDetails, fill, onToggle) {
+// What is open under a line in each window, by what the window keeps of it (openDetails).
+const openIn = new WeakMap();
+
+// What a press opens under a line of a list, an entry, a stat, the affys' strip or a ledger's row:
+// a box across the list, filled the first time it opens, and kept open across renders while
+// openDetails holds its id. It is the same wherever it is pressed, on its line or on a tile that
+// stands for it: one is open at a time in a window, so it shuts the one before it, and it comes
+// into sight with its line, all easing (unfold.js). onToggle hears whether it is open. refresh()
+// fills it anew, for a line that stays as what it is of changes.
+export function detailsOf(id, openDetails, line, fill, onToggle) {
     const box = element('div', 'factsheet-details');
     const body = element('div', 'factsheet-details-body');
     box.append(body);
     let isOpen = openDetails.has(id);
-    const set = () => {
+    const set = shown => {
+        isOpen = shown;
         if (isOpen && !body.hasChildNodes()) body.append(...fill());
         if (isOpen) openDetails.add(id);
         else openDetails.delete(id);
+        if (isOpen) openIn.set(openDetails, { box, shut: () => set(false) });
+        else if (openIn.get(openDetails)?.box === box) openIn.delete(openDetails);
         onToggle(isOpen);
     };
-    const turn = shown => {
-        if (shown === isOpen) return;
-        isOpen = shown;
-        set();
-        unfold(box, isOpen);
+    const open = () => {
+        if (isOpen) return;
+        const before = openIn.get(openDetails);
+        before?.shut();
+        set(true);
+        openUnder(line, box, before ? [before.box] : []);
+    };
+    const toggle = () => {
+        if (!isOpen) {
+            open();
+            return;
+        }
+        set(false);
+        unfold(box, false);
     };
     box.hidden = !isOpen;
-    set();
+    set(isOpen);
     const refresh = () => body.replaceChildren(...(isOpen ? fill() : []));
-    return { box, open: () => turn(true), toggle: () => turn(!isOpen), refresh };
+    return { box, open, toggle, refresh };
 }
 
 // Puts nodes in host, in order: what is not among them leaves, what is in its place already

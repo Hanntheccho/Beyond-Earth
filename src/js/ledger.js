@@ -60,17 +60,18 @@ const SORTS = {
 //   sort           one of SORTS, value by default
 //   opens(item)    what makes the nodes that a press on a row opens under it, or null for a
 //                  row that opens nothing; they are made anew on every redraw while they show
+//   openRows       the ids of the rows open, by their feed and their key, which come back so
+//                  when their rows do, as a treemap's levels come and go: one Set for all the
+//                  ledgers of a window, where one is open at a time (elements.js detailsOf)
 //   above()        the nodes that go on top of the rows, if any, made anew on every redraw
 // Returns what redraws it with the items as they are now.
-export function mountLedger(host, { feed, items, sort = 'value', opens = () => null, above = () => [] }) {
+export function mountLedger(host, { feed, items, sort = 'value', opens = () => null, openRows = new Set(), above = () => [] }) {
     host.classList.add('ledger');
     if (!SORTS[sort]) console.warn(`Ledger "${host.dataset.ledger ?? ''}": unknown sort "${sort}", so it sorts by value`);
     const compare = SORTS[sort] || SORTS.value;
     const rows = new Map();
-    // The keys of the rows shown, in order; and of the ones open, which come back so when
-    // their rows do, as a treemap's levels come and go.
+    // The keys of the rows shown, in order.
     let order = [];
-    const openRows = new Set();
     // The box for what goes on top of them.
     const lead = element('div', 'factsheet-details');
     const leadBody = element('div', 'factsheet-details-body');
@@ -149,7 +150,7 @@ export function mountLedger(host, { feed, items, sort = 'value', opens = () => n
         nameKey.textContent = line.name;
         name.lastChild.replaceWith(nameKey);
         row.classList.add('is-key');
-        const details = detailsOf(line.key, openRows, () => opens(entry.item)(), isOpen => {
+        const details = detailsOf(`${host.dataset.ledger}:${line.key}`, openRows, row, () => opens(entry.item)(), isOpen => {
             row.classList.toggle('is-open', isOpen);
             nameKey.setAttribute('aria-expanded', String(isOpen));
         });

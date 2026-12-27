@@ -1,6 +1,6 @@
 // glitch.js - Glitches: brief breaks in the signal all over the page, all run from here.
-// None run with the GLITCHES screen effect turned off (body.vfx-off-glitch,
-// display-options.js), with reduced motion, or while the page is hidden
+// None run with the GLITCHES screen effect turned off, as it is until the player turns it on
+// (body.vfx-off-glitch, display-options.js), with reduced motion, or while the page is hidden
 // (glitchesAllowed).
 //
 // Every kind of glitch runs on a clock of its own (glitchAtRandom), at random moments, so

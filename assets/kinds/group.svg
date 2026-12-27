@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- group.svg - The iggys, together (src/js/factsheet.js), as each has an icon of its own
-     (assets/iggys), and any body of people a POI is about (src/js/poi-data.js): three
-     diamonds, drawn on the diagonal grid of the other kinds' icons (bloc.svg, corp.svg,
-     good.svg). -->
+<!-- group.svg - Any body of people a POI is about (src/js/poi-data.js): three diamonds, drawn
+     on the diagonal grid of the other kinds' icons (bloc.svg, corp.svg, good.svg). The iggys'
+     adds the ground under them (iggy.svg). -->
 
 <svg
    version="1.1"

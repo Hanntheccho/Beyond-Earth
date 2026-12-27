@@ -4,8 +4,8 @@
 // to: "game", the bloc played with its past and its news (game.js), and "market", the
 // numbers it moves with (simulation.js). It is written in the page's idle time once
 // something has changed (saveSoon), so a turn never waits for it, and at the latest as the
-// page is left. A save that cannot be read, or of another version, is dropped, and a new
-// game starts.
+// page is left. A save that cannot be read, or of another version, is dropped, and the player
+// chooses a new game.
 import { readStored, writeStored } from './storage.js';
 
 const SAVE_STORAGE_KEY = 'be-save';
@@ -29,9 +29,9 @@ function readSave() {
     try {
         const { version, parts } = JSON.parse(text);
         if (version === SAVE_VERSION && parts) return parts;
-        console.warn('[Save] The saved game is from another version of the page, so a new one starts.');
+        console.warn('[Save] The saved game is from another version of the page, so it is dropped.');
     } catch (error) {
-        console.warn('[Save] The saved game could not be read, so a new one starts.', error);
+        console.warn('[Save] The saved game could not be read, so it is dropped.', error);
     }
     return {};
 }

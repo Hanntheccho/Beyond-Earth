@@ -2,9 +2,9 @@
 // (data-ledger), under its treemap, if it has one (treemap.js), and the market links of its
 // blocs and corps: all that pushes one on the market (data/relations.json), as a flow into it
 // (linksFlow). A press on a row opens its bloc's or corp's under it, and so does one on its
-// tile, if that has nothing in it to open (treemap.js linkPointing). Once a tile with more in
-// it is opened, its own are on top of its members in their ledger. The members have none: what
-// pushes one is what pushes the whole it is in.
+// tile, if that has nothing in it to open (treemap.js linkPointing), one at a time in all the
+// window. Once a tile with more in it is opened, its own are on top of its members in their
+// ledger. The members have none: what pushes one is what pushes the whole it is in.
 import { element, iconed } from './elements.js';
 import { flow } from './factsheet.js';
 import { feedLine, mountLedger } from './ledger.js';
@@ -74,6 +74,7 @@ function linksFlow(target) {
 // of the item opened (treemap.js tells the level on its board with a treemap:level event), in
 // the order data-sort names. What they come to, all of the feed or the item opened, is at the
 // end of their title bar, where it has a place for that (data-ledger-total).
+const openRows = new Set();
 document.querySelectorAll('[data-ledger]').forEach(host => {
     const feedId = host.dataset.ledger;
     if (!feedId) return;
@@ -86,6 +87,7 @@ document.querySelectorAll('[data-ledger]').forEach(host => {
         items: () => level().flatMap(({ children }) => children),
         sort: host.dataset.sort || 'value',
         opens: item => (hasLinks(item) ? () => [linksFlow(item)] : null),
+        openRows,
         above: () => level().filter(hasLinks).map(linksFlow)
     })];
     if (total) redraws.push(mountLedger(total, { feed, items: level }));

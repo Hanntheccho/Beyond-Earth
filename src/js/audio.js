@@ -1,9 +1,8 @@
 // audio.js - Background music and the interface's sounds, each with an on/off toggle and a
 // volume slider in the options menu. Every choice is remembered between visits. sounds.js
 // makes the sounds; which press makes which is here (PRESS_SOUNDS), but for the few that
-// what the press did plays itself, as it alone knows how it came out (playSound): a turn or
-// a new game (turn.js, pois.js), a globe marker's popup (pois.js), a move refused
-// (factsheet.js).
+// what the press did plays itself, as it alone knows how it came out (playSound): the turn key's
+// (turn.js), a new game or a globe marker's popup (pois.js), a move refused (factsheet.js).
 import { makeSound } from './sounds.js';
 import { readFlag, readPercent, writeFlag, writeStored } from './storage.js';
 
@@ -118,11 +117,12 @@ const PRESS_SOUNDS = [
     ['input', null],
     ['.gauge[aria-pressed], .side-key', key => (isOn(key) ? 'on' : 'off')],
     // What opens and closes inside a box: a treemap's levels, a fact sheet's sections, the
-    // details of its stats, its iggys and its entries, and what a ledger's rows open.
+    // details of its stats, its entries and the parts of its strips, and what a ledger's rows
+    // open.
     ['.treemap-tile.has-children', 'unfold'],
     ['.btn-nav', 'fold'],
     ['.title-bar.is-foldable', key => (key.classList.contains('is-folded') ? 'fold' : 'unfold')],
-    ['button.gauge, .factsheet-entry, .ledger-row.is-key', key => (key.classList.contains('is-open') ? 'unfold' : 'fold')],
+    ['button.gauge, button.factsheet-strip-part, .factsheet-entry, .ledger-row.is-key', key => (key.classList.contains('is-open') ? 'unfold' : 'fold')],
     ['button', 'click']
 ];
 

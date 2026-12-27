@@ -84,7 +84,7 @@ function buildPlayFoot(blocKey) {
     const underWay = () => game.world.turn > 0 && !game.world.over;
     const show = () => {
         const name = game.blocNames.get(blocKey) ?? blocKey;
-        const again = game.world.blocKey === blocKey;
+        const again = !game.isChoosing && game.world.blocKey === blocKey;
         foot.hidden = !game.starts.has(blocKey);
         words.textContent = asking ? 'End the game under way?' : again ? 'Start over' : `Play as ${name}`;
         key.title = `${asking ? 'Press again to start' : 'Start'} a new game as ${name}`;

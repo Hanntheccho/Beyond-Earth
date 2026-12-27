@@ -45,7 +45,9 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@0,400;0,700;1,400;1,700&display=swap">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:ital,wght@0,400;0,700;1,400;1,700&text=%E2%96%88&display=swap">
 </head>
-<body>
+<!-- is-choosing: the page opens on the first screen, the globe and the options key alone, until a
+     game is taken up again or chosen (start.js) -->
+<body class="is-choosing">
     <!-- Loading Screen: covers the page until it is ready (loading-screen.js) -->
     <div id="loading-screen">
         <div class="loading-spinner" aria-hidden="true"></div>
@@ -133,7 +135,7 @@
         <button id="options-toggle" class="options-toggle btn-plain" type="button" aria-label="Open options" aria-controls="options-menu" aria-expanded="false">
             <img src="assets/btn/btn05.svg" alt="">
         </button>
-        <!-- Turn panel: what comes next, docked to the bottom right corner of the screen, at the ticker's end (turn.js, placed by turn-panel.css): the date, what lies ahead, and the turn key, whose words say what a press does. It plays one turn, with its own sound, a sweep of the screen and a burst of glitches; or opens the dilemma that waits, or starts a new game once the government has fallen. The screen's glitches leave the panel alone (data-no-glitch) -->
+        <!-- Turn panel: what comes next, docked to the bottom right corner of the screen, at the ticker's end (turn.js, placed by turn-panel.css): the date, what lies ahead, and the turn key, whose words say what a press does. It plays one turn, with its own sound, a sweep of the screen and, with the glitches on, a burst of them; or opens the dilemma that waits, or goes back to the first screen once the government has fallen, for a new game. The screen's glitches leave the panel alone (data-no-glitch) -->
         <section class="turn-panel" aria-label="Turn" data-no-glitch>
             <div class="turn-date"><span class="turn-date-value"></span><span class="turn-date-count" title="Turns played so far"></span></div>
             <div class="turn-ahead"></div>
@@ -212,9 +214,11 @@
                 </label>
             </div>
         </div>
+        <!-- Glitches: off until the player turns them on, as their toggle has no "checked", which
+             is what every effect starts by (display-options.js) -->
         <div class="options-row">
             <label class="options-check">
-                <input type="checkbox" data-vfx-toggle="glitch" checked>
+                <input type="checkbox" data-vfx-toggle="glitch">
                 <span class="options-label">GLITCHES</span>
             </label>
         </div>

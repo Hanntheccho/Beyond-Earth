@@ -27,8 +27,8 @@ const ROOT_URL = new URL('../../', import.meta.url);
 const ENTRY_FIELDS = new Set(['id', 'kind', 'icon', 'background', 'children', 'globe', 'dataKey']);
 // The kinds of things a POI can be about, each with its name; its icon is in assets/kinds
 // (kindIcon, game-news.js). The blocs, corps, goods, events, situations, policies and
-// affys go by theirs in the rest of the game too, as the iggys together do by the group's,
-// which here is any body of people: a party, a council, an army.
+// affys go by theirs in the rest of the game too. A group is any body of people: a party, a
+// council, an army.
 const KIND_NAMES = {
     bloc: 'Bloc',
     country: 'Country',

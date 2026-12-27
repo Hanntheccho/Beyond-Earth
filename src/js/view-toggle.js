@@ -66,6 +66,11 @@ function toggleView(id) {
     setViewOpen(id, !isInFront(id));
 }
 
+// Closes every window, for the first screen (start.js).
+export function closeViews() {
+    Object.keys(views).forEach(id => setViewOpen(id, false));
+}
+
 // Opens a window and brings it in front.
 export function openView(id) {
     setViewOpen(id, true);

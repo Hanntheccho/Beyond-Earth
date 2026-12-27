@@ -1,5 +1,5 @@
 // meter.js - Meters (.meter, base.css): how much there is of something, from 0 to 1, as a
-// thin track filled that far, with marks standing on it: at a line to reach, if there is one,
+// thin track filled that far, with marks standing on it: at a line to cross, if there is one,
 // and where it is heading, if anywhere. The same along the foot of a gauge (gauges.js) and in
 // the entries of the fact sheets (factsheet.js), which only say where it goes.
 const TONES = ['positive', 'negative', 'neutrale'];

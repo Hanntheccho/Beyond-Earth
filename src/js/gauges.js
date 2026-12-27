@@ -20,11 +20,13 @@ import { createSparkline, updateSparkline } from './sparkline.js';
 //             color of that, its sign's by default; and per, over what, for a screen reader
 //   level     how full its meter is, from 0 to 1; nature, the tone of having more of it,
 //             which colors the meter (the text color without one)
-//   line      the level of a line to reach, if there is one, and heading, where it is heading,
+//   line      the level of a line to cross, if there is one, and heading, where it is heading,
 //             if anywhere, { value, level, tone } (heading.js), which a screen reader hears
 //             too: each a mark on the meter (meter.js)
 //   state     "positive" or "negative" for good or bad news as it stands, such as money
-//             that comes in or a debt, which colors its value and its meter
+//             that comes in, a debt, or a stat in its crisis, which colors its value and its
+//             meter
+//   signs     the nodes that go at the end of its name's line, such as the sign of a crisis
 //   history   its past, oldest first, for its sparkline; trend, the sparkline's tone
 export function createGauge({ icon = '', label = '', title = '', does = '', press = null }) {
     const span = (className, text = '') => {
@@ -50,12 +52,15 @@ export function createGauge({ icon = '', label = '', title = '', does = '', pres
     const [valueEl, unitEl, changeEl] = ['gauge-value', 'gauge-unit', 'gauge-change'].map(name => span(name));
     figures.append(valueEl, ' ', unitEl, ' ', changeEl);
     const labelEl = span('gauge-label', label);
-    node.append(figures, labelEl);
+    const signsEl = span('gauge-signs');
+    node.append(figures, labelEl, signsEl);
     let meter = null;
     let spark = null;
 
-    function fill({ label: name, value, unit = '', change = '', tone, per = '', level = null, nature = '', line = null, heading = null, state = '', history = null, trend = 'neutrale' }) {
+    function fill({ label: name, value, unit = '', change = '', tone, per = '', level = null, nature = '', line = null, heading = null, state = '', signs = [], history = null, trend = 'neutrale' }) {
         if (name !== undefined) labelEl.textContent = name;
+        signsEl.replaceChildren(...signs);
+        node.classList.toggle('has-signs', signs.length > 0);
         valueEl.textContent = value;
         unitEl.replaceChildren(...iconText(unit));
         changeEl.textContent = change;

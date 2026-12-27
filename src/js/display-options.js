@@ -8,7 +8,8 @@ import {
 } from './motion.js';
 import { readFlag, readStored, writeFlag, writeStored } from './storage.js';
 
-// Screen effects: each one is on by default and hidden with body.vfx-off-<name>.
+// Screen effects: each one starts as index.html has its toggle, checked or not, until the
+// player switches it, and is hidden with body.vfx-off-<name>.
 document.querySelectorAll('[data-vfx-toggle]').forEach(toggle => {
     const name = toggle.dataset.vfxToggle;
     const key = `be-vfx-${name}`;
@@ -18,7 +19,7 @@ document.querySelectorAll('[data-vfx-toggle]').forEach(toggle => {
         toggle.checked = isOn;
     }
 
-    applyEffect(readFlag(key, true));
+    applyEffect(readFlag(key, toggle.defaultChecked));
 
     toggle.addEventListener('change', () => {
         applyEffect(toggle.checked);

@@ -15,8 +15,8 @@
 //
 // The key says what a press does (KEY_LOOKS): it plays the next turn; while a dilemma
 // waits for the player's choice (game.js), as in Democracy 4, it plays none, and opens the
-// event window that asks it (events.js); and once the government has fallen, it starts a
-// new game with the same bloc.
+// event window that asks it (events.js); and once the government has fallen, it goes
+// back to the first screen (start.js), where the next game is chosen.
 //
 // What lies ahead (whatLiesAhead) is listed soonest first, each a key that opens what
 // explains it, with how it stands now and the turns left to it: a dilemma that waits, the
@@ -27,7 +27,7 @@
 // round the screen's edges warns of it too (.vfx-alert, vfx.css), the stronger the graver;
 // once the government has fallen, the panel says how, and it glows at full strength.
 import { simulation } from './simulation.js';
-import { dilemmaWaiting, newGame, playedOutput, playGameTurn, subscribeGame } from './game.js';
+import { dilemmaWaiting, leaveGame, playedOutput, playGameTurn, subscribeGame } from './game.js';
 import { describeFall, formatTurnDate, formatVote, iconMark, iconText, iggyName, keyMark, kindIcon, lawText, numberIcon, plainText, turnsText, watchedMark } from './game-news.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
@@ -91,10 +91,9 @@ function playTurn() {
 const KEY_LOOKS = {
     ready: { label: 'Next turn', icon: 'assets/btn/next.svg', title: '' },
     waiting: { label: 'Decide', icon: kindIcon('event'), title: 'A dilemma waits for your choice before the next turn' },
-    fallen: { label: 'New game', icon: 'assets/btn/play.svg', title: 'Your government has fallen: start again with the same bloc' }
+    fallen: { label: 'New game', icon: 'assets/btn/play.svg', title: 'Your government has fallen: choose a bloc for a new game' }
 };
-// A press this soon after the fall, in ms, was meant for one more turn, so it starts no
-// new game.
+// A press this soon after the fall, in ms, was meant for one more turn, so it does nothing.
 const FALL_PAUSE_MS = 1500;
 
 let keyState = 'ready';
@@ -122,8 +121,8 @@ turnKey?.addEventListener('click', () => {
         playSound('open');
         showEvent();
     } else {
-        playSound('start');
-        newGame();
+        playSound('close');
+        leaveGame();
     }
 });
 

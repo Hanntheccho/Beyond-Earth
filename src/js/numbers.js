@@ -30,7 +30,7 @@ export function toneOf(change, trend = 'positive') {
 }
 
 // What having more of a stat is (stats.json trend): good news ("positive"), bad
-// ("negative"), or neither ("neutrale"), the tone of its meter.
+// ("negative"), or neither ("neutrale").
 export const natureOf = stat => (stat.trend === 'negative' ? 'negative' : stat.trend === 'neutral' ? 'neutrale' : 'positive');
 
 // How a feed's item changes, in percent, which always goes with its sign; and what the item
