@@ -28,7 +28,7 @@
 // once the government has fallen, the panel says how, and it glows at full strength.
 import { simulation } from './simulation.js';
 import { dilemmaWaiting, leaveGame, playedOutput, playGameTurn, subscribeGame } from './game.js';
-import { describeFall, formatTurnDate, formatVote, iconMark, iconText, iggyName, keyMark, kindIcon, lawText, numberIcon, plainText, turnsText, watchedMark } from './game-news.js';
+import { describeFall, formatTurnDate, formatVote, iconMark, iconText, iggyName, keyMark, kindIcon, lawText, numberIcon, overthrowName, plainText, turnsText, watchedMark } from './game-news.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
 import { countdown } from './countdown.js';
@@ -132,7 +132,7 @@ const inTurns = count => `in ${count} turn${count === 1 ? '' : 's'}`;
 // A name after the icon of one of the bloc's numbers, as keyMark has a key's (game-news.js).
 const numberMark = (key, name) => `${iconMark(numberIcon(key))}\u00a0${name}`;
 
-// The likeliest revolt or revolution in the bloc this turn: { chance, what, key, section },
+// The likeliest revolt, revolution or defeat in the bloc this turn: { chance, what, key, section },
 // with key the iggy or the situation behind it, and section the government window's
 // section that shows it.
 function gravestDanger(bloc, model) {
@@ -142,7 +142,7 @@ function gravestDanger(bloc, model) {
         if (chance > worst.chance) worst = { chance, what: iggy.revolt, key: iggy.id, section: 'iggys' };
     });
     situationsOf(bloc, model).forEach(({ situation, chance }) => {
-        if (chance > worst.chance) worst = { chance, what: 'Revolution', key: situation.id, section: 'situations' };
+        if (chance > worst.chance) worst = { chance, what: overthrowName(model, situation.id), key: situation.id, section: 'situations' };
     });
     return worst;
 }

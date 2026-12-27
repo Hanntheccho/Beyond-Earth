@@ -200,6 +200,13 @@ export function revoltMark(model, iggyId) {
     return `${iconMark(kindIcon('situation'))}\u00a0${model.iggyById.get(iggyId)?.revolt ?? 'Revolt'}`;
 }
 
+// What a situation that can overthrow the government would do to it, in a word (situations.json
+// revolution): an affy's zealots bring a revolution, and any other, which comes from outside, a
+// defeat.
+export function overthrowName(model, situationId) {
+    return model.affys.includes(model.situationById.get(situationId)?.key) ? 'Revolution' : 'Defeat';
+}
+
 // A text from the data files with each {key} in it as the key's name and icon (keyMark); a
 // mark that stands for a word, and any key the model does not have, stay as they are.
 export function markKeys(game, blocKey, text) {
@@ -297,7 +304,7 @@ export function describeNews(game, item) {
         case 'event': return [model.eventById.get(item.key)?.options.length ? 'Dilemma' : 'Event', mark(item.key)];
         case 'choice': return [item.ignored ? 'Undecided' : 'Decided', mark(item.key)];
         case 'revolt': return ['Revolt', `${revoltMark(model, item.key)} by ${mark(item.key)}`];
-        case 'revolution': return ['Revolution', mark(item.key)];
+        case 'revolution': return [overthrowName(model, item.key), mark(item.key)];
         case 'default': return ['Default', 'the debt reached its limit'];
         default: return [item.type, ''];
     }

@@ -99,7 +99,7 @@ import { playSound } from './audio.js';
 import { applyChoice, applyGovernment, applyPolicy, applyStance, applyStatute, lastMove, subscribeGame } from './game.js';
 import {
     affyIcon, APPROVAL, CAPITAL, CLOUT, describeFall, formatMoney, formatTurnDate, formatVote, iggyIcon, iggyName, iconMark,
-    iconText, keyMark, keyName, kindIcon, lawMark, lawText, LEGITIMACY, markKeys, measureMark, moneyParts, numberIcon, plainText, POPULARITY,
+    iconText, keyMark, keyName, kindIcon, lawMark, lawText, LEGITIMACY, markKeys, measureMark, moneyParts, numberIcon, overthrowName, plainText, POPULARITY,
     regimeMark, revoltMark, stepMark, stepName, SUPPORT, TURN, turnsText, watchedMark
 } from './game-news.js';
 import { detailsOf, element, iconed, iconImage, placeNodes, titleBar, titleInfo } from './elements.js';
@@ -913,17 +913,17 @@ function revoltLine({ model }, iggy, risk) {
         : `Below ${percent(model.rules.revolt.below)}\u00a0${APPROVAL}, they can revolt: ${revoltMark(model, iggy.id)}.`;
 }
 
-// How likely a situation is to bring the government down, in its details: its revolution,
-// at its chance while it lasts (world.js situationsOf), as an affy's zealots can rise;
-// and for one that watches an iggy's approval fall, that iggy's revolt (revoltLine), as the
-// iggys' section has it. Null for neither.
+// How likely a situation is to bring the government down, in its details: its revolution, or its
+// defeat (overthrowName, game-news.js), at its chance while it lasts (world.js situationsOf), as an
+// affy's zealots can rise, or a war be lost; and for one that watches an iggy's approval fall, that
+// iggy's revolt (revoltLine), as the iggys' section has it. Null for neither.
 function dangerLine(ctx, entry) {
     const { model, bloc } = ctx;
     const { situation, active, chance } = entry;
     const parts = [];
     if (situation.revolution) {
         parts.push(active
-            ? { text: `Revolution: ${chanceText(chance)} a\u00a0${TURN} while it lasts.`, className: chance > 0 ? 'is-negative' : '' }
+            ? { text: `${overthrowName(model, situation.id)}: ${chanceText(chance)} a\u00a0${TURN} while it lasts.`, className: chance > 0 ? 'is-negative' : '' }
             : { text: 'Once it begins, it can overthrow the government.' });
     }
     const iggy = situation.rises ? null : model.iggyById.get(situation.key);
