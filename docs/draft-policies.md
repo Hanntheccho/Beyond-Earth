@@ -36,9 +36,33 @@ Each has one, which can come once the policy is past half, and grows likelier th
 
 ## Where they start
 
-- By regime: stratocracies have Volunteers, partitocracies Golden Shares, and the Corporatocracy Open Gates.
-- By the lore: Brasilia, fully mobilised, has Everyone Serves, and the Pact of Hyderabad a Draft Lottery. The Mediterranean Bloc has its Single Currency. The Mediterranean Bloc, INTEGR, the Central Asian Federation and the Pan-Asian Cooperative have Field Offices. INTEGR, for Green Austerity, and Al-Falah have Quiet Days. The People's African Union has Road Money, for its railways.
-- Every bloc has at least Entry Exams. The Andean Compact has no Conscription, as its generals complain.
+Six policies are in force in a bloc whose lore says nothing about them: Relief Aid, Reclamation Contracts, the Corporate Levy, the Income Tax, the Civil Service and Member Charters. A regime brings some of its own, and so do a bloc's leading movements. The rest is from the lore (`data/model/blocs.json` `policies`), all sixteen gone over on 2026-12-27, in the order they are worked on:
+
+| Bloc | Also starts with | Goes without | From its lore |
+| --- | --- | --- | --- |
+| North American Union | Standing Contracts, Land Grants, Sea Walls, and half the usual Income Tax | | ARC rebuilds the coasts and runs what it rebuilds. Its Settlement Committee "has resettled two million refugees", and most Districts pay Central "nothing beyond lip service". |
+| Mediterranean Bloc | Single Currency, Secret Ballots | Member Charters | Franco-Iberia has "nothing but contempt for the weakened nation-states" around it. |
+| INTEGR | Ration Cards, Fair Share, Approved Lists, Field Offices, Road Money, Quiet Days | Reclamation Contracts | Green Austerity goes "from rationing to direct oversight of land use", in a "mutually supportive" economy. |
+| Pact of Hyderabad | Sovereign Members, Draft Lottery, Road Money | Reclamation Contracts | It is "closer to an extensive non-aggression pact than to a union", and "only Bharat's money and reinforcements" keep West Bengal's government alive. |
+| Pan-Asian Cooperative | Cheaper Tolls, Field Offices | Member Charters | It is "tied together by trade", and regional autonomy is what its two cliques are fighting over. |
+| Polystralia | New Towns, Approved Lists, and half the usual Relief Aid | Member Charters | Resettlement "shapes nearly everything" in Nusantara, aid budgets are shrinking, and the smaller partners "are not getting a fair go". |
+| Slavic Federation | Golden Shares, Road Money | Reclamation Contracts | The Balkans had "decades of prosperity under a single economic plan", Eurasia "sends out regular relief aid", and restoring Siberia is "an impossible task". |
+| Brasilia | Everyone Serves, Key Industries, and half the usual Relief Aid | Reclamation Contracts, Member Charters | "The stifling dirigisme of the military regime", in a bloc that is fully mobilised. |
+| North Sea Alliance | Home Rule, Road Money | Corporate Levy | Iceland "keeps a great deal of autonomy", and gives companies "a safe place to dodge taxes". England has "its benefactors in the Scottish Highlands". |
+| People's African Union | Draft Lottery, Fair Share, Field Offices, Road Money | Reclamation Contracts, Member Charters | "The second-largest army in the world", boards that report to boards, railways, and a dream of "a united, centralized Africa". |
+| Andean Compact | Idle Fields, Standing Contracts, Home Rule | Civil Service | Its indigenous groups "hold the land", under "a modest central government", in "a confederation more than a state". It has no Conscription, as its generals complain. |
+| Central Asian Federation | Field Offices | Reclamation Contracts | It has "thousands of statisticians", and "escaped most of the Great Mistake", so there is little to rebuild. Its people are "hard to mobilize". |
+| Al-Falah | Draft Lottery, Quiet Days | Income Tax | Egypt's armies are "poor, hungry and enormous". The oil pays for the rest. |
+| Bamako Compact | Standing Contracts | Civil Service | Morgan Industries is "negotiating the handover of the country's public services" in Benin. |
+| Kimpwanza League | Golden Shares | Reclamation Contracts | It "distrusts corporations". |
+| Conosur | Road Money | Corporate Levy | Its capital sends local centres "aid to keep them afloat", and the rich give "donations" in place of taxes. |
+
+Tried with an automated player that only wants to stay in power, in six games of every bloc, before and after:
+
+- About as many games last ten years (76% before, 77% now) and twenty (53% and 56%).
+- The first two years differ more. Two blocs have 35% of their moves in common on average, against 39%, and the two most alike 59%, against 83%: Conosur and the Slavic Federation then, more alike than two games of the same bloc (67%).
+- The last years do not. After twenty years, the player has brought most of the six back in, Reclamation Contracts in 84% of its games, though only nine blocs of sixteen start with them. What makes them so good is still to be looked at.
+- With no Income Tax at all, the Union seemed to fall sooner: 47% of 32 games lasted ten years, against 66%. So it keeps a small one, with which 53% of 40 do, against 63%, which could be chance.
 
 ## How it plays
 

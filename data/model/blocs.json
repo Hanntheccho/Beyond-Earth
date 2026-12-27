@@ -22,7 +22,7 @@
         "displaced": 0.32,
         "purity": 0.28, "synergy": 0.17, "divinity": 0.15, "harmony": 0.09, "supremacy": 0.06, "mastery": 0.06
       },
-      "policies": { "reliefAid": 0.3, "reclamationContracts": 0.6, "memberCharters": 0.3, "terraforming": 0.2 },
+      "policies": { "reliefAid": 0.3, "resettlement": 0.2, "reclamationContracts": 0.6, "incomeTax": 0.1, "memberCharters": 0.3, "terraforming": 0.2 },
       "names": {
         "military": "Joint Chiefs",
         "corporations": "ARC",
@@ -51,7 +51,7 @@
         "authority": 0.55, "welfare": 0.3, "order": 0.5,
         "purity": 0.32, "mastery": 0.13, "harmony": 0.11, "synergy": 0.08, "divinity": 0.07, "supremacy": 0.03
       },
-      "policies": { "martialLaw": 0.7, "reliefAid": 0.1, "conscription": 0.8 },
+      "policies": { "martialLaw": 0.7, "conscription": 0.8, "reliefAid": 0.1, "reclamationContracts": 0, "nationalisation": 0.5, "memberCharters": 0 },
       "statutes": { "radio": "pressReleases" },
       "names": {
         "military": "High Command",
@@ -82,7 +82,7 @@
         "welfare": 0.6, "order": 0.6, "corporatePower": 0.55, "displacement": 0.3,
         "harmony": 0.21, "mastery": 0.18, "supremacy": 0.1, "divinity": 0.07, "purity": 0.06, "synergy": 0.04
       },
-      "policies": { "corporateLevy": 0.3, "reclamationContracts": 0.4 },
+      "policies": { "landReform": 0.3, "reclamationContracts": 0.4, "corporateLevy": 0.3, "civilService": 0, "memberCharters": 0.5 },
       "names": {
         "military": "Compact Militias",
         "corporations": "Mines and Cooperatives",
@@ -111,6 +111,7 @@
         "order": 0.35, "welfare": 0.35, "displacement": 0.45,
         "purity": 0.24, "divinity": 0.17, "harmony": 0.12, "supremacy": 0.09, "mastery": 0.07, "synergy": 0.03
       },
+      "policies": { "corporateLevy": 0, "commonTreasury": 0.3 },
       "names": {
         "military": "Argentinists",
         "corporations": "Urbanites",
@@ -140,6 +141,7 @@
         "corporatePower": 0.5, "welfare": 0.5,
         "mastery": 0.3, "supremacy": 0.13, "harmony": 0.12, "purity": 0.09, "divinity": 0.04, "synergy": 0.03
       },
+      "policies": { "corporateLevy": 0, "memberCharters": 0.5, "commonTreasury": 0.3 },
       "names": {
         "military": "Alliance Fleet",
         "corporations": "North Sea Construction",
@@ -169,7 +171,7 @@
         "welfare": 0.5, "displacement": 0.45,
         "purity": 0.29, "divinity": 0.17, "supremacy": 0.12, "mastery": 0.07, "harmony": 0.06, "synergy": 0.03
       },
-      "policies": { "customsUnion": 0.8, "elections": 1 },
+      "policies": { "customsUnion": 0.8, "elections": 1, "memberCharters": 0 },
       "names": {
         "military": "Union Legions",
         "corporations": "Padanian Firms",
@@ -199,7 +201,7 @@
         "biosphere": 0.4, "welfare": 0.5, "reconstruction": 0.4,
         "harmony": 0.32, "supremacy": 0.15, "divinity": 0.11, "purity": 0.06, "synergy": 0.06, "mastery": 0.03
       },
-      "policies": { "corporateLevy": 0.4, "reclamationContracts": 0.2, "elections": 0.7, "civilService": 0.4, "restDays": 0.3 },
+      "policies": { "reliefAid": 0.4, "reclamationContracts": 0, "corporateLevy": 0.4, "elections": 0.7, "civilService": 0.4, "commonTreasury": 0.3, "restDays": 0.3 },
       "names": {
         "military": "Danube Watch",
         "corporations": "Rhine Combines",
@@ -228,6 +230,7 @@
         "order": 0.35, "separatism": 0.6,
         "purity": 0.27, "supremacy": 0.16, "harmony": 0.07, "divinity": 0.06, "mastery": 0.06, "synergy": 0.02
       },
+      "policies": { "reclamationContracts": 0, "nationalisation": 0.3, "commonTreasury": 0.3 },
       "names": {
         "military": "Verhuvnaya Commanda",
         "corporations": "Pavlov Energy",
@@ -256,6 +259,7 @@
         "welfare": 0.25, "displacement": 0.5, "corporatePower": 0.45,
         "divinity": 0.25, "purity": 0.15, "harmony": 0.11, "mastery": 0.08, "supremacy": 0.03, "synergy": 0.03
       },
+      "policies": { "reclamationContracts": 0.6, "civilService": 0 },
       "names": {
         "military": "Stranded Brigades",
         "corporations": "Morgan Industries",
@@ -285,7 +289,7 @@
         "corporatePower": 0.25,
         "harmony": 0.23, "purity": 0.17, "mastery": 0.1, "supremacy": 0.09, "divinity": 0.08, "synergy": 0.02
       },
-      "policies": { "corporateLevy": 0.5, "commonTreasury": 0.3 },
+      "policies": { "conscription": 0.4, "reclamationContracts": 0, "corporateLevy": 0.5, "civilService": 0.4, "memberCharters": 0, "commonTreasury": 0.3 },
       "names": {
         "military": "Federation Army",
         "corporations": "ABTBIA",
@@ -314,6 +318,7 @@
         "corporatePower": 0.2, "order": 0.6,
         "purity": 0.21, "supremacy": 0.16, "synergy": 0.13, "divinity": 0.12, "harmony": 0.04, "mastery": 0.04
       },
+      "policies": { "reclamationContracts": 0, "nationalisation": 0.3 },
       "names": {
         "military": "Security Forces",
         "corporations": "Cobalt Brokers",
@@ -342,7 +347,7 @@
         "welfare": 0.35,
         "divinity": 0.32, "purity": 0.2, "mastery": 0.09, "supremacy": 0.06, "harmony": 0.04, "synergy": 0.02
       },
-      "policies": { "restDays": 0.3 },
+      "policies": { "conscription": 0.6, "incomeTax": 0, "restDays": 0.3 },
       "names": {
         "military": "Egyptian Army",
         "corporations": "Gulf Houses",
@@ -372,7 +377,7 @@
         "order": 0.55, "military": 0.4,
         "supremacy": 0.22, "divinity": 0.14, "harmony": 0.1, "mastery": 0.1, "purity": 0.04, "synergy": 0.02
       },
-      "policies": { "civilService": 0.5 },
+      "policies": { "reclamationContracts": 0, "civilService": 0.5 },
       "names": {
         "military": "Tehran Command",
         "corporations": "Sub-Orbital Contractors",
@@ -401,7 +406,7 @@
         "welfare": 0.2, "displacement": 0.6, "order": 0.3, "biosphere": 0.2,
         "divinity": 0.42, "harmony": 0.15, "supremacy": 0.1, "purity": 0.06, "mastery": 0.04, "synergy": 0.03
       },
-      "policies": { "conscription": 0.5 },
+      "policies": { "conscription": 0.5, "reclamationContracts": 0, "memberCharters": 0.8, "commonTreasury": 0.2 },
       "names": {
         "military": "Republican Armies",
         "corporations": "Bharat Blackrock",
@@ -431,7 +436,7 @@
         "corporatePower": 0.5, "reconstruction": 0.4, "displacement": 0.45, "syndicates": 0.3,
         "supremacy": 0.28, "mastery": 0.17, "purity": 0.14, "harmony": 0.07, "divinity": 0.04, "synergy": 0.03
       },
-      "policies": { "civilService": 0.4 },
+      "policies": { "customsUnion": 0.3, "civilService": 0.4, "memberCharters": 0 },
       "names": {
         "military": "People's Corps",
         "corporations": "Ayame Keiretsu",
@@ -461,7 +466,7 @@
         "corporatePower": 0.65, "displacement": 0.6,
         "mastery": 0.24, "supremacy": 0.12, "harmony": 0.11, "purity": 0.1, "divinity": 0.07, "synergy": 0.03
       },
-      "policies": { "elections": 0.4 },
+      "policies": { "reliefAid": 0.1, "resettlement": 0.4, "elections": 0.4, "memberCharters": 0 },
       "names": {
         "military": "Relief Corps",
         "corporations": "Westralian Logistics",
