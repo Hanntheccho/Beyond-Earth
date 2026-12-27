@@ -64,8 +64,8 @@ Who carries them, and in whose name.
 
 | Claimed by | Name | What it looks like | Good | Harm |
 | --- | --- | --- | --- | --- |
-| Armed Forces | Garrisons | One uniform in every town, and every town pays for the cloth. | Separatism down | Economy down |
-| Corporations | Security Firms | Trade is safe, help comes within minutes, and the law comes with a logo. | Economy up | Corporate Power up |
+| Armed Forces | Garrisons | One uniform in every town, and the neighbours have counted them all. | Separatism down | Tension up |
+| Corporations | Security Firms | The same firm guards both sides of the border, and the law comes with a logo. | Tension down | Corporate Power up |
 | Syndicates | Workers' Guards | Armbands at the factory gates, and a brawl for every strikebreaker the company sends. | Corporate Power down | Public Order down |
 | Regional Elites | Sheriffs | Quiet roads, a jail in every county, and a border wherever two of them meet. | Public Order up | Separatism up |
 
@@ -82,12 +82,13 @@ Who tells the news.
 
 ## The good and the harm
 
-- What one claim spoils, another claim to the same statute mends. The Camps are a ring: the numbered tents bring the government in but keep the tents full, the free towns empty them but cost cheap hands, the company stores bring in money but start riots, the church missions keep the peace but shut the government out, and the numbered tents bring it back in. The Guns are another: the garrisons hold the members together but cost money, the security firms bring it in but answer to the companies, the workers' guards hold the companies back but brawl, the sheriffs stop the brawls but draw borders, and the garrisons wipe them out again. The other four are two arguments each, like the metered taps against the upstream dams, or the government's news against the pirates'. So there is always a reason to hand a statute on, and never a last answer.
+- What one claim spoils, another claim to the same statute mends. The Camps are a ring: the numbered tents bring the government in but keep the tents full, the free towns empty them but cost cheap hands, the company stores bring in money but start riots, the church missions keep the peace but shut the government out, and the numbered tents bring it back in. The Guns are another: the garrisons hold the members together but alarm the neighbours, the security firms calm the neighbours but answer to the companies, the workers' guards hold the companies back but brawl, the sheriffs stop the brawls but draw borders, and the garrisons wipe them out again. The other four are two arguments each, like the metered taps against the upstream dams, or the government's news against the pirates'. So there is always a reason to hand a statute on, and never a last answer.
 - Every push is ten points, so a hand-over makes no bloc better, only good at something else. The Economy alone moves by five, as it also feeds Welfare and brings in the money.
 - A hand-over is felt from both sides. Taking the camps from the company stores to the free towns costs the Economy twice, as the stores close and nobody works for bread alone. The riots go with the stores, and the tents with the towns.
 - They come slowly, as the policies' effects do: about a quarter in the first year, and three quarters within three.
 - None sets the Economy against Welfare or Reconstruction, or Welfare against Public Order. The Economy feeds Welfare, Reconstruction feeds the Economy, and Welfare feeds Public Order, so such a claim would undo itself: the first Pirate Stations brought bread and riots, and in the Union, the bread ended more riots than they started.
-- For the fine-tuning: most of the popular answers cost the government its authority, and money with it, while the unpopular ones fill the treasury. Pirate Stations pay the least: they are the most popular answer in all sixteen blocs, if only by a point or two. Work Cards are in fifteen.
+- For the fine-tuning: no claim is the most popular answer everywhere. The widest favourites are Work Cards and Public Records, in thirteen of the sixteen blocs, though only by about a point, and both cost the government its authority, and money with it.
+- Who holds The Guns decides on war and peace. Within ten years, with nobody at the controls, a Border War comes in more than a third of the games with the Garrisons, and hardly ever with the Security Firms.
 
 Tried with the game's own engine in all sixteen blocs, every claim still does what it says ten years on.
 
@@ -101,7 +102,8 @@ No two claims do the same, and every stat has at least one claim that helps it a
 | Public Order | Church Missions, Sheriffs | Company Stores, Workers' Guards |
 | Welfare | Pump Crews, Pirate Stations | Control Rooms, Press Releases |
 | Displacement | Free Towns, Arrival Stamps | Numbered Tents, Bloodlines |
-| Economy | Company Stores, Work Cards, Security Firms | Free Towns, Dog Tags, Garrisons |
+| Tension | Security Firms | Garrisons |
+| Economy | Company Stores, Work Cards | Free Towns, Dog Tags |
 | Reconstruction | Lending Libraries | Sealed Crypts |
 | Biosphere | Metered Taps, Sealed Crypts | Upstream Dams, Lending Libraries |
 
@@ -176,14 +178,14 @@ Taking the Union's camps from ARC to the Displaced, from Company Stores to Free 
 | Where you stand | Chance to pass |
 | --- | --- |
 | As the game starts | 9% |
-| ARC out of the coalition | 25% |
-| The Displaced and the Syndicates in its place | 62% |
-| ARC suppressed as well | 75% |
-| Your partners a little happier (8 points) | 90% |
+| ARC out of the coalition | 26% |
+| The Displaced and the Syndicates in its place | 63% |
+| ARC suppressed as well | 76% |
+| Your partners a little happier (8 points) | 91% |
 
 The Joint Chiefs lean your way from the start, as it is they who have to put the bread riots down. It still takes a new coalition, a rival held down and allies kept content.
 
-Ten years later, against leaving them with ARC, the Union has 9 points less Displacement and 12 more Public Order, as the riots stop. It has also lost 7 points of its Economy: ARC's cheapest hands are gone.
+Ten years later, if the government lasts that long, the Union has 11 points less Displacement than with ARC, and 16 more Public Order, as the riots stop. It has also lost 8 points of its Economy: ARC's cheapest hands are gone.
 
 ## In the dilemmas
 
@@ -232,7 +234,7 @@ Where the blocs start fits it without any setup. In eleven of the sixteen, the i
 
 Tried with the game's own engine:
 
-- With the right coalition, and a rival or two held down, 98 of the 112 votes there could be are at least even. In the Union, Democracy gets to 86%.
+- With the right coalition, and a rival or two held down, 99 of the 112 votes there could be are at least even. In the Union, Democracy gets to 86%.
 - A simple player set on one regime gets it in about one game in seven within ten years, and never did in the Union. The votes on the way are the hard part, not the wait.
 - It is no free way out. A Partitocracy makes a democracy's next election easier to win, as its Approved Lists take less of the vote, but its rations and its factories bankrupt a government that does nothing about the money, at about the time it would have voted.
 

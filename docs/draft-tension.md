@@ -11,6 +11,7 @@ Most blocs have a neighbour to fear in their lore, and nothing in the game came 
 - **By itself:** it creeps up a little every turn, and swings more by chance than any other stat, as the neighbours have moods of their own.
 - **From inside:** a dying land, full camps and members that pull away all invite guests.
 - **By policy:** Embassies and Border Forts bring it down. Conscription and Terraforming push it up, as the neighbours count your soldiers, and rivers do not stop at the border.
+- **By statute:** The Guns. Garrisons push it up, as the neighbours count the uniforms too, and Security Firms bring it down, as the same firm guards both sides of the border (`docs/draft-statutes.md`).
 
 And what it does is not all bad. It costs the Economy, and the Corporations, the Faithful and the Displaced mind it. But the Armed Forces are wanted, and nothing holds the members together like a neighbour with tanks.
 
@@ -74,5 +75,4 @@ Tried with two simple players, in seven games of every bloc each:
 ## Left open
 
 - When a government falls to a war, the headline still calls it a Revolution, as for the zealots. That is for the page.
-- No statute moves Tension yet. The Guns would be the one to.
 

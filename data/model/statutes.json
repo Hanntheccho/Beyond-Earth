@@ -149,15 +149,15 @@
           "id": "garrisons",
           "iggy": "military",
           "name": "Garrisons",
-          "desc": "One uniform in every town, and every town pays for the cloth.",
-          "effects": { "separatism": -0.1, "economy": -0.05 }
+          "desc": "One uniform in every town, and the neighbours have counted them all.",
+          "effects": { "separatism": -0.1, "tension": 0.1 }
         },
         {
           "id": "securityFirms",
           "iggy": "corporations",
           "name": "Security Firms",
-          "desc": "Trade is safe, help comes within minutes, and the law comes with a logo.",
-          "effects": { "economy": 0.05, "corporatePower": 0.1 }
+          "desc": "The same firm guards both sides of the border, and the law comes with a logo.",
+          "effects": { "tension": -0.1, "corporatePower": 0.1 }
         },
         {
           "id": "workersGuards",

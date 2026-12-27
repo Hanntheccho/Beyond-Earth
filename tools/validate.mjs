@@ -1681,6 +1681,7 @@ async function checkModel() {
     // told apart wherever they stand side by side.
     const claimCounts = new Map(iggys.filter(iggy => kinds.get(iggy?.id) === 'iggy').map(iggy => [iggy.id, 0]));
     const claimsAlike = new Map();
+    const claimed = { good: new Set(), harm: new Set() };
     statutes.forEach((statute, index) => {
         if (!isObject(statute)) return;
         const at = label('statutes', index, statute);
@@ -1718,7 +1719,11 @@ async function checkModel() {
                     warn('model', `${where}: effects.${toKey} is 0, so it does nothing`);
                 } else {
                     if (Math.abs(push) > 1) warn('model', `${where}: effects.${toKey} pushes by more than the whole 0 to 1 range`);
-                    if (stat && stat.trend !== 'neutral') does[(push > 0) === (stat.trend !== 'negative') ? 'good' : 'harm'] += 1;
+                    if (stat && stat.trend !== 'neutral') {
+                        const kind = (push > 0) === (stat.trend !== 'negative') ? 'good' : 'harm';
+                        does[kind] += 1;
+                        claimed[kind].add(toKey);
+                    }
                     ways.push(`${toKey}${push > 0 ? '+' : '-'}`);
                     pushedKeys.add(toKey);
                     readKeys.add(claim.id);
@@ -1736,6 +1741,12 @@ async function checkModel() {
     if (statutes.length && new Set(claimCounts.values()).size > 1) {
         warn('model', `${dir}/statutes.json: the iggys do not claim as many statutes each (${[...claimCounts].map(([id, count]) => `${id} ${count}`).join(', ')}), so some have more at stake than others`);
     }
+    // And every stat that can go well or badly has a claim that does it good and one that does it
+    // harm, so none is out of the statutes' reach.
+    stats.filter(stat => statutes.length && kinds.get(stat?.id) === 'stat' && stat.trend !== 'neutral').forEach(({ id }) => {
+        const missing = Object.keys(claimed).filter(kind => !claimed[kind].has(id));
+        if (missing.length) warn('model', `${dir}/statutes.json: no claim does "${id}" any ${missing.join(' or ')}, so ${missing.length > 1 ? 'no hand-over moves it' : 'every hand-over that moves it goes the same way'}`);
+    });
 
     // Situations (src/engine/model.js): each watches one key and begins once it reaches
     // its line, going above it or below it, then ends once the key is back past its ends,

@@ -121,7 +121,7 @@ That puts all eight in play from the start, and nobody had to be set up to fit:
 
 ## What it plays like
 
-- With the right coalition, and a rival or two held down, 98 of the 112 votes there could be are at least even, and in 88 of those, so is every hand-over on the way.
+- With the right coalition, and a rival or two held down, 99 of the 112 votes there could be are at least even, and in 91 of those, so is every hand-over on the way.
 - Two simple players, each set on one regime, get it in about one game in seven within ten years: better than one in four in the democracies and the partitocracies, where another iggy already stands at the gate, and one in eleven in the rest, whose regime sits firmly.
 - In the Union, Democracy is the natural road out: the refugees' pirate stations already have the radio, so it takes the camps and the papers, then a vote that can get to 86%. A Corporatocracy is one hand-over away, but that one is the guns, and the Joint Chiefs hold them. It is the hardest bloc to change all the same: neither player ever did, in 56 games, as its debts and its revolts brought them down first.
 - The hardest to vote in is a Bureaucracy, at little better than even on average. Nobody loves it.
