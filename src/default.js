@@ -34,6 +34,7 @@ import './js/tooltips.js';
 import './js/ticker.js';
 import './js/globe-signs.js';
 import './js/start.js';
+import './js/end.js';
 
 // Load and register the dataset feeds after their consumers have initialized.
 import './js/feed-loader.js';

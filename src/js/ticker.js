@@ -21,7 +21,9 @@ import { showGovernmentSection } from './government.js';
 // persistent, and their numbers tween from one turn to the next. The marquee is driven in JS at
 // a constant px/s, so changes in text width never make it jump. It holds still while it is
 // pointed at, so a press lands on the stat it was aimed at; it pauses while the ticker is off
-// screen or hidden, and with reduced motion the line stands still.
+// screen or hidden, and with reduced motion the line stands still. Once the government has fallen
+// (end.js), all it says is that the game is over, over and over, with no end to it, and the key opens
+// the window on how it fell.
 (function () {
     const line = document.querySelector('.ticker-line');
     const key = line?.closest('.ticker-stats');
@@ -30,6 +32,7 @@ import { showGovernmentSection } from './government.js';
     const SPEED = 50;       // marquee speed in px per second
     const REST_MS = 4000;   // how long the line stands still as a turn starts it over
     const DURATION = 700;   // number tween; a turn mid-tween goes on from what is on screen
+    const OVER_TIMES = 60;  // more "game over" than fit on any screen
     const TONES = ['positive', 'negative', 'neutrale'];
     const ease = t => 1 - Math.pow(1 - t, 3);
     const lerp = (a, b, t) => a + (b - a) * t;
@@ -44,8 +47,13 @@ import { showGovernmentSection } from './government.js';
     let last = 0;
     let onScreen = false;
     let isPointedAt = false;
+    let isOver = false;
+    let overWidth = 0;      // from one "game over" to the next
 
-    key.addEventListener('click', event => showGovernmentSection('stats', event.target.closest('.ticker-item')?.dataset.id));
+    key.addEventListener('click', event => {
+        if (isOver) showGovernmentSection('government');
+        else showGovernmentSection('stats', event.target.closest('.ticker-item')?.dataset.id);
+    });
     key.addEventListener('pointerenter', () => { isPointedAt = true; });
     key.addEventListener('pointerleave', () => {
         isPointedAt = false;
@@ -80,6 +88,13 @@ import { showGovernmentSection } from './government.js';
         return { node, value, change, spark: createSparkline(node, 'ticker-spark'), cur: null, from: null, to: null, t0: 0, done: true };
     }
 
+    function createOver() {
+        const node = document.createElement('span');
+        node.className = 'ticker-over';
+        node.textContent = 'Game over';
+        return node;
+    }
+
     // Writes only what changed, so a glitch in a text (glitch.js) runs its course.
     function paint(item) {
         const texts = { value: percent(item.cur.value), change: points(item.cur.change) };
@@ -110,7 +125,8 @@ import { showGovernmentSection } from './government.js';
             x = 0;
         } else if (now >= restsUntil && !isPointedAt) {
             x -= SPEED * dt;
-            if (x < -lineWidth) x = room;
+            if (isOver) x %= overWidth;
+            else if (x < -lineWidth) x = room;
         }
         applyTransform();
 
@@ -143,15 +159,24 @@ import { showGovernmentSection } from './government.js';
             const trend = toneOf(past.at(-1) - past[0] || 0, stat.trend);
             updateSparkline(item.spark, past, trend === 'neutrale' ? null : trend === 'positive');
         });
-        // A turn, or a new game, starts the line over; a move within the turn does not.
-        const next = `${world.blocKey} ${world.turn}`;
+        // A turn, the last one's fall, or a new game starts the line over; a move within the turn does
+        // not.
+        isOver = Boolean(world.over) && !game.isChoosing;
+        const next = `${world.blocKey} ${world.turn} ${isOver}`;
         if (next !== shown) {
             shown = next;
-            const biggestFirst = stats.sort((a, b) => Math.abs(moves.get(b.id)) - Math.abs(moves.get(a.id)));
-            line.replaceChildren(...biggestFirst.map(stat => items.get(stat.id).node));
+            if (isOver) {
+                line.replaceChildren(...Array.from({ length: OVER_TIMES }, () => createOver()));
+                const [first, second] = [...line.children].map(node => node.getBoundingClientRect().left);
+                overWidth = second - first;
+            } else {
+                const biggestFirst = stats.sort((a, b) => Math.abs(moves.get(b.id)) - Math.abs(moves.get(a.id)));
+                line.replaceChildren(...biggestFirst.map(stat => items.get(stat.id).node));
+            }
+            key.setAttribute('aria-label', isOver ? 'Game over: opens the government window on how it fell' : 'Stats: opens the government window on them');
             lineWidth = line.offsetWidth;
             x = 0;
-            restsUntil = now + REST_MS;
+            restsUntil = isOver ? now : now + REST_MS;
             applyTransform();
         }
         startLoop();

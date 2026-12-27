@@ -78,6 +78,14 @@
 .ticker-change.is-negative { color: var(--clr-negative); }
 .ticker-change.is-neutrale { color: var(--clr-neutrale); }
 
+/* What the line says once the government has fallen (end.js), in the headlines' room too. */
+.ticker-over {
+    margin-right: 4ch;
+    color: var(--clr-negative);
+    font-weight: bold;
+}
+.is-over .ticker-news { display: none; }
+
 /* Each item's sparkline: the shared one (.sparkline, base.css), colored by the trend like
    the ledger's, set in the line of text, a line tall. Fixed size, so a redraw never
    changes the line width. */

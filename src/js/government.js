@@ -9,8 +9,7 @@
 // that goes back to where the window was. The top bar's numbers (top-bar.js), the turn panel's rows (turn.js), the ticker's
 // stats and headlines (ticker.js) and the signs on the globe (globe-signs.js) each open it on the
 // section that explains what they show, scrolled to it, and open the very thing they name there, if
-// they name one (showGovernmentSection). When the government falls, the window opens on its
-// government section, which tells how it fell.
+// they name one (showGovernmentSection).
 import { backKey, element, sideKey } from './elements.js';
 import { renderFactsheet, SECTION_TITLES } from './factsheet.js';
 import { subscribeGame } from './game.js';
@@ -24,7 +23,6 @@ export const GOVERNMENT_SECTIONS = ['government', 'stats', 'affys', 'situations'
 const view = document.getElementById('government-view');
 const sheet = view?.querySelector('[data-government-sheet]');
 const body = view?.querySelector('.view-window-body');
-let shownOver = false;
 
 // The keys down the window's thick left border (.side-keys, buttons.css): one for each section, by
 // the icon of its title, lit while any of the section is in sight, so the lit ones say what part of
@@ -88,12 +86,5 @@ subscribeGame(({ world }) => {
     getPois().then(pois => {
         if (artFor === world.blocKey) showPoiArt(view, pois.find(poi => poi.dataKey === world.blocKey));
     }).catch(error => console.error('[Government] The POIs could not be read, so the window has no icon behind it.', error));
-});
-
-// A fall is news the player must not miss.
-subscribeGame(game => {
-    const fallen = Boolean(game.world.over);
-    if (fallen && !shownOver) showGovernmentSection('government');
-    shownOver = fallen;
 });
 

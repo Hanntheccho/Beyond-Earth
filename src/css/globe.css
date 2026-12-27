@@ -91,6 +91,32 @@
     to { rotate: 1turn; }
 }
 
+/* Once the government has fallen (body.is-over, end.js), they are rings of hourglasses that have run
+   out (--img-over-url, tokens.css), in the color of bad news, the first of them close round the globe,
+   and turn as they did. On the turn that brings it (is-falling), they come down out of the dark, to land as the sound
+   of the fall does (sounds.js FALL_SECONDS, SINKING_SECONDS). Of the markers and the signs, only the
+   emblem of the bloc that fell is left. */
+.globe-ring { --over-opacity: .55; }
+.light-theme .globe-ring { --over-opacity: .8; }
+.is-over .globe-canvas.is-loaded ~ .globe-ring { opacity: var(--over-opacity); }
+.is-over .globe-ring::before {
+    background-color: var(--clr-negative);
+    -webkit-mask-image: var(--img-over-url);
+    mask-image: var(--img-over-url);
+}
+.is-over .globe-ring:not(.is-middle, .is-outer)::before { --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.25); }
+.is-over .globe-ring.is-middle::before { --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.6); }
+.is-over .globe-ring.is-outer::before { --ring-size: calc(var(--globe-radius, 0px) * 2 * 2.05); }
+.is-falling .globe-ring { animation: globe-ring-land 1.9s both; }
+@keyframes globe-ring-land {
+    0%, 37% {
+        opacity: 0;
+        scale: 1.6;
+        animation-timing-function: cubic-bezier(.5, 0, .9, .4);
+    }
+}
+.is-over :is(.globe-marker:not(.is-own), .globe-signs) { visibility: hidden; }
+
 /* The markers show once the globe has placed them, at its first frame. */
 .globe-marker-layer {
     z-index: 2;
