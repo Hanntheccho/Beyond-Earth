@@ -1498,6 +1498,7 @@
       "desc": "The {purity} go from door to door with lists of their own, asking every household for its grandparents. In some districts, the police have lent them the addresses.",
       "chance": 1,
       "when": [{ "key": "purityCrusade", "above": 1 }],
+      "cooldown": 48,
       "options": [
         {
           "id": "banLists",
@@ -1532,6 +1533,7 @@
       "desc": "The {harmony} have put a mining foreman on trial in the forest, with a river for a plaintiff. The verdict reached the ministries this morning, with an invitation to the next hearing.",
       "chance": 1,
       "when": [{ "key": "greenInsurgency", "above": 1 }],
+      "cooldown": 48,
       "options": [
         {
           "id": "sweepForest",
@@ -1566,6 +1568,7 @@
       "desc": "The {supremacy} have emptied a temple and filled it with operating tables. Every patient signed for it, they say. The doctors point out that some signed with the new hand.",
       "chance": 1,
       "when": [{ "key": "machineZeal", "above": 1 }],
+      "cooldown": 48,
       "options": [
         {
           "id": "emptyAgain",
@@ -1600,6 +1603,7 @@
       "desc": "The {synergy} have tipped their serum into the water of a whole quarter, so that nobody there need ever ask for a permit again. The first gills were reported this morning.",
       "chance": 1,
       "when": [{ "key": "splicerRiots", "above": 1 }],
+      "cooldown": 48,
       "options": [
         {
           "id": "shutMains",
@@ -1634,6 +1638,7 @@
       "desc": "The {mastery} closed a dam of their own at midnight, and by morning a valley that was on every map lay under a lake that was on none. They have sent the government the bill.",
       "chance": 1,
       "when": [{ "key": "terraformerZeal", "above": 1 }],
+      "cooldown": 48,
       "options": [
         {
           "id": "blowDam",
@@ -1668,6 +1673,7 @@
       "desc": "The {divinity} have filled the square outside the government's door, a hundred thousand of them, on their knees. They will get up, they say, when the last laboratory closes.",
       "chance": 1,
       "when": [{ "key": "holyFervor", "above": 1 }],
+      "cooldown": 48,
       "options": [
         {
           "id": "clearSquare",
@@ -1726,6 +1732,7 @@
       "desc": "The {displaced} have wheeled a petition up to the palace, in forty prams. It has a million names on it, and asks for one thing: that somebody counts them.",
       "chance": 0.05,
       "lasts": 12,
+      "cooldown": 48,
       "options": [
         {
           "id": "voteOnVoting",
@@ -1756,6 +1763,7 @@
       "desc": "Forty officers of the {military} have come up the palace stairs in full dress, in step. They would only like to ask, very politely, who is in charge.",
       "chance": 0.05,
       "lasts": 12,
+      "cooldown": 48,
       "options": [
         {
           "id": "putQuestion",
@@ -1786,6 +1794,7 @@
       "desc": "At noon, every factory whistle in the bloc goes off, and does not stop. One party would be enough, say {syndicates}, and they happen to have one.",
       "chance": 0.05,
       "lasts": 12,
+      "cooldown": 48,
       "options": [
         {
           "id": "askEverybody",
@@ -1816,6 +1825,7 @@
       "desc": "The {elites} have had you to dinner, and seated you at the far end. Between the fish and the meat, they agreed that they could run things among themselves.",
       "chance": 0.05,
       "lasts": 12,
+      "cooldown": 48,
       "options": [
         {
           "id": "raiseGlass",
@@ -1846,6 +1856,7 @@
       "desc": "{corporations} have made an offer for the whole bloc: a good price, a new logo, and a seat on the board for whoever signs first.",
       "chance": 0.05,
       "lasts": 12,
+      "cooldown": 48,
       "options": [
         {
           "id": "askShareholders",
@@ -1876,6 +1887,7 @@
       "desc": "For three nights, the {faithful} have knelt round the palace with candles. They would like it blessed. After that, they would like it.",
       "chance": 0.05,
       "lasts": 12,
+      "cooldown": 48,
       "options": [
         {
           "id": "letHeavenVote",
@@ -1906,6 +1918,7 @@
       "desc": "The {technocrats} have sent the palace a proof, in nine volumes, that they should be running it. The ninth is all footnotes. The footnotes are correct.",
       "chance": 0.05,
       "lasts": 12,
+      "cooldown": 48,
       "options": [
         {
           "id": "checkByVote",
@@ -1936,6 +1949,7 @@
       "desc": "The {bureaucrats} have handed in the form for taking over the government. It is filled in correctly, in triplicate, and lacks only a signature.",
       "chance": 0.05,
       "lasts": 12,
+      "cooldown": 48,
       "options": [
         {
           "id": "moreSignatures",

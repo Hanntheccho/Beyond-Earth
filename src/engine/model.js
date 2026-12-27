@@ -312,7 +312,7 @@ export function createModel(files) {
 
     // When events happen (world.js): at least gap turns after the last one, the same one
     // at least cooldown turns after it last did, and what an event or option does fades
-    // over lasts turns, unless it says otherwise. Left out, events come with no gap
+    // over lasts turns, both unless it says otherwise. Left out, events come with no gap
     // between them and fade within a turn.
     const turnsOf = (value, least) => (Number.isInteger(value) && value >= least ? value : null);
     const eventRules = {
@@ -377,6 +377,7 @@ export function createModel(files) {
         const regimesNamed = event.regimes || [];
         regimesNamed.forEach(id => requireRegime(id, `${where} regimes`));
         const lasts = lastsOf(event.lasts, eventRules.lasts, where);
+        if (event.cooldown !== undefined && turnsOf(event.cooldown, 0) === null) throw new Error(`${where}: cooldown must be a whole number of turns, 0 or more`);
         const options = optionsOf(event).map(option => {
             const at = `${where} option "${option.id}"`;
             ['claim', 'proposes'].forEach(field => {
@@ -404,6 +405,7 @@ export function createModel(files) {
             regimes: regimesNamed,
             chance: makeRule(event.chance ?? 0, `${where} chance`),
             follows: event.follows ?? null,
+            cooldown: event.cooldown ?? eventRules.cooldown,
             lasts,
             money: amountOf(event.money, where, 'money'),
             capital: amountOf(event.capital, where, 'capital'),

@@ -25,7 +25,7 @@
     "bolster": { "clout": 1.25, "approval": 0.06, "upkeep": 0.4 },
     "suppress": { "clout": 0.6, "approval": -0.12, "upkeep": 0.4 }
   },
-  "events": { "gap": 4, "cooldown": 48, "lasts": 12 },
+  "events": { "gap": 4, "cooldown": 120, "lasts": 12 },
   "drift": { "volatility": 0.015, "decay": 0.95 },
   "government": { "inside": 0.1, "outside": -0.05, "weight": 2, "capital": 6, "majority": 0.5 },
   "elections": { "term": 48, "needs": [0.3, 0.4, 0.5], "mandate": "10+100*(x-0.5)" },

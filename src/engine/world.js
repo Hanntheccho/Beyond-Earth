@@ -235,12 +235,12 @@ const NONE_LEFT = 1e-9;
 const holds = (condition, values) => (condition.rises ? finite(values[condition.key]) >= condition.line : finite(values[condition.key]) <= condition.line);
 
 // The chance an event happens to the bloc on turn turnNumber, from 0 to 1: none while its
-// cooldown since it last happened runs (rules.json events), under a regime it does not
-// name, while one of its conditions does not hold, or while a claim that one of its options
-// proposes cannot come to a vote; else what its chance gives.
+// cooldown since it last happened runs (its own, or else the rules', model.js), under a regime
+// it does not name, while one of its conditions does not hold, or while a claim that one of its
+// options proposes cannot come to a vote; else what its chance gives.
 function eventChance(bloc, model, event, turnNumber) {
     const last = bloc.events?.[event.id];
-    if (last !== undefined && turnNumber - last < model.rules.events.cooldown) return 0;
+    if (last !== undefined && turnNumber - last < event.cooldown) return 0;
     if (event.regimes.length && !event.regimes.includes(bloc.regime)) return 0;
     if (!event.when.every(condition => holds(condition, bloc.values))) return 0;
     if (event.options.some(({ proposes }) => proposes && !canPropose(bloc, model, proposes))) return 0;

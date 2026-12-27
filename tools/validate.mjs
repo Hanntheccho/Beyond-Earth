@@ -1870,7 +1870,7 @@ async function checkModel() {
         if (event.follows !== undefined) {
             if (kinds.get(event.follows) !== 'statute') error('model', `${at}: follows "${event.follows}", which is not a statute`);
             else if (events.findIndex(entry => entry?.follows === event.follows) < index) warn('model', `${at}: follows "${event.follows}", as an event before it does, which alone comes as it is handed over`);
-            ['chance', 'when', 'regimes'].filter(field => event[field] !== undefined).forEach(field => {
+            ['chance', 'when', 'regimes', 'cooldown'].filter(field => event[field] !== undefined).forEach(field => {
                 warn('model', `${at}: has a ${field}, but it follows a statute, so it comes whenever that is handed over`);
             });
         } else if (event.chance === undefined) {
@@ -1908,6 +1908,7 @@ async function checkModel() {
                 if (!regimeIds.has(id)) error('model', `${at}: regimes names "${id}", which is not a regime in rules.json`);
             });
         }
+        if (event.cooldown !== undefined && !(Number.isInteger(event.cooldown) && event.cooldown >= 0)) error('model', `${at}: cooldown must be a whole number of turns, 0 or more`);
         if (event.good !== undefined && typeof event.good !== 'boolean') error('model', `${at}: good must be true or false`);
         if (event.options !== undefined && !Array.isArray(event.options)) error('model', `${at}: options must be a list`);
         const options = optionsOf(event);
