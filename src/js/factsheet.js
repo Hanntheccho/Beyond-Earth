@@ -45,8 +45,9 @@
 //   iggys       how all the clout is split between the iggys, in a strip like the
 //               affys', the coalition's first and deeper, each part of which opens its
 //               iggy; then each iggy by its banner, down for the coalition's, whose
-//               names are in the brighter text color too: their leaning, by the icon
-//               alone of the affy it is toward,
+//               names are in the brighter text color too, and by its symbol alone, its part
+//               of the strip dimmed, for one with too little clout for any say: their leaning,
+//               by the icon alone of the affy it is toward,
 //               their clout and approval, each by its icon, with a mark where the approval
 //               is heading, as a stat's, and the chance of their revolt; with controls, the
 //               banner is the key that brings an iggy in or takes it out, with two more that
@@ -980,6 +981,9 @@ function tally(items, inForce, isGood, nameOf, words) {
     return signed(names, isGood, state, words(some.length));
 }
 
+// What an iggy with too little clout for any say goes without (world.js marginalIggys).
+const marginalLine = ({ model }) => `Below ${percent(model.rules.clout.marginal)}\u00a0${CLOUT}, they have no vote and no place in the coalition, and cause no dilemma, situation or revolt.`;
+
 // What an iggy's revolt is, and how likely: its chance this turn (risk, revoltChance in
 // world.js), or while it has none, the approval below which it can break out; worded as an
 // affy's zealots are (affysSection).
@@ -1276,7 +1280,7 @@ function iggyDetails(ctx, iggy, { approval, heading, mood, tier, risk, isInside,
             `${mood}, with ${tier} clout${isInside ? ', in the coalition' : ''}.`,
             leaning ? `Leans toward the ${ctx.mark(leaning)}.` : '',
             approvalNote(heading),
-            revoltLine(ctx, iggy, risk)
+            tier === 'marginal' ? marginalLine(ctx) : revoltLine(ctx, iggy, risk)
         ].filter(Boolean).join(' ')),
         // What pleases them on the left, and what angers them on the right.
         flow(
@@ -1323,25 +1327,28 @@ function iggysPart(blocKey, view) {
     // deeper, and those that may revolt in red; or as a move on the iggy aimed would leave it
     // (after), while the key that makes it is pointed at, with the parts in the same order,
     // and on the iggy's the share it would have, if that changes, in the color of the way it
-    // goes. The title bar sums up how many may revolt, after the warning, and the share of all
-    // clout the coalition holds, by its icon; and while a key is pointed at, before that, the
-    // legitimacy and the popularity its move would leave, each, as that share, by its icon, then how
-    // far it would move, in the color of the way it goes.
+    // goes. An iggy whose clout is too little for any say, or would be, is dimmed there, and has
+    // no banner in its entry (is-marginal). The title bar sums up how many may revolt, after the warning, and
+    // the share of all clout the coalition holds, by its icon; and while a key is pointed at,
+    // before that, the legitimacy and the popularity its move would leave, each, as that share,
+    // by its icon, then how far it would move, in the color of the way it goes.
     function showClout(after = ctx.bloc, aimed = null) {
         const { model, bloc } = ctx;
         const [now, then] = [bloc, after].map(state => cloutShares(state, model));
         const ids = [...now.keys()].sort((a, b) => bloc.government.includes(b) - bloc.government.includes(a) || now.get(b) - now.get(a));
         const isIn = id => after.government.includes(id);
+        const isMarginal = id => cloutTier(then.get(id), model) === 'marginal';
+        ids.forEach(id => rows.get(id).nodes[0].classList.toggle('is-marginal', isMarginal(id)));
         const risky = ids.filter(id => revoltChance(after, model, id) > 0);
         const looks = ids.map((id, place) => {
             const share = then.get(id);
             const moved = id === aimed && Math.abs(share - now.get(id)) >= STILL ? toneOf(share - now.get(id)) : null;
             return [id, {
-                share, order: place, isAimed: id === aimed,
+                share, order: place, isAimed: id === aimed, isDimmed: isMarginal(id),
                 depth: isIn(id) || moved ? 1 : 0,
                 tone: moved ?? (risky.includes(id) ? 'negative' : ''),
                 figure: moved ? percent(share) : '',
-                title: `${ctx.name(id)}: ${percent(share)} of all clout${isIn(id) ? ', in the coalition' : ''}${risky.includes(id) ? ', and may revolt' : ''}`
+                title: `${ctx.name(id)}: ${percent(share)} of all clout${isMarginal(id) ? ', too little for any say' : ''}${isIn(id) ? ', in the coalition' : ''}${risky.includes(id) ? ', and may revolt' : ''}`
             }];
         });
         const support = aimed ? [bloc, after].map(state => supportOf(state, model)) : null;
@@ -1379,7 +1386,8 @@ function iggysPart(blocKey, view) {
     // An iggy's entry ({ nodes, update }), by its banner: its symbol on a faint cloth, as on a
     // regime's icon, where that stands for who holds power, and another cloth over it, lit,
     // with the symbol dark on it, which is down while the iggy is in the coalition
-    // (factsheet.css). It has the icon of the affy the iggy leans toward beside its name,
+    // (factsheet.css). While the iggy has too little clout for any say, the faint cloth is gone
+    // (showClout). It has the icon of the affy the iggy leans toward beside its name,
     // which is in the brighter text color for the coalition's; its clout, after the chance of
     // its revolt, in red after a warning sign, while there is one; and its approval in a bar,
     // in its mood's tone, with a mark where it is heading. With controls, the banner is a key,
@@ -1460,7 +1468,7 @@ function iggysPart(blocKey, view) {
                     leaning.title = leaning.alt = `Leans toward the ${plainText(ctx.mark(affy))}`;
                 }
                 const chance = chanceText(risk);
-                figure.title = [`${percent(share)} of all clout: ${tier}`, risk > 0 ? `${chance} chance of a revolt this turn` : ''].filter(Boolean).join('\n');
+                figure.title = [`${percent(share)} of all clout: ${tier}`, risk > 0 ? `${chance} chance of a revolt this turn` : '', tier === 'marginal' ? plainText(marginalLine(ctx)) : ''].filter(Boolean).join('\n');
                 resting = [
                     ...(risk > 0 ? [signOf(false, 'looming'), element('span', 'is-negative', chance)] : []),
                     element('span', 'is-quiet', `${percent(share)}\u00a0${CLOUT}`)

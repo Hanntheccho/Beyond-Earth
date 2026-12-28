@@ -147,6 +147,8 @@
     transform-origin: left;
     transition-duration: var(--transition-time-mid);
 }
+/* One with no say is dimmed. */
+.factsheet-strip-part.is-dimmed > .factsheet-strip-color { opacity: calc((.18 + var(--depth) * .42) * .5); }
 .factsheet-strip-part > img {
     width: 1.4em;
     height: 1.4em;
@@ -448,7 +450,9 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
    faint. Another, in the text color with the symbol dark on it (.factsheet-cloth), hangs out
    of sight over it (--cloth), and is down on it while the iggy is in the coalition: on a key
    that is on, or in a preview, with is-raised. The symbol on it goes the other way as it moves
-   (--way), so it keeps its place, and only turns dark as the foot of the cloth goes by. */
+   (--way), so it keeps its place, and only turns dark as the foot of the cloth goes by. The
+   faint cloth is gone while the iggy has too little clout for any say, and with it for a place
+   in the coalition (is-marginal). */
 .factsheet-banner {
     --cloth: -100%;
     position: relative;
@@ -469,7 +473,7 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-banner::before {
     content: "";
     background-color: var(--clr-body);
-    opacity: .14;
+    opacity: .22;
     transition: opacity var(--transition-time-mid) ease;
 }
 .factsheet-banner img {
@@ -500,12 +504,13 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
    takes a while to draw, and it would skip that part of its way. */
 .factsheet-banner.is-aimed { --cloth: -76%; }
 .factsheet-banner[aria-pressed="true"].is-aimed { --cloth: -14%; }
-.factsheet-banner.is-aimed::before { opacity: .26; }
+.factsheet-banner.is-aimed::before { opacity: .34; }
 .factsheet-banner.is-enacted :is(.factsheet-cloth, .factsheet-cloth > img) { transition: translate var(--transition-time-emphasis) ease 50ms; }
 /* While the move cannot be made (aria-disabled), the faint cloth is fainter still, and the lit
    one grey, under a veil, which comes late over one just pressed, as that settles. */
 .factsheet-banner[aria-disabled="true"] { cursor: default; }
-.factsheet-banner[aria-disabled="true"]::before { opacity: .06; }
+.factsheet-banner[aria-disabled="true"]::before { opacity: .14; }
+.factsheet-entry.is-marginal > .factsheet-banner::before { opacity: 0; }
 .factsheet-cloth::after {
     content: "";
     position: absolute;

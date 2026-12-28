@@ -32,7 +32,8 @@ const TONES = ['positive', 'negative', 'neutrale'];
 //   order    its place in the strip, if that is not where it is on the page
 //   isAimed  whether what is pointed at elsewhere is about it, which outlines it as if it
 //            were pointed at itself
-export function setPart(part, { share, depth, tone = '', title, figure = '', order = 0, isAimed = false }) {
+//   isDimmed whether what it stands for has no say, for all its share, which dims its color
+export function setPart(part, { share, depth, tone = '', title, figure = '', order = 0, isAimed = false, isDimmed = false }) {
     part.style.setProperty('--share', share.toFixed(3));
     part.style.setProperty('--depth', depth.toFixed(3));
     part.style.order = String(order);
@@ -40,6 +41,7 @@ export function setPart(part, { share, depth, tone = '', title, figure = '', ord
     TONES.forEach(name => part.classList.toggle(`is-${name}`, name === tone));
     part.classList.toggle('is-small', share < SMALL_PART);
     part.classList.toggle('is-aimed', isAimed);
+    part.classList.toggle('is-dimmed', isDimmed);
     // The last figure stays as it fades out.
     if (figure) part.querySelector('.factsheet-strip-figure').textContent = figure;
     part.classList.toggle('has-figure', Boolean(figure));
