@@ -37,8 +37,12 @@ export const numberIcon = key => `assets/numbers/${key}.svg`;
 export const kindIcon = kind => `assets/kinds/${kind}.svg`;
 // The icons of the derived keys (model.js DERIVED_KEYS): the ones that are one of those
 // numbers go by its own, the debt being the reserves below zero, and neutrality by its own
-// among the affys'. The output has none.
-const DERIVED_ICONS = { legitimacy: numberIcon('legitimacy'), popularity: numberIcon('popularity'), debt: numberIcon('reserves'), neutrality: affyIcon('neutrality') };
+// among the affys'. The output, which brings the money in, goes by the reserves' as well, as all of the
+// budget does.
+const DERIVED_ICONS = {
+    legitimacy: numberIcon('legitimacy'), popularity: numberIcon('popularity'), debt: numberIcon('reserves'),
+    output: numberIcon('reserves'), neutrality: affyIcon('neutrality')
+};
 
 // An affy's name in a bloc: what its followers there, its movement, are called.
 function movementName(game, blocKey, affy) {

@@ -264,7 +264,7 @@ function titled(title, ...content) {
 // Everything the bloc sections share: the bloc, its names, its past, and how it shows. The
 // bloc played is live; any other is as a game with it starts (game.starts), with no past. A
 // preview (isPreview) shows how either stands, and not how it moves.
-function blocContext(blocKey, game, { controls, isPreview, opens = () => null }) {
+function blocContext(blocKey, game, { controls, isPreview, shows = () => null, opens = () => null }) {
     const { model, world, trail, starts } = game;
     const isPlayer = blocKey === world.blocKey;
     const bloc = isPlayer ? world.bloc : starts.get(blocKey);
@@ -284,7 +284,9 @@ function blocContext(blocKey, game, { controls, isPreview, opens = () => null })
         // every key it names so (game-news.js).
         mark: key => keyMark(game, blocKey, key),
         marks: text => markKeys(game, blocKey, text),
-        // What a press on a key's name opens in the sheet (renderFactsheet): a function, or null.
+        // What a press on a section's name, or on a key's, opens in the sheet (renderFactsheet): a
+        // function, or null.
+        shows,
         opens,
         // An amount of the bloc's money, in its currency, and its figure and currency apart.
         money: (amount, signed = false) => formatMoney(game, blocKey, amount, signed),
@@ -481,13 +483,20 @@ function shareOf({ model, bloc }, policyId, key, level) {
 }
 
 // One push, as the sheet shows it: the key at its other end, with its name and its icon in
-// the bloc (keyName, game-news.js); push, how far all of it goes; its tone, what that means
-// for what it pushes, by that one's trend (toneOf); and level, how much of it there is now,
-// from 0 to 1, for one that pushes; and open, what a press on its name opens, if anything. The
-// output, the one key with no icon, goes by the blocs', as it does in the market window.
+// the bloc (keyName, game-news.js), and measure, the mark of what there is of it, for an iggy its
+// approval, and for an affy its support (measureMark); push, how far all of it goes; its tone, what
+// that means for what it pushes, by that one's trend (toneOf); and level, how much of it there is
+// now, from 0 to 1, for one that pushes; and open, what a press on its name opens, if anything.
 function pushOf(ctx, key, push, trend, level) {
     const { name, icon } = keyName(ctx.game, ctx.blocKey, key);
-    return { key, name, icon: icon ?? kindIcon('bloc'), push, tone: toneOf(push, trend), level, open: ctx.opens(key) };
+    return { key, name, icon, measure: measureMark(ctx.model, key), push, tone: toneOf(push, trend), level, open: ctx.opens(key) };
+}
+
+// What a flow is of, under its hub, for a key that is not that itself: as much as there is of an
+// iggy's approval, or of an affy's support.
+function measureOf(ctx, key) {
+    const measure = measureMark(ctx.model, key);
+    return measure ? element('span', 'factsheet-flow-sum', `${percent(ctx.bloc.values[key])}\u00a0${measure}`) : null;
 }
 
 // What more of a key pushes, through the effects that read it (model.js outgoing): the
@@ -505,6 +514,27 @@ function pushesFrom(ctx, key) {
         else iggys.set(toKey, (iggys.get(toKey) || 0) + push);
     });
     return { stats, iggys };
+}
+
+// What follows a key by a rule of its own (rules.json, iggys.json), which is no effect, each a push as
+// theirs are: the output, which the economy takes toward a level; the share of its money that the
+// government collects, and what every change costs it in political capital; and an iggy's clout, by
+// the icon of that, where the effects push its approval. One that goes further than all there is of a
+// stat is drawn as far as that.
+function ruledPushes(ctx, key) {
+    const { model, bloc } = ctx;
+    const { output, capital } = model.rules;
+    return [
+        { rule: output.level, ...pushOf(ctx, 'output', 0) },
+        { rule: collectionRuleOf(bloc, model), name: 'Collection', icon: numberIcon('reserves'), open: ctx.shows('budget') },
+        { rule: capital.cost, name: 'Cost of change', icon: numberIcon('capital'), trend: 'negative', open: ctx.shows('policies') },
+        ...model.iggys.map(({ id, clout }) => ({
+            rule: clout, key: `clout:${id}`, name: ctx.name(id), icon: iggyIcon(id), measure: CLOUT, trend: 'neutral', open: ctx.opens(id)
+        }))
+    ].filter(({ rule }) => rule?.fromKey === key).map(({ rule, trend, ...item }) => {
+        const push = Math.max(-1, Math.min(1, reachOf(rule)));
+        return { ...item, push, tone: toneOf(push, trend) };
+    });
 }
 
 // The iggys' pushes, those at least as far as least, in the model's order.
@@ -678,8 +708,8 @@ function creepNote(stat) {
 }
 
 // What a press on a stat's gauge opens, or on a part of the affys' strip: what it is,
-// what there is to know about it (notes), what moves it, and what it moves. trend: what more
-// of it means (toneOf).
+// what there is to know about it (notes), what moves it, and what it moves, by the effects and by the
+// rules (ruledPushes). trend: what more of it means (toneOf).
 function statDetails(ctx, id, { desc, notes, trend }) {
     const { stats, iggys } = pushesFrom(ctx, id);
     return [
@@ -688,7 +718,8 @@ function statDetails(ctx, id, { desc, notes, trend }) {
         flow(
             keyName(ctx.game, ctx.blocKey, id).icon, ctx.bloc.values[id],
             { pushes: moversOf(ctx, id, trend), into: true, label: 'Moved by' },
-            { pushes: [...stats, ...iggyPushes(ctx, iggys, NOTICEABLE_PUSH)], label: 'Moves' }
+            { pushes: [...stats, ...ruledPushes(ctx, id), ...iggyPushes(ctx, iggys, NOTICEABLE_PUSH)], label: 'Moves' },
+            { sum: measureOf(ctx, id) }
         )
     ];
 }
@@ -1179,7 +1210,8 @@ function iggyDetails(ctx, iggy, { approval, heading, mood, tier, risk, isInside,
         flow(
             iggyIcon(iggy.id), approval,
             { pushes: movers.filter(item => item.push > 0), into: true, label: 'Raised by' },
-            { pushes: movers.filter(item => item.push < 0), into: true, label: 'Lowered by' }
+            { pushes: movers.filter(item => item.push < 0), into: true, label: 'Lowered by' },
+            { sum: measureOf(ctx, iggy.id) }
         )
     ];
 }
@@ -2020,9 +2052,9 @@ function broughtBy(ctx) {
 }
 
 // What a press on the output's gauge opens, as on a stat's: what it is, where its economy takes it
-// (note), and a flow, by the blocs' icon, as in pushOf: into it what moves it, the economy and all the
-// blocs, corps and goods that push it on the market, each kind together, whose names open their lists
-// there; and out of it what it brings. Each keeps its place in it from turn to turn.
+// (note), and a flow: into it what moves it, the economy and all the blocs, corps and goods that push
+// it on the market, each kind together, whose names open their lists there; and out of it what it
+// brings. Each keeps its place in it from turn to turn.
 function outputDetails(ctx, note) {
     const feeds = feedSections.map(feed => ({
         ...feed,
@@ -2035,7 +2067,7 @@ function outputDetails(ctx, note) {
         element('p', 'factsheet-details-label', OUTPUT_DESC),
         element('p', 'factsheet-details-change', note),
         flow(
-            kindIcon('bloc'), 1,
+            keyName(ctx.game, ctx.blocKey, 'output').icon, 1,
             { pushes: outputMoves(feeds, ctx.opens), into: true, isSteady: true, label: 'Moved by' },
             { pushes: broughtBy(ctx), isSteady: true, label: 'Brings' },
             { className: 'is-links is-output', chip: figureChip }
@@ -2322,12 +2354,14 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
         onWay,
         prepare: ({ section }) => { if (section) unfoldSection(section); }
     });
-    // What a press on a key's name opens (show), if the sheet has the section it is in, or null: a
-    // claim's is its statute, and an affy, one of the stats, has a section of its own.
+    // What a press on a section's name opens (show), with what is to open there, if anything, or null
+    // where the sheet lacks it; and what one on a key's does, in the section it is in: a claim's is its
+    // statute, and an affy, one of the stats, has a section of its own.
+    const shows = (section, id = null) => (sections.includes(section) ? () => view.show(section, id) : null);
     const opens = key => {
         const { affys, claimById, kinds } = game.model;
         const section = affys.includes(key) ? 'affys' : DERIVED_SECTIONS[key] ?? KIND_SECTIONS[kinds.get(key)];
-        return sections.includes(section) ? () => view.show(section, claimById.get(key)?.statute ?? key) : null;
+        return shows(section, claimById.get(key)?.statute ?? key);
     };
     host.classList.add('factsheet');
     // Its numbers are read closely, so the screen's text glitches leave them alone (glitch.js).
@@ -2339,7 +2373,7 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     function contextNow() {
         const blocKey = blocKeyNow();
         return game && blocKey && (blocKey === game.world.blocKey || game.starts.has(blocKey))
-            ? blocContext(blocKey, game, { controls, isPreview, opens })
+            ? blocContext(blocKey, game, { controls, isPreview, shows, opens })
             : null;
     }
 

@@ -24,10 +24,13 @@ const HUB_ROWS = 1.4;
 export const arrowsOf = push => (push > 0 ? '↑' : '↓').repeat(Math.abs(push) >= STRONG_PUSH ? 2 : 1);
 
 // A chip: the icon and name of what is at a push's other end, in the color of what the push means:
-// good news, bad news, or neither. It is a key where a press on it opens what it names (open).
-function chipOf({ key, icon, name, tone, open }, ...rest) {
+// good news, bad news, or neither; and after its name, the icon of what there is of it, where that is
+// not the thing itself, such as an iggy's approval or its clout (measure, a mark of game-news.js). It is
+// a key where a press on it opens what it names (open).
+function chipOf({ key, icon, name, measure, tone, open }, ...rest) {
     const chip = element(open ? 'button' : 'span', `factsheet-chip icon-name is-${tone}${open ? ' btn-plain' : ''}`);
-    chip.append(iconImage(icon), element('span', 'factsheet-chip-name', name), ...rest);
+    const mark = measure ? [element('span', 'factsheet-chip-measure', measure)] : [];
+    chip.append(iconImage(icon), element('span', 'factsheet-chip-name', name), ...mark, ...rest);
     if (!open) return chip;
     chip.type = 'button';
     if (key) chip.dataset.focusKey = `chip:${key}`;

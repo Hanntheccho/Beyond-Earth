@@ -681,6 +681,12 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 }
 .factsheet-chip,
 .factsheet-effects-fade { white-space: nowrap; }
+/* The icon after a name in one, of what there is of an iggy or an affy (flow.js measure), is as quiet as
+   the word would be, as in the entries, and never cut short with the name. */
+.factsheet-chip-measure {
+    flex: none;
+    opacity: .6;
+}
 /* One that is a key opens what it names, which is underlined while it is pointed at, as an entry's
    name is. */
 button.factsheet-chip { width: 100%; }
@@ -718,7 +724,8 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
     grid-area: 1 / 3;
     grid-template-columns: minmax(3ch, 1fr) minmax(0, auto);
 }
-/* What the links come to together, where the flow says it, under the hub they run into. */
+/* What the links come to together, or what they push, as an iggy's approval, where the flow says it,
+   under the hub they run into. */
 .factsheet-flow-sum {
     grid-area: 1 / 2;
     place-self: center;
