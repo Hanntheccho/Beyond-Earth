@@ -303,6 +303,7 @@ export function describeNews(game, item) {
         case 'election-won': return ['Election won', `${formatVote(item.share)}\u00a0${POPULARITY}${isSome(item.capital) ? `, ${signedFormat.format(item.capital)}\u00a0${CAPITAL}` : ''}`];
         case 'election-lost': return ['Election lost', `${formatVote(item.share)}\u00a0${POPULARITY}`, 'negative'];
         case 'stances-lapsed': return ['Stances lapsed', `no ${CAPITAL} left to keep them`];
+        case 'partner-left': return ['Partner lost', `${mark(item.key)}, below ${percent(model.rules.clout.marginal)}\u00a0${CLOUT}`];
         case 'situation-started': return ['Situation begins', mark(item.key)];
         case 'situation-ended': return ['Situation ends', mark(item.key)];
         case 'event': return [model.eventById.get(item.key)?.options.length ? 'Dilemma' : 'Event', mark(item.key)];
@@ -324,6 +325,7 @@ export const NEWS_SECTIONS = {
     'election-won': 'government',
     'election-lost': 'government',
     'stances-lapsed': 'iggys',
+    'partner-left': 'iggys',
     'situation-started': 'situations',
     'situation-ended': 'situations',
     event: 'events',

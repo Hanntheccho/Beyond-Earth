@@ -1321,12 +1321,12 @@ async function checkModel() {
     const dir = 'data/model';
     let engine;
     try {
-        engine = { ...(await import('../src/engine/formula.js')), ...(await import('../src/engine/model.js')) };
+        engine = { ...(await import('../src/engine/formula.js')), ...(await import('../src/engine/model.js')), ...(await import('../src/engine/world.js')) };
     } catch (e) {
         error('model', `src/engine could not be loaded, so ${dir} was not checked: ${e.message}`);
         return;
     }
-    const { compileFormula, createModel, MODEL_FILES, DERIVED_KEYS, ELECTIONS, MEASURES, PALACE, ROLES } = engine;
+    const { cloutShares, cloutTier, compileFormula, createModel, startingBlocs, MODEL_FILES, DERIVED_KEYS, ELECTIONS, MEASURES, PALACE, ROLES } = engine;
     const errorsBefore = errors.length;
 
     const files = {};
@@ -2557,12 +2557,19 @@ async function checkModel() {
         if (!marks.has(key)) visit(key);
     });
 
-    // With nothing else wrong, the engine itself must accept the files.
+    // With nothing else wrong, the engine itself must accept the files, and no bloc should start
+    // with a partner in its coalition that has too little clout to stay there (world.js).
     if (errors.length === errorsBefore) {
         try {
-            createModel(files);
+            const model = createModel(files);
+            startingBlocs(model, readJson('data/bloc-data.json')).forEach((bloc, blocKey) => {
+                const shares = cloutShares(bloc, model);
+                bloc.government.filter(id => cloutTier(shares.get(id), model) === 'marginal').forEach(id => {
+                    warn('model', `${dir}/blocs.json "${blocKey}": its coalition starts with "${id}", which has too little clout to stay in it (rules.json clout marginal), so it leaves on the first turn`);
+                });
+            });
         } catch (e) {
-            error('model', `src/engine/model.js does not accept ${dir}: ${e.message}`);
+            error('model', `src/engine does not accept ${dir}: ${e.message}`);
         }
     }
 }

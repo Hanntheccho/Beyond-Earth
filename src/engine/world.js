@@ -96,8 +96,8 @@
 //   lawPassChance(bloc, model, key, to)           -> the chance a law passes now: a policy's
 //                                                 to a level, or a statute's to a claim
 //   lawVote(bloc, model, key, to)                 -> { support, votes }: how such a law
-//                                                 stands, and each iggy's vote on it,
-//                                                 { id, weight, stance }
+//                                                 stands, and the vote on it of each iggy
+//                                                 that has one, { id, weight, stance }
 //   policyPush(bloc, model, id, toKey, level)     -> how far a policy at a level pushes a
 //                                                 stat, or an iggy's approval
 //   forecast(world, model, turns)                 -> the world so many turns on, with no
@@ -126,7 +126,8 @@
 //               law-failed (key: the policy or the statute, to: the level or the claim it
 //               was to go to), regime-in-reach (key: the regime that can be put to the vote
 //               from now on), election-won (share: of the vote, capital: what it
-//               brought), election-lost (share), stances-lapsed,
+//               brought), election-lost (share), stances-lapsed, partner-left (key: the
+//               iggy, whose clout no longer keeps it in the coalition),
 //               situation-started, situation-ended (key: the situation), event (key: the
 //               event, a dilemma's too), choice (key: the option, event: its dilemma,
 //               ignored: true when the turn took the default for an undecided government;
@@ -200,9 +201,10 @@ function average(past, count) {
 }
 
 // Whether a situation's key, at level, has reached the line where it begins, or gone back
-// past the one where it ends (model.js).
-const begins = (situation, level) => (situation.rises ? level >= situation.line : level <= situation.line);
-const ends = (situation, level) => (situation.rises ? level < situation.ends : level > situation.ends);
+// past the one where it ends (model.js). One that watches an iggy with too little clout for
+// any say (marginal: marginalIggys) never begins, and is over at once.
+const begins = (situation, level, marginal) => !marginal.has(situation.key) && (situation.rises ? level >= situation.line : level <= situation.line);
+const ends = (situation, level, marginal) => marginal.has(situation.key) || (situation.rises ? level < situation.ends : level > situation.ends);
 
 // The chance a situation overthrows the government this turn: its revolution's, while the
 // bloc is in it (model.js); none otherwise.
@@ -215,13 +217,14 @@ function revolutionChance(bloc, situation) {
 // its key's value, near when that lies between the lines where it ends and where it
 // begins (about to begin, or to end), and chance that of a revolution this turn.
 export function situationsOf(bloc, model) {
+    const marginal = marginalIggys(bloc, model);
     return model.situations.map(situation => {
         const level = finite(bloc.values[situation.key]);
         return {
             situation,
             active: bloc.values[situation.id] === 1,
             level,
-            near: !begins(situation, level) && !ends(situation, level),
+            near: !begins(situation, level, marginal) && !ends(situation, level, marginal),
             chance: revolutionChance(bloc, situation)
         };
     });
@@ -236,14 +239,16 @@ const holds = (condition, values) => (condition.rises ? finite(values[condition.
 
 // The chance an event happens to the bloc on turn turnNumber, from 0 to 1: none while its
 // cooldown since it last happened runs (its own, or else the rules', model.js), under a regime
-// it does not name, while one of its conditions does not hold, or while a claim that one of its
-// options proposes cannot come to a vote; else what its chance gives.
-function eventChance(bloc, model, event, turnNumber) {
+// it does not name, while one of its conditions does not hold, while a claim that one of its
+// options proposes cannot come to a vote, or while the iggy whose approval its chance reads has
+// too little clout for any say (marginal: marginalIggys); else what its chance gives.
+function eventChance(bloc, model, event, turnNumber, marginal) {
     const last = bloc.events?.[event.id];
     if (last !== undefined && turnNumber - last < event.cooldown) return 0;
     if (event.regimes.length && !event.regimes.includes(bloc.regime)) return 0;
     if (!event.when.every(condition => holds(condition, bloc.values))) return 0;
     if (event.options.some(({ proposes }) => proposes && !canPropose(bloc, model, proposes))) return 0;
+    if (marginal.has(event.chance.fromKey)) return 0;
     return clamp01(evaluate(event.chance, bloc.values));
 }
 
@@ -254,7 +259,8 @@ function rollEvent(world, model, rng) {
     const { bloc } = world;
     const turnNumber = world.turn + 1;
     if (bloc.dilemma || turnNumber - (bloc.lastEvent ?? 0) < model.rules.events.gap) return null;
-    const odds = model.events.map(event => [event, eventChance(bloc, model, event, turnNumber)]).filter(([, chance]) => chance > 0);
+    const marginal = marginalIggys(bloc, model);
+    const odds = model.events.map(event => [event, eventChance(bloc, model, event, turnNumber, marginal)]).filter(([, chance]) => chance > 0);
     if (!odds.length) return null;
     let roll = rng.next() * Math.max(1, odds.reduce((sum, [, chance]) => sum + chance, 0));
     for (const [event, chance] of odds) {
@@ -327,12 +333,21 @@ export function cloutShares(bloc, model) {
     return new Map(clouts.map(([id, clout]) => [id, total > 0 ? clout / total : 0]));
 }
 
-// An iggy's clout tier (Victoria 3): marginal below the rules' marginal share, which
-// keeps it out of government, powerful from their powerful share, influential between.
+// An iggy's clout tier (Victoria 3): marginal below the rules' marginal share, too little for
+// any say (marginalIggys), powerful from their powerful share, influential between.
 export function cloutTier(share, model) {
     const { marginal, powerful } = model.rules.clout;
     if (share < marginal) return 'marginal';
     return share >= powerful ? 'powerful' : 'influential';
+}
+
+// The iggys with too little clout for any say in the bloc (cloutTier), by id. They have no vote
+// (lawVote) and no place in the coalition, which they cannot join (setGovernment) and have to
+// leave (playTurn), and they can neither revolt (revoltChance) nor bring about a situation
+// (begins) or a dilemma (eventChance) of their own. As a stance moves an iggy's clout,
+// bolstering one can give it its say back, and suppressing one can take it away.
+function marginalIggys(bloc, model) {
+    return new Set([...cloutShares(bloc, model)].filter(([, share]) => cloutTier(share, model) === 'marginal').map(([id]) => id));
 }
 
 // The name of the mood an approval falls in (rules.json moods): the first mood whose
@@ -904,8 +919,9 @@ function startBloc(bloc, profile, model, measure, usual) {
     if (measure?.value > 0) bloc.moneyScale = measure.value / bloc.yearlyOutput;
     // The bloc starts in every situation whose key has reached its line, so its lore can
     // put it in a crisis from the first turn; what that does is already felt (below).
+    const marginal = marginalIggys(bloc, model);
     model.situations.forEach(situation => {
-        values[situation.id] = begins(situation, finite(values[situation.key])) ? 1 : 0;
+        values[situation.id] = begins(situation, finite(values[situation.key]), marginal) ? 1 : 0;
     });
     // No event has happened yet, and no dilemma waits; the start counts as the last event,
     // so the first comes no sooner than the rules' gap.
@@ -974,18 +990,21 @@ export function startingBlocs(model, blocTree) {
 
 // The vote on a law, as it would go now: a policy's to a level, or a statute's to a claim (key
 // and to, as in the bloc's laws). { support, votes }, with support the share of the weight
-// that is for it, from 0 (none) to 1 (all), and votes one for each iggy, { id, weight,
-// stance }. weight is its share of all the weight (voteWeights). stance is how it stands,
-// from 0 (against) to 1 (for): from its approval of the government, as far either way as the
-// law would do it good or harm (gainsOf). So a government its iggys trust passes more, and an
-// iggy that does not trust it only backs what it gains by. Under a regime whose coalition votes
-// as one, all of it stands as its partner with the most weight does.
+// that is for it, from 0 (none) to 1 (all), and votes one for each iggy with clout enough to
+// have one (marginalIggys), { id, weight, stance }. weight is its share of all their weight
+// (voteWeights). stance is how it stands, from 0 (against) to 1 (for): from its approval of the
+// government, as far either way as the law would do it good or harm (gainsOf). So a government
+// its iggys trust passes more, and an iggy that does not trust it only backs what it gains by.
+// Under a regime whose coalition votes as one, all of it stands as its partner with the most
+// weight does.
 export function lawVote(bloc, model, key, to) {
-    const weights = voteWeights(bloc, model);
+    const marginal = marginalIggys(bloc, model);
+    const voters = [...voteWeights(bloc, model)].filter(([id]) => !marginal.has(id));
+    const total = voters.reduce((sum, [, weight]) => sum + weight, 0) || 1;
     const gains = gainsOf(bloc, model, key, to);
-    const votes = model.iggys.map(({ id }) => ({ id, weight: weights.get(id), stance: clamp01(bloc.values[id] + gains.get(id)) }));
-    if (ruleOf(bloc, model).asOne) {
-        const partners = votes.filter(({ id }) => bloc.government.includes(id));
+    const votes = voters.map(([id, weight]) => ({ id, weight: weight / total, stance: clamp01(bloc.values[id] + gains.get(id)) }));
+    const partners = ruleOf(bloc, model).asOne ? votes.filter(({ id }) => bloc.government.includes(id)) : [];
+    if (partners.length) {
         const { stance } = partners.reduce((lead, vote) => (vote.weight > lead.weight ? vote : lead));
         partners.forEach(vote => { vote.stance = stance; });
     }
@@ -1194,8 +1213,9 @@ export function choose(world, model, choiceId) {
 // option first, as a government that does not decide lets things take their course. Then
 // its output moves, as the market moved it, or without one, by its growth; the laws whose
 // turns are up pass or fail; every stat and iggy approval moves toward where its pushes
-// take it; and the money (which the output brings in), the situations, the fading of what
-// events did and the capital follow. Then come the ways the government can fall, each of
+// take it; and the money (which the output brings in), the partners who no longer have the
+// clout to stay in the coalition, the situations, the fading of what events did and the
+// capital follow. Then come the ways the government can fall, each of
 // which ends the game: a default, an election lost, a revolt and a revolution, a
 // situation that overthrows it. A government still standing may meet an event last.
 function playTurn(world, model, rng, market) {
@@ -1275,16 +1295,26 @@ function playTurn(world, model, rng, market) {
 
     bloc.reserves += budgetOf(bloc, model).balance;
     values.debt = debtOf(bloc, model);
+    // A partner left with too little clout for any say leaves the coalition, at no cost in
+    // capital; but a government needs one, so the one with the most clout always stays.
+    const marginal = marginalIggys(bloc, model);
+    const shares = cloutShares(bloc, model);
+    const strongest = bloc.government.reduce((lead, id) => (shares.get(id) > shares.get(lead) ? id : lead), bloc.government[0]);
+    bloc.government = bloc.government.filter(id => {
+        if (id === strongest || !marginal.has(id)) return true;
+        report('partner-left', { key: id });
+        return false;
+    });
     values.popularity = popularityOf(bloc, model);
     values.legitimacy = legitimacyOf(bloc, model);
     // A situation begins once its key reaches its line, and ends once the key is back past
     // its end; the next turn's effects read it.
     model.situations.forEach(situation => {
         const level = finite(values[situation.key]);
-        if (values[situation.id] !== 1 && begins(situation, level)) {
+        if (values[situation.id] !== 1 && begins(situation, level, marginal)) {
             values[situation.id] = 1;
             report('situation-started', { key: situation.id });
-        } else if (values[situation.id] === 1 && ends(situation, level)) {
+        } else if (values[situation.id] === 1 && ends(situation, level, marginal)) {
             values[situation.id] = 0;
             report('situation-ended', { key: situation.id });
         }

@@ -1,6 +1,6 @@
 # Draft: Votes
 
-Nothing of this is in the game yet: it is for choosing from. The numbers come from a copy of the engine that votes this way, played by the same automated players as in [the policies' draft](draft-policies.md#a-little-of-everything), on 2026-12-28.
+On hold since 2026-12-28, at the user's word. Nothing of this is in the game yet: it is for choosing from. The numbers come from a copy of the engine that votes this way, played by the same automated players as in [the policies' draft](draft-policies.md#a-little-of-everything), on 2026-12-28.
 
 ## How a vote works today
 
@@ -43,6 +43,8 @@ So there is a chance to go on and a separate chance to fail, and the rest is tim
 | neither | none |
 
 Its weight is its clout. A partner's counts for more the more legitimate the government is: twice as much at half, three times in full.
+
+An iggy below 5% of the clout never has the floor. The user settled that for today's votes too: below the line, it has no vote, no place in the coalition, and no crisis or boom of its own. So bolstering one can bring it back to the table, and suppressing one can silence it.
 
 ### Two laws in the Union
 
@@ -113,6 +115,8 @@ So it moves power from the dice to the player, and leaves the game as hard as it
 3. **Taking the floor**, at the law's own price (my pick), or not at all.
 4. **The Palace** in three steps like the rest (my pick), or four. With four, the player set on a regime gets it in 34% of games, not 41%.
 5. **The debates** with the rest, or later (my pick), once the votes themselves feel right.
+
+Settled: no vote below 5% of the clout. At the start of a game, 8 of the 128 iggys are below the line, and it moves a law's chance by less than a point on average, but one suppression would push 25 more below it. That is no easy way: an automated player that silences every angry iggy it can does no better than one that does not.
 
 Tried and not needed then: taxes with no vote at all, as Victoria 3 lets a government set how high they are. On today's votes, it made the easy way easier: 31% and 42% of games lasting twenty years, against 28% and 34%.
 
