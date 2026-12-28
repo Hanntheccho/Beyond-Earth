@@ -24,13 +24,15 @@ const HUB_ROWS = 1.4;
 export const arrowsOf = push => (push > 0 ? '↑' : '↓').repeat(Math.abs(push) >= STRONG_PUSH ? 2 : 1);
 
 // A chip: the icon and name of what is at a push's other end, in the color of what the push means:
-// good news, bad news, or neither; and after its name, the icon of what there is of it, where that is
-// not the thing itself, such as an iggy's approval or its clout (measure, a mark of game-news.js). It is
-// a key where a press on it opens what it names (open).
-function chipOf({ key, icon, name, measure, tone, open }, ...rest) {
+// good news, bad news, or neither; and after its name, quieter, another icon, where the first does not
+// say it all (beside, a mark of game-news.js): of what there is of it, such as an iggy's approval or its
+// clout, or of whose it is, such as a statute's holder. title: its tooltip, if it has one. It is a key
+// where a press on it opens what it names (open).
+function chipOf({ key, icon, name, beside, title, tone, open }, ...rest) {
     const chip = element(open ? 'button' : 'span', `factsheet-chip icon-name is-${tone}${open ? ' btn-plain' : ''}`);
-    const mark = measure ? [element('span', 'factsheet-chip-measure', measure)] : [];
+    const mark = beside ? [element('span', 'factsheet-beside', beside)] : [];
     chip.append(iconImage(icon), element('span', 'factsheet-chip-name', name), ...mark, ...rest);
+    if (title) chip.title = title;
     if (!open) return chip;
     chip.type = 'button';
     if (key) chip.dataset.focusKey = `chip:${key}`;
@@ -42,12 +44,11 @@ function chipOf({ key, icon, name, measure, tone, open }, ...rest) {
 export const effectChip = item => chipOf(item, element('span', '', arrowsOf(item.push)));
 
 // One with a figure, how far it pushes, or what it brings, and the past of that, if it has one of
-// its own. title: its tooltip. itemKey: the item of a feed that it names, if it does: the player's
-// bloc is lit among them, as everywhere (own-bloc.js).
+// its own. itemKey: the item of a feed that it names, if it does: the player's bloc is lit among them,
+// as everywhere (own-bloc.js).
 export function figureChip(item) {
-    const { figure, title = '', past = null, itemKey = null, tone } = item;
+    const { figure, past = null, itemKey = null, tone } = item;
     const chip = chipOf(item, element('span', 'factsheet-chip-figure', figure));
-    if (title) chip.title = title;
     if (past) updateSparkline(createSparkline(chip), past, tone !== 'negative');
     if (itemKey) {
         chip.dataset.itemKey = itemKey;
@@ -56,12 +57,30 @@ export function figureChip(item) {
     return chip;
 }
 
-// ----------------------------------------------------------------- flows
-
 // The good news first and the bad news last, so in an arm of a flow the links of a color run
 // side by side, and the strongest first in each.
 const TONES = ['positive', 'neutrale', 'negative'];
 const inOrder = pushes => pushes.slice().sort((a, b) => TONES.indexOf(a.tone) - TONES.indexOf(b.tone) || Math.abs(b.push) - Math.abs(a.push));
+
+// Chips in a list, a row each (chip). label: what it holds, in words, for a screen reader.
+function chipList(className, pushes, label, chip) {
+    const list = element('div', className);
+    list.setAttribute('role', 'list');
+    list.setAttribute('aria-label', label);
+    list.append(...pushes.map(item => {
+        const row = element('div');
+        row.setAttribute('role', 'listitem');
+        row.append(chip(item));
+        return row;
+    }));
+    return list;
+}
+
+// Pushes there is nothing of now, such as those of the policies not in force: a chip each, in the
+// order of an arm of a flow, but with no links, as those are what pushes.
+export const unlinked = (pushes, label) => chipList('factsheet-unlinked', inOrder(pushes), label, effectChip);
+
+// ----------------------------------------------------------------- flows
 
 // One arm of a flow (flow), on the side "left" or "right" of its hub: a chip a row (chip),
 // and a link from each to the hub, or from the hub to each, which gather there. A link is as
@@ -73,21 +92,16 @@ const inOrder = pushes => pushes.slice().sort((a, b) => TONES.indexOf(a.tone) - 
 function flowArm(side, { pushes, into = false, label, isSteady = false }, chip) {
     const arm = element('div', `factsheet-flow-arm is-${side} ${into ? 'is-in' : 'is-out'}`);
     if (!pushes.length) return arm;
-    const names = element('div', 'factsheet-flow-names');
-    names.setAttribute('role', 'list');
-    names.setAttribute('aria-label', label);
+    const items = isSteady ? pushes : inOrder(pushes);
+    const names = chipList('factsheet-flow-names', items, label, chip);
     const links = element('div', 'factsheet-flow-links');
     links.setAttribute('aria-hidden', 'true');
-    const height = pushes.length * LINK_ROW;
+    const height = items.length * LINK_ROW;
     const svg = appendSvg(links, 'svg', { viewBox: `0 0 ${LINK_WIDTH} ${height}`, preserveAspectRatio: 'none' });
-    const gap = Math.min(LINK_GAP, HUB_ROWS / pushes.length) * LINK_ROW;
+    const gap = Math.min(LINK_GAP, HUB_ROWS / items.length) * LINK_ROW;
     const [atName, atHub] = side === 'left' ? [0, LINK_WIDTH] : [LINK_WIDTH, 0];
-    (isSteady ? pushes : inOrder(pushes)).forEach((item, index) => {
-        const row = element('div');
-        row.setAttribute('role', 'listitem');
-        row.append(chip(item));
-        names.append(row);
-        const ends = [[atName, (index + 0.5) * LINK_ROW], [atHub, height / 2 + (index - (pushes.length - 1) / 2) * gap]];
+    items.forEach((item, index) => {
+        const ends = [[atName, (index + 0.5) * LINK_ROW], [atHub, height / 2 + (index - (items.length - 1) / 2) * gap]];
         const [[fromX, fromY], [toX, toY]] = into ? ends : ends.reverse();
         const path = `M${fromX},${fromY} C${LINK_WIDTH / 2},${fromY} ${LINK_WIDTH / 2},${toY} ${toX},${toY}`;
         const link = appendSvg(svg, 'g', { class: `is-${item.tone}` });

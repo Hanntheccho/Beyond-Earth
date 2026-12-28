@@ -37,6 +37,7 @@
     .factsheet-cloth > img,
     .factsheet-cloth::after,
     .factsheet-stance-key::before,
+    .factsheet-idle-key::after,
     .factsheet-strip-part > * {
         animation: none !important;
         transition: none !important;
@@ -77,6 +78,7 @@ body.reduced-motion .factsheet-cloth,
 body.reduced-motion .factsheet-cloth > img,
 body.reduced-motion .factsheet-cloth::after,
 body.reduced-motion .factsheet-stance-key::before,
+body.reduced-motion .factsheet-idle-key::after,
 body.reduced-motion .factsheet-strip-part > * {
     animation: none !important;
     transition: none !important;

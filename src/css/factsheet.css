@@ -73,7 +73,8 @@
         rotate var(--transition-time-mid) cubic-bezier(.2, .7, .2, 1),
         color var(--transition-time) ease;
 }
-.factsheet-fold::before {
+.factsheet-fold::before,
+.factsheet-idle-key::after {
     content: "";
     width: .8em;
     height: .7em;
@@ -298,8 +299,15 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
     text-decoration: underline;
     text-underline-offset: .2em;
 }
-/* The affy an iggy leans toward, by its icon alone, which its tooltip names. */
-.factsheet-leaning { opacity: .6; }
+/* The affy an iggy leans toward, by its icon alone, which its tooltip names; and the icon after a name,
+   here or in a flow, that says what of it is meant, such as an iggy's approval, or whose it is, such as
+   a statute's holder (factsheet.js looksOf). It is as quiet as a word would be, and never cut short with
+   the name. */
+.factsheet-leaning,
+.factsheet-beside {
+    flex: none;
+    opacity: .6;
+}
 /* The step a policy is in, after its name, in the room that leaves; in the color of how the
    vote to enter it would go, while its slider is set to another one. */
 .factsheet-step {
@@ -579,17 +587,6 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-positive { color: var(--clr-positive); }
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-negative { color: var(--clr-negative); }
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-neutrale { color: var(--clr-neutrale); }
-/* What the coalition comes to, in the title bar over the iggys, after a lit banner. */
-.title-bar-info > .has-banner::before {
-    content: "";
-    display: inline-block;
-    width: .8em;
-    height: 1.1em;
-    margin-right: .8ch;
-    vertical-align: -.2em;
-    background-color: var(--clr-body);
-    clip-path: var(--factsheet-banner);
-}
 /* A sign (factsheet.js signOf), in the entries and the title bars: the warning for bad news
    (warning.svg), its counterpart for good news (boon.svg), or a plain one for neither
    (neutrale.svg), as a mask over the color of the news (is-negative, is-positive), so it has
@@ -681,12 +678,6 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 }
 .factsheet-chip,
 .factsheet-effects-fade { white-space: nowrap; }
-/* The icon after a name in one, of what there is of an iggy or an affy (flow.js measure), is as quiet as
-   the word would be, as in the entries, and never cut short with the name. */
-.factsheet-chip-measure {
-    flex: none;
-    opacity: .6;
-}
 /* One that is a key opens what it names, which is underlined while it is pointed at, as an entry's
    name is. */
 button.factsheet-chip { width: 100%; }
@@ -700,8 +691,9 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
 /* What moves something, and what it moves (flow.js): its icon in the middle, the
    hub, and an arm on each side, a chip a row against its links, which gather at the hub. The
    arms mirror each other, so the chips' icons stand where their links end. */
+.factsheet-flow,
+.factsheet-unlinked { --flow-row: 1.8em; }
 .factsheet-flow {
-    --flow-row: 1.8em;
     --flow-head: .7em; /* an arrowhead's length */
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -733,9 +725,9 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
 }
 .factsheet-flow:has(> .factsheet-flow-sum) { min-height: 7em; }
 .factsheet-flow-names { min-width: 0; }
-.factsheet-flow .factsheet-chip { height: var(--flow-row); }
+:is(.factsheet-flow, .factsheet-unlinked) .factsheet-chip { height: var(--flow-row); }
 .factsheet-flow-arm.is-left .factsheet-chip { flex-direction: row-reverse; }
-.factsheet-flow .factsheet-chip-name {
+:is(.factsheet-flow, .factsheet-unlinked) .factsheet-chip-name {
     overflow: hidden;
     color: var(--clr-body);
     text-overflow: ellipsis;
@@ -813,6 +805,27 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
     padding-left: 1ch;
 }
 .is-away .factsheet-pulse { animation-play-state: paused; }
+/* The policies not in force that would move it too (factsheet.js idlePolicies): under the flow, a
+   key that counts them, with the arrow of a title that folds away (.factsheet-fold), and under that,
+   once it is pressed, a chip each, in as many columns as fit. */
+.factsheet-idle-key {
+    margin-inline: auto;
+    color: var(--clr-data);
+}
+.factsheet-idle-key::after { transition: rotate var(--transition-time-mid) cubic-bezier(.2, .7, .2, 1); }
+.factsheet-idle-key[aria-expanded="false"]::after { rotate: -90deg; }
+.factsheet-idle-key:is(:hover, :focus-visible) { color: var(--clr-body); }
+.factsheet-idle-key:focus-visible {
+    outline: 1px solid var(--clr-body);
+    outline-offset: 2px;
+}
+.factsheet-unlinked {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 26ch), 1fr));
+    column-gap: 2ch;
+    padding-top: var(--gap-s);
+}
+.factsheet-unlinked .factsheet-chip-name { color: var(--clr-data); }
 
 /* ------------------------------------------------------------- the budget's lines */
 /* Each: its name after its icon, what it brings or takes a turn, and its share. */

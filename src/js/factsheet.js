@@ -25,7 +25,8 @@
 //               it draws near, which opens it there; with a mark where the one in force ends, or
 //               else where the crisis begins, and another where it is heading; a press on one
 //               opens what it is, and what moves it and what it moves, as a flow (below), as all
-//               that opens under its line, one at a time (elements.js detailsOf)
+//               that opens under its line, one at a time (elements.js detailsOf); the policies
+//               not in force that would move it too are under that, behind a key that counts them
 //   affys       how the bloc's people split between the affys and the undecided, in a
 //               strip like a vote's, the opposed affys across from each other and the
 //               undecided in the middle, each by the name of its movement in the bloc, as
@@ -53,7 +54,7 @@
 //               it would split the clout, the title bar what that would do to the legitimacy
 //               and the popularity, the iggy's figure what it costs, and its mark where its
 //               approval would head; each opens on who they are and what moves their
-//               approval, as a flow
+//               approval, the government's own doing among it, as a stat's
 //   statutes    who holds each of the statutes, by the name of the claim in force, over a
 //               strip of the iggys that claim it, a part each, the holder's lit; with
 //               controls, the others' are tinted by how a vote to hand it over would go, and
@@ -108,7 +109,7 @@ import { detailsOf, element, iconed, iconImage, openById, placeNodes, titleBar, 
 import { countdown } from './countdown.js';
 import { outputMoves } from './feed-links.js';
 import { feedSections, showFeed } from './feed-panels.js';
-import { arrowsOf, effectChip, figureChip, flow } from './flow.js';
+import { arrowsOf, effectChip, figureChip, flow, unlinked } from './flow.js';
 import { createGauge } from './gauges.js';
 import { defaultIn, electionAhead, headingNote, headingOf, turnsTo } from './heading.js';
 import { getLocalization, quoteOf } from './loc.js';
@@ -118,7 +119,7 @@ import { createSparkline, updateSparkline } from './sparkline.js';
 import { readStored, writeStored } from './storage.js';
 import { easeStrip, setPart, stripPart } from './strip.js';
 import { tweenFigures } from './tween.js';
-import { easeHeight, scrollerOf, settle, unfold } from './unfold.js';
+import { easeHeight, openUnder, scrollerOf, settle, unfold } from './unfold.js';
 import { createWay } from './way.js';
 import { ELECTIONS, PALACE } from '../engine/model.js';
 import {
@@ -264,7 +265,7 @@ function titled(title, ...content) {
 // Everything the bloc sections share: the bloc, its names, its past, and how it shows. The
 // bloc played is live; any other is as a game with it starts (game.starts), with no past. A
 // preview (isPreview) shows how either stands, and not how it moves.
-function blocContext(blocKey, game, { controls, isPreview, shows = () => null, opens = () => null }) {
+function blocContext(blocKey, game, { controls, isPreview, shows = () => null, opens = () => null, idleShown }) {
     const { model, world, trail, starts } = game;
     const isPlayer = blocKey === world.blocKey;
     const bloc = isPlayer ? world.bloc : starts.get(blocKey);
@@ -288,6 +289,8 @@ function blocContext(blocKey, game, { controls, isPreview, shows = () => null, o
         // function, or null.
         shows,
         opens,
+        // The ids of what shows the policies not in force under its flow (idlePolicies).
+        idleShown,
         // An amount of the bloc's money, in its currency, and its figure and currency apart.
         money: (amount, signed = false) => formatMoney(game, blocKey, amount, signed),
         moneyParts: (amount, signed = false) => moneyParts(game, blocKey, amount, signed),
@@ -482,14 +485,26 @@ function shareOf({ model, bloc }, policyId, key, level) {
     return all ? Math.min(1, Math.max(0, policyPush(bloc, model, policyId, key, level) / all)) : 0;
 }
 
-// One push, as the sheet shows it: the key at its other end, with its name and its icon in
-// the bloc (keyName, game-news.js), and measure, the mark of what there is of it, for an iggy its
-// approval, and for an affy its support (measureMark); push, how far all of it goes; its tone, what
-// that means for what it pushes, by that one's trend (toneOf); and level, how much of it there is
-// now, from 0 to 1, for one that pushes; and open, what a press on its name opens, if anything.
-function pushOf(ctx, key, push, trend, level) {
+// How a key looks in a list or a flow: its name and its icon in the bloc (keyName, game-news.js), and
+// beside its name, the mark of what there is of it, for an iggy its approval, and for an affy its
+// support (measureMark). A claim to a statute, or the way out of a dilemma that comes with one, has the
+// icon of its kind first, as by its iggy's alone, which it goes by in a text, it would pass for that
+// iggy: that comes beside its name, with whose it is in its tooltip (title).
+function looksOf(ctx, key) {
+    const { claimById, choiceById } = ctx.model;
     const { name, icon } = keyName(ctx.game, ctx.blocKey, key);
-    return { key, name, icon, measure: measureMark(ctx.model, key), push, tone: toneOf(push, trend), level, open: ctx.opens(key) };
+    const claim = claimById.get(key) ?? claimById.get(choiceById.get(key)?.claim);
+    return claim
+        ? { name, icon: kindIcon(claim.id === key ? 'statute' : 'event'), beside: iconMark(icon), title: ctx.name(claim.iggy) }
+        : { name, icon, beside: measureMark(ctx.model, key) };
+}
+
+// One push, as the sheet shows it: the key at its other end, and how it looks (looksOf); push, how far
+// all of it goes; its tone, what that means for what it pushes, by that one's trend (toneOf); and
+// level, how much of it there is now, from 0 to 1, for one that pushes; and open, what a press on its
+// name opens, if anything.
+function pushOf(ctx, key, push, trend, level) {
+    return { key, ...looksOf(ctx, key), push, tone: toneOf(push, trend), level, open: ctx.opens(key) };
 }
 
 // What a flow is of, under its hub, for a key that is not that itself: as much as there is of an
@@ -529,7 +544,7 @@ function ruledPushes(ctx, key) {
         { rule: collectionRuleOf(bloc, model), name: 'Collection', icon: numberIcon('reserves'), open: ctx.shows('budget') },
         { rule: capital.cost, name: 'Cost of change', icon: numberIcon('capital'), trend: 'negative', open: ctx.shows('policies') },
         ...model.iggys.map(({ id, clout }) => ({
-            rule: clout, key: `clout:${id}`, name: ctx.name(id), icon: iggyIcon(id), measure: CLOUT, trend: 'neutral', open: ctx.opens(id)
+            rule: clout, key: `clout:${id}`, name: ctx.name(id), icon: iggyIcon(id), beside: CLOUT, trend: 'neutral', open: ctx.opens(id)
         }))
     ].filter(({ rule }) => rule?.fromKey === key).map(({ rule, trend, ...item }) => {
         const push = Math.max(-1, Math.min(1, reachOf(rule)));
@@ -544,10 +559,26 @@ function iggyPushes(ctx, iggys, least = STILL) {
         .map(iggy => pushOf(ctx, iggy.id, iggys.get(iggy.id)));
 }
 
-// What pushes a stat or an iggy's approval, through the effects that reach it, by that one's
-// trend: the stats and the numbers the engine works out (model.js DERIVED_KEYS), the
-// policies, in force or not, the claims in force, and the situations and the events while
-// they last.
+// What the government itself does to an iggy's approval, each a push by the sign that the iggy's own
+// row has for it: having it in the coalition, or out of it, by its banner, and its stance toward it, if
+// it takes one, by the key of that (rules.json government and stances).
+function governmentPushes({ model, bloc, shows }, id) {
+    const { inside, outside } = model.rules.government;
+    const place = bloc.government.includes(id)
+        ? { name: 'In the coalition', icon: COALITION_ICON, push: inside }
+        : { name: 'Out of the coalition', icon: OUTSIDE_ICON, push: outside };
+    const stance = bloc.stances?.[id];
+    return [
+        { ...place, key: 'coalition', open: shows('government') },
+        ...(stance ? [{ key: 'stance', name: `${STANCES[stance]}ed`, icon: STANCE_ICONS[stance], push: model.rules.stances[stance].approval }] : [])
+    ].map(item => ({ ...item, tone: toneOf(item.push), level: 1 }));
+}
+
+// What pushes a stat or an iggy's approval, by that one's trend: through the effects that reach it,
+// the stats and the numbers the engine works out (model.js DERIVED_KEYS), the policies in force, the
+// claims in force, and the situations and the events while they last; and an iggy's, by what the
+// government does itself (governmentPushes). The policies not in force, which would push it too,
+// come apart: { movers, idle }.
 function moversOf(ctx, key, trend = 'positive') {
     const { model, bloc } = ctx;
     const pushes = new Map();
@@ -558,12 +589,43 @@ function moversOf(ctx, key, trend = 'positive') {
     if (model.iggyById.has(key)) model.policies.forEach(({ id }) => pushes.set(id, policyPush(bloc, model, id, key, 1)));
     const isPolicy = from => model.policyById.has(from);
     const passes = from => ['claim', 'situation', 'event', 'choice'].includes(model.kinds.get(from));
-    return [...pushes]
-        .filter(([from, push]) => Math.abs(push) >= NOTICEABLE_PUSH && (bloc.values[from] > 0 || !passes(from)))
-        .map(([from, push]) => {
-            const value = bloc.values[from];
-            return pushOf(ctx, from, push, trend, isPolicy(from) ? shareOf(ctx, from, key, value) : Math.min(1, value));
-        });
+    const isIdle = ([from]) => isPolicy(from) && !bloc.values[from];
+    const all = [...pushes].filter(([from, push]) => Math.abs(push) >= NOTICEABLE_PUSH && (bloc.values[from] > 0 || !passes(from)));
+    const made = list => list.map(([from, push]) => {
+        const value = bloc.values[from];
+        return pushOf(ctx, from, push, trend, isPolicy(from) ? shareOf(ctx, from, key, value) : Math.min(1, value));
+    });
+    const own = model.iggyById.has(key) ? governmentPushes(ctx, key) : [];
+    return { movers: [...made(all.filter(item => !isIdle(item))), ...own], idle: made(all.filter(isIdle)) };
+}
+
+// What the policies under a flow are (idlePolicies), in words.
+const IDLE_NOTE = 'Policies not in force, which would move it too';
+
+// The policies not in force that would move a stat, or an iggy's approval, too: under its flow, which
+// has only what is there to push, and behind a key that counts them (unlinked, flow.js). Shown for
+// one, by its id, they stay so for it across renders.
+function idlePolicies(ctx, id, pushes) {
+    if (!pushes.length) return [];
+    const { idleShown } = ctx;
+    const box = element('div');
+    box.append(unlinked(pushes, IDLE_NOTE));
+    const show = isOpen => opener.setAttribute('aria-expanded', String(isOpen));
+    const opener = key('factsheet-idle-key icon-name btn-plain', `idle:${id}`, () => {
+        const isOpen = !idleShown.has(id);
+        if (isOpen) idleShown.add(id);
+        else idleShown.delete(id);
+        show(isOpen);
+        if (isOpen) openUnder(opener, box);
+        else unfold(box, false);
+    });
+    opener.append(iconImage(kindIcon('policy')), element('span', '', `${pushes.length} more`));
+    opener.title = IDLE_NOTE;
+    show(idleShown.has(id));
+    settle(box, idleShown.has(id));
+    const node = element('div');
+    node.append(opener, box);
+    return [node];
 }
 
 // The lines of what an event does: a line of chips each, with no name, as the icons tell
@@ -709,18 +771,21 @@ function creepNote(stat) {
 
 // What a press on a stat's gauge opens, or on a part of the affys' strip: what it is,
 // what there is to know about it (notes), what moves it, and what it moves, by the effects and by the
-// rules (ruledPushes). trend: what more of it means (toneOf).
+// rules (ruledPushes), and the policies that would move it too (idlePolicies). trend: what more of it
+// means (toneOf).
 function statDetails(ctx, id, { desc, notes, trend }) {
     const { stats, iggys } = pushesFrom(ctx, id);
+    const { movers, idle } = moversOf(ctx, id, trend);
     return [
         element('p', 'factsheet-details-label', ctx.marks(desc)),
         element('p', 'factsheet-details-change', notes),
         flow(
             keyName(ctx.game, ctx.blocKey, id).icon, ctx.bloc.values[id],
-            { pushes: moversOf(ctx, id, trend), into: true, label: 'Moved by' },
+            { pushes: movers, into: true, label: 'Moved by' },
             { pushes: [...stats, ...ruledPushes(ctx, id), ...iggyPushes(ctx, iggys, NOTICEABLE_PUSH)], label: 'Moves' },
             { sum: measureOf(ctx, id) }
-        )
+        ),
+        ...idlePolicies(ctx, id, idle)
     ];
 }
 
@@ -1037,12 +1102,13 @@ function eventsSection(ctx, openDetails) {
         const turns = Math.max(1, Math.round(left * item.lasts));
         const figure = element('span', 'factsheet-entry-figure');
         figure.append(countdown(turns));
-        const { icon } = keyName(ctx.game, ctx.blocKey, item.id);
+        const { icon, beside, title: whose } = looksOf(ctx, item.id);
         return entry(openDetails, {
             id: item.id,
             icon,
             name: item.name,
             title: 'What it is, and what it moves while it fades',
+            beside: beside ? [labelled(element('span', 'factsheet-beside', beside), whose)] : [],
             figure: labelled(figure, `What it does has faded in ${plural(turns, 'turn')}`),
             // A choice knows its dilemma (model.js); an event has its options, if it is one.
             of: item.event ? ctx.mark(item.event) : item.options.length ? 'Dilemma' : 'Event',
@@ -1064,6 +1130,11 @@ function eventsSection(ctx, openDetails) {
 
 // What the government can do to an iggy (world.js setStance), as its keys' labels.
 const STANCES = { bolster: 'Bolster', suppress: 'Suppress' };
+// The icons of the coalition, a lit banner, as each of its iggys has in its row; of being out of it, a
+// hollow one; and of the stances, their keys, lit.
+const COALITION_ICON = 'assets/interface/coalition.svg';
+const OUTSIDE_ICON = 'assets/interface/coalition-out.svg';
+const STANCE_ICONS = { bolster: 'assets/interface/bolster.svg', suppress: 'assets/interface/suppress.svg' };
 
 // A move on an iggy is what one of its keys makes (moveKey), as the bloc stands:
 //   isOn     whether what the key stands for is so
@@ -1195,9 +1266,10 @@ function iggyStanding(ctx, iggy, share) {
 // Where an iggy's approval is heading, in words.
 const approvalNote = heading => headingNote(heading, 'they are', `\u00a0${APPROVAL}`);
 
-// What a press on an iggy opens: who they are, how they stand, and what moves their approval.
+// What a press on an iggy opens: who they are, how they stand, what moves their approval, and the
+// policies that would move it too (idlePolicies).
 function iggyDetails(ctx, iggy, { approval, heading, mood, tier, risk, isInside, leaning }) {
-    const movers = moversOf(ctx, iggy.id);
+    const { movers, idle } = moversOf(ctx, iggy.id);
     return [
         element('p', 'factsheet-details-label', ctx.marks(iggy.desc)),
         element('p', 'factsheet-details-change', [
@@ -1212,7 +1284,8 @@ function iggyDetails(ctx, iggy, { approval, heading, mood, tier, risk, isInside,
             { pushes: movers.filter(item => item.push > 0), into: true, label: 'Raised by' },
             { pushes: movers.filter(item => item.push < 0), into: true, label: 'Lowered by' },
             { sum: measureOf(ctx, iggy.id) }
-        )
+        ),
+        ...idlePolicies(ctx, iggy.id, idle)
     ];
 }
 
@@ -1251,10 +1324,9 @@ function iggysPart(blocKey, view) {
     // (after), while the key that makes it is pointed at, with the parts in the same order,
     // and on the iggy's the share it would have, if that changes, in the color of the way it
     // goes. The title bar sums up how many may revolt, after the warning, and the share of all
-    // clout the coalition holds, after a lit banner, as those of the iggys in it; and while a
-    // key is pointed at, before that, the legitimacy and the popularity its move would leave,
-    // each, as that share, by its icon, then how far it would move, in the color of the way it
-    // goes.
+    // clout the coalition holds, by its icon; and while a key is pointed at, before that, the
+    // legitimacy and the popularity its move would leave, each, as that share, by its icon, then how
+    // far it would move, in the color of the way it goes.
     function showClout(after = ctx.bloc, aimed = null) {
         const { model, bloc } = ctx;
         const [now, then] = [bloc, after].map(state => cloutShares(state, model));
@@ -1288,10 +1360,8 @@ function iggysPart(blocKey, view) {
         const heldIn = (split, { government }) => government.reduce((sum, id) => sum + split.get(id), 0);
         const held = heldIn(then, after);
         const change = held - heldIn(now, bloc);
-        const coalition = element('span', `has-banner${aimed ? ` ${changeClass(change)}` : ''}`);
-        coalition.append(...iconText(`${percent(held)}\u00a0${CLOUT}${aimed ? ` ${points(change)}` : ''}`));
-        labelled(coalition, `The coalition: ${percent(held)} of all clout`);
-        const next = titleInfo([...sums, coalition]);
+        const coalition = `${iconMark(COALITION_ICON)}\u00a0${percent(held)}\u00a0${CLOUT}${aimed ? ` ${points(change)}` : ''}`;
+        const next = titleInfo([...sums, labelled(element('span', aimed ? changeClass(change) : '', coalition), `The coalition: ${percent(held)} of all clout`)]);
         info.replaceWith(next);
         info = next;
         if (parts.size) {
@@ -1553,14 +1623,14 @@ function enactKey(view, { id, name, law, hint, make, refused }) {
 
 // ----------------------------------------------------------------- statutes
 
-// What a claim to a statute moves, as a flow, round its icon: the stats it does good and harm,
+// What a claim to a statute moves, as a flow, round the statutes' icon: the stats it does good and harm,
 // and the iggy itself, which it pleases; and in the place of another (instead), if there is one,
 // less all that the other did, which leaves with it, so the one that loses the statute shows as
 // well. A regime in the place of another moves no stat of its own, but the policies it decrees,
 // each by the level it would bring it to, and the iggys by those too.
 function claimFlow(ctx, claim, instead = null) {
     const { model, bloc } = ctx;
-    const { icon } = keyName(ctx.game, ctx.blocKey, claim.id);
+    const icon = kindIcon('statute');
     const pushes = new Map();
     const add = (key, push) => pushes.set(key, (pushes.get(key) ?? 0) + push);
     [[claim, 1], [instead, -1]].forEach(([one, way]) => (model.outgoing.get(one?.id) ?? []).forEach(effect => add(effect.toKey, way * reachOf(effect))));
@@ -2280,9 +2350,10 @@ function eventSection(ctx) {
 // ----------------------------------------------------------------- the sheet
 
 // The sections made anew on every render, from a bloc's context. view: what the sheet
-// keeps across renders: what has its details open (openDetails), the policy or the statute
-// whose change was just enacted, for the next render alone (enacted), and the side of the
-// budget whose lines show alone, if one does (budgetSide).
+// keeps across renders: what has its details open (openDetails), what shows the policies not in
+// force under its flow (idleShown), the policy or the statute whose change was just enacted, for the
+// next render alone (enacted), and the side of the budget whose lines show alone, if one does
+// (budgetSide).
 const MADE = {
     event: ctx => eventSection(ctx),
     government: ctx => governmentSection(ctx),
@@ -2333,7 +2404,7 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     // sections of the bloc on show (LIVE_PARTS), by section, the ones folded away, and what
     // folds each (foldable), by its id. With it goes what shows a thing of another section (show).
     const view = {
-        openDetails: new Set(), enacted: null, budgetSide: null,
+        openDetails: new Set(), idleShown: new Set(), enacted: null, budgetSide: null,
         live: new Map(), folds: new Map(),
         folded: new Set(foldedKey ? (readStored(foldedKey) ?? '').split(',').filter(Boolean) : []),
         remember: () => { if (foldedKey) writeStored(foldedKey, [...view.folded].join(',')); },
@@ -2373,7 +2444,7 @@ export function renderFactsheet(host, dataKey, { sections = SECTIONS, controls =
     function contextNow() {
         const blocKey = blocKeyNow();
         return game && blocKey && (blocKey === game.world.blocKey || game.starts.has(blocKey))
-            ? blocContext(blocKey, game, { controls, isPreview, shows, opens })
+            ? blocContext(blocKey, game, { controls, isPreview, shows, opens, idleShown: view.idleShown })
             : null;
     }
 

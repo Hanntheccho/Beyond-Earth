@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+<!-- bolster.svg - The government bolsters an iggy (data/model/rules.json stances), in what moves its
+     approval (src/js/factsheet.js governmentPushes): the key that does it in the iggy's row, lit, with
+     its arrow up. The other stance has it down (suppress.svg). -->
+<path fill="#ffffff" fill-rule="evenodd" d="M8,8 H92 V92 H8 Z M50,22 L77,50 H60.8 V78 H39.2 V50 H23 Z"/>
+</svg>
+
