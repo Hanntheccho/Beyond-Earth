@@ -383,6 +383,193 @@
       ]
     },
     {
+      "id": "uniformThatFits",
+      "name": "A Uniform That Fits",
+      "desc": "The {military} have made you a field marshal, and sent round the uniform. It fits. In the left pocket is a list of things that a field marshal would sign.",
+      "chance": { "fromKey": "military", "formula": "0.15*max(0,x-0.6)" },
+      "options": [
+        {
+          "id": "signList",
+          "name": "Sign the List",
+          "desc": "Two new divisions, a road to the border, and a song for the schools.",
+          "money": -8,
+          "lasts": 36,
+          "effects": { "military": 0.03, "tension": 0.06, "displaced": -0.14, "syndicates": -0.12 }
+        },
+        {
+          "id": "returnUniform",
+          "name": "Send Back the Uniform",
+          "desc": "Cleaned and pressed, with the list still in the pocket.",
+          "default": true,
+          "lasts": 36,
+          "effects": { "military": -0.3, "order": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "noStrings",
+      "name": "No Strings Attached",
+      "desc": "{corporations} have given you a house by the sea, with no strings attached. The strings have come in a separate envelope.",
+      "chance": { "fromKey": "corporations", "formula": "0.15*max(0,x-0.6)" },
+      "options": [
+        {
+          "id": "openEnvelope",
+          "name": "Open the Envelope",
+          "desc": "A port with no customs, a harbour with no inspectors, and a terrace with a view of both.",
+          "lasts": 36,
+          "effects": { "corporations": 0.03, "corporatePower": 0.06, "syndicates": -0.14, "bureaucrats": -0.12 }
+        },
+        {
+          "id": "returnKeys",
+          "name": "Send Back the Keys",
+          "desc": "By ordinary post, and in front of the cameras.",
+          "default": true,
+          "lasts": 36,
+          "effects": { "corporations": -0.3, "economy": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "yourNephew",
+      "name": "Your Nephew",
+      "desc": "The {elites} have found a province for your nephew. They have met him, and think highly of him. All they ask is one each for theirs.",
+      "chance": { "fromKey": "elites", "formula": "0.15*max(0,x-0.6)" },
+      "options": [
+        {
+          "id": "provinceEach",
+          "name": "A Province Each",
+          "desc": "Yours has asked for the one with the casino.",
+          "lasts": 36,
+          "effects": { "elites": 0.03, "separatism": 0.06, "authority": -0.03, "bureaucrats": -0.18, "displaced": -0.1 }
+        },
+        {
+          "id": "sitExam",
+          "name": "Let Him Sit the Exam",
+          "desc": "Like everybody else. He has asked who everybody is.",
+          "default": true,
+          "lasts": 36,
+          "effects": { "elites": -0.26, "separatism": 0.01 }
+        }
+      ]
+    },
+    {
+      "id": "honoraryMember",
+      "name": "Honorary Member",
+      "desc": "{syndicates} have made you an honorary member, with a cap, a card and a vote. On Thursday they vote on abolishing Friday, and they are counting on you.",
+      "chance": { "fromKey": "syndicates", "formula": "0.15*max(0,x-0.6)" },
+      "options": [
+        {
+          "id": "voteForFriday",
+          "name": "Vote with Them",
+          "desc": "Friday goes, by a show of caps. Nobody is at work to write it down.",
+          "lasts": 36,
+          "effects": { "syndicates": 0.03, "economy": -0.04, "corporations": -0.16, "technocrats": -0.08 }
+        },
+        {
+          "id": "handBackCard",
+          "name": "Hand Back the Card",
+          "desc": "And the cap. They have kept the photograph, for the dartboard.",
+          "default": true,
+          "lasts": 36,
+          "effects": { "syndicates": -0.3, "order": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "holyInLifetime",
+      "name": "Holy in Your Lifetime",
+      "desc": "The {faithful} would like to declare you holy. It usually takes a miracle and a death. They are willing to begin with the holiday.",
+      "chance": { "fromKey": "faithful", "formula": "0.15*max(0,x-0.6)" },
+      "options": [
+        {
+          "id": "takeHoliday",
+          "name": "Take the Holiday",
+          "desc": "No work, no trade, and nothing with a plug on it, every year on your birthday.",
+          "lasts": 36,
+          "effects": { "faithful": 0.03, "divinity": 0.05, "economy": -0.02, "technocrats": -0.14, "corporations": -0.05 }
+        },
+        {
+          "id": "goToRaces",
+          "name": "Go to the Races",
+          "desc": "On a holy day, in a loud hat. You win.",
+          "default": true,
+          "lasts": 36,
+          "effects": { "faithful": -0.34, "authority": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "yourOwnMoon",
+      "name": "Your Own Moon",
+      "desc": "The {technocrats} have found a moon, and named it after you. It is a small one. To see it, they would need a telescope that costs as much as a hospital.",
+      "chance": { "fromKey": "technocrats", "formula": "0.15*max(0,x-0.6)" },
+      "options": [
+        {
+          "id": "buyTelescope",
+          "name": "Buy the Telescope",
+          "desc": "Your moon turns out to be a potato, more or less. The sick may look at it on Sundays.",
+          "money": -15,
+          "lasts": 36,
+          "effects": { "technocrats": 0.03, "welfare": -0.04, "displaced": -0.14, "faithful": -0.08 }
+        },
+        {
+          "id": "takeTheirWord",
+          "name": "Take Their Word for It",
+          "desc": "It is up there somewhere, going round. By the evening, it has another name.",
+          "default": true,
+          "lasts": 36,
+          "effects": { "technocrats": -0.3, "reconstruction": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "sparePortraits",
+      "name": "Spare Portraits",
+      "desc": "The {bureaucrats} have ordered your portrait for every office in the bloc, and there are nine hundred left over. They suggest nine hundred more offices.",
+      "chance": { "fromKey": "bureaucrats", "formula": "0.15*max(0,x-0.6)" },
+      "options": [
+        {
+          "id": "buildOffices",
+          "name": "Build the Offices",
+          "desc": "Each has a clerk, a lamp and you. Nobody has said what they are for.",
+          "money": -15,
+          "lasts": 36,
+          "effects": { "bureaucrats": 0.03, "economy": -0.03, "corporations": -0.12, "syndicates": -0.12 }
+        },
+        {
+          "id": "burnSpares",
+          "name": "Burn the Spares",
+          "desc": "In the courtyard, face down, with a form for each.",
+          "default": true,
+          "lasts": 36,
+          "effects": { "bureaucrats": -0.3, "authority": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "namedAfterYou",
+      "name": "Named after You",
+      "desc": "The {displaced} have named a town after you. It has a school, a bakery and a market on Tuesdays. It also has an owner, who would like his field back.",
+      "chance": { "fromKey": "displaced", "formula": "0.15*max(0,x-0.6)" },
+      "options": [
+        {
+          "id": "putOnMap",
+          "name": "Put It on the Map",
+          "desc": "The owner keeps the gate. It is a very good gate.",
+          "lasts": 36,
+          "effects": { "displaced": 0.03, "order": -0.02, "elites": -0.16, "corporations": -0.06 }
+        },
+        {
+          "id": "giveFieldBack",
+          "name": "Give Him Back His Field",
+          "desc": "The sign comes down first. The town has until Monday.",
+          "default": true,
+          "lasts": 36,
+          "effects": { "displaced": -0.34, "displacement": 0.03 }
+        }
+      ]
+    },
+    {
       "id": "missingRations",
       "name": "Missing Rations",
       "desc": "Half of the {reliefAid} that leaves the depots never reaches the camps, and the trail leads into the offices of the {bureaucrats}.",

@@ -117,6 +117,7 @@ Two automated players that only keep the budget in the black, in 64 games each, 
 
 - A player set on a regime gets it about as often as before, in 34 of 64 games against 37, so it is the easy way that got harder.
 - One that hardly watches its money pays the most for it: 55% of its games last ten years, against 78%, and 19% twenty, against 55%.
+- Eight favours came after that, each asked by an iggy that has grown fond of the government, so that being loved by all has a price. The player that never goes past a first step then lasts twenty years in 41% of 64 games, against 52%, but the one that uses whole sliders does as well as before, in 53% against 50%. One set on a regime hardly notices, with 32 of 64 games against 34.
 - A policy that angered its worst enemy from the first step on was tried too. It did less against the easy way, and more against a player set on a regime.
 
 ## How it plays

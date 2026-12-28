@@ -568,6 +568,46 @@
         "text": "The most incredible thing about miracles is that they happen.",
         "by": "G. K. Chesterton",
         "on": ["weepingStatue"]
+    },
+    {
+        "text": "Beware of all enterprises that require new clothes.",
+        "by": "Henry David Thoreau",
+        "on": ["uniformThatFits"]
+    },
+    {
+        "text": "I fear the Greeks, even when they bring gifts.",
+        "by": "Virgil",
+        "on": ["noStrings"]
+    },
+    {
+        "text": "Every time I fill a vacant place, I make a hundred malcontents and one ingrate.",
+        "by": "Louis XIV",
+        "on": ["yourNephew"]
+    },
+    {
+        "text": "I don't want to belong to any club that will accept people like me as a member.",
+        "by": "Groucho Marx",
+        "on": ["honoraryMember"]
+    },
+    {
+        "text": "Saint, n. A dead sinner revised and edited.",
+        "by": "Ambrose Bierce",
+        "on": ["holyInLifetime"]
+    },
+    {
+        "text": "We are all in the gutter, but some of us are looking at the stars.",
+        "by": "Oscar Wilde",
+        "on": ["yourOwnMoon"]
+    },
+    {
+        "text": "Officials make work for each other.",
+        "by": "C. Northcote Parkinson",
+        "on": ["sparePortraits"]
+    },
+    {
+        "text": "Property is theft!",
+        "by": "Pierre-Joseph Proudhon",
+        "on": ["namedAfterYou"]
     }
 ]
 
