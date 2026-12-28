@@ -205,7 +205,7 @@
       "name": "Heritage Schools",
       "category": "society",
       "affy": "purity",
-      "desc": "Every child taught the history and the ways of their forebears.",
+      "desc": "Every child taught the history and the ways of their forebears or, failing that, of ours.",
       "steps": ["Evening Classes", "Common Curriculum", "Sole Curriculum"],
       "level": 0,
       "capital": 6,

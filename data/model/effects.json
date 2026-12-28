@@ -110,6 +110,8 @@
     { "fromKey": "heritageSchools", "toKey": "purity", "formula": "0.25*x", "inertia": 12 },
     { "fromKey": "heritageSchools", "toKey": "synergy", "formula": "-0.12*x", "inertia": 12 },
     { "fromKey": "heritageSchools", "toKey": "authority", "formula": "0.04*x^0.6", "inertia": 36 },
+    { "fromKey": "heritageSchools", "toKey": "technocrats", "formula": "-0.25*x^2", "inertia": 2 },
+    { "fromKey": "heritageSchools", "toKey": "displaced", "formula": "-0.2*x^2", "inertia": 2 },
     { "fromKey": "biosphereRegeneration", "toKey": "biosphere", "formula": "0.3*x^0.6", "inertia": 24 },
     { "fromKey": "biosphereRegeneration", "toKey": "harmony", "formula": "0.25*x", "inertia": 12 },
     { "fromKey": "biosphereRegeneration", "toKey": "mastery", "formula": "-0.12*x", "inertia": 12 },

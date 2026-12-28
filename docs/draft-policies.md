@@ -73,7 +73,6 @@ Measured on 2026-12-28, for the fine-tuning: every bloc from its start, with eac
 | Relief Aid | +5.5 | -10 | +38 | +6.6 | -21.1 | +66 |
 | Faith Councils | +3.4 | -1.4 | +6 | +8.4 | -2.7 | +15 |
 | Resettlement | +3.9 | -6.9 | +22 | +3.7 | -16 | +45 |
-| Heritage Schools | +3.9 | -1.4 | +4 | +9.1 | -2.6 | +7 |
 | Reclamation Contracts | +4.6 | -7.2 | +18 | +8.2 | -15.4 | +24 |
 | Martial Law | +3.4 | -6.4 | +20 | -1.5 | -14.1 | +47 |
 | Member Charters | +4.6 | -3.9 | +15 | +5.3 | -8.5 | +21 |
@@ -81,6 +80,7 @@ Measured on 2026-12-28, for the fine-tuning: every bloc from its start, with eac
 | Embassies | +2.5 | -3.9 | +17 | +0.3 | -8.4 | +24 |
 | Border Forts | +4 | -7.3 | +17 | +0.5 | -18.5 | +17 |
 | Augmentation Grants | +2.4 | -4.6 | +3 | +6.5 | -8.5 | +8 |
+| Heritage Schools | +3.4 | -1.4 | +3 | +4.6 | -2.9 | +1 |
 | Common Treasury | +4 | -8.6 | +16 | +3.9 | -20.8 | +21 |
 | Elections | +2.6 | -2.2 | +6 | +2.7 | -6 | +12 |
 | Conscription | +3.4 | -6.5 | +11 | +0.2 | -15.6 | -1 |
@@ -97,7 +97,7 @@ Measured on 2026-12-28, for the fine-tuning: every bloc from its start, with eac
 
 - Member Charters were the one policy with no price in money, and so were in force in nearly every game. Now the members keep a share of the taxes. A player that weighs them goes past half in 27% of its games, against 59%.
 - Relief Aid brings the most by far, and still does. A higher price made the game harder and no less certain to have it, so its price stays, but its top step now costs the Economy a little and angers the Corporations more. A careful player went there in nine games of ten, and now does in one of four.
-- Heritage Schools and Faith Councils look cheap for what they bring. Their price is the zealots they grow.
+- Faith Councils look cheap for what they bring. Their price is the zealots they grow, which was not enough for Heritage Schools: they angered nobody by themselves, and were at 89% on average, after ten years, in the games of a player that uses whole sliders. Now the Technocrats mind them, and so do the Displaced, whose children are taught somebody else's forebears. The same player keeps them at 41%, and only one game in ten has them on their top step.
 - Scrubber Towers, Biosphere Regeneration and the Civil Service brought the least for their money. They now cost less, and the towers and the clerks do a little more.
 - Martial Law, Nationalisation, Land Reform and Rest Days pay only when taken far: their main good builds up along the slider, where that of the others levels off. Nobody used to take them to their top step, so nobody saw a Command Economy or a Fallow Year. Now it happens in about one game in ten, and in one in three for Land Reform.
 - The first step of every policy but the Income Tax makes the government more popular in nearly every bloc, and it brought more than half of the good for a third of the price. So the easiest way to play was a little of everything, see below. Now a price levels off along the slider as the good does, and the first step costs as much of it as it brings. The price in full is what it was, and so are the taxes.
@@ -118,6 +118,7 @@ Two automated players that only keep the budget in the black, in 64 games each, 
 - A player set on a regime gets it about as often as before, in 34 of 64 games against 37, so it is the easy way that got harder.
 - One that hardly watches its money pays the most for it: 55% of its games last ten years, against 78%, and 19% twenty, against 55%.
 - Eight favours came after that, each asked by an iggy that has grown fond of the government, so that being loved by all has a price. The player that never goes past a first step then lasts twenty years in 41% of 64 games, against 52%, but the one that uses whole sliders does as well as before, in 53% against 50%. One set on a regime hardly notices, with 32 of 64 games against 34.
+- Then Heritage Schools got their enemies. The player that never goes past a first step lasts twenty years in 34% of 64 games, against 41%, and the one that uses whole sliders in 47%, against 53%. One set on a regime gets it in 30 of 64, against 32: a little less at each of these changes, which could still be chance.
 - A policy that angered its worst enemy from the first step on was tried too. It did less against the easy way, and more against a player set on a regime.
 
 ## How it plays
