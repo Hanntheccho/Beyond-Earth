@@ -85,13 +85,13 @@ Measured on 2026-12-28, for the fine-tuning: every bloc from its start, with eac
 | Elections | +2.6 | -2.2 | +6 | +2.7 | -6 | +12 |
 | Conscription | +3.4 | -6.5 | +11 | +0.2 | -15.6 | -1 |
 | Customs Union | +2.2 | -3 | +11 | -1.4 | -7 | +9 |
-| Corporate Levy | +0.6 | +4.6 | +5 | -5.1 | +9.5 | -9 |
-| Rejuvenation Licences | +2 | +2.9 | +1 | -1.7 | +7.9 | -11 |
 | Biosphere Regeneration | +2 | -5.5 | +9 | +2.7 | -11.8 | +12 |
 | Civil Service | +1.5 | -4.9 | +10 | -2.2 | -10.4 | +11 |
 | Scrubber Towers | +2.1 | -6.4 | +9 | +1.8 | -12.8 | +17 |
 | Land Reform | +1.6 | -3.6 | +6 | -2.2 | -11 | +12 |
 | Rest Days | +2.2 | -3.5 | +3 | +0.9 | -9.2 | +2 |
+| Rejuvenation Licences | +0.7 | +2.8 | 0 | -1.7 | +7.9 | -11 |
+| Corporate Levy | -1 | +4.6 | +4 | -5.2 | +9.7 | -9 |
 | Nationalisation | +1.3 | -6.2 | +8 | +0.3 | -14.6 | +15 |
 | Income Tax | -0.9 | +6.5 | -1 | -7.6 | +15.2 | -19 |
 
@@ -100,26 +100,27 @@ Measured on 2026-12-28, for the fine-tuning: every bloc from its start, with eac
 - Faith Councils look cheap for what they bring. Their price is the zealots they grow, which was not enough for Heritage Schools: they angered nobody by themselves, and were at 89% on average, after ten years, in the games of a player that uses whole sliders. Now the Technocrats mind them, and so do the Displaced, whose children are taught somebody else's forebears. The same player keeps them at 41%, and only one game in ten has them on their top step.
 - Scrubber Towers, Biosphere Regeneration and the Civil Service brought the least for their money. They now cost less, and the towers and the clerks do a little more.
 - Martial Law, Nationalisation, Land Reform and Rest Days pay only when taken far: their main good builds up along the slider, where that of the others levels off. Nobody used to take them to their top step, so nobody saw a Command Economy or a Fallow Year. Now it happens in about one game in ten, and in one in three for Land Reform.
-- The first step of every policy but the Income Tax makes the government more popular in nearly every bloc, and it brought more than half of the good for a third of the price. So the easiest way to play was a little of everything, see below. Now a price levels off along the slider as the good does, and the first step costs as much of it as it brings. The price in full is what it was, and so are the taxes.
+- The first step of every policy but the two taxes makes the government more popular in nearly every bloc, and it brought more than half of the good for a third of the price. So the easiest way to play was a little of everything, see below. Now a price levels off along the slider as the good does, and the first step costs as much of it as it brings. The price in full is what it was, and so are the taxes.
 
 ### A little of everything
 
-Two automated players that only keep the budget in the black, in 64 games each, before and after the new prices and the affys' dilemmas:
+The easiest way to play, made harder in four steps on 2026-12-28. Two automated players only keep the budget in the black and take whatever helps, one of them never past a policy's first step, and a third is set on the regime nearest to it. Each number is from 64 games or 128.
 
-| | Before | Now |
-| --- | --- | --- |
-| Never past a policy's first step: lasts ten years | 92% | 94% |
-| Lasts twenty | 83% | 52% |
-| Any step: lasts ten years | 89% | 83% |
-| Lasts twenty | 83% | 50% |
-| Policies in force after twenty, of 24 | 19 and 21 | 14 and 15 |
-| Popularity after twenty | 70% and 79% | 56% and 66% |
+| | Before | Dearer first steps | Favours | Schools | Levy and licences |
+| --- | --- | --- | --- | --- | --- |
+| Only first steps: lasts ten years | 92% | 94% | 89% | 83% | 75% |
+| Lasts twenty | 83% | 52% | 41% | 34% | 28% |
+| Whole sliders: lasts ten years | 89% | 83% | 84% | 78% | 80% |
+| Lasts twenty | 83% | 50% | 53% | 47% | 31% |
+| Popularity after twenty, of both | 70% and 79% | 56% and 66% | 56% and 62% | 57% and 60% | 54% and 59% |
+| Set on a regime: gets it | 55% | 53% | 50% | 46% | 47% |
 
-- A player set on a regime gets it about as often as before, in 34 of 64 games against 37, so it is the easy way that got harder.
-- One that hardly watches its money pays the most for it: 55% of its games last ten years, against 78%, and 19% twenty, against 55%.
-- Eight favours came after that, each asked by an iggy that has grown fond of the government, so that being loved by all has a price. The player that never goes past a first step then lasts twenty years in 41% of 64 games, against 52%, but the one that uses whole sliders does as well as before, in 53% against 50%. One set on a regime hardly notices, with 32 of 64 games against 34.
-- Then Heritage Schools got their enemies. The player that never goes past a first step lasts twenty years in 34% of 64 games, against 41%, and the one that uses whole sliders in 47%, against 53%. One set on a regime gets it in 30 of 64, against 32: a little less at each of these changes, which could still be chance.
-- A policy that angered its worst enemy from the first step on was tried too. It did less against the easy way, and more against a player set on a regime.
+- Dearer first steps: a price levels off along the slider as the good does. After twenty years, the first two have 14 or 15 of the 24 policies in force, not 19 to 21.
+- Favours: a dilemma for each iggy that has grown fond of the government, so that being loved by all has a price.
+- Schools: the Technocrats and the Displaced mind Heritage Schools.
+- Levy and licences: the Corporate Levy and the Rejuvenation Licences bring in money in a straight line, but angered those who hate them only once taken far, so their first steps paid in money and in popularity at once, and nearly every easy game had both. Now the anger is a straight line too, felt from the first step.
+- A player set on a regime loses a little by it all, as it goes broke more often, but nothing by the last step. One that hardly watches its money loses the most: 38% of its games last ten years, against 78%.
+- Tried and left out: a policy that angers its worst enemy from the first step on, whichever it is, which did less against the easy way and more against a player set on a regime.
 
 ## How it plays
 
