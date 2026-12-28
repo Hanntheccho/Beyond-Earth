@@ -1,6 +1,6 @@
 # Draft: New policies
 
-These eight are in the game, and every name and number can still change. A ninth came later, Elections, with the regimes: it is in [their draft](draft-regimes.md#who-gets-a-vote). Two more, Embassies and Border Forts, came with Tension, and are in [its own](draft-tension.md). What each does exactly is in `data/model/policies.json` and `data/model/effects.json`, and their dilemmas are in `data/model/events.json`.
+These eight are in the game, and every name and number can still change. A ninth came later, Elections, with the regimes: it is in [their draft](draft-regimes.md#who-gets-a-vote). Two more, Embassies and Border Forts, came with Tension, and are in [its own](draft-tension.md), and the last two, War Bonds and Tariffs, for [the money](#money-and-who-pays-for-it). What each does exactly is in `data/model/policies.json` and `data/model/effects.json`, and their dilemmas are in `data/model/events.json`.
 
 ## Why these eight
 
@@ -41,14 +41,14 @@ Six policies are in force in a bloc whose lore says nothing about them: Relief A
 | Bloc | Also starts with | Goes without | From its lore |
 | --- | --- | --- | --- |
 | North American Union | Standing Contracts, Land Grants, Sea Walls, and half the usual Income Tax | | ARC rebuilds the coasts and runs what it rebuilds. Its Settlement Committee "has resettled two million refugees", and most Districts pay Central "nothing beyond lip service". |
-| Mediterranean Bloc | Single Currency, Secret Ballots, Watchtowers | Member Charters | Franco-Iberia has "nothing but contempt for the weakened nation-states" around it. |
+| Mediterranean Bloc | Single Currency, Secret Ballots, Watchtowers, Harbour Dues | Member Charters | Franco-Iberia has "nothing but contempt for the weakened nation-states" around it, and its hold on the sea's trade routes is "a cornerstone of its wealth". |
 | INTEGR | Ration Cards, Fair Share, Approved Lists, Field Offices, Road Money, Quiet Days | Reclamation Contracts | Green Austerity goes "from rationing to direct oversight of land use", in a "mutually supportive" economy. |
 | Pact of Hyderabad | Sovereign Members, Draft Lottery, Road Money, Fortified Lines | Reclamation Contracts | It is "closer to an extensive non-aggression pact than to a union", and "only Bharat's money and reinforcements" keep West Bengal's government alive. |
 | Pan-Asian Cooperative | Cheaper Tolls, Field Offices | Member Charters | It is "tied together by trade", and regional autonomy is what its two cliques are fighting over. |
 | Polystralia | New Towns, Approved Lists, and half the usual Relief Aid | Member Charters | Resettlement "shapes nearly everything" in Nusantara, aid budgets are shrinking, and the smaller partners "are not getting a fair go". |
 | Slavic Federation | Golden Shares, Road Money | Reclamation Contracts | The Balkans had "decades of prosperity under a single economic plan", Eurasia "sends out regular relief aid", and restoring Siberia is "an impossible task". |
-| Brasilia | Everyone Serves, Key Industries, Watchtowers, and half the usual Relief Aid | Reclamation Contracts, Member Charters | "The stifling dirigisme of the military regime", in a bloc that is fully mobilised. |
-| North Sea Alliance | Home Rule, Road Money, Envoys | Corporate Levy | Iceland "keeps a great deal of autonomy", and gives companies "a safe place to dodge taxes". England has "its benefactors in the Scottish Highlands". |
+| Brasilia | Everyone Serves, Key Industries, Watchtowers, Victory Stamps, and half the usual Relief Aid | Reclamation Contracts, Member Charters | "The stifling dirigisme of the military regime", in a bloc that is fully mobilised. |
+| North Sea Alliance | Home Rule, Road Money, Envoys, Harbour Dues | Corporate Levy | Iceland "keeps a great deal of autonomy", and gives companies "a safe place to dodge taxes". The Alliance "commands the North Sea and the polar trade routes beyond it". England has "its benefactors in the Scottish Highlands". |
 | People's African Union | Draft Lottery, Fair Share, Field Offices, Road Money | Reclamation Contracts, Member Charters | "The second-largest army in the world", boards that report to boards, railways, and a dream of "a united, centralized Africa". |
 | Andean Compact | Idle Fields, Standing Contracts, Home Rule | Civil Service | Its indigenous groups "hold the land", under "a modest central government", in "a confederation more than a state". It has no Conscription, as its generals complain. |
 | Central Asian Federation | Field Offices, Envoys | Reclamation Contracts | It has "thousands of statisticians", and "escaped most of the Great Mistake", so there is little to rebuild. Its people are "hard to mobilize". |
@@ -94,13 +94,15 @@ Measured on 2026-12-28, for the fine-tuning: every bloc from its start, with eac
 | Corporate Levy | -1 | +4.6 | +4 | -5.2 | +9.7 | -9 |
 | Nationalisation | +1.3 | -6.2 | +8 | +0.3 | -14.6 | +15 |
 | Income Tax | -0.9 | +6.5 | -1 | -7.6 | +15.2 | -19 |
+| Tariffs | -1.7 | +3.1 | -8 | -6.1 | +7 | -36 |
+| War Bonds | -1.8 | +2.5 | -8 | -6.2 | +6.7 | -32 |
 
 - Member Charters were the one policy with no price in money, and so were in force in nearly every game. Now the members keep a share of the taxes. A player that weighs them goes past half in 27% of its games, against 59%.
 - Relief Aid brings the most by far, and still does. A higher price made the game harder and no less certain to have it, so its price stays, but its top step now costs the Economy a little and angers the Corporations more. A careful player went there in nine games of ten, and now does in one of four.
 - Faith Councils look cheap for what they bring. Their price is the zealots they grow, which was not enough for Heritage Schools: they angered nobody by themselves, and were at 89% on average, after ten years, in the games of a player that uses whole sliders. Now the Technocrats mind them, and so do the Displaced, whose children are taught somebody else's forebears. The same player keeps them at 41%, and only one game in ten has them on their top step.
 - Scrubber Towers, Biosphere Regeneration and the Civil Service brought the least for their money. They now cost less, and the towers and the clerks do a little more.
 - Martial Law, Nationalisation, Land Reform and Rest Days pay only when taken far: their main good builds up along the slider, where that of the others levels off. Nobody used to take them to their top step, so nobody saw a Command Economy or a Fallow Year. Now it happens in about one game in ten, and in one in three for Land Reform.
-- The first step of every policy but the two taxes makes the government more popular in nearly every bloc, and it brought more than half of the good for a third of the price. So the easiest way to play was a little of everything, see below. Now a price levels off along the slider as the good does, and the first step costs as much of it as it brings. The price in full is what it was, and so are the taxes.
+- The first step of every policy but the two taxes, Tariffs and War Bonds makes the government more popular in nearly every bloc, and it brought more than half of the good for a third of the price. So the easiest way to play was a little of everything, see below. Now a price levels off along the slider as the good does, and the first step costs as much of it as it brings. The price in full is what it was, and so are the taxes.
 
 ### A little of everything
 
@@ -121,6 +123,24 @@ The easiest way to play, made harder in four steps on 2026-12-28. Two automated 
 - Levy and licences: the Corporate Levy and the Rejuvenation Licences bring in money in a straight line, but angered those who hate them only once taken far, so their first steps paid in money and in popularity at once, and nearly every easy game had both. Now the anger is a straight line too, felt from the first step.
 - A player set on a regime loses a little by it all, as it goes broke more often, but nothing by the last step. One that hardly watches its money loses the most: 38% of its games last ten years, against 78%.
 - Tried and left out: a policy that angers its worst enemy from the first step on, whichever it is, which did less against the easy way and more against a player set on a regime.
+
+## Money, and who pays for it
+
+On 2026-12-28, the user found that there was too little to raise money with. At the start of a game, over the sixteen blocs, a new policy passes 78% of the time, but a step more of the Corporate Levy 54%, of the Rejuvenation Licences 51% and of the Income Tax 16%, and those were the only sources. In half of the blocs, none of the three was likely to pass (70% or more).
+
+So there are two more, each with one iggy to like it, where the others had nobody or the wrong one:
+
+| | War Bonds | Tariffs |
+| --- | --- | --- |
+| Its steps | Victory Stamps, Office Collections, Forced Loans | Harbour Dues, Import Duties, Closed Markets |
+| Liked by | Armed Forces | Regional Elites |
+| Paid for by | Syndicates, Displaced, a little by the Bureaucrats | Corporations, Technocrats |
+| Harm | Tension up, Welfare down | Tension up, Welfare and Economy down |
+| Its dilemma | After the Victory: they fall due after the next victory, and there has been no war. | Three Hundred Funerals: heavy coffins cross the border, and nobody has died. |
+| Starts in | Brasilia | the Mediterranean Bloc and the North Sea Alliance |
+
+- 13 blocs now have a source that is likely to pass, against 8, and all sixteen do with the right stances. In the Union, War Bonds have 43% as it stands, and 78% with stances.
+- They are the dearest money there is, for when nothing else passes: they please little, and all they do is minded from the first step. The first try pleased as other policies do, and brought the easy way back at once, from 28% to 83% of its games lasting twenty years. As they are, it stays at 28%, and at 34% for a player that uses whole sliders, against 31%.
 
 ## How it plays
 

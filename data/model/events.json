@@ -1417,6 +1417,61 @@
       ]
     },
     {
+      "id": "afterVictory",
+      "name": "After the Victory",
+      "desc": "The first of the {warBonds} are due, payable after the next victory. There has been no war to win. The {military} have kindly offered to find one.",
+      "chance": { "fromKey": "warBonds", "formula": "0.15*max(0,x-0.35)" },
+      "options": [
+        {
+          "id": "declareVictory",
+          "name": "Declare a Victory",
+          "desc": "Over whom is still being discussed. The parade has been booked.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "military": 0.06, "tension": 0.06, "authority": -0.03, "technocrats": -0.06 }
+        },
+        {
+          "id": "payBonds",
+          "name": "Pay Them Back",
+          "desc": "In full, with interest, and a little early, to see the look on their faces.",
+          "money": -20,
+          "lasts": 24,
+          "effects": { "syndicates": 0.06, "displaced": 0.05, "military": -0.08 }
+        },
+        {
+          "id": "newBonds",
+          "name": "Pay with New Ones",
+          "desc": "The new ones have a nicer picture, and fall due under somebody else.",
+          "lasts": 36,
+          "effects": { "economy": -0.03, "syndicates": -0.12, "bureaucrats": -0.06 }
+        }
+      ]
+    },
+    {
+      "id": "borderFunerals",
+      "name": "Three Hundred Funerals",
+      "desc": "Since the {tariffs} came in, there have been three hundred funerals at the border. The coffins are heavy, the widows are cheerful, and nobody has died.",
+      "chance": { "fromKey": "tariffs", "formula": "0.15*max(0,x-0.35)" },
+      "options": [
+        {
+          "id": "openCoffins",
+          "name": "Open the Coffins",
+          "desc": "Coffee, mostly. In the last one, a gentleman, and his family is suing.",
+          "money": 4,
+          "lasts": 24,
+          "effects": { "elites": 0.05, "faithful": -0.12, "corporations": -0.06, "order": -0.02 }
+        },
+        {
+          "id": "sendWreath",
+          "name": "Send a Wreath",
+          "desc": "With the government's deepest sympathy. The next morning, there are six hundred.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "corporations": 0.05, "elites": -0.1, "syndicates": -0.04, "authority": -0.03 }
+        }
+      ]
+    },
+    {
       "id": "ownTreaty",
       "name": "A Treaty of Their Own",
       "desc": "One of the bloc's members has signed a treaty with a foreign power by itself. The {elites} point to the {memberCharters}, and to a clause that nobody in the capital remembers reading.",

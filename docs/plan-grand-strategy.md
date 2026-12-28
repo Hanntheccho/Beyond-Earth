@@ -72,6 +72,7 @@ Politics by regime: a rule of its own for each; elections wherever they are brou
 26. The price of being loved. Done (`events.json`): eight more dilemmas, one for each iggy, the likelier the fonder it has grown of the government. Each is a compliment with a request behind it: a field marshal's uniform with a list in the pocket, a house by the sea whose strings come in a separate envelope, a province for your nephew and one each for theirs, a card and a vote on abolishing Friday, a holy day of your own, a moon with your name that takes a telescope to see, nine hundred portraits in search of an office, and a town named after you on somebody else's field. To grant it hurts two others and a stat for three years, and to refuse it hurts whoever asked, much more than any other answer in the game. They hardly touch a government that few are fond of, or one that is after a regime.
 27. Enemies for Heritage Schools. Done (`effects.json`): they were the one cheap policy that angered nobody by itself, so a simple player had them on their top step in four games of five. Now the Technocrats and the Displaced mind them, the more the further they go, and the same player stops halfway, or does without.
 28. Money that is minded. Done (`effects.json`): the Corporate Levy and the Rejuvenation Licences brought in money and pleased more than they angered on their first step, so nearly every easy game had both. Now those who hate them mind from the first step on, as fast as the money comes in. With this and the three before it, the easiest way to play lasts twenty years in three games of ten rather than eight, while a player set on a regime gets it in 47% of games, against 55%.
+29. War Bonds and Tariffs. Done (`docs/draft-policies.md`, Money, and who pays for it): there were three sources of income, and in half of the blocs none of them was likely to pass a vote. The Armed Forces like the first of these two and the Regional Elites the second, others pay for them, and both raise Tension, so there is a source for nearly every coalition, at a price. Each has a dilemma: bonds that fall due after a victory nobody has won, and three hundred funerals at the border with nobody dead. They leave the easiest way to play as hard as it was.
 
 ## Rules
 
@@ -84,4 +85,5 @@ Politics by regime: a rule of its own for each; elections wherever they are brou
 
 - The win condition: lasting until a given date, a goal per bloc (reunifying the Union for the NAU), the regime the player set out to build, now that a law can bring one in, or something else.
 - How the market feeds the game: which feed values drive which stats.
+- How a law is voted: one roll at the end, as now, or steps and setbacks on the way, as in Victoria 3 (`docs/draft-votes.md`).
 

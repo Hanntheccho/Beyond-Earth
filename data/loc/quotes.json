@@ -608,6 +608,16 @@
         "text": "Property is theft!",
         "by": "Pierre-Joseph Proudhon",
         "on": ["namedAfterYou"]
+    },
+    {
+        "text": "Another such victory, and we are undone.",
+        "by": "Pyrrhus of Epirus",
+        "on": ["afterVictory"]
+    },
+    {
+        "text": "When goods do not cross borders, soldiers will.",
+        "by": "Frédéric Bastiat, attributed",
+        "on": ["borderFunerals"]
     }
 ]
 

@@ -124,6 +124,30 @@
       "scale": "output"
     },
     {
+      "id": "warBonds",
+      "name": "War Bonds",
+      "category": "economy",
+      "desc": "Money lent to the {military} by everybody else, to be paid back after the next victory.",
+      "steps": ["Victory Stamps", "Office Collections", "Forced Loans"],
+      "level": 0,
+      "capital": 10,
+      "turns": 4,
+      "cost": "-8*x",
+      "scale": "output"
+    },
+    {
+      "id": "tariffs",
+      "name": "Tariffs",
+      "category": "economy",
+      "desc": "A toll on all that comes over the border. The neighbours pay it, say the {elites}, who keep the gates.",
+      "steps": ["Harbour Dues", "Import Duties", "Closed Markets"],
+      "level": 0,
+      "capital": 10,
+      "turns": 4,
+      "cost": "-9*x",
+      "scale": "output"
+    },
+    {
       "id": "elections",
       "name": "Elections",
       "category": "government",

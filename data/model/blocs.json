@@ -52,7 +52,7 @@
         "authority": 0.55, "welfare": 0.3, "order": 0.5, "tension": 0.62,
         "purity": 0.32, "mastery": 0.13, "harmony": 0.11, "synergy": 0.08, "divinity": 0.07, "supremacy": 0.03
       },
-      "policies": { "martialLaw": 0.7, "conscription": 0.8, "borderForts": 0.3, "reliefAid": 0.1, "reclamationContracts": 0, "nationalisation": 0.5, "memberCharters": 0 },
+      "policies": { "martialLaw": 0.7, "conscription": 0.8, "borderForts": 0.3, "reliefAid": 0.1, "reclamationContracts": 0, "nationalisation": 0.5, "warBonds": 0.3, "memberCharters": 0 },
       "statutes": { "radio": "pressReleases" },
       "names": {
         "military": "High Command",
@@ -142,7 +142,7 @@
         "corporatePower": 0.5, "welfare": 0.5, "tension": 0.3,
         "mastery": 0.3, "supremacy": 0.13, "harmony": 0.12, "purity": 0.09, "divinity": 0.04, "synergy": 0.03
       },
-      "policies": { "corporateLevy": 0, "embassies": 0.5, "memberCharters": 0.5, "commonTreasury": 0.3 },
+      "policies": { "corporateLevy": 0, "tariffs": 0.3, "embassies": 0.5, "memberCharters": 0.5, "commonTreasury": 0.3 },
       "names": {
         "military": "Alliance Fleet",
         "corporations": "North Sea Construction",
@@ -172,7 +172,7 @@
         "welfare": 0.5, "displacement": 0.45, "tension": 0.5,
         "purity": 0.29, "divinity": 0.17, "supremacy": 0.12, "mastery": 0.07, "harmony": 0.06, "synergy": 0.03
       },
-      "policies": { "borderForts": 0.3, "customsUnion": 0.8, "elections": 1, "memberCharters": 0 },
+      "policies": { "borderForts": 0.3, "customsUnion": 0.8, "tariffs": 0.3, "elections": 1, "memberCharters": 0 },
       "names": {
         "military": "Union Legions",
         "corporations": "Padanian Firms",
