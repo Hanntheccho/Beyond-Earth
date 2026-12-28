@@ -538,6 +538,36 @@
         "text": "An ambassador is an honest man, sent to lie abroad for the good of his country.",
         "by": "Sir Henry Wotton",
         "on": ["humsABit"]
+    },
+    {
+        "text": "He that has no fools, knaves, nor beggars in his family was begot by a flash of lightning.",
+        "by": "Thomas Fuller",
+        "on": ["somebodysGrandmother"]
+    },
+    {
+        "text": "Fear not, till Birnam wood do come to Dunsinane.",
+        "by": "William Shakespeare",
+        "on": ["newForest"]
+    },
+    {
+        "text": "To no one will we sell, to no one deny or delay right or justice.",
+        "by": "Magna Carta",
+        "on": ["newJudge"]
+    },
+    {
+        "text": "Many hands make light work.",
+        "by": "John Heywood",
+        "on": ["thirdHand"]
+    },
+    {
+        "text": "Stand a little out of my sun.",
+        "by": "Diogenes, to Alexander the Great",
+        "on": ["morningSun"]
+    },
+    {
+        "text": "The most incredible thing about miracles is that they happen.",
+        "by": "G. K. Chesterton",
+        "on": ["weepingStatue"]
     }
 ]
 

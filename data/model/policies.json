@@ -9,7 +9,7 @@
       "level": 0,
       "capital": 8,
       "turns": 1,
-      "cost": "14*x"
+      "cost": "14*x^0.6"
     },
     {
       "id": "conscription",
@@ -20,7 +20,7 @@
       "level": 0,
       "capital": 8,
       "turns": 2,
-      "cost": "12*x"
+      "cost": "12*x^0.6"
     },
     {
       "id": "borderForts",
@@ -31,7 +31,7 @@
       "level": 0,
       "capital": 8,
       "turns": 5,
-      "cost": "15*x"
+      "cost": "15*x^0.6"
     },
     {
       "id": "reliefAid",
@@ -42,7 +42,7 @@
       "level": 0.2,
       "capital": 6,
       "turns": 2,
-      "cost": "20*x"
+      "cost": "20*x^0.6"
     },
     {
       "id": "resettlement",
@@ -53,7 +53,7 @@
       "level": 0,
       "capital": 8,
       "turns": 4,
-      "cost": "14*x"
+      "cost": "14*x^0.6"
     },
     {
       "id": "landReform",
@@ -64,7 +64,7 @@
       "level": 0,
       "capital": 12,
       "turns": 6,
-      "cost": "6*x"
+      "cost": "6*x^0.6"
     },
     {
       "id": "reclamationContracts",
@@ -75,7 +75,7 @@
       "level": 0.3,
       "capital": 6,
       "turns": 3,
-      "cost": "16*x"
+      "cost": "16*x^0.6"
     },
     {
       "id": "nationalisation",
@@ -86,7 +86,7 @@
       "level": 0,
       "capital": 12,
       "turns": 6,
-      "cost": "12*x"
+      "cost": "12*x^0.6"
     },
     {
       "id": "customsUnion",
@@ -97,7 +97,7 @@
       "level": 0,
       "capital": 10,
       "turns": 6,
-      "cost": "8*x"
+      "cost": "8*x^0.6"
     },
     {
       "id": "corporateLevy",
@@ -132,7 +132,7 @@
       "level": 0,
       "capital": 12,
       "turns": 6,
-      "cost": "4*x"
+      "cost": "4*x^0.6"
     },
     {
       "id": "civilService",
@@ -143,7 +143,7 @@
       "level": 0.2,
       "capital": 8,
       "turns": 4,
-      "cost": "11*x"
+      "cost": "11*x^0.6"
     },
     {
       "id": "embassies",
@@ -154,7 +154,7 @@
       "level": 0,
       "capital": 8,
       "turns": 3,
-      "cost": "9*x"
+      "cost": "9*x^0.6"
     },
     {
       "id": "memberCharters",
@@ -165,7 +165,7 @@
       "level": 0.2,
       "capital": 12,
       "turns": 6,
-      "cost": "10*x"
+      "cost": "10*x^0.6"
     },
     {
       "id": "commonTreasury",
@@ -176,7 +176,7 @@
       "level": 0,
       "capital": 8,
       "turns": 4,
-      "cost": "18*x"
+      "cost": "18*x^0.6"
     },
     {
       "id": "restDays",
@@ -187,7 +187,7 @@
       "level": 0,
       "capital": 6,
       "turns": 2,
-      "cost": "6*x"
+      "cost": "6*x^0.6"
     },
     {
       "id": "scrubberTowers",
@@ -198,7 +198,7 @@
       "level": 0,
       "capital": 8,
       "turns": 6,
-      "cost": "12*x"
+      "cost": "12*x^0.6"
     },
     {
       "id": "heritageSchools",
@@ -210,7 +210,7 @@
       "level": 0,
       "capital": 6,
       "turns": 6,
-      "cost": "4*x"
+      "cost": "4*x^0.6"
     },
     {
       "id": "biosphereRegeneration",
@@ -222,7 +222,7 @@
       "level": 0,
       "capital": 8,
       "turns": 6,
-      "cost": "10*x"
+      "cost": "10*x^0.6"
     },
     {
       "id": "augmentationGrants",
@@ -234,7 +234,7 @@
       "level": 0,
       "capital": 6,
       "turns": 4,
-      "cost": "10*x"
+      "cost": "10*x^0.6"
     },
     {
       "id": "rejuvenationLicences",
@@ -258,7 +258,7 @@
       "level": 0,
       "capital": 8,
       "turns": 6,
-      "cost": "14*x"
+      "cost": "14*x^0.6"
     },
     {
       "id": "faithCouncils",
@@ -270,7 +270,7 @@
       "level": 0,
       "capital": 6,
       "turns": 3,
-      "cost": "3*x"
+      "cost": "3*x^0.6"
     }
   ]
 }

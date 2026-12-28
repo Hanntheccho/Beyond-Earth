@@ -1974,10 +1974,10 @@ async function checkModel() {
         if (kinds.get(iggy?.id) !== 'iggy' || eventKeys.has(iggy.id)) return;
         warn('model', `iggy "${iggy.id}" has no event of its own (one whose chance or when reads its approval), so it says nothing before it revolts`);
     });
-    // And every stat, but for the affys, whose zealots have theirs below, so that what the
-    // government does to it is felt in what happens to the bloc.
+    // And every stat, so that what the government does to it is felt in what happens to the
+    // bloc, and the affys among them, so that each is heard before its zealots come out.
     stats.forEach(stat => {
-        if (kinds.get(stat?.id) !== 'stat' || isAffy(stat.id) || eventKeys.has(stat.id)) return;
+        if (kinds.get(stat?.id) !== 'stat' || eventKeys.has(stat.id)) return;
         warn('model', `stat "${stat.id}" has no event of its own (one whose chance or when reads it), so nothing happens to the bloc for it`);
     });
     // Every statute has a dilemma with an option for whoever holds it, so that who does

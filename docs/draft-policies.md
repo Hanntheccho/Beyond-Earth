@@ -66,41 +66,58 @@ Tried with an automated player that only wants to stay in power, in six games of
 
 ## What each brings for its price
 
-Measured on 2026-12-27, for the fine-tuning: every bloc from its start, with each policy at a level and without it, three years on, with nobody playing and no events. Popularity and the ten stats together are in points, on average over the sixteen blocs, and money in units a turn, of which a bloc's output is a hundred.
+Measured on 2026-12-28, for the fine-tuning: every bloc from its start, with each policy at a level and without it, three years on, with nobody playing and no events. Popularity and the ten stats together are in points, on average over the sixteen blocs, and money in units a turn, of which a bloc's output is a hundred.
 
 | Policy | First step: popularity | Money | Ten stats | In full: popularity | Money | Ten stats |
 | --- | --- | --- | --- | --- | --- | --- |
-| Relief Aid | +5.5 | -6.6 | +38 | +5.5 | -24.4 | +64 |
-| Faith Councils | +3.4 | -0.9 | +6 | +8.4 | -2.8 | +15 |
-| Resettlement | +3.9 | -4.5 | +22 | +3.8 | -16.1 | +45 |
-| Heritage Schools | +3.9 | -0.9 | +4 | +9.1 | -3 | +7 |
-| Reclamation Contracts | +4.6 | -4.7 | +18 | +8.1 | -16.6 | +24 |
-| Martial Law | +3.4 | -4.2 | +20 | -1.6 | -14.8 | +47 |
-| Member Charters | +4.6 | -2.6 | +15 | +5.3 | -9 | +21 |
-| Terraforming | +4.3 | -4.7 | +11 | +9.2 | -15.4 | +14 |
-| Border Forts | +4 | -4.8 | +17 | +0.5 | -18.4 | +16 |
-| Embassies | +2.5 | -2.6 | +17 | +0.3 | -8.6 | +24 |
-| Common Treasury | +4 | -5.6 | +16 | +3.7 | -21.9 | +20 |
-| Augmentation Grants | +2.4 | -3 | +3 | +6.5 | -9 | +8 |
-| Conscription | +3.4 | -4.3 | +11 | +0.3 | -14.7 | -1 |
-| Elections | +2.6 | -1.5 | +6 | +2.7 | -5.4 | +12 |
-| Customs Union | +2.2 | -1.9 | +11 | -1.4 | -7.3 | +9 |
-| Corporate Levy | +0.6 | +4.7 | +5 | -5.1 | +10.6 | -9 |
-| Rejuvenation Licences | +2 | +2.8 | +1 | -1.7 | +7.9 | -11 |
-| Biosphere Regeneration | +2 | -3.6 | +9 | +2.7 | -11.3 | +12 |
-| Scrubber Towers | +2.1 | -4.2 | +9 | +1.8 | -13 | +17 |
-| Civil Service | +1.5 | -3.2 | +10 | -2.2 | -10.6 | +11 |
-| Land Reform | +1.6 | -2.4 | +6 | -2 | -9 | +13 |
-| Rest Days | +2.2 | -2.3 | +3 | +0.9 | -8.1 | +2 |
-| Nationalisation | +1.3 | -4 | +8 | +0.3 | -14.1 | +15 |
-| Income Tax | -0.9 | +6.6 | -1 | -7.6 | +16.3 | -19 |
+| Relief Aid | +5.5 | -10 | +38 | +6.6 | -21.1 | +66 |
+| Faith Councils | +3.4 | -1.4 | +6 | +8.4 | -2.7 | +15 |
+| Resettlement | +3.9 | -6.9 | +22 | +3.7 | -16 | +45 |
+| Heritage Schools | +3.9 | -1.4 | +4 | +9.1 | -2.6 | +7 |
+| Reclamation Contracts | +4.6 | -7.2 | +18 | +8.2 | -15.4 | +24 |
+| Martial Law | +3.4 | -6.4 | +20 | -1.5 | -14.1 | +47 |
+| Member Charters | +4.6 | -3.9 | +15 | +5.3 | -8.5 | +21 |
+| Terraforming | +4.3 | -7.2 | +11 | +9.2 | -15 | +14 |
+| Embassies | +2.5 | -3.9 | +17 | +0.3 | -8.4 | +24 |
+| Border Forts | +4 | -7.3 | +17 | +0.5 | -18.5 | +17 |
+| Augmentation Grants | +2.4 | -4.6 | +3 | +6.5 | -8.5 | +8 |
+| Common Treasury | +4 | -8.6 | +16 | +3.9 | -20.8 | +21 |
+| Elections | +2.6 | -2.2 | +6 | +2.7 | -6 | +12 |
+| Conscription | +3.4 | -6.5 | +11 | +0.2 | -15.6 | -1 |
+| Customs Union | +2.2 | -3 | +11 | -1.4 | -7 | +9 |
+| Corporate Levy | +0.6 | +4.6 | +5 | -5.1 | +9.5 | -9 |
+| Rejuvenation Licences | +2 | +2.9 | +1 | -1.7 | +7.9 | -11 |
+| Biosphere Regeneration | +2 | -5.5 | +9 | +2.7 | -11.8 | +12 |
+| Civil Service | +1.5 | -4.9 | +10 | -2.2 | -10.4 | +11 |
+| Scrubber Towers | +2.1 | -6.4 | +9 | +1.8 | -12.8 | +17 |
+| Land Reform | +1.6 | -3.6 | +6 | -2.2 | -11 | +12 |
+| Rest Days | +2.2 | -3.5 | +3 | +0.9 | -9.2 | +2 |
+| Nationalisation | +1.3 | -6.2 | +8 | +0.3 | -14.6 | +15 |
+| Income Tax | -0.9 | +6.5 | -1 | -7.6 | +15.2 | -19 |
 
 - Member Charters were the one policy with no price in money, and so were in force in nearly every game. Now the members keep a share of the taxes. A player that weighs them goes past half in 27% of its games, against 59%.
 - Relief Aid brings the most by far, and still does. A higher price made the game harder and no less certain to have it, so its price stays, but its top step now costs the Economy a little and angers the Corporations more. A careful player went there in nine games of ten, and now does in one of four.
 - Heritage Schools and Faith Councils look cheap for what they bring. Their price is the zealots they grow.
 - Scrubber Towers, Biosphere Regeneration and the Civil Service brought the least for their money. They now cost less, and the towers and the clerks do a little more.
 - Martial Law, Nationalisation, Land Reform and Rest Days pay only when taken far: their main good builds up along the slider, where that of the others levels off. Nobody used to take them to their top step, so nobody saw a Command Economy or a Fallow Year. Now it happens in about one game in ten, and in one in three for Land Reform.
-- The first step of every policy but the Income Tax makes the government more popular in nearly every bloc. So money is all that holds a player back from having a little of everything, about 17 of the 24 at the end of a game. A price for having one at all, however low its level, was tried: it bankrupted the player, who dropped none for it. An upkeep in political capital for each, as the stances have, might do it, but that is for the engine.
+- The first step of every policy but the Income Tax makes the government more popular in nearly every bloc, and it brought more than half of the good for a third of the price. So the easiest way to play was a little of everything, see below. Now a price levels off along the slider as the good does, and the first step costs as much of it as it brings. The price in full is what it was, and so are the taxes.
+
+### A little of everything
+
+Two automated players that only keep the budget in the black, in 64 games each, before and after the new prices and the affys' dilemmas:
+
+| | Before | Now |
+| --- | --- | --- |
+| Never past a policy's first step: lasts ten years | 92% | 94% |
+| Lasts twenty | 83% | 52% |
+| Any step: lasts ten years | 89% | 83% |
+| Lasts twenty | 83% | 50% |
+| Policies in force after twenty, of 24 | 19 and 21 | 14 and 15 |
+| Popularity after twenty | 70% and 79% | 56% and 66% |
+
+- A player set on a regime gets it about as often as before, in 34 of 64 games against 37, so it is the easy way that got harder.
+- One that hardly watches its money pays the most for it: 55% of its games last ten years, against 78%, and 19% twenty, against 55%.
+- A policy that angered its worst enemy from the first step on was tried too. It did less against the easy way, and more against a player set on a regime.
 
 ## How it plays
 

@@ -1631,6 +1631,145 @@
       ]
     },
     {
+      "id": "somebodysGrandmother",
+      "name": "Somebody's Grandmother",
+      "desc": "The {purity} have traced your family back seven generations, and sent the papers a copy. Six of them are in order.",
+      "chance": { "fromKey": "purity", "formula": "0.12*max(0,x-0.05)" },
+      "options": [
+        {
+          "id": "denyGrandmother",
+          "name": "Deny Your Grandmother",
+          "desc": "A clerical error, says the palace. She must have been somebody else's.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "purity": 0.08, "military": 0.06, "elites": 0.05, "displaced": -0.12, "technocrats": -0.08, "authority": -0.02 }
+        },
+        {
+          "id": "hangPortrait",
+          "name": "Hang Her Portrait",
+          "desc": "In the great hall, by the door, where every delegation has to walk past her.",
+          "lasts": 24,
+          "effects": { "purity": -0.05, "displaced": 0.06, "military": -0.12, "elites": -0.1, "faithful": -0.05 }
+        }
+      ]
+    },
+    {
+      "id": "newForest",
+      "name": "The New Forest",
+      "desc": "Overnight, the {harmony} have planted six thousand trees on the road into the capital. Each has a little sign with its name on it, and nothing has got through since.",
+      "chance": { "fromKey": "harmony", "formula": "0.12*max(0,x-0.05)" },
+      "options": [
+        {
+          "id": "lorriesRound",
+          "name": "Send the Lorries Round",
+          "desc": "By the old road, which takes a day longer. The trees are doing well.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "harmony": 0.08, "displaced": 0.06, "technocrats": 0.06, "corporations": -0.12, "syndicates": -0.06, "economy": -0.01 }
+        },
+        {
+          "id": "fellTrees",
+          "name": "Fell Them",
+          "desc": "Six thousand stumps by noon. The papers print every name.",
+          "lasts": 24,
+          "effects": { "harmony": -0.05, "corporations": 0.05, "displaced": -0.14, "technocrats": -0.12, "order": -0.03 }
+        }
+      ]
+    },
+    {
+      "id": "newJudge",
+      "name": "The New Judge",
+      "desc": "The {supremacy} have lent a court a machine for a judge. It has cleared fourteen years of cases in an afternoon, and was right about most of them.",
+      "chance": { "fromKey": "supremacy", "formula": "0.12*max(0,x-0.05)" },
+      "options": [
+        {
+          "id": "giveRobe",
+          "name": "Give It the Robe",
+          "desc": "And the next court, and the one above. It has no use for a robe, but people stand up for one.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "supremacy": 0.08, "technocrats": 0.08, "corporations": 0.04, "faithful": -0.14, "elites": -0.08, "displaced": -0.05 }
+        },
+        {
+          "id": "hearAgain",
+          "name": "Hear Them All Again",
+          "desc": "Fourteen years of cases, by hand. The clerks have begun with the letter A.",
+          "lasts": 24,
+          "effects": { "supremacy": -0.05, "faithful": 0.06, "technocrats": -0.14, "bureaucrats": -0.08, "corporations": -0.04, "order": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "thirdHand",
+      "name": "The Third Hand",
+      "desc": "The {synergy} at the post office have each grown a third hand, and sort the mail in half the time. The other sorters are on strike, with both of theirs in their pockets.",
+      "chance": { "fromKey": "synergy", "formula": "0.12*max(0,x-0.05)" },
+      "options": [
+        {
+          "id": "payByHand",
+          "name": "Pay by the Hand",
+          "desc": "Three hands, three wages. There is already a queue at the clinic.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "synergy": 0.08, "corporations": 0.07, "technocrats": 0.03, "syndicates": -0.14, "faithful": -0.08, "order": -0.02 }
+        },
+        {
+          "id": "twoHands",
+          "name": "Two Hands at Most",
+          "desc": "By order of the postmaster. The third may wave, but it may not touch the mail.",
+          "lasts": 24,
+          "effects": { "synergy": -0.05, "syndicates": 0.06, "corporations": -0.14, "technocrats": -0.08, "economy": -0.02 }
+        }
+      ]
+    },
+    {
+      "id": "morningSun",
+      "name": "Morning Sun",
+      "desc": "The {mastery} have moved a hill, and given a town the morning sun. The next town has written in. It used to have the morning sun.",
+      "chance": { "fromKey": "mastery", "formula": "0.12*max(0,x-0.05)" },
+      "options": [
+        {
+          "id": "moveHillOn",
+          "name": "Move It On",
+          "desc": "A little further along, each time that somebody writes in. It stops at the first town that cannot afford a stamp.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "mastery": 0.08, "corporations": 0.06, "military": 0.04, "displaced": -0.14, "technocrats": -0.06, "biosphere": -0.02 }
+        },
+        {
+          "id": "putHillBack",
+          "name": "Put It Back",
+          "desc": "Stone by stone, and in the right order. The stones were numbered, up to a point.",
+          "money": -8,
+          "lasts": 24,
+          "effects": { "mastery": -0.05, "displaced": 0.05, "corporations": -0.12, "military": -0.08 }
+        }
+      ]
+    },
+    {
+      "id": "weepingStatue",
+      "name": "The Weeping Statue",
+      "desc": "The statue in the market square has begun to weep. The {divinity} say that it weeps for the government. The plumber says that it is the mains.",
+      "chance": { "fromKey": "divinity", "formula": "0.12*max(0,x-0.05)" },
+      "options": [
+        {
+          "id": "roofOverStatue",
+          "name": "Put a Roof over It",
+          "desc": "And a rail to kneel at, and a box for the coins. The plumber has taken a vow of silence.",
+          "default": true,
+          "lasts": 24,
+          "effects": { "divinity": 0.08, "faithful": 0.08, "elites": 0.03, "technocrats": -0.14, "corporations": -0.05, "authority": -0.02 }
+        },
+        {
+          "id": "turnOffWater",
+          "name": "Turn Off the Water",
+          "desc": "If it is a miracle, it will not mind.",
+          "lasts": 24,
+          "effects": { "divinity": -0.05, "technocrats": 0.05, "faithful": -0.16, "displaced": -0.08, "order": -0.02 }
+        }
+      ]
+    },
+    {
       "id": "doorToDoor",
       "name": "Door to Door",
       "desc": "The {purity} go from door to door with lists of their own, asking every household for its grandparents. In some districts, the police have lent them the addresses.",
