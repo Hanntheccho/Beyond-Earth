@@ -1598,6 +1598,7 @@ async function checkModel() {
         } else {
             checkRule(iggy.clout, `${at} clout`);
             if (typeof iggy.clout === 'number' && iggy.clout < 0) warn('model', `${at}: a clout below 0 counts as 0`);
+            else if (typeof iggy.clout === 'number') warn('model', `${at}: its clout is a number of its own, so nothing that happens to the bloc moves it; give it a fromKey and a formula`);
         }
         if (iggy.ideology !== undefined) {
             if (!isObject(iggy.ideology)) {

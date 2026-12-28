@@ -148,7 +148,7 @@ A new name has two tests to pass. It reads well in the line the ticker already h
 
 ## Where a bloc starts
 
-Each statute starts with the claimant that stands out most in that bloc: by its weight in the votes, and by how that compares with what it usually weighs over the sixteen. So a church that is strong for a church can start ahead of a company that is weak for a company. Only Brasilia has a setup of its own: its lore has the junta run on state propaganda, so its ministries hold the radio. That gives thirteen different starts, and every iggy starts with something in at least one bloc:
+Each statute starts with the claimant that stands out most in that bloc: by its weight in the votes, and by how that compares with what it usually weighs over the sixteen. So a church that is strong for a church can start ahead of a company that is weak for a company. Four blocs have a setup of their own. Brasilia's lore has the junta run on state propaganda, so its ministries hold the radio. In the Union the Joint Chiefs hold the guns, which are all that ARC lacks to claim The Palace. In Conosur and Polystralia the Armed Forces hold the archives, as they did before their clout followed Tension (`docs/draft-tension.md`). That gives thirteen different starts, and every iggy starts with something in at least one bloc:
 
 | Bloc | The Camps | The Water | The Papers | The Archives | The Guns | The Radio |
 | --- | --- | --- | --- | --- | --- | --- |

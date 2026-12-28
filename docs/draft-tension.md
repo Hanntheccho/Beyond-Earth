@@ -15,6 +15,8 @@ Most blocs have a neighbour to fear in their lore, and nothing in the game came 
 
 And what it does is not all bad. It costs the Economy, and the Corporations, the Faithful and the Displaced mind it. But the Armed Forces are wanted, and nothing holds the members together like a neighbour with tanks.
 
+The Armed Forces' clout grows with it too (`iggys.json`), as the Corporations' does with Corporate Power, so with a war at the door the generals weigh the most. In a deep peace they can fall below the 5% line (`data/model/model.md`, `clout`), and a government that leans on them loses its partner to its own embassies.
+
 ## Its two situations
 
 | | Begins | What it is like |
@@ -71,6 +73,7 @@ Tried with two simple players, in seven games of every bloc each:
 - A Border War comes in about one game in seven, as often as most crises, and three governments of 224 fell to one. Bored Sentries come in about one in twelve.
 - The game is as hard as it was: 77% of a careful player's games last ten years, and 23% of a careless one's, against 76% and 25%.
 - Both answers to every dilemma get picked.
+- The Armed Forces' clout was the same number everywhere before it followed Tension. On average they start as strong as they did, from 8% of all clout in Polystralia to 39% in Brasilia, and the game is as hard: a careful player lasts twenty years in 29 of 320 games, against 32, and one set on a regime gets it in 42 of 96, against 47. Siding with the army is no easy way (1 of 48 games, against 4), and neither is peace (10 of 48, against 8).
 
 ## Left open
 

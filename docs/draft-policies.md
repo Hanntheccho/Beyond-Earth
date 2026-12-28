@@ -139,7 +139,7 @@ So there are two more, each with one iggy to like it, where the others had nobod
 | Its dilemma | After the Victory: they fall due after the next victory, and there has been no war. | Three Hundred Funerals: heavy coffins cross the border, and nobody has died. |
 | Starts in | Brasilia | the Mediterranean Bloc and the North Sea Alliance |
 
-- 13 blocs now have a source that is likely to pass, against 8, and all sixteen do with the right stances. In the Union, War Bonds have 43% as it stands, and 78% with stances.
+- 14 blocs now have a source that is likely to pass, against 8, and all sixteen do with the right stances. In the Union, War Bonds have 29% as it stands, and 71% with stances: the Armed Forces, who like them, count for less where Tension is low.
 - They are the dearest money there is, for when nothing else passes: they please little, and all they do is minded from the first step. The first try pleased as other policies do, and brought the easy way back at once, from 28% to 83% of its games lasting twenty years. As they are, it stays at 28%, and at 34% for a player that uses whole sliders, against 31%.
 
 ## How it plays

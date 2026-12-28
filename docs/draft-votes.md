@@ -116,7 +116,7 @@ So it moves power from the dice to the player, and leaves the game as hard as it
 4. **The Palace** in three steps like the rest (my pick), or four. With four, the player set on a regime gets it in 34% of games, not 41%.
 5. **The debates** with the rest, or later (my pick), once the votes themselves feel right.
 
-Settled: no vote below 5% of the clout. At the start of a game, 8 of the 128 iggys are below the line, and it moves a law's chance by less than a point on average, but one suppression would push 25 more below it. That is no easy way: an automated player that silences every angry iggy it can does no better than one that does not.
+Settled: no vote below 5% of the clout. At the start of a game, 9 of the 128 iggys are below the line, and it moves a law's chance by less than a point on average, but one suppression would push 25 more below it. That is no easy way: an automated player that silences every angry iggy it can does no better than one that does not.
 
 Tried and not needed then: taxes with no vote at all, as Victoria 3 lets a government set how high they are. On today's votes, it made the easy way easier: 31% and 42% of games lasting twenty years, against 28% and 34%.
 
