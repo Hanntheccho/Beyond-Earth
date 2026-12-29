@@ -18,9 +18,9 @@
 // growth from its economy (growthOf in world.js), which the next turn grows it by; the
 // blocs not played grow by none, as nobody governs them.
 //
-// A game starts from a new random seed. Besides the world, this keeps the bloc's past for
-// the sparklines: its last TRAIL_LENGTH turns of every key, and of its political capital
-// and reserves under "capital" and "reserves"; its last LOG_LENGTH news items, for the
+// A game starts from a new random seed. Besides the world, this keeps the bloc's past, which
+// tells how far each number moved: its last TRAIL_LENGTH turns of every key, and of its political
+// capital and reserves under "capital" and "reserves"; its last LOG_LENGTH news items, for the
 // headlines; and every bloc as a game with it would start (startingBlocs in world.js), to
 // choose from, and for what the fact sheets show of the blocs not played. The world, its
 // past and its news are saved after every change, and a game taken up again plays on as it
@@ -33,7 +33,9 @@ import { holdLoadingScreen } from './loading-screen.js';
 import { keepSaved, saveSoon, savedPart, shortened } from './save.js';
 import { simulation } from './simulation.js';
 
-// The turns the sparklines look back over.
+// The turns of its past that the bloc played keeps: as many as the market's items do
+// (HISTORY_LENGTH, simulation.js), as its economy has its own among theirs in its market links
+// (feed-links.js).
 const TRAIL_LENGTH = 60;
 const LOG_LENGTH = 20;
 // The market feed whose top-level items are the blocs: it grows by the rates the game

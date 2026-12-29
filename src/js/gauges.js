@@ -1,12 +1,10 @@
 // gauges.js - Gauges (.gauge, gauges.css): one of a bloc's numbers at a glance, the same in
 // the top bar (top-bar.js) and in the fact sheets (factsheet.js): its icon if it has one,
-// its value with its unit and how far it moves, over its name, a sparkline of its past if
-// it is given one, and a meter along its foot (meter.js), with its marks, if any. A gauge that
-// does something when pressed has a key, which covers it all but its signs: those can be keys of
-// their own, which no key can hold.
+// its value with its unit and how far it moves, over its name, and a meter along its foot
+// (meter.js), with its marks, if any. A gauge that does something when pressed has a key, which
+// covers it all but its signs: those can be keys of their own, which no key can hold.
 import { iconText, plainText } from './game-news.js';
 import { createMeter, paint } from './meter.js';
-import { createSparkline, updateSparkline } from './sparkline.js';
 
 // A gauge: { node, key, fill }, its element, its key, or null without one, and what fills it anew.
 // options:
@@ -28,9 +26,8 @@ import { createSparkline, updateSparkline } from './sparkline.js';
 //   state     "positive" or "negative" for good or bad news as it stands, such as money
 //             that comes in, a debt, or a stat in its crisis, which colors its value and its
 //             meter
-//   signs     the nodes that go at the end of its name's line, such as the sign of a crisis,
+//   signs     the nodes that go at the end of its value's line, such as the sign of a crisis,
 //             which can be keys
-//   history   its past, oldest first, for its sparkline; trend, the sparkline's tone
 export function createGauge({ icon = '', label = '', title = '', does = '', press = null }) {
     const span = (className, text = '') => {
         const node = document.createElement('span');
@@ -63,12 +60,10 @@ export function createGauge({ icon = '', label = '', title = '', does = '', pres
     // Its key says them to a screen reader (fill).
     if (key) [figures, labelEl].forEach(part => part.setAttribute('aria-hidden', 'true'));
     let meter = null;
-    let spark = null;
 
-    function fill({ label: name, value, unit = '', change = '', tone, per = '', level = null, nature = '', line = null, heading = null, state = '', signs = [], history = null, trend = 'neutrale' }) {
+    function fill({ label: name, value, unit = '', change = '', tone, per = '', level = null, nature = '', line = null, heading = null, state = '', signs = [] }) {
         if (name !== undefined) labelEl.textContent = name;
         signsEl.replaceChildren(...signs);
-        node.classList.toggle('has-signs', signs.length > 0);
         valueEl.textContent = value;
         unitEl.replaceChildren(...iconText(unit));
         changeEl.textContent = change;
@@ -80,10 +75,6 @@ export function createGauge({ icon = '', label = '', title = '', does = '', pres
                 node.append(meter.node);
             }
             meter.fill({ level, tone: state || nature, line, heading });
-        }
-        if (history && history.length > 1) {
-            spark ??= createSparkline(node, 'gauge-spark');
-            updateSparkline(spark, history, trend === 'neutrale' ? null : trend === 'positive');
         }
         key?.setAttribute('aria-label', `${labelEl.textContent}: ${value}${unit ? ` ${plainText(unit)}` : ''}${change ? `, ${change} ${per}`.trimEnd() : ''}${heading ? `, heading for ${heading.value}` : ''}. ${does}`);
         return node;

@@ -17,7 +17,7 @@
 .factsheet {
     --factsheet-banner: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); /* an iggy's banner's outline */
     --factsheet-entry-width: 38ch;
-    --factsheet-gauge-width: 27ch;
+    --factsheet-gauge-width: 24ch; /* the longest name of a stat, whole */
     --gauge-pad: var(--gap-s);
     --gauge-value-size: var(--fnt-size-text);
     container-type: inline-size;
@@ -91,8 +91,7 @@
 
 /* ------------------------------------------------------------- gauges */
 /* A grid of them, with lines between, or one row that shares its width out by what each
-   needs, and does without their sparklines where the sheet is too narrow for them, in its
-   own type size. */
+   needs. */
 .factsheet-gauges {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--factsheet-gauge-width)), 1fr));
@@ -100,9 +99,6 @@
 }
 .factsheet-gauges.is-row { display: flex; }
 .factsheet-gauges.is-row > .gauge { flex: 1 1 auto; }
-@container (max-width: 62em) {
-    .factsheet-gauges.is-row .gauge-spark { display: none; }
-}
 .factsheet-gauges > .gauge {
     height: calc(var(--gauge-value-size) * 3.8);
     border-bottom: var(--border-thin);
@@ -258,7 +254,13 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
     color: var(--clr-body);
     text-align: right;
 }
-.factsheet-entry-spark { flex: none; }
+/* How far an iggy's approval moved last turn, after it: as wide in each entry, so their bars are
+   as long. */
+.factsheet-entry-change {
+    flex: none;
+    min-width: 4ch;
+    text-align: right;
+}
 /* A strip in place of the bar takes the line, and the part picked, or the one a law on its way
    goes to, is framed, over its color, which would dim an outline. */
 .factsheet-entry-bar > .factsheet-strip { flex: 1; }
@@ -585,9 +587,9 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 
 /* ------------------------------------------------------------- colors */
 /* What a figure, or a part of a text, means. */
-.factsheet-entry-figure.is-positive { color: var(--clr-positive); }
-.factsheet-entry-figure.is-negative { color: var(--clr-negative); }
-.factsheet-entry-figure.is-neutrale { color: var(--clr-neutrale); }
+:is(.factsheet-entry-figure, .factsheet-entry-change).is-positive { color: var(--clr-positive); }
+:is(.factsheet-entry-figure, .factsheet-entry-change).is-negative { color: var(--clr-negative); }
+:is(.factsheet-entry-figure, .factsheet-entry-change).is-neutrale { color: var(--clr-neutrale); }
 .factsheet-entry-figure.is-dimmed { color: var(--clr-data); }
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-positive { color: var(--clr-positive); }
 :is(.factsheet-entry-figure, .factsheet-line, .factsheet-strip, .factsheet-details, .factsheet-event, .factsheet-flow) .is-negative { color: var(--clr-negative); }

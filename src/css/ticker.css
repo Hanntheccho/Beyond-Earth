@@ -86,17 +86,6 @@
 }
 .is-over .ticker-news { display: none; }
 
-/* Each item's sparkline: the shared one (.sparkline, base.css), colored by the trend like
-   the ledger's, set in the line of text, a line tall. Fixed size, so a redraw never
-   changes the line width. */
-.ticker-spark {
-    display: inline-block;
-    width: 2lh;
-    height: 1lh;
-    margin-left: 1ch;
-    vertical-align: middle;
-}
-
 /* ------------------------------------------------------------- headlines */
 /* From the turn panel leftward, the newest first, in no more than their share of the
    ticker, where ticker.js shows as many as fit whole. */

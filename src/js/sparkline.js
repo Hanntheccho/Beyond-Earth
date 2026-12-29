@@ -1,8 +1,7 @@
-// sparkline.js - Small history sparklines shared by the ledgers (ledger.js), the fact
-// sheets (factsheet.js) and the ticker (ticker.js): a faint area under the history with
-// its line on top, colored by the trend through is-positive / is-negative. Every one
-// has the base look (.sparkline, base.css), which a class of its own can vary, its size
-// or place. Points are set once per feed tick, never per frame.
+// sparkline.js - Small history sparklines, which only the market has: in its ledgers (ledger.js),
+// and in its links (flow.js), those that move the output in the government window among them. A
+// faint area under the history with its line on top, colored by the trend through is-positive /
+// is-negative (.sparkline, base.css). Points are set once per feed tick, never per frame.
 import { appendSvg as add } from './svg.js';
 
 // Sparkline viewBox: only the coordinate space the points are computed in, kept at the
@@ -27,12 +26,11 @@ function areaPoints(points, width, height) {
     return points ? `${points} ${width},${height} 0,${height}` : '';
 }
 
-// Appends an empty sparkline to parent: the svg is a .sparkline, and className, if any,
-// is its own variation of the base; its area and line are .sparkline-area and
-// .sparkline-line.
-export function createSparkline(parent, className = '') {
+// Appends an empty sparkline to parent: the svg is a .sparkline, and its area and line are
+// .sparkline-area and .sparkline-line.
+export function createSparkline(parent) {
     const svg = add(parent, 'svg', {
-        class: `sparkline ${className}`.trim(),
+        class: 'sparkline',
         viewBox: `0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`,
         preserveAspectRatio: 'none',
         'aria-hidden': 'true'

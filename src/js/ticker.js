@@ -3,7 +3,6 @@
 // which hold still beside the turn panel.
 import { motionPreference } from './motion.js';
 import { observeVisibility } from './viewport-visibility.js';
-import { createSparkline, updateSparkline } from './sparkline.js';
 import { dilemmaWaiting, lastMove, subscribeGame } from './game.js';
 import { describeFall, describeNews, formatTurnDate, iconText, keyMark, newsKey, newsSection, plainText } from './game-news.js';
 import { percent, points, toneOf } from './numbers.js';
@@ -16,11 +15,11 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
 
 // The stats of the bloc the player governs, but its affys (data/model/stats.json), in
 // a key that opens the government window on the one that is pressed, or from the keyboard, on
-// them all: each one's name after its icon, its value, how far it moved last turn, in the color
-// of what that means, and a sparkline of its past (sparkline.js). Each turn puts the ones that
-// moved the most first and starts the line over, at rest for a moment, so what has just changed
-// is read at once; then it scrolls by, round and round, unless it fits whole. The items are
-// persistent, and their numbers tween from one turn to the next (tween.js). The marquee is driven in JS at
+// them all: each one's name after its icon, its value, and how far it moved last turn, in the
+// color of what that means. Each turn puts the ones that moved the most first and starts the line
+// over, at rest for a moment, so what has just changed is read at once; then it scrolls by, round
+// and round, unless it fits whole. The items are persistent, and their numbers tween from one turn
+// to the next (tween.js). The marquee is driven in JS at
 // a constant px/s, so changes in text width never make it jump. It holds still while it is
 // pointed at, so a press lands on the stat it was aimed at; it pauses while the ticker is off
 // screen or hidden, and with reduced motion the line stands still. Once the government has fallen
@@ -90,7 +89,7 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
         const value = span('ticker-value');
         const change = span('ticker-change');
         node.append(...iconText(name), ' ', value, ' ', change);
-        return { node, value, change, spark: createSparkline(node, 'ticker-spark'), cur: null, from: null, to: null, t0: 0, done: true };
+        return { node, value, change, cur: null, from: null, to: null, t0: 0, done: true };
     }
 
     // How the government fell, once.
@@ -146,7 +145,7 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
     }
 
     subscribeGame(game => {
-        const { model, world, trail } = game;
+        const { model, world } = game;
         const now = performance.now();
         const stats = model.stats.filter(stat => !model.affys.includes(stat.id));
         const moves = new Map(stats.map(stat => [stat.id, lastMove(stat.id)]));
@@ -161,9 +160,6 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
             paint(item);
             const tone = toneOf(item.to.change, stat.trend);
             TONES.forEach(name => item.change.classList.toggle(`is-${name}`, name === tone));
-            const past = trail.get(stat.id) ?? [];
-            const trend = toneOf(past.at(-1) - past[0] || 0, stat.trend);
-            updateSparkline(item.spark, past, trend === 'neutrale' ? null : trend === 'positive');
         });
         // A turn, the last one's fall, or a new game starts the line over; a move within the turn does
         // not.

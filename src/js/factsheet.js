@@ -47,9 +47,9 @@
 //               iggy; then each iggy by its banner, down for the coalition's, whose
 //               names are in the brighter text color too, and by its symbol alone, its part
 //               of the strip dimmed, for one with too little clout for any say: their leaning,
-//               by the icon alone of the affy it is toward,
-//               their clout and approval, each by its icon, with a mark where the approval
-//               is heading, as a stat's, and the chance of their revolt; with controls, the
+//               by the icon alone of the affy it is toward, their clout and approval, each by
+//               its icon, with how far the approval moved last turn, and a mark where it is
+//               heading, as a stat's, and the chance of their revolt; with controls, the
 //               banner is the key that brings an iggy in or takes it out, with two more that
 //               bolster and suppress it, and while a key is pointed at, the strip shows how
 //               it would split the clout, the title bar what that would do to the legitimacy
@@ -81,8 +81,8 @@
 //   A bloc's preview (POI_SECTIONS, isPreview) is for choosing one to play: how it stands,
 //   at a glance, and not how it moves. It has the government's numbers and its coalition; the
 //   stats; how its people split between the affys; the situations it starts in or near,
-//   without their bars; the iggys, with the strip of their clout, and without their keys and
-//   their past; and who holds its statutes, by their icons. A press on a stat, an affy, a
+//   without their bars; the iggys, with the strip of their clout, and without their keys;
+//   and who holds its statutes, by their icons. A press on a stat, an affy, a
 //   situation, an iggy or a statute still opens the rest. Its policies and its budget are left
 //   to the government window.
 //
@@ -97,8 +97,7 @@
 // where the sheet has one (KIND_SECTIONS). The iggys' section is live (LIVE_PARTS): made once
 // and kept across the sheet's renders, so the strip of the clout moves from turn to turn; the
 // rest are made anew on every render. A number's change is how far it moved last turn, as in
-// the top bar, or what the next one adds; its sparkline runs over the turns played so far, as
-// far back as the game keeps them (game.js TRAIL_LENGTH).
+// the top bar, or what the next one adds.
 import { playSound } from './audio.js';
 import { applyChoice, applyGovernment, applyPolicy, applyStance, applyStatute, lastMove, subscribeGame } from './game.js';
 import {
@@ -116,7 +115,6 @@ import { defaultIn, electionAhead, headingNote, headingOf, turnsTo } from './hea
 import { getLocalization, quoteOf } from './loc.js';
 import { createMeter } from './meter.js';
 import { amountFormat, chanceText, isSome, natureOf, percent, points, signedFormat, STILL, toneOf } from './numbers.js';
-import { createSparkline, updateSparkline } from './sparkline.js';
 import { readStored, writeStored } from './storage.js';
 import { easeStrip, setPart, stripPart } from './strip.js';
 import { tweenFigures } from './tween.js';
@@ -207,8 +205,6 @@ const errorText = error => ERRORS[error] ?? `Refused (${error}).`;
 
 // A change's class: is-positive, is-negative or is-neutrale (toneOf, numbers.js).
 const changeClass = (change, trend) => `is-${toneOf(change, trend)}`;
-// The way a past goes, from its first value to its last (toneOf), or none without one.
-const trendOf = (past, trend) => (past.length > 1 ? toneOf(past.at(-1) - past[0], trend) : 'neutrale');
 
 // A key, with its words, if it has any. focusKey names it across the sheet's renders, so the
 // one that takes its place gets the focus back (renderFactsheet).
@@ -259,14 +255,13 @@ function titled(title, ...content) {
 
 // ----------------------------------------------------------------- a bloc's context
 
-// Everything the bloc sections share: the bloc, its names, its past, and how it shows. The
-// bloc played is live; any other is as a game with it starts (game.starts), with no past. A
-// preview (isPreview) shows how either stands, and not how it moves.
+// Everything the bloc sections share: the bloc, its names, and how it shows. The bloc played is
+// live; any other is as a game with it starts (game.starts). A preview (isPreview) shows how
+// either stands, and not how it moves.
 function blocContext(blocKey, game, { controls, isPreview, shows = () => null, opens = () => null, idleShown }) {
-    const { model, world, trail, starts } = game;
+    const { model, world, starts } = game;
     const isPlayer = blocKey === world.blocKey;
     const bloc = isPlayer ? world.bloc : starts.get(blocKey);
-    const past = id => (isPlayer && !isPreview && trail.get(id)) || [];
     return {
         game,
         model,
@@ -291,15 +286,13 @@ function blocContext(blocKey, game, { controls, isPreview, shows = () => null, o
         // An amount of the bloc's money, in its currency, and its figure and currency apart.
         money: (amount, signed = false) => formatMoney(game, blocKey, amount, signed),
         moneyParts: (amount, signed = false) => moneyParts(game, blocKey, amount, signed),
-        // A key's values over the last turns, oldest first: none for a bloc not played.
-        past,
-        // What a gauge (gauges.js) shows of how a value of the bloc played moves: how far
-        // it did last turn, and its past; nothing for any other bloc, which stands still.
-        // trend: what more of it means (toneOf).
+        // How a value of the bloc played moves, as a gauge (gauges.js) shows it: how far it did
+        // last turn; nothing for any other bloc, which stands still. trend: what more of it
+        // means (toneOf).
         moving: (id, trend = 'positive') => {
             if (!isPlayer || isPreview) return {};
             const moved = lastMove(id);
-            return { change: points(moved), tone: toneOf(moved, trend), per: 'last turn', history: past(id), trend: trendOf(past(id), trend) };
+            return { change: points(moved), tone: toneOf(moved, trend), per: 'last turn' };
         },
         // Where a value of the bloc played is heading, for its mark (heading.js); nothing for
         // any other bloc.
@@ -667,15 +660,14 @@ function capitalGauge(ctx) {
         fill: {
             value: amountFormat.format(bloc.capital),
             change: ctx.isPreview ? '' : signedFormat.format(capitalChangeOf(bloc, model)),
-            level: bloc.capital > 0 ? bloc.capital / (target ?? bloc.capital) : 0,
-            history: ctx.past('capital'), trend: trendOf(ctx.past('capital'))
+            level: bloc.capital > 0 ? bloc.capital / (target ?? bloc.capital) : 0
         }
     });
 }
 
 // The bloc's reserves, or once they run below zero its debt, in red, with what the budget
 // adds or takes a turn; its meter is the debt's share of its limit, where the government
-// defaults, and falls (world.js). Its sparkline runs through both.
+// defaults, and falls (world.js).
 function reservesGauge(ctx) {
     const { model, bloc } = ctx;
     const inDebt = bloc.reserves < 0;
@@ -691,8 +683,7 @@ function reservesGauge(ctx) {
         fill: {
             value: figure, unit,
             change: ctx.moves(balance, ctx.moneyParts(balance, true).figure),
-            level: bloc.values.debt, state: inDebt ? 'negative' : '',
-            history: ctx.past('reserves'), trend: trendOf(ctx.past('reserves'))
+            level: bloc.values.debt, state: inDebt ? 'negative' : ''
         }
     });
 }
@@ -809,11 +800,11 @@ function standingOf(ctx, id) {
 }
 
 // The bloc's stats, in the model's order, in gauges, and in the title bar how many of them
-// got better last turn, and worse, after a line that goes up or down: the value, how far it
-// moved last turn, in the color of what that means for the stat, and its past. The value and the
-// meter are in the color of how the stat stands (standingOf), and of none while nothing is wrong
-// with it, so what needs looking at stands out, whichever way the stat is better, with the sign
-// of its crisis or its boom at the end of its name, which opens that under Situations (signKey);
+// got better last turn, and worse, after a line that goes up or down: the value, and how far it
+// moved last turn, in the color of what that means for the stat. The value and the meter are in
+// the color of how the stat stands (standingOf), and of none while nothing is wrong with it, so
+// what needs looking at stands out, whichever way the stat is better, with the sign of its
+// crisis or its boom at the end of that line, which opens it under Situations (signKey);
 // the meter has a mark at its line, and another where the stat of the bloc played is heading,
 // unless it is heading nowhere. A press on one opens what it is, what moves it, and what it moves.
 // The affys have a section of their own.
@@ -1386,18 +1377,18 @@ function iggysPart(blocKey, view) {
     // (showClout). It has the icon of the affy the iggy leans toward beside its name,
     // which is in the brighter text color for the coalition's; its clout, after the chance of
     // its revolt, in red after a warning sign, while there is one; and its approval in a bar,
-    // in its mood's tone, with a mark where it is heading. With controls, the banner is a key,
-    // and the entry ends on the keys of the government's stance toward it, in one frame. A key
-    // pointed at tells what its move would bring in the strip, the title bar and the mark, and
-    // what it costs in place of the figure.
+    // in its mood's tone, with a mark where it is heading, and how far it moved last turn after
+    // it, in the color of what that means. With controls, the banner is a key, and the entry ends
+    // on the keys of the government's stance toward it, in one frame. A key pointed at tells what
+    // its move would bring in the strip, the title bar and the mark, and what it costs in place of
+    // the figure.
     function iggyRow(iggy, standing) {
         const { id } = iggy;
         const name = ctx.name(id);
         const figure = element('span', 'factsheet-entry-figure');
         const leaning = element('img', 'factsheet-leaning');
         const level = element('span', 'factsheet-entry-level');
-        const past = element('span', 'factsheet-entry-spark');
-        const spark = createSparkline(past);
+        const change = element('span');
         const gauge = createBar();
         let filled = '';
         let resting = [];
@@ -1447,7 +1438,7 @@ function iggysPart(blocKey, view) {
             ofTitle: 'Approval of the government',
             gauge: gauge.node,
             level,
-            after: ctx.controls ? [past, stances] : [past],
+            after: ctx.controls ? [change, stances] : [change],
             fill: () => iggyDetails(ctx, iggy, standing),
             onToggle: () => showOpen(id)
         });
@@ -1471,16 +1462,16 @@ function iggysPart(blocKey, view) {
                 ];
                 figure.replaceChildren(...resting);
                 showApproval(heading);
-                line.title = plainText(['Approval of the government', approvalNote(heading)].filter(Boolean).join('\n'));
-                // Its approval's level and past, which a press does not move.
-                const history = ctx.past(id);
-                const state = JSON.stringify([approval, history]);
+                // Its approval, and how far that moved last turn, neither of which a press moves.
+                const { change: moved = '', tone = 'neutrale' } = ctx.moving(id);
+                line.title = plainText([`Approval of the government${moved ? ', and how far it moved last turn' : ''}`, approvalNote(heading)].filter(Boolean).join('\n'));
+                const state = JSON.stringify([approval, moved]);
                 if (state !== filled) {
                     filled = state;
                     level.textContent = percent(approval);
-                    past.hidden = history.length < 2;
-                    const trend = trendOf(history);
-                    updateSparkline(spark, history, trend === 'neutrale' ? null : trend === 'positive');
+                    change.hidden = !moved;
+                    change.className = `factsheet-entry-change is-${tone}`;
+                    change.textContent = moved;
                 }
                 if (bannerKey) {
                     bannerKey.set(coalitionMove(ctx, iggy, standing));
@@ -2193,7 +2184,7 @@ function budgetSection(ctx, view) {
         does: 'Opens what moves it and what it brings',
         press: ctx.isPlayer ? () => details.toggle() : null
     });
-    output.fill({ value: percent(values.output), change: ctx.moves(growth, `${growthFormat.format(Math.round(growth * 10000) / 100 || 0)}%`), history: ctx.past('output'), trend: trendOf(ctx.past('output')) });
+    output.fill({ value: percent(values.output), change: ctx.moves(growth, `${growthFormat.format(Math.round(growth * 10000) / 100 || 0)}%`) });
     const details = ctx.isPlayer ? detailsOf('output', view.openDetails, output.node, () => outputDetails(ctx, outputNote), shown => {
         output.key.setAttribute('aria-expanded', String(shown));
         output.node.classList.toggle('is-open', shown);

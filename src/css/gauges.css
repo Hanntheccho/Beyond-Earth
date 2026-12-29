@@ -2,9 +2,9 @@
    bar (top-bar.css) and the fact sheets (factsheet.css), which only set where they go and
    how big they are: --gauge-value-size, the size of the value, and --gauge-pad, the room
    on its sides, each on the gauges or on what holds them. A gauge has its icon, if any,
-   beside its value, with its unit and how far it moves, then its sparkline, if it has one;
-   its name under them; and its meter along its foot, with a mark where it is heading. Each
-   line is cut short with an ellipsis where there is no room for it. Loaded before both. */
+   beside its value, with its unit and how far it moves, then its signs, if it has any; its name
+   under them; and its meter along its foot, with a mark where it is heading. Each line is cut
+   short with an ellipsis where there is no room for it. Loaded before both. */
 .gauge {
     --size: var(--gauge-value-size, var(--fnt-size-h2));
     --pad: var(--gauge-pad, var(--space-s));
@@ -28,17 +28,14 @@
 }
 .gauge-figures { grid-column: 2; }
 .gauge-label { grid-column: 2 / -1; }
-/* Its signs, at the end of its name's line, so they line up from one gauge to the next; a touch
-   taller than the line, they leave its height be. */
-.gauge.has-signs > .gauge-label { grid-column: 2; }
+/* Its signs, at the end of its value's line, so they line up from one gauge to the next, and its
+   name has a line of its own. */
 .gauge-signs {
     display: flex;
-    grid-row: 2;
+    grid-row: 1;
     grid-column: 3;
     align-self: center;
-    justify-self: end;
     gap: .4ch;
-    margin-block: -.2em;
 }
 .gauge-signs:empty { display: none; }
 .gauge-figures,
@@ -62,15 +59,6 @@
 }
 .gauge :is(.gauge-value, .gauge-change).is-positive { color: var(--clr-positive); }
 .gauge :is(.gauge-value, .gauge-change).is-negative { color: var(--clr-negative); }
-/* The shared sparkline (base.css), as tall as the value beside it. */
-.gauge-spark {
-    grid-row: 1;
-    grid-column: 3;
-    align-self: center;
-    width: calc(var(--size) * 2);
-    height: var(--size);
-    margin-left: var(--space-s);
-}
 /* The shared meter (.meter, base.css). */
 .gauge-meter {
     position: absolute;
