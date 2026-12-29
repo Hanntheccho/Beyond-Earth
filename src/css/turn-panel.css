@@ -65,6 +65,9 @@
     white-space: nowrap;
 }
 .turn-row-when { display: flex; }
+/* A goal's name has the room of how it stands as well, so it is never cut short. */
+.turn-row.is-wide { grid-template-columns: minmax(0, 1fr) auto; }
+.turn-row.is-wide > .turn-row-stands { display: none; }
 .turn-row-stands {
     color: var(--clr-data);
     text-align: right;

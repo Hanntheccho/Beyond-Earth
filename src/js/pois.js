@@ -11,9 +11,10 @@
 // between the briefing (menu.svg) and the data (data.svg), and the side last chosen is the
 // one the next popup opens on, between visits too, as are the sections folded away. Both
 // sides are under the one title, which has the bloc's regime. At its foot, on either side,
-// for a bloc that can be played, a play key starts a new game as it, the bloc played
-// included, which starts over; while a game is under way it is only an outline, and asks to
-// be pressed again before it ends it.
+// for a bloc that can be played, are the goals of a game with it (goals.js), a tile each, which opens
+// over them, right over a play key that starts a new one, the bloc played included, which starts
+// over; while a game is under way it is only an outline, and asks to be pressed again before it ends
+// it.
 // The popup can be dragged (drag.js) while it is open; the next one opens in the middle
 // again. It closes with its close key, at the top of its thick left border, on Escape (front.js),
 // and when its own marker is clicked again; another marker replaces it. Unlike the
@@ -29,10 +30,11 @@ import { createCloseKey } from './tooltips.js';
 import { readStored, writeStored } from './storage.js';
 import { bringToFront, floatingBoxOf } from './front.js';
 import { closeBox } from './closing.js';
-import { backKey, sideKey } from './elements.js';
+import { backKey, openById, sideKey } from './elements.js';
 import { POI_SECTIONS, renderFactsheet } from './factsheet.js';
 import { regimeMark } from './game-news.js';
 import { newGame, subscribeGame } from './game.js';
+import { renderGoals } from './goals.js';
 import { playSound } from './audio.js';
 
 // The side a popup with a fact sheet opens on: "briefing" or "data".
@@ -46,9 +48,10 @@ const PLAY_ICON = 'assets/btn/play.svg';
 const CONFIRM_MS = 4000;
 const mainContent = document.getElementById('main-content');
 
-// The popup on screen, { id, popup, text, story, dispose, opener } with text the box its
+// The popup on screen, { id, popup, text, story, dispose, showGoal, opener } with text the box its
 // description scrolls in, story the description itself, dispose what stops its fact
-// sheet's updates and opener the marker or key that opened it, or null.
+// sheet's updates, showGoal what opens a goal at its foot and opener the marker or key that opened
+// it, or null.
 let open = null;
 
 function closePoi(returnFocus = false) {
@@ -62,11 +65,12 @@ function closePoi(returnFocus = false) {
     if (returnFocus && opener?.isConnected) opener.focus();
 }
 
-// The popup's foot, with the play key for the bloc blocKey, a main key (.btn-main,
-// buttons.css): a new game as it, in place of the one on, which closes the popup, as the
-// globe turns to the bloc. While a game is under way the key is quiet, and a first press
-// only asks, in red, for a second one within CONFIRM_MS. It shows for any bloc with a
-// profile (game.js starts). Returns the foot and what stops it following the game.
+// The popup's foot, with the goals of a game with the bloc blocKey (goals.js), and under them the
+// play key for it, a main key (.btn-main, buttons.css): a new game as it, in place of the one on,
+// which closes the popup, as the globe turns to the bloc. While a game is under way the key is
+// quiet, and a first press only asks, in red, for a second one within CONFIRM_MS. It shows for any
+// bloc with a profile (game.js starts). Returns the foot, what opens one of the goals there, by its
+// id, and what stops it following the game.
 function buildPlayFoot(blocKey) {
     const foot = document.createElement('div');
     foot.className = 'poi-foot';
@@ -79,7 +83,9 @@ function buildPlayFoot(blocKey) {
     image.src = PLAY_ICON;
     image.alt = '';
     key.append(words, image);
-    foot.append(key);
+    const goals = document.createElement('div');
+    const openGoals = new Set();
+    foot.append(goals, key);
     let game = null;
     let asking = 0;
     const underWay = () => game.world.turn > 0 && !game.world.over;
@@ -111,10 +117,12 @@ function buildPlayFoot(blocKey) {
     });
     const unsubscribe = subscribeGame(current => {
         game = current;
+        renderGoals(goals, game, blocKey, openGoals);
         show();
     });
     return {
         foot,
+        showGoal: id => openById(openGoals, id),
         stop: () => {
             stopAsking();
             unsubscribe();
@@ -189,7 +197,7 @@ function buildSides(dataKey, text, story, onSide) {
 
 // The popup, and in it its title, the box its description scrolls in (tooltip.css), which
 // takes the focus when it opens from the keyboard, so the arrow keys scroll the text, and its
-// close key. A POI with a dataKey gets its two sides and the play key at its foot (above).
+// close key. A POI with a dataKey gets its two sides, and the goals and the play key at its foot (above).
 function buildPopup(id, poi, description) {
     const popup = document.createElement('div');
     popup.id = 'poi-popup';
@@ -207,12 +215,18 @@ function buildPopup(id, poi, description) {
     closeKey.addEventListener('click', () => closePoi(popup.contains(document.activeElement)));
     popup.append(text, closeKey);
     let dispose = () => {};
+    let showGoal = () => {};
     if (poi?.dataKey) {
         popup.classList.add('has-data');
         const title = buildTitle(id, poi.dataKey, popup);
-        const sides = buildSides(poi.dataKey, text, story, title.show);
+        const sides = buildSides(poi.dataKey, text, story, side => {
+            title.show(side);
+            // The box of a goal has the type of the side it is under (pois.css).
+            popup.classList.toggle('is-briefing', side === 'briefing');
+        });
         const play = buildPlayFoot(poi.dataKey);
         popup.append(sides.column, play.foot);
+        showGoal = play.showGoal;
         dispose = () => {
             title.stop();
             sides.dispose();
@@ -233,7 +247,7 @@ function buildPopup(id, poi, description) {
             popup.style.top = `${Math.round(y)}px`;
         }
     });
-    return { popup, text, story, dispose };
+    return { popup, text, story, dispose, showGoal };
 }
 
 // Shows a POI's popup in place of any other, or closes it when it is the one already on
@@ -270,5 +284,19 @@ export async function togglePoi(id, opener, fromKeyboard = false) {
     }).catch(error => {
         console.error(`Error formatting localization ${key}:`, error);
     });
+}
+
+// Opens one of the goals of the bloc blocKey, by its id, in the bloc's popup, which opens for it or
+// comes in front: for what tells of the goal elsewhere on the page (turn.js, ticker.js).
+export async function showGoal(blocKey, id) {
+    try {
+        const poi = (await getPois()).find(entry => entry.dataKey === blocKey);
+        if (!poi) return;
+        if (open?.id === poi.id) bringToFront(open.popup);
+        else await togglePoi(poi.id, null);
+        open?.showGoal(id);
+    } catch (error) {
+        console.error('Error reading the POIs, so the goal has no popup to open in:', error);
+    }
 }
 

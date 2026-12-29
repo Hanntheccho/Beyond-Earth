@@ -5,10 +5,11 @@ import { motionPreference } from './motion.js';
 import { observeVisibility } from './viewport-visibility.js';
 import { createSparkline, updateSparkline } from './sparkline.js';
 import { dilemmaWaiting, lastMove, subscribeGame } from './game.js';
-import { describeNews, formatTurnDate, iconText, keyMark, newsKey, newsSection, plainText } from './game-news.js';
+import { describeFall, describeNews, formatTurnDate, iconText, keyMark, newsKey, newsSection, plainText } from './game-news.js';
 import { percent, points, toneOf } from './numbers.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
+import { showGoal } from './pois.js';
 import { ease, lerp, TWEEN_MS } from './tween.js';
 
 // ----------------------------------------------------------------- the stats
@@ -23,8 +24,8 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
 // a constant px/s, so changes in text width never make it jump. It holds still while it is
 // pointed at, so a press lands on the stat it was aimed at; it pauses while the ticker is off
 // screen or hidden, and with reduced motion the line stands still. Once the government has fallen
-// (end.js), all it says is that the game is over, over and over, with no end to it, and the key opens
-// the window on how it fell.
+// (end.js), all it says is how it fell, as the turn panel does (describeFall, game-news.js), over and
+// over, with no end to it, and the key opens the window on that.
 (function () {
     const line = document.querySelector('.ticker-line');
     const key = line?.closest('.ticker-stats');
@@ -32,7 +33,7 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
 
     const SPEED = 50;       // marquee speed in px per second
     const REST_MS = 4000;   // how long the line stands still as a turn starts it over
-    const OVER_TIMES = 60;  // more "game over" than fit on any screen
+    const OVER_TIMES = 24;  // more of how it fell than fits on any screen
     const TONES = ['positive', 'negative', 'neutrale'];
 
     const items = new Map(); // by stat id
@@ -46,7 +47,7 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
     let onScreen = false;
     let isPointedAt = false;
     let isOver = false;
-    let overWidth = 0;      // from one "game over" to the next
+    let overWidth = 0;      // from one telling of how it fell to the next
 
     key.addEventListener('click', event => {
         if (isOver) showGovernmentSection('government');
@@ -58,7 +59,13 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
         startLoop();
     });
 
-    new ResizeObserver(() => { lineWidth = line.offsetWidth; }).observe(line);
+    // The line's width, and once the government has fallen, from one telling of it to the next: both
+    // grow as the icons in them load.
+    function measure() {
+        lineWidth = line.offsetWidth;
+        if (isOver) overWidth = line.children[1].getBoundingClientRect().left - line.children[0].getBoundingClientRect().left;
+    }
+    new ResizeObserver(measure).observe(line);
     // As the headlines take more of the ticker, a line still coming in comes in from there.
     new ResizeObserver(() => {
         room = key.clientWidth;
@@ -86,10 +93,11 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
         return { node, value, change, spark: createSparkline(node, 'ticker-spark'), cur: null, from: null, to: null, t0: 0, done: true };
     }
 
-    function createOver() {
+    // How the government fell, once.
+    function createOver(game) {
         const node = document.createElement('span');
         node.className = 'ticker-over';
-        node.textContent = 'Game over';
+        node.append(...iconText(describeFall(game)));
         return node;
     }
 
@@ -164,15 +172,13 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
         if (next !== shown) {
             shown = next;
             if (isOver) {
-                line.replaceChildren(...Array.from({ length: OVER_TIMES }, () => createOver()));
-                const [first, second] = [...line.children].map(node => node.getBoundingClientRect().left);
-                overWidth = second - first;
+                line.replaceChildren(...Array.from({ length: OVER_TIMES }, () => createOver(game)));
             } else {
                 const biggestFirst = stats.sort((a, b) => Math.abs(moves.get(b.id)) - Math.abs(moves.get(a.id)));
                 line.replaceChildren(...biggestFirst.map(stat => items.get(stat.id).node));
             }
-            key.setAttribute('aria-label', isOver ? 'Game over: opens the government window on how it fell' : 'Stats: opens the government window on them');
-            lineWidth = line.offsetWidth;
+            key.setAttribute('aria-label', isOver ? `${plainText(describeFall(game))}. Opens the government window on it` : 'Stats: opens the government window on them');
+            measure();
             x = 0;
             restsUntil = isOver ? now : now + REST_MS;
             applyTransform();
@@ -195,8 +201,9 @@ import { ease, lerp, TWEEN_MS } from './tween.js';
 // newest nearest the turn panel, whose key brings it: the last turn's lit up, then the
 // ones before, each with its date, as many as fit whole. A dilemma's own gives way to the
 // one that says how it was decided. Each is a key that opens what it is about: the event
-// window for a dilemma that still waits (events.js), and for any other the government
-// window, on what it names (newsKey), in the section that explains it (newsSection).
+// window for a dilemma that still waits (events.js), the bloc's popup for a goal won (pois.js), and
+// for any other the government window, on what it names (newsKey), in the section that explains it
+// (newsSection).
 
 // The most headlines made, which is more than fit on a screen.
 const HEADLINES = 8;
@@ -230,6 +237,7 @@ function headline({ turn, item }) {
     key.append(date, ' ', lead, told);
     key.addEventListener('click', () => {
         if (item.type === 'event' && dilemmaWaiting() && item.key === game.world.bloc.dilemma) showEvent();
+        else if (item.type === 'goal-won') showGoal(game.world.blocKey, item.key);
         else showGovernmentSection(newsSection(game.model, item), newsKey(game.model, item));
     });
     return key;

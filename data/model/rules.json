@@ -29,6 +29,7 @@
   "drift": { "volatility": 0.015, "decay": 0.95 },
   "government": { "inside": 0.1, "outside": -0.05, "weight": 2, "capital": 6, "majority": 0.5 },
   "elections": { "term": 48, "needs": [0.3, 0.4, 0.5], "mandate": "10+100*(x-0.5)" },
+  "goals": { "hold": 12 },
   "legitimacy": { "clout": 0.6, "approval": 0.4, "size": 2, "crowding": 0.08 },
   "clout": { "marginal": 0.05, "powerful": 0.2 },
   "moods": [

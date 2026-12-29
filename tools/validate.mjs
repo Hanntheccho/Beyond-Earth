@@ -811,10 +811,10 @@ function checkViewWindows(html) {
             warn('modules', `src/js/government.js: GOVERNMENT_SECTIONS names "${section}", which is no fact sheet section (factsheet.js SECTIONS), so the window shows nothing for it`);
         });
     }
-    // By name, or by one of the names a condition picks from.
+    // By name, or by one of the names a condition picks from; a class is none.
     listJs('src/js').forEach(rel => {
         for (const call of read(abs(rel)).matchAll(/\bshowGovernmentSection\((.*)\)/g)) {
-            [...call[1].matchAll(/'([^']+)'/g)].map(match => match[1]).filter(section => !shown.includes(section)).forEach(section => {
+            [...call[1].matchAll(/'([\w-]+)'/g)].map(match => match[1]).filter(section => !shown.includes(section)).forEach(section => {
                 warn('modules', `${rel} opens the government window on "${section}", which is not in its GOVERNMENT_SECTIONS, so it opens unscrolled`);
             });
         }
@@ -868,10 +868,11 @@ function checkTicker(html) {
 
 // Each kind of news the engine reports (world.js) needs its words (game-news.js
 // describeNews), or its headline shows the bare name of the kind, and the section of the
-// government window that explains it (NEWS_SECTIONS), or the headline opens the wrong one; and
-// so do the sections that newsSection() names on its own, as the statutes'.
+// government window that explains it (NEWS_SECTIONS), or the headline opens the wrong one, unless
+// it opens a goal in its bloc's popup instead (showGoal, in ticker.js); and so do the sections that
+// newsSection() names on its own, as the statutes'.
 function checkNews() {
-    const rels = { engine: 'src/engine/world.js', words: 'src/js/game-news.js', window: 'src/js/government.js' };
+    const rels = { engine: 'src/engine/world.js', words: 'src/js/game-news.js', window: 'src/js/government.js', ticker: 'src/js/ticker.js' };
     if (Object.values(rels).some(rel => !exists(abs(rel)))) return;
     const engine = read(abs(rels.engine));
     const words = read(abs(rels.words));
@@ -889,9 +890,10 @@ function checkNews() {
     }
     const worded = new Set([...describe.matchAll(/case '([\w-]+)':/g)].map(match => match[1]));
     const sections = new Map([...map.matchAll(/^\s*'?([\w-]+)'?:\s*'([^']+)'/gm)].map(match => [match[1], match[2]]));
+    const ofGoals = new Set([...read(abs(rels.ticker)).matchAll(/item\.type === '([\w-]+)'\) showGoal\(/g)].map(match => match[1]));
     kinds.forEach(kind => {
         if (!worded.has(kind)) warn('modules', `${rels.words}: describeNews has no words for "${kind}" news, which ${rels.engine} reports, so its headline shows the bare name`);
-        if (!sections.has(kind)) warn('modules', `${rels.words}: NEWS_SECTIONS has no section for "${kind}" news, which ${rels.engine} reports, so its headline opens the government section`);
+        if (!sections.has(kind) && !ofGoals.has(kind)) warn('modules', `${rels.words}: NEWS_SECTIONS has no section for "${kind}" news, which ${rels.engine} reports, so its headline opens the government section`);
     });
     const shown = /^export const GOVERNMENT_SECTIONS = \[([^\]]*)\]/m.exec(read(abs(rels.window)))?.[1];
     if (!shown) return; // checkViewWindows reports it.
@@ -1326,7 +1328,11 @@ async function checkModel() {
         error('model', `src/engine could not be loaded, so ${dir} was not checked: ${e.message}`);
         return;
     }
-    const { cloutShares, cloutTier, compileFormula, createModel, startingBlocs, MODEL_FILES, DERIVED_KEYS, ELECTIONS, MEASURES, PALACE, ROLES } = engine;
+    const { cloutShares, cloutTier, compileFormula, createModel, goalsOf, startingBlocs, MODEL_FILES, DERIVED_KEYS, DIFFICULTIES, ELECTIONS, MEASURES, PALACE, ROLES } = engine;
+    // The longest name of a goal that the turn panel shows whole beside the turns left to it.
+    const GOAL_NAME_LENGTH = 19;
+    // A name as it is told apart from others: "The Drowned Port" reads as the Drowned Ports.
+    const bareName = name => String(name).trim().toLowerCase().replace(/^the\s+/, '').replace(/s$/, '');
     const errorsBefore = errors.length;
 
     const files = {};
@@ -2200,6 +2206,9 @@ async function checkModel() {
                 error('model', `${rulesAt}: government.majority must be a share above 0 and at most 1`);
             }
         }
+        // Goals (world.js countGoals): how many turns in a row all that one takes has to hold.
+        const goalRules = section('goals');
+        if (goalRules && !(Number.isInteger(goalRules.hold) && goalRules.hold >= 1)) error('model', `${rulesAt}: goals.hold must be a whole number of turns, 1 or more`);
         // Elections (world.js electionIn, voteNeeded and mandateOf): their policy, the turns of a
         // term, the share of the vote a win takes at each step of the policy, and what it brings.
         const elections = section('elections');
@@ -2345,6 +2354,7 @@ async function checkModel() {
     // Bloc profiles: one per bloc of data/bloc-data.json that the game plays.
     const blocTags = new Set((readJson('data/bloc-data.json')?.children || []).map(child => child?.tag).filter(Boolean));
     const profiled = new Set();
+    const goalIds = new Map();
     const leaningCount = Array.isArray(rules?.leanings) ? rules.leanings.length : 0;
     profiles.forEach((profile, index) => {
         const at = `${dir}/blocs.json blocs[${index}]${typeof profile?.blocKey === 'string' ? ` "${profile.blocKey}"` : ''}`;
@@ -2438,6 +2448,49 @@ async function checkModel() {
             const first = named.findIndex(([, other]) => other === name);
             if (first < place) warn('model', `${at}: names.${key} and names.${named[first][0]} are both "${name}", so the texts do not tell them apart`);
         });
+        // Its goals (world.js goalsOf, goals.js), one for each difficulty, the easiest first.
+        const goals = profile.goals ?? [];
+        if (!Array.isArray(goals)) {
+            error('model', `${at}: goals must be a list`);
+        } else {
+            if (goals.length > DIFFICULTIES.length) error('model', `${at}: has ${goals.length} goals, more than there are difficulties (${DIFFICULTIES.join(', ')})`);
+            else if (goals.length < DIFFICULTIES.length) warn('model', `${at}: has ${goals.length} goal(s), so none of these difficulties: ${DIFFICULTIES.slice(goals.length).join(', ')}`);
+            goals.forEach((goal, place) => {
+                const on = `${at} goals[${place}]${typeof goal?.id === 'string' ? ` "${goal.id}"` : ''}`;
+                if (!isObject(goal) || typeof goal.id !== 'string' || !goal.id) {
+                    error('model', `${on}: needs an id`);
+                    return;
+                }
+                if (kinds.has(goal.id)) error('model', `${on}: its id is a key already, a ${kinds.get(goal.id)}`);
+                else if (goalIds.has(goal.id)) error('model', `${on}: its id is that of a goal of "${goalIds.get(goal.id)}" too`);
+                else goalIds.set(goal.id, profile.blocKey);
+                ['name', 'desc'].forEach(field => {
+                    if (typeof goal[field] !== 'string' || !goal[field].trim()) error('model', `${on}: ${field} must be a text`);
+                });
+                if (goal.name?.length > GOAL_NAME_LENGTH) warn('model', `${on}: its name "${goal.name}" has ${goal.name.length} letters, and the turn panel cuts off one of more than ${GOAL_NAME_LENGTH} beside the turns left to it`);
+                const namesake = Object.values(profile.names ?? {}).find(name => bareName(name) === bareName(goal.name));
+                if (namesake) warn('model', `${on}: its name "${goal.name}" is that of an iggy or an affy there too, "${namesake}" (names), so the texts do not tell them apart`);
+                if (!Array.isArray(goal.when) || !goal.when.length) {
+                    error('model', `${on}: when must be a list of conditions, or it would be won by itself`);
+                    return;
+                }
+                goal.when.forEach((condition, index) => {
+                    const where = `${on} when[${index}]`;
+                    const line = condition?.above ?? condition?.below;
+                    if (!isObject(condition) || (condition.above !== undefined) === (condition.below !== undefined) || !isNumber(line)) {
+                        error('model', `${where}: needs a key and one of above and below, a number`);
+                        return;
+                    }
+                    const kind = kinds.get(condition.key);
+                    if (!kind || kind === 'statute') error('model', `${where}: "${condition.key}" is no key with a value`);
+                    // A situation or a claim is in force or not, and nothing between.
+                    else if (['situation', 'claim'].includes(kind) && line !== (condition.above !== undefined ? 1 : 0)) {
+                        error('model', `${where}: the ${kind} "${condition.key}" reads 1 in force and 0 otherwise, so it needs above 1 or below 0`);
+                    }
+                    if (goal.when.findIndex(other => other?.key === condition.key) < index) warn('model', `${where}: names "${condition.key}" twice`);
+                });
+            });
+        }
         // Its affys' shares of its people as a game starts (world.js createBloc): the
         // shared start, and more for its leanings, or what the profile itself sets.
         const leanings = Array.isArray(profile.leanings) ? profile.leanings : [];
@@ -2480,6 +2533,10 @@ async function checkModel() {
     iggys.forEach(iggy => {
         if (kinds.get(iggy?.id) !== 'iggy' || exists(abs(`assets/iggys/${iggy.id}.svg`))) return;
         warn('model', `iggy "${iggy.id}" has no icon, assets/iggys/${iggy.id}.svg, so its rows and chart show a broken image`);
+    });
+    // And every goal by one named after how hard it is (goalIcon).
+    DIFFICULTIES.forEach(id => {
+        if (!exists(abs(`assets/goals/${id}.svg`))) warn('model', `the difficulty "${id}" has no icon, assets/goals/${id}.svg, so the goals of it show a broken image`);
     });
     regimeIds.forEach(id => {
         if (!exists(abs(`assets/regimes/${id}.svg`))) warn('model', `regime "${id}" has no icon, assets/regimes/${id}.svg, so the top bar and the titles of the blocs under it show a broken image`);
@@ -2559,7 +2616,8 @@ async function checkModel() {
     });
 
     // With nothing else wrong, the engine itself must accept the files, and no bloc should start
-    // with a partner in its coalition that has too little clout to stay there (world.js).
+    // with a partner in its coalition that has too little clout to stay there, or with a goal that
+    // holds already, which would be won by doing nothing (world.js).
     if (errors.length === errorsBefore) {
         try {
             const model = createModel(files);
@@ -2567,6 +2625,9 @@ async function checkModel() {
                 const shares = cloutShares(bloc, model);
                 bloc.government.filter(id => cloutTier(shares.get(id), model) === 'marginal').forEach(id => {
                     warn('model', `${dir}/blocs.json "${blocKey}": its coalition starts with "${id}", which has too little clout to stay in it (rules.json clout marginal), so it leaves on the first turn`);
+                });
+                goalsOf(bloc, model).filter(({ met }) => met.every(Boolean)).forEach(({ goal }) => {
+                    warn('model', `${dir}/blocs.json "${blocKey}": all that its goal "${goal.id}" takes is so as a game starts, so it is won by doing nothing`);
                 });
             });
         } catch (e) {

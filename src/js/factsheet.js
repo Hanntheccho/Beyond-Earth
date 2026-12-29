@@ -104,9 +104,9 @@ import { applyChoice, applyGovernment, applyPolicy, applyStance, applyStatute, l
 import {
     affyIcon, APPROVAL, CAPITAL, CLOUT, describeFall, formatMoney, formatVote, iggyIcon, iggyName, iconMark,
     iconText, keyMark, keyName, kindIcon, lawMark, lawText, LEGITIMACY, markKeys, measureMark, moneyParts, numberIcon, overthrowName, plainText, POPULARITY,
-    regimeMark, revoltMark, stepMark, stepName, SUPPORT, TURN, turnsText, watchedMark
+    regimeMark, revoltMark, stepMark, stepName, SUPPORT, TURN, turnsText, waitParts, watchedMark
 } from './game-news.js';
-import { detailsOf, element, iconed, iconImage, openById, placeNodes, titleBar, titleInfo } from './elements.js';
+import { detailsOf, element, iconed, iconImage, openById, partNodes, placeNodes, titleBar, titleInfo } from './elements.js';
 import { countdown } from './countdown.js';
 import { outputMoves } from './feed-links.js';
 import { feedSections, showFeed } from './feed-panels.js';
@@ -241,10 +241,6 @@ function signed(names, isGood, state, words) {
     node.append(signOf(isGood, state), element('span', '', String(names.length)));
     return labelled(node, `${words}: ${names.join(', ')}`);
 }
-
-// The nodes of a line made of parts, each { text, className }, in the color of what it means,
-// if it has one.
-const partNodes = parts => parts.flatMap(({ text, className }) => (className ? [element('span', className, text)] : iconText(text)));
 
 // A bloc's popularity, as text: the vote, where there are elections.
 const popularityText = ({ model, bloc }, popularity) => (voteNeeded(bloc, model) === null ? percent(popularity) : formatVote(popularity));
@@ -1654,23 +1650,6 @@ function claimFlow(ctx, claim, instead = null) {
     return outflow(icon, 1, stats, iggyPushes(ctx, pushes));
 }
 
-// What a regime still takes before it can be put to the vote, as parts of a line (wait:
-// claimWait, world.js): all else its iggy claims, held for as long as the palace asks, in green
-// what it holds, and in red what it does not.
-function waitParts(ctx, { iggy }, { missing, turns }) {
-    const { model, bloc } = ctx;
-    const { hold } = model.statuteById.get(PALACE);
-    const others = model.statutes.flatMap(({ claims }) => claims).filter(claim => claim.iggy === iggy && claim.statute !== PALACE);
-    return [
-        { text: `${ctx.mark(iggy)} can claim it once they have held ` },
-        ...others.flatMap(({ id, statute }, index) => [
-            { text: !index ? '' : index === others.length - 1 ? ' and ' : ', ' },
-            { text: ctx.mark(statute), className: bloc.values[id] === 1 ? 'is-positive' : 'is-negative' }
-        ]),
-        { text: ` for ${turnsText(hold)}${missing ? '' : `: ${turns} to go`}. ` }
-    ];
-}
-
 // What a regime would bring as it comes in, as parts of a line: what it does to the government's
 // support, and what its decrees do to the balance a turn.
 function regimeParts(ctx, { id, policies }) {
@@ -1790,7 +1769,7 @@ function statutesSection(ctx, view) {
             const wait = waits.get(shown);
             if (shown !== held) {
                 return [
-                    ...(wait.turns ? waitParts(ctx, shown, wait) : []),
+                    ...(wait.turns ? waitParts(ctx.game, ctx.blocKey, bloc, shown, wait) : []),
                     { text: `Handing it over: ${takes}, ` }, chancePart(ctx, statute.id, shown.id), { text: ', ' }, ...costParts(ctx, cost)
                 ];
             }

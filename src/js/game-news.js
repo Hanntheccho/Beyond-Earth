@@ -35,6 +35,9 @@ export const regimeIcon = id => `assets/regimes/${id}.svg`;
 export const affyIcon = id => `assets/affys/${id}.svg`;
 export const numberIcon = key => `assets/numbers/${key}.svg`;
 export const kindIcon = kind => `assets/kinds/${kind}.svg`;
+// A goal goes by how hard it is (assets/goals), one icon for each of model.js DIFFICULTIES: a
+// pointed banner, with a diamond more for each step up.
+export const goalIcon = difficulty => `assets/goals/${difficulty}.svg`;
 // The icons of the derived keys (model.js DERIVED_KEYS): the ones that are one of those
 // numbers go by its own, the debt being the reserves below zero, and neutrality by its own
 // among the affys'. The output, which brings the money in, goes by the reserves' as well, as all of the
@@ -143,7 +146,8 @@ export function plainText(text) {
 // What a key is called in a bloc, and its icon (null for none): { name, icon }, or null for
 // a key the model does not have. Every model key has a kind (model.js kinds); a derived
 // key goes by its own name, with its icon, if any (DERIVED_ICONS). A part to play (model.js
-// ROLES) goes by the iggy that plays it, or is null while nobody does.
+// ROLES) goes by the iggy that plays it, or is null while nobody does. A goal, which is no key,
+// goes by its id the same way.
 export function keyName(game, blocKey, key) {
     const { model, world } = game;
     if (ROLES.includes(key)) {
@@ -155,6 +159,7 @@ export function keyName(game, blocKey, key) {
         return statute === PALACE ? regimeIcon(id) : iggyIcon(iggy);
     };
     if (model.affys.includes(key)) return { name: movementName(game, blocKey, key), icon: affyIcon(key) };
+    if (model.goalById.has(key)) return { name: model.goalById.get(key).name, icon: goalIcon(model.goalById.get(key).difficulty) };
     switch (model.kinds.get(key)) {
         case 'stat': return { name: model.statById.get(key).name, icon: kindIcon('stat') };
         case 'iggy': return { name: iggyName(game, blocKey, key), icon: iggyIcon(key) };
@@ -196,6 +201,24 @@ export function watchedMark(game, blocKey, key) {
 export function regimeMark(model, id) {
     const regime = model.regimeById.get(id);
     return regime ? `${iconMark(regimeIcon(id))}\u00a0${regime.name}` : id;
+}
+
+// What a regime still takes before it can be put to the vote in a bloc, as parts of a line, each
+// { text, className } (partNodes, elements.js): claim, the regime, and wait, claimWait() of it
+// (world.js): all else its iggy claims, held for as long as the palace asks, in green what it holds,
+// and in red what it does not.
+export function waitParts(game, blocKey, bloc, { iggy }, { missing, turns }) {
+    const { model } = game;
+    const { hold } = model.statuteById.get(PALACE);
+    const others = model.statutes.flatMap(({ claims }) => claims).filter(claim => claim.iggy === iggy && claim.statute !== PALACE);
+    return [
+        { text: `${keyMark(game, blocKey, iggy)} can claim it once they have held ` },
+        ...others.flatMap(({ id, statute }, index) => [
+            { text: !index ? '' : index === others.length - 1 ? ' and ' : ', ' },
+            { text: keyMark(game, blocKey, statute), className: bloc.values[id] === 1 ? 'is-positive' : 'is-negative' }
+        ]),
+        { text: ` for ${turnsText(hold)}${missing ? '' : `: ${turns} to go`}. ` }
+    ];
 }
 
 // An iggy's revolt, by its name (iggys.json revolt), after its icon, as a key's (keyMark): the
@@ -308,6 +331,7 @@ export function describeNews(game, item) {
         case 'situation-ended': return ['Situation ends', mark(item.key)];
         case 'event': return [model.eventById.get(item.key)?.options.length ? 'Dilemma' : 'Event', mark(item.key)];
         case 'choice': return [item.ignored ? 'Undecided' : 'Decided', mark(item.key)];
+        case 'goal-won': return ['Goal won', mark(item.key), 'positive'];
         case 'revolt': return ['Revolt', `${revoltMark(model, item.key)} by ${mark(item.key)}`];
         case 'revolution': return [overthrowName(model, item.key), mark(item.key)];
         case 'default': return ['Default', 'the debt reached its limit'];
@@ -317,7 +341,8 @@ export function describeNews(game, item) {
 
 // The government window's section (government.js GOVERNMENT_SECTIONS) that explains a news
 // item, by its type; newsSection() has it for the headline that opens it (ticker.js), which
-// for a law on a statute is the statutes'.
+// for a law on a statute is the statutes'. A goal won has none: its headline opens it in its
+// bloc's popup instead (pois.js showGoal).
 export const NEWS_SECTIONS = {
     'law-passed': 'policies',
     'law-failed': 'policies',

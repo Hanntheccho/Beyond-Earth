@@ -40,7 +40,13 @@
         "synergy": "Seekers",
         "mastery": "Reclaimers",
         "divinity": "Believers"
-      }
+      },
+      "goals": [
+        { "id": "paidInFull", "name": "Paid in Full", "desc": "ARC never forgets a debt. Central keeps hoping.", "when": [{ "key": "debt", "below": 0 }] },
+        { "id": "lipService", "name": "Lip Service", "desc": "The Districts swear loyalty to Central every spring, and pay it in the same coin.", "when": [{ "key": "secessionCrisis", "below": 0 }] },
+        { "id": "checkpoints", "name": "The Checkpoints", "desc": "Every road in the Union ends at a barrier, and every barrier has the same logo on it.", "when": [{ "key": "corporateCapture", "below": 0 }] },
+        { "id": "itCanHappenHere", "name": "It Can Happen Here", "desc": "The last time anybody asked the people, they were still counting when the army came.", "when": [{ "key": "democracy", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "BRA",
@@ -70,7 +76,13 @@
         "synergy": "Legião Sertão",
         "mastery": "Bandeirantes",
         "divinity": "Romeiros"
-      }
+      },
+      "goals": [
+        { "id": "bill", "name": "The Bill", "desc": "The spaceport was never finished. Neither were the payments.", "when": [{ "key": "debt", "below": 0 }] },
+        { "id": "spaceport", "name": "The Spaceport", "desc": "On the Amazon Sea, as promised, and this time with a launch in it.", "when": [{ "key": "reconstructionBoom", "above": 1 }, { "key": "economicBoom", "above": 1 }] },
+        { "id": "oneLastShot", "name": "One Last Shot", "desc": "The war with the Compact is certain, says the radio. Somebody could still call it off.", "when": [{ "key": "boredSentries", "above": 1 }] },
+        { "id": "eighthRepublic", "name": "Eighth Republic", "desc": "The seventh is in Lima, and has never unpacked.", "when": [{ "key": "democracy", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "ANDEA",
@@ -100,7 +112,13 @@
         "synergy": "Altiplano Splicers",
         "mastery": "Roadbuilders",
         "divinity": "Brotherhood of Miracles"
-      }
+      },
+      "goals": [
+        { "id": "lithiumBusiness", "name": "Lithium Business", "desc": "The mines pay for the schools, the roads and most of the ministers.", "when": [{ "key": "corporatePower", "below": 0.4 }] },
+        { "id": "overTheAmazon", "name": "Over the Amazon", "desc": "Brasilia says it is coming. There may still be time to be out.", "when": [{ "key": "tension", "below": 0.35 }] },
+        { "id": "minersHalls", "name": "Miners' Halls", "desc": "The Casinos Obreros have a hall in every valley, and a bar in every hall.", "when": [{ "key": "partitocracy", "above": 1 }] },
+        { "id": "andeanCentury", "name": "The Andean Century", "desc": "It is a golden age, and it is going to last. Everybody says so, a little louder each year.", "when": [{ "key": "unlockedDoors", "above": 1 }, { "key": "fullPlates", "above": 1 }, { "key": "economicBoom", "above": 1 }, { "key": "tension", "below": 0.35 }] }
+      ]
     },
     {
       "blocKey": "CONOSUR",
@@ -130,7 +148,13 @@
         "synergy": "Coldbloods",
         "mastery": "Wall Builders",
         "divinity": "Luján Pilgrims"
-      }
+      },
+      "goals": [
+        { "id": "copperAboveAll", "name": "Copper Above All", "desc": "There is copper under everything here, and nobody to dig it out.", "when": [{ "key": "depression", "below": 0 }] },
+        { "id": "walls", "name": "The Walls", "desc": "The walls of Buenos Aires fell in 2132. The tender is still open.", "when": [{ "key": "reconstructionBoom", "above": 1 }] },
+        { "id": "veryIdea", "name": "The Very Idea", "desc": "Some provinces have forgotten the very idea of Argentina. The others want to know who is asking.", "when": [{ "key": "oneFlag", "above": 1 }, { "key": "unlockedDoors", "above": 1 }] },
+        { "id": "beforeLimaDoes", "name": "Before Lima Does", "desc": "Argentina had better rule itself, before the neighbours pick somebody for the job.", "when": [{ "key": "democracy", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "NSA",
@@ -160,7 +184,13 @@
         "synergy": "Selkies",
         "mastery": "Arkwrights",
         "divinity": "Noahites"
-      }
+      },
+      "goals": [
+        { "id": "arks", "name": "The ARKs", "desc": "Edinburgh's is full, London's has a crane on it, and Norway would like one too.", "when": [{ "key": "reconstructionBoom", "above": 1 }] },
+        { "id": "outOfBirmingham", "name": "Out of Birmingham", "desc": "The last revolution came out of Birmingham too, and nobody had asked the horses.", "when": [{ "key": "partitocracy", "above": 1 }] },
+        { "id": "sickMan", "name": "The Sick Man", "desc": "England is not dead. It is waiting for the committee.", "when": [{ "key": "oneFlag", "above": 1 }, { "key": "fullPlates", "above": 1 }] },
+        { "id": "aGreatIdea", "name": "A Great Idea", "desc": "The Alliance has always been a great idea. It has never been more than that.", "when": [{ "key": "oneFlag", "above": 1 }, { "key": "reconstructionBoom", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "MEDBLOC",
@@ -190,7 +220,13 @@
         "synergy": "Chimeras",
         "mastery": "Vitruvians",
         "divinity": "Grey Penitents"
-      }
+      },
+      "goals": [
+        { "id": "inlandSea", "name": "The Inland Sea", "desc": "Everything we sell has to cross it, and everybody we owe lives on the other side.", "when": [{ "key": "economicBoom", "above": 1 }] },
+        { "id": "saintOuen", "name": "Saint-Ouen", "desc": "The fishing is good there now. It used to have a metro station.", "when": [{ "key": "emptyCamps", "above": 1 }] },
+        { "id": "romansAreBack", "name": "The Romans Are Back", "desc": "Nobody in Paris chose it. They only smile when somebody says it.", "when": [{ "key": "oneFlag", "above": 1 }, { "key": "wordOfLaw", "above": 1 }, { "key": "economicBoom", "above": 1 }] },
+        { "id": "stateOfTheUnion", "name": "State of the Union", "desc": "The Senate votes on everything but the Directorates.", "when": [{ "key": "democracy", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "INTEGR",
@@ -220,7 +256,13 @@
         "synergy": "Transmodernists",
         "mastery": "Dikegraves",
         "divinity": "Nowa Polska"
-      }
+      },
+      "goals": [
+        { "id": "greenAusterity", "name": "Green Austerity", "desc": "Everybody gets an allowance, down to the weather.", "when": [{ "key": "clearSkies", "above": 1 }] },
+        { "id": "hamburg", "name": "Hamburg", "desc": "It went under in a week. Its people have been on the road ever since.", "when": [{ "key": "emptyCamps", "above": 1 }] },
+        { "id": "orNotAtAll", "name": "Or Not at All", "desc": "Europe will be green, or it will not be at all. The poster was the easy part.", "when": [{ "key": "clearSkies", "above": 1 }, { "key": "fullPlates", "above": 1 }, { "key": "oneFlag", "above": 1 }] },
+        { "id": "greenSoil", "name": "Green Soil", "desc": "Three countries signed the plan, and each has kept the pen.", "when": [{ "key": "confederacy", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "SLAV",
@@ -249,7 +291,13 @@
         "synergy": "New People",
         "mastery": "Thaw Engineers",
         "divinity": "Old Believers"
-      }
+      },
+      "goals": [
+        { "id": "cosmonaut", "name": "The Cosmonaut", "desc": "Vadim Kozlov has seen the Federation from above. It looked better from there.", "when": [{ "key": "economicBoom", "above": 1 }] },
+        { "id": "firesOfSiberia", "name": "Fires of Siberia", "desc": "Siberia has burned for so long that the fires are on the maps.", "when": [{ "key": "clearSkies", "above": 1 }] },
+        { "id": "kozlovsDream", "name": "Kozlov's Dream", "desc": "One people, and a border guard for each of them.", "when": [{ "key": "oneFlag", "above": 1 }, { "key": "boredSentries", "above": 1 }] },
+        { "id": "oldFlame", "name": "The Old Flame", "desc": "The last republicans have kept it burning since 2156. Mostly for the warmth.", "when": [{ "key": "democracy", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "BAMAKO",
@@ -278,7 +326,13 @@
         "synergy": "Masquerades",
         "mastery": "Green Wall Planters",
         "divinity": "Marabouts"
-      }
+      },
+      "goals": [
+        { "id": "cutOff", "name": "Cut Off", "desc": "West Africa learned to manage on its own, and then so did each of its members.", "when": [{ "key": "secessionCrisis", "below": 0 }] },
+        { "id": "portfolio", "name": "The Portfolio", "desc": "Morgan owns the fields of Adamawa, the seeds, and the weather report.", "when": [{ "key": "corporatePower", "below": 0.35 }] },
+        { "id": "sokotoWay", "name": "The Sokoto Way", "desc": "Sokoto threw Morgan out with a prayer and a pitchfork.", "when": [{ "key": "theocracy", "above": 1 }] },
+        { "id": "oneFace", "name": "One Face", "desc": "Fourteen members, and one face to show the neighbours. They are still choosing whose.", "when": [{ "key": "oneFlag", "above": 1 }, { "key": "unlockedDoors", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "PAU",
@@ -308,7 +362,13 @@
         "synergy": "New Cradle",
         "mastery": "Waresa Foundation",
         "divinity": "Keepers of the Ark"
-      }
+      },
+      "goals": [
+        { "id": "panAfricanLine", "name": "Pan-African Line", "desc": "From Tanzania to Sudan without changing trains, once somebody has laid the middle.", "when": [{ "key": "reconstructionBoom", "above": 1 }] },
+        { "id": "childrenOfAfrica", "name": "Children of Africa", "desc": "Three thousand peoples, two thousand languages, and one timetable.", "when": [{ "key": "oneFlag", "above": 1 }, { "key": "economicBoom", "above": 1 }] },
+        { "id": "emergencyPowers", "name": "Emergency Powers", "desc": "They were only for the Congo Crisis. That was in 2134.", "when": [{ "key": "democracy", "above": 1 }] },
+        { "id": "undefeatedDream", "name": "Undefeated Dream", "desc": "The title of superpower is free again. It needs some work.", "when": [{ "key": "oneFlag", "above": 1 }, { "key": "economicBoom", "above": 1 }, { "key": "fullPlates", "above": 1 }, { "key": "wordOfLaw", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "KIMP",
@@ -337,7 +397,13 @@
         "synergy": "Sapeurs",
         "mastery": "Inga Builders",
         "divinity": "River Prophets"
-      }
+      },
+      "goals": [
+        { "id": "toTheCape", "name": "To the Cape", "desc": "Three countries that agree on one thing, which is the neighbour.", "when": [{ "key": "oneFlag", "above": 1 }] },
+        { "id": "rift", "name": "The Rift", "desc": "The warlords there sell to both sides. It would be cheaper to have no sides.", "when": [{ "key": "tension", "below": 0.45 }] },
+        { "id": "ourOwnCobalt", "name": "Our Own Cobalt", "desc": "The richest ground on Earth, with somebody else's name on the invoice.", "when": [{ "key": "economicBoom", "above": 1 }, { "key": "brokenMonopolies", "above": 1 }, { "key": "unlockedDoors", "above": 1 }] },
+        { "id": "dayOfFreedom", "name": "The Day of Freedom", "desc": "It comes once a year. The rest of it is on camera.", "when": [{ "key": "confederacy", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "ALFALAH",
@@ -366,7 +432,13 @@
         "synergy": "Sphinxes",
         "mastery": "Pyramid Builders",
         "divinity": "Minarets"
-      }
+      },
+      "goals": [
+        { "id": "nile", "name": "The Nile", "desc": "It took Khartoum in a night. Those who got out are still walking.", "when": [{ "key": "emptyCamps", "above": 1 }] },
+        { "id": "prosperity", "name": "Prosperity", "desc": "It is what the name means, say half of the translators.", "when": [{ "key": "economicBoom", "above": 1 }, { "key": "fullPlates", "above": 1 }] },
+        { "id": "orSalvation", "name": "Or Salvation", "desc": "The other half would like a word.", "when": [{ "key": "theocracy", "above": 1 }] },
+        { "id": "cairosMap", "name": "Cairo's Map", "desc": "It has the whole bloc on it, in one colour.", "when": [{ "key": "oneFlag", "above": 1 }, { "key": "stratocracy", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "CAF",
@@ -396,7 +468,13 @@
         "synergy": "New Scythians",
         "mastery": "Cohesionists",
         "divinity": "Shrine Keepers"
-      }
+      },
+      "goals": [
+        { "id": "launchDay", "name": "Launch Day", "desc": "Baikonur is one of the last places on Earth with a way off it.", "when": [{ "key": "openLaboratories", "above": 1 }] },
+        { "id": "electionSeason", "name": "Election Season", "desc": "Every election is a festival. Some years, people even vote.", "when": [{ "key": "popularity", "above": 0.6 }] },
+        { "id": "threePillars", "name": "The Three Pillars", "desc": "Liberty, Authority and Equality. The roof is extra.", "when": [{ "key": "wordOfLaw", "above": 1 }, { "key": "fullPlates", "above": 1 }, { "key": "democracy", "above": 1 }] },
+        { "id": "hushangism", "name": "Hushangism", "desc": "Everything for the ships. The professors are working out who can be spared.", "when": [{ "key": "technocracy", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "HYDER",
@@ -425,7 +503,13 @@
         "synergy": "Avatars",
         "mastery": "Megacity Dreamers",
         "divinity": "Pilgrims of Thakur"
-      }
+      },
+      "goals": [
+        { "id": "kavithasBoxes", "name": "Kavitha's Boxes", "desc": "In Delhi, dinner comes in a box with her face on it, when it comes.", "when": [{ "key": "famine", "below": 0 }] },
+        { "id": "gapingWound", "name": "The Gaping Wound", "desc": "The land has stopped glowing. That was the easy part.", "when": [{ "key": "ecologicalCollapse", "below": 0 }] },
+        { "id": "dam", "name": "The Dam", "desc": "It was never built to hold back water.", "when": [{ "key": "refugeeCrisis", "below": 0 }] },
+        { "id": "heartOfIndia", "name": "The Heart of India", "desc": "Fifteen members, one prophet, and nobody has asked him how he feels.", "when": [{ "key": "oneFlag", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "PAC",
@@ -455,7 +539,13 @@
         "synergy": "Kitsune",
         "mastery": "Heirs of Yu",
         "divinity": "White Lotus"
-      }
+      },
+      "goals": [
+        { "id": "noComplaints", "name": "No Complaints", "desc": "The machines took the jobs, and have not complained once. The workers have.", "when": [{ "key": "syndicates", "above": 0.6 }] },
+        { "id": "chinaLongUnited", "name": "China Long United", "desc": "United for so long that nobody checks any more.", "when": [{ "key": "oneFlag", "above": 1 }] },
+        { "id": "rebuilder", "name": "The Rebuilder", "desc": "Iwata Masahiro rebuilt Japan, and has sent a quote for the rest.", "when": [{ "key": "corporatocracy", "above": 1 }] },
+        { "id": "centreHolds", "name": "The Centre Holds", "desc": "They say it cannot. It has been asked to try a little longer.", "when": [{ "key": "oneFlag", "above": 1 }, { "key": "wordOfLaw", "above": 1 }, { "key": "economicBoom", "above": 1 }, { "key": "fullPlates", "above": 1 }] }
+      ]
     },
     {
       "blocKey": "POLYS",
@@ -486,7 +576,13 @@
         "synergy": "Reefborn",
         "mastery": "Inland Sea Society",
         "divinity": "Island Prophets"
-      }
+      },
+      "goals": [
+        { "id": "somewhereToStand", "name": "Somewhere to Stand", "desc": "The islands are gone. The islanders are not.", "when": [{ "key": "refugeeCrisis", "below": 0 }] },
+        { "id": "luckyCountry", "name": "The Lucky Country", "desc": "Ask anybody who got in.", "when": [{ "key": "emptyCamps", "above": 1 }, { "key": "fullPlates", "above": 1 }] },
+        { "id": "aFairGo", "name": "A Fair Go", "desc": "Everybody gets one, says the company. There is a form.", "when": [{ "key": "corporateCapture", "below": 0 }] },
+        { "id": "beehive", "name": "The Beehive", "desc": "A mine owner called them drones in a beehive. They had it printed on the shirts.", "when": [{ "key": "partitocracy", "above": 1 }] }
+      ]
     }
   ]
 }

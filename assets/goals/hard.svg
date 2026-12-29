@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <!-- A hard goal: a pointed banner with the diamonds of a group (assets/kinds/group.svg), as one with a forked tail is a regime's (assets/regimes) or the coalition's. (src/js/game-news.js goalIcon, src/engine/model.js DIFFICULTIES "hard") -->
+  <path fill="#ffffff" fill-rule="evenodd" d="M12,6 H88 V56 L50,94 L12,56 Z M50,25.96 L62.37,38.34 L50,50.71 L37.63,38.34 Z M32.68,43.29 L45.05,55.66 L32.68,68.04 L20.3,55.66 Z M67.32,43.29 L79.7,55.66 L67.32,68.04 L54.95,55.66 Z"/>
+</svg>
+

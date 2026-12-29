@@ -21,11 +21,11 @@
 // too, but for that last.
 //
 // What lies ahead (whatLiesAhead) is listed soonest first, each a key that opens what
-// explains it, the very thing it names wherever the government window lists it (government.js),
-// with how it stands now and the turns left to it: a dilemma that waits, the
-// likeliest revolt or revolution, the laws on their way, the regimes soon in reach of a vote,
-// the next election, and as things stand (heading.js), the situations on their way, and a
-// default the debt is heading for.
+// explains it, the very thing it names wherever the government window lists it (government.js), or
+// for a goal, its bloc's popup (pois.js), with how it stands now and the turns left to it: a dilemma
+// that waits, the likeliest revolt or revolution, the laws on their way, the regimes soon in reach of
+// a vote, the goals that hold, the next election, and as things stand (heading.js), the situations
+// on their way, and a default the debt is heading for.
 // While a revolt or a revolution may break out, or the debt draws near its limit, a red glow
 // round the screen's edges warns of it too (.vfx-alert, vfx.css), the stronger the graver;
 // once the government has fallen, the panel says how, and it glows at full strength.
@@ -34,15 +34,16 @@ import { dilemmaWaiting, leaveGame, playedOutput, playGameTurn, subscribeGame } 
 import { describeFall, formatTurnDate, formatVote, iconMark, iconText, iggyName, keyMark, kindIcon, lawText, numberIcon, overthrowName, plainText, turnsText, watchedMark } from './game-news.js';
 import { showEvent } from './events.js';
 import { showGovernmentSection } from './government.js';
+import { showGoal } from './pois.js';
 import { countdown } from './countdown.js';
-import { defaultIn, electionAhead, turnsTo } from './heading.js';
+import { defaultIn, electionAhead, turnsTo, winsGoal } from './heading.js';
 import { amountFormat, chanceText, isSome, percent } from './numbers.js';
 import { playSound } from './audio.js';
 import { glitchTurn } from './glitch.js';
 import { motionPreference } from './motion.js';
 import { tweenFigures } from './tween.js';
 import { PALACE } from '../engine/model.js';
-import { claimWait, electionIn, lawPassChance, mandateOf, revoltChance, situationsOf, voteNeeded } from '../engine/world.js';
+import { claimWait, electionIn, goalsOf, lawPassChance, mandateOf, revoltChance, situationsOf, voteNeeded } from '../engine/world.js';
 
 const panel = document.querySelector('.turn-panel');
 const dateLine = panel?.querySelector('.turn-date-value');
@@ -90,13 +91,13 @@ function playTurn() {
 }
 
 // What a turn brings is heard after its boom (sounds.js), the weightiest of it alone, so it never
-// piles up: the government's fall, an election won, a crisis that begins, an event or a dilemma, or
-// a good situation that begins.
+// piles up: the government's fall, a goal or an election won, a crisis that begins, an event or a
+// dilemma, or a good situation that begins.
 function soundNews() {
     const { model, world } = game;
     const begins = isGood => world.news.some(({ type, key }) => type === 'situation-started' && Boolean(model.situationById.get(key)?.good) === isGood);
     if (world.over) playSound('fall');
-    else if (world.news.some(({ type }) => type === 'election-won')) playSound('elected');
+    else if (world.news.some(({ type }) => type === 'goal-won' || type === 'election-won')) playSound('elected');
     else if (begins(false)) playSound('crisis');
     else if (world.news.some(({ type }) => type === 'event')) playSound('call');
     else if (begins(true)) playSound('boon');
@@ -185,11 +186,11 @@ function gravestDanger(bloc, model) {
 }
 
 // What lies ahead of the bloc, soonest first, each { turns, text, stands, about, isBad, tone,
-// open }: the turns left to it, none for a dilemma, which waits now; what it is, after its
+// open, isWide }: the turns left to it, none for a dilemma, which waits now; what it is, after its
 // icon (the marks, game-news.js); how it stands, a share; what that means, in words;
 // whether it would bring the government down, or holds the turn up; what its coming means,
-// "positive" or "negative", for a situation, or an election that would be won; and what a
-// press on it opens.
+// "positive" or "negative", for a situation, a goal or an election that would be won; what a press
+// on it opens; and whether its name has the room of how it stands as well, as a goal's does.
 function whatLiesAhead(danger) {
     const { model, world } = game;
     const { blocKey, bloc } = world;
@@ -227,6 +228,19 @@ function whatLiesAhead(danger) {
             turns, text: keyMark(game, blocKey, id), stands: chance, isBad: false,
             about: `${iggyName(game, blocKey, iggy)} hold all else they claim, so it can be put to the vote ${inTurns(turns)}; its chance to pass, as things stand, is ${chance}`,
             open: () => showGovernmentSection('statutes', PALACE)
+        });
+    });
+    // A goal that holds, and only has to go on holding for a while: green, or red if it would not, as
+    // things stand.
+    goalsOf(bloc, model).forEach(({ goal, held, won, met }) => {
+        if (won !== null || !met.every(Boolean)) return;
+        const { hold } = model.rules.goals;
+        const turns = hold - held;
+        const lasts = winsGoal(game, goal.id);
+        rows.push({
+            turns, text: keyMark(game, blocKey, goal.id), stands: '', isBad: false, tone: lasts ? 'positive' : 'negative', isWide: true,
+            about: `${lasts ? 'You win it' : 'You would win it'} ${inTurns(turns)}, once it has held for ${hold}${lasts ? '' : ', but as things stand, it will not last that long'}`,
+            open: () => showGoal(blocKey, goal.id)
         });
     });
     situationsOf(bloc, model).forEach(({ situation, active, level }) => {
@@ -269,11 +283,12 @@ function whatLiesAhead(danger) {
 
 // The key of one thing that lies ahead: what it is, the turns left to it (countdown.js), and
 // how it stands. Its tooltip tells it all in words, its name whole.
-function aheadKey({ turns, text, stands, about, isBad, tone = '', open }) {
+function aheadKey({ turns, text, stands, about, isBad, tone = '', open, isWide = false }) {
     const key = document.createElement('button');
     key.type = 'button';
     key.className = 'turn-row btn-plain';
     key.classList.toggle('is-bad', isBad);
+    key.classList.toggle('is-wide', isWide);
     key.title = plainText(`${text}. ${about}`);
     key.setAttribute('aria-label', key.title);
     const cells = {

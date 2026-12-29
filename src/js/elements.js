@@ -43,6 +43,10 @@ export function backKey(press) {
     return node;
 }
 
+// The nodes of a line made of parts, each { text, className }, in the color of what it means,
+// if it has one.
+export const partNodes = parts => parts.flatMap(({ text, className }) => (className ? [element('span', className, text)] : iconText(text)));
+
 // What comes after an icon, on its line (.icon-name, base.css).
 export function iconed(icon, content, className = '') {
     const node = element('span', `icon-name ${className}`.trim());
@@ -71,13 +75,14 @@ export function titleBar(name, { icon = '', info = null, title = '', isTitle = f
 const openIn = new WeakMap();
 const openers = new WeakMap();
 
-// What a press opens under a line of a list, an entry, a stat, the affys' strip or a ledger's row:
-// a box across the list, filled the first time it opens, and kept open across renders while
-// openDetails holds its id. It is the same wherever it is pressed, on its line or on a tile that
-// stands for it: one is open at a time in a window, so it shuts the one before it, and it comes
-// into sight with its line, all easing (unfold.js). onToggle hears whether it is open. refresh()
-// fills it anew, for a line that stays as what it is of changes; a shut one, as it opens next, so one
-// that is still easing shut keeps what it had.
+// What a press opens under a line of a list, an entry, a stat, the affys' strip or a ledger's row, or
+// over the goals' strip, which stays at the foot of what it is in: a box across the list, filled the
+// first time it opens, and kept open across renders while openDetails holds its id. It is the same
+// wherever it is pressed, on its line or on a tile that stands for it: one is open at a time in a
+// window, so it shuts the one before it, and it comes into sight with its line, all easing
+// (unfold.js). onToggle hears whether it is open. refresh() fills it anew, for a line that stays as
+// what it is of changes; a shut one, as it opens next, so one that is still easing shut keeps what it
+// had.
 export function detailsOf(id, openDetails, line, fill, onToggle) {
     const box = element('div', 'factsheet-details');
     const body = element('div', 'factsheet-details-body');

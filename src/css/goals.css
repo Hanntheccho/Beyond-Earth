@@ -1,0 +1,56 @@
+/* goals.css - The goals of a game with a bloc (src/js/goals.js), at the foot of its popup (pois.css): a
+   strip of tiles (.factsheet-strip), one for each, under the box of the one that is open
+   (.factsheet-details), both as in the fact sheets (factsheet.css). Loaded after factsheet.css. */
+.goals > * + * { margin-top: 0; }
+
+/* ------------------------------------------------------------- tiles */
+/* A little taller than the strips of the fact sheet over them, as they are the way to the goals, with
+   icons as big as in a title, so that the diamonds in them can be counted. */
+.goals > .factsheet-strip { height: 2.8em; }
+.goals-tile > img {
+    width: 2em;
+    height: 2em;
+}
+/* In red, the deeper the harder the goal is (--depth), all the way to full for the hardest. One won is
+   lit in green, with its icon dark on it, as the holder's part of a statute's strip is in white
+   (.is-held, factsheet.css). In the light theme, the icons on the deepest ones are light. */
+.goals-tile > .factsheet-strip-color { opacity: calc(.2 + var(--depth) * .8); }
+.goals-tile.is-positive > img { filter: invert(1); }
+.light-theme .goals-tile:is(.is-positive, .is-veryHard) > img { filter: none; }
+/* The frame of the one open, or pointed at, goes over the color, which would hide an outline, with a
+   dark line inside it that sets it off from a lit one. */
+button.goals-tile:is(:hover, :focus-visible, .is-open) { outline: none; }
+.goals-tile:is(:hover, :focus-visible, .is-open)::after {
+    content: "";
+    position: relative;
+    grid-area: 1 / 1;
+    place-self: stretch;
+    box-shadow:
+        inset 0 0 0 2px var(--clr-body),
+        inset 0 0 0 3px var(--clr);
+}
+/* The turns a goal has held so far, of all it takes, along the foot of its tile, over the frame. */
+.goals-tile > .goals-tile-held {
+    z-index: 1;
+    align-self: end;
+    justify-self: stretch;
+    height: 4px;
+    background-color: var(--clr-positive);
+    transform: scaleX(var(--held));
+    transform-origin: left;
+}
+
+/* ------------------------------------------------------------- the one open */
+.goals .factsheet-details-body { border-bottom: 0; }
+.goals .title-bar { min-height: 0; }
+.goals .goals-line {
+    color: var(--clr-quote);
+    font-style: italic;
+}
+/* A line too long for one goes on under its words, clear of the icon it starts with (.inline-icon,
+   base.css, and the space after it). */
+.goals-takes > p {
+    padding-left: calc(1.2em + 1ch);
+    text-indent: calc(-1.2em - 1ch);
+}
+

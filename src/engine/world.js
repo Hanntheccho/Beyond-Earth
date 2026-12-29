@@ -109,6 +109,9 @@
 //   moodOf(approval, model)                       -> the name of an approval's mood
 //   ideologyOf(bloc, model, iggyId, affy)         -> an iggy's leaning, from -1 to 1
 //   revoltChance(bloc, model, iggyId)             -> the chance it revolts this turn
+//   goalsOf(bloc, model)                          -> each goal of a game with it, the easiest
+//                                                 first, and how it stands: { goal, held, won,
+//                                                 met }
 //   situationsOf(bloc, model)                     -> each situation, whether the bloc is
 //                                                 in it, whether it is near its line, and
 //                                                 the chance it overthrows the government
@@ -131,8 +134,8 @@
 //               situation-started, situation-ended (key: the situation), event (key: the
 //               event, a dilemma's too), choice (key: the option, event: its dilemma,
 //               ignored: true when the turn took the default for an undecided government;
-//               choose() adds one too, after the turn), revolt, revolution (key: the
-//               situation) or default
+//               choose() adds one too, after the turn), goal-won (key: the goal), revolt,
+//               revolution (key: the situation) or default
 //   over        null while the government stands, then { kind, reason, turn }: kind
 //               "revolt" (reason: the iggy), "revolution" (the situation that
 //               overthrew it), "election", or "default" (the debt went past its limit)
@@ -163,6 +166,8 @@
 //   dilemma     the id of the dilemma waiting for the government's choice, or null
 //   events      the turn each event last happened, by id
 //   lastEvent   the turn the last event happened; the game's start counts as one
+//   goals       how each of its goals stands (blocs.json goals), by id: { held, won }, the turns
+//               in a row that all it takes has held, and the turn it was won, null until then
 //   reserves    money in hand; below zero they are debt. A bloc starts with a share of its
 //               yearly output (rules.json budget reserves, or its profile's)
 //   yearlyOutput  its yearly output in the budget's units when the game started: the
@@ -234,7 +239,8 @@ export function situationsOf(bloc, model) {
 // at it, whatever the rounding.
 const NONE_LEFT = 1e-9;
 
-// Whether one of an event's conditions holds: its key at or past its line (model.js).
+// Whether one of an event's conditions, or of a goal's, holds: its key at or past its line
+// (model.js).
 const holds = (condition, values) => (condition.rises ? finite(values[condition.key]) >= condition.line : finite(values[condition.key]) <= condition.line);
 
 // The chance an event happens to the bloc on turn turnNumber, from 0 to 1: none while its
@@ -741,6 +747,29 @@ export function revoltChance(bloc, model, iggyId) {
     return cloutTier(share, model) === 'marginal' ? 0 : clamp01(finite(chance(share * anger)));
 }
 
+// The goals of a game with the bloc (blocs.json goals), the easiest first, and how each stands:
+// { goal, held, won, met }, with held the turns in a row that all it takes has held, won the turn it
+// was won, null until then, and met whether each of its conditions holds now.
+export function goalsOf(bloc, model) {
+    return model.goals.filter(({ id }) => bloc.goals?.[id]).map(goal => ({
+        goal, ...bloc.goals[goal.id], met: goal.when.map(condition => holds(condition, bloc.values))
+    }));
+}
+
+// Counts the turn toward the bloc's goals, in place on it: one more for each whose conditions all
+// hold, which is won once that makes as many in a row as the rules say, and stays won, whatever
+// comes after; and none for any other, which starts over. Returns the ids of those won by it.
+function countGoals(bloc, model, turnNumber) {
+    return goalsOf(bloc, model).filter(({ goal, won, met }) => {
+        if (won !== null) return false;
+        const stands = bloc.goals[goal.id];
+        stands.held = met.every(Boolean) ? stands.held + 1 : 0;
+        if (stands.held < model.rules.goals.hold) return false;
+        stands.won = turnNumber;
+        return true;
+    }).map(({ goal }) => goal.id);
+}
+
 // A coalition for a bloc whose profile names none: the iggys that are not marginal, by
 // clout, biggest first, until the coalition holds the share of all clout that the rules
 // call a majority. Ids come back in the model's order.
@@ -929,6 +958,7 @@ function startBloc(bloc, profile, model, measure, usual) {
     bloc.dilemma = null;
     bloc.events = {};
     bloc.lastEvent = 0;
+    bloc.goals = Object.fromEntries(profile.goals.map(({ id }) => [id, { held: 0, won: null }]));
     // The past is taken to be the present, so what is in force at the start is already
     // fully felt.
     model.memory.forEach((length, key) => { bloc.history[key] = new Array(length).fill(values[key]); });
@@ -1217,7 +1247,8 @@ export function choose(world, model, choiceId) {
 // clout to stay in the coalition, the situations, the fading of what events did and the
 // capital follow. Then come the ways the government can fall, each of
 // which ends the game: a default, an election lost, a revolt and a revolution, a
-// situation that overthrows it. A government still standing may meet an event last.
+// situation that overthrows it. For a government still standing, the turn counts toward its goals,
+// and it may meet an event last.
 function playTurn(world, model, rng, market) {
     const { rules } = model;
     const { bloc } = world;
@@ -1370,6 +1401,8 @@ function playTurn(world, model, rng, market) {
         report('revolution', { key: situation.id });
         return fall('revolution', situation.id);
     }
+
+    countGoals(bloc, model, world.turn + 1).forEach(key => report('goal-won', { key }));
 
     // Events: at most one a turn, the one that follows a statute handed over this turn, or else
     // each at its chance (rollEvent). What it does sets off at once, and a dilemma waits for the

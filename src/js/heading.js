@@ -72,6 +72,13 @@ export function electionAhead({ model, world }) {
     return vote ? { turns: vote.turn - world.turn, share: vote.share, isWon: vote.type === 'election-won' } : null;
 }
 
+// Whether the bloc played wins a goal by then, as things stand; null where nothing can be seen, as
+// its government has fallen.
+export function winsGoal({ model, world }, goalId) {
+    const later = worldAhead({ model, world }, world.bloc);
+    return later && later.news.some(({ type, key }) => type === 'goal-won' && key === goalId);
+}
+
 // How many turns off a default is, as things stand: by then, or past it, at the balance the bloc
 // would have there (turnsToDefault, world.js); null for none, or for one not in sight yet.
 export function defaultIn({ model, world }) {

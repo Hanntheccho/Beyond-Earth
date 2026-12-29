@@ -52,6 +52,10 @@ export const ELECTIONS = 'elections';
 // one whose regime it took the place of.
 export const ROLES = ['ruler', 'ousted'];
 
+// How hard a bloc's goals are (blocs.json goals), the easiest first: its first goal is the first of
+// these, and so on.
+export const DIFFICULTIES = ['easy', 'medium', 'hard', 'veryHard'];
+
 function compile(text, where) {
     try {
         return compileFormula(text);
@@ -97,6 +101,21 @@ export function createModel(files) {
         if (!raw || typeof raw !== 'object') throw new Error(`${where}: expected a number or { fromKey, formula }`);
         requireKey(raw.fromKey, where);
         return { fromKey: raw.fromKey, formula: compile(raw.formula, where) };
+    };
+
+    // Conditions, of an event or a goal (when): each is a key at or past its line, above it
+    // (rises) or below it. A situation, or a claim to a statute, reads 1 while it is in force and
+    // 0 while it is not.
+    const conditionsOf = (raw, where) => {
+        if (raw !== undefined && !Array.isArray(raw)) throw new Error(`${where}: when must be a list`);
+        return (raw || []).map((condition, index) => {
+            const at = `${where} when[${index}]`;
+            requireKey(condition?.key, at);
+            const rises = condition.above !== undefined;
+            const line = rises ? condition.above : condition.below;
+            if (rises === (condition.below !== undefined) || !Number.isFinite(line)) throw new Error(`${at}: needs one of above and below, a number`);
+            return { key: condition.key, rises, line };
+        });
     };
 
     // Keys first, so every reference below can be resolved, whatever the file order.
@@ -363,17 +382,8 @@ export function createModel(files) {
     };
     const events = rawEvents.map(event => {
         const where = `event "${event.id}"`;
-        ['when', 'regimes'].forEach(field => {
-            if (event[field] !== undefined && !Array.isArray(event[field])) throw new Error(`${where}: ${field} must be a list`);
-        });
-        const when = (event.when || []).map((condition, index) => {
-            const at = `${where} when[${index}]`;
-            requireKey(condition?.key, at);
-            const rises = condition.above !== undefined;
-            const line = rises ? condition.above : condition.below;
-            if (rises === (condition.below !== undefined) || !Number.isFinite(line)) throw new Error(`${at}: needs one of above and below, a number`);
-            return { key: condition.key, rises, line };
-        });
+        if (event.regimes !== undefined && !Array.isArray(event.regimes)) throw new Error(`${where}: regimes must be a list`);
+        const when = conditionsOf(event.when, where);
         const regimesNamed = event.regimes || [];
         regimesNamed.forEach(id => requireRegime(id, `${where} regimes`));
         const lasts = lastsOf(event.lasts, eventRules.lasts, where);
@@ -424,6 +434,29 @@ export function createModel(files) {
         return { key, measure: raw.measure, formula: compile(raw.formula, `rules.json derive.${key}`) };
     });
 
+    // How many turns in a row all that a goal takes has to hold for the goal to be won.
+    const goalRules = { hold: rules.goals?.hold ?? 1 };
+    if (!Number.isInteger(goalRules.hold) || goalRules.hold < 1) throw new Error('rules.json goals.hold must be a whole number of turns, 1 or more');
+
+    // A bloc's goals: what there is to win a game with it by, in the order of how hard they are
+    // (DIFFICULTIES). Each is won once all of its conditions (when) have held together for the
+    // rules' hold (world.js). They are no keys, as nothing reads them, but their ids are told
+    // apart from those all the same, as the page opens either by its id.
+    const goals = [];
+    const goalsOf = (raw, where) => {
+        if (raw !== undefined && !Array.isArray(raw)) throw new Error(`${where}: goals must be a list`);
+        if (raw?.length > DIFFICULTIES.length) throw new Error(`${where}: has more goals than there are difficulties (${DIFFICULTIES.join(', ')})`);
+        return (raw || []).map((goal, index) => {
+            const at = `${where} goal "${goal?.id}"`;
+            if (typeof goal?.id !== 'string' || !goal.id) throw new Error(`${where}: goals[${index}] has no id`);
+            if (kinds.has(goal.id) || goals.some(({ id }) => id === goal.id)) throw new Error(`${at}: that id is already taken`);
+            const when = conditionsOf(goal.when, at);
+            if (!when.length) throw new Error(`${at}: needs conditions (when), or it would be won by itself`);
+            goals.push({ ...goal, difficulty: DIFFICULTIES[index], when });
+            return goals.at(-1);
+        });
+    };
+
     const blocs = listOf('blocs', 'blocs').map(profile => {
         if (typeof profile?.blocKey !== 'string' || !profile.blocKey) throw new Error('data/model/blocs.json: a profile has no blocKey');
         requireRegime(profile.regime, `bloc "${profile.blocKey}" regime`);
@@ -446,7 +479,7 @@ export function createModel(files) {
         Object.entries(profile.statutes || {}).forEach(([id, claim]) => {
             if (claimById.get(claim)?.statute !== id) throw new Error(`data/model/blocs.json: bloc "${profile.blocKey}" statutes: "${claim}" is not a claim to "${id}"`);
         });
-        return { ...profile };
+        return { ...profile, goals: goalsOf(profile.goals, `data/model/blocs.json: bloc "${profile.blocKey}"`) };
     });
     if (!blocs.some(profile => profile.blocKey === rules.playerBloc)) {
         throw new Error(`rules.json playerBloc: "${rules.playerBloc}" has no profile in blocs.json`);
@@ -530,6 +563,7 @@ export function createModel(files) {
                 majority: government.majority ?? 0.5
             },
             elections: { term: elections.term, needs: elections.needs, mandate: compile(elections.mandate, 'rules.json elections.mandate') },
+            goals: goalRules,
             legitimacy: {
                 clout: legitimacy.clout ?? 0,
                 approval: legitimacy.approval ?? 0,
@@ -575,6 +609,8 @@ export function createModel(files) {
         regimes,
         regimeById,
         blocs,
+        // Every bloc's, one after another.
+        goals,
         stats,
         affys,
         opposites,
@@ -596,7 +632,8 @@ export function createModel(files) {
         iggyById: new Map(iggys.map(iggy => [iggy.id, iggy])),
         situationById: new Map(situations.map(situation => [situation.id, situation])),
         eventById: new Map(events.map(event => [event.id, event])),
-        choiceById: new Map(choices.map(choice => [choice.id, choice]))
+        choiceById: new Map(choices.map(choice => [choice.id, choice])),
+        goalById: new Map(goals.map(goal => [goal.id, goal]))
     };
 }
 

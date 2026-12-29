@@ -161,6 +161,7 @@ function describeNews(item, model) {
         case 'election-lost': return `election lost (${item.share.toFixed(2)})`;
         case 'stances-lapsed': return 'stances lapsed';
         case 'partner-left': return `left the coalition ${item.key}`;
+        case 'goal-won': return `won ${item.key}`;
         case 'situation-started': return `SITUATION ${item.key}`;
         case 'situation-ended': return `ended ${item.key}`;
         case 'event': return `${model.eventById.get(item.key)?.options.length ? 'DILEMMA' : 'EVENT'} ${item.key}`;
