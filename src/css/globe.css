@@ -160,35 +160,20 @@
     transition: opacity var(--transition-time-emphasis) ease, visibility 0s var(--transition-time-emphasis);
 }
 /* At the end of a game, and for a while as a goal is won, nothing is left on the globe but the emblem of
-   the bloc played (body.is-bare, bare-globe.js). The other markers shrink and fade away, a few at a time
-   (--wait), and come back the same way (is-returning), from wherever they were: by their images, as
-   globe-markers.js moves the markers themselves, and sets their opacity. The signs, which it does the
-   same with, go and come back as one row, over the opacity it gives them. */
-.is-bare .globe-marker:not(.is-own) {
+   the bloc played (body.is-bare, bare-globe.js). The other markers and the signs fade out, and then back
+   in (is-returning), just as all of them do while the globe is dragged (.dragging, below): the markers by
+   their images, as globe-markers.js sets their own opacity, and the row of signs over the one it gives
+   it. */
+.is-bare :is(.globe-marker:not(.is-own), .globe-signs) {
     visibility: hidden;
-    transition: visibility 0s calc(var(--transition-time-emphasis) + var(--wait, 0ms));
+    transition: visibility 0s var(--transition-time-quick), opacity var(--transition-time-quick) ease;
 }
+.is-bare .globe-signs { opacity: 0 !important; }
 .is-bare .globe-marker:not(.is-own) img {
     opacity: 0;
-    scale: .4;
-    transition:
-        opacity var(--transition-time-emphasis) ease-in var(--wait, 0ms),
-        scale var(--transition-time-emphasis) ease-in var(--wait, 0ms);
+    transition: opacity var(--transition-time-quick) ease;
 }
-.is-returning .globe-marker:not(.is-own) img {
-    transition:
-        opacity var(--transition-time-emphasis) ease-out var(--wait, 0ms),
-        scale var(--transition-time-emphasis) ease-out var(--wait, 0ms);
-}
-:is(.is-bare, .is-returning) .globe-marker:nth-child(4n + 1) { --wait: 150ms; }
-:is(.is-bare, .is-returning) .globe-marker:nth-child(4n + 2) { --wait: 300ms; }
-:is(.is-bare, .is-returning) .globe-marker:nth-child(4n + 3) { --wait: 450ms; }
-.is-bare .globe-signs {
-    visibility: hidden;
-    opacity: 0 !important;
-    transition: opacity var(--transition-time-emphasis) ease-in, visibility 0s var(--transition-time-emphasis);
-}
-.is-returning .globe-signs { transition: opacity var(--transition-time-emphasis) ease-out; }
+.is-returning :is(.globe-marker:not(.is-own) img, .globe-signs) { transition: opacity var(--transition-time-emphasis) ease; }
 
 /* The markers show once the globe has placed them, at its first frame. */
 .globe-marker-layer {
