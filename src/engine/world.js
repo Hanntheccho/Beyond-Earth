@@ -192,6 +192,16 @@ import { createRng } from './rng.js';
 const clamp01 = value => Math.min(1, Math.max(0, value));
 const finite = value => (Number.isFinite(value) ? value : 0);
 
+// A copy of the world, which is plain data, as it is saved (save.js in src/js): much quicker than
+// structuredClone, which is made for anything.
+function copyOf(data) {
+    if (data === null || typeof data !== 'object') return data;
+    if (Array.isArray(data)) return data.map(copyOf);
+    const copy = {};
+    for (const key in data) copy[key] = copyOf(data[key]);
+    return copy;
+}
+
 // A rule's value: its formula applied to its fromKey's current value. A formula that
 // gives no finite number (a division by zero) counts as 0.
 function evaluate(rule, values) {
@@ -264,7 +274,7 @@ function eventChance(bloc, model, event, turnNumber, marginal) {
 function rollEvent(world, model, rng) {
     const { bloc } = world;
     const turnNumber = world.turn + 1;
-    if (bloc.dilemma || turnNumber - (bloc.lastEvent ?? 0) < model.rules.events.gap) return null;
+    if (!model.events.length || bloc.dilemma || turnNumber - (bloc.lastEvent ?? 0) < model.rules.events.gap) return null;
     const marginal = marginalIggys(bloc, model);
     const odds = model.events.map(event => [event, eventChance(bloc, model, event, turnNumber, marginal)]).filter(([, chance]) => chance > 0);
     if (!odds.length) return null;
@@ -579,12 +589,11 @@ function turnsHeld(bloc, claimId) {
 // hold; turns: how many more turns it has to hold them all, none once it is ready; and share:
 // how far it has come, from 0 to 1, each of them counting by how long it has held it.
 export function claimWait(bloc, model, claimId) {
-    const { iggy, statute } = model.claimById.get(claimId);
+    const { needs, statute } = model.claimById.get(claimId);
     const { hold } = model.statuteById.get(statute);
-    const others = !hold ? [] : model.statutes.flatMap(({ claims }) => claims).filter(claim => claim.iggy === iggy && claim.statute !== statute);
-    const held = others.map(({ id }) => Math.min(hold, turnsHeld(bloc, id)));
+    const held = needs.map(id => Math.min(hold, turnsHeld(bloc, id)));
     return {
-        missing: others.filter(({ id }) => bloc.values[id] !== 1).length,
+        missing: needs.filter(id => bloc.values[id] !== 1).length,
         turns: held.length ? hold - Math.min(...held) : 0,
         share: held.length ? held.reduce((sum, turns) => sum + turns, 0) / (hold * held.length) : 1
     };
@@ -690,32 +699,38 @@ export function mandateOf(bloc, model, share) {
     return Math.max(0, finite(model.rules.elections.mandate(share))) * bloc.values[ELECTIONS] * ruleOf(bloc, model).mandate;
 }
 
-// What pushes each stat and iggy approval this turn: every effect, read through its
-// inertia; its drift; and for an iggy, being in the government or out of it, its ideology
-// toward the policies in force, and what any law being debated would do for it.
+// What pushes each stat and iggy approval this turn, in the order of the model's nodes: every
+// effect, read through its inertia; its drift; and for an iggy, being in the government or out of
+// it, its ideology toward the policies in force, and what any law being debated would do for it.
 function pushesOf(bloc, model) {
     const { values, history } = bloc;
-    const pushes = new Map();
-    const add = (key, push) => pushes.set(key, (pushes.get(key) || 0) + push);
-    model.effects.forEach(effect => {
-        const input = effect.inertia ? average(history[effect.fromKey], effect.inertia + 1) : values[effect.fromKey];
-        if (input || !effect.restsAtZero) add(whoIs(bloc, model, effect.toKey), finite(effect.formula(input)));
-    });
+    const { nodes } = model;
+    const pushes = nodes.map(() => 0);
+    const placeOf = key => nodes.findIndex(({ id }) => id === key);
+    const inputs = [];
+    for (const effect of model.effects) {
+        const input = inputs[effect.input] ??= effect.inertia ? average(history[effect.fromKey], effect.inertia + 1) : values[effect.fromKey];
+        if (!input && effect.restsAtZero) continue;
+        // One on a part to play pushes the iggy that plays it, if any does (whoIs).
+        const to = effect.to < 0 ? placeOf(whoIs(bloc, model, effect.toKey)) : effect.to;
+        if (to >= 0) pushes[to] += finite(effect.formula(input));
+    }
     const { inside, outside } = model.rules.government;
-    model.iggys.forEach(iggy => {
-        add(iggy.id, bloc.government.includes(iggy.id) ? inside : outside);
-        add(iggy.id, stanceOf(bloc, model, iggy.id)?.approval ?? 0);
+    nodes.forEach(({ id }, place) => {
+        if (!model.iggyById.has(id)) return;
+        pushes[place] += bloc.government.includes(id) ? inside : outside;
+        pushes[place] += stanceOf(bloc, model, id)?.approval ?? 0;
         model.policies.forEach(policy => {
             const level = values[policy.id];
-            if (policy.affy && level) add(iggy.id, ideologyPush(bloc, model, iggy.id, policy.affy, level));
+            if (policy.affy && level) pushes[place] += ideologyPush(bloc, model, id, policy.affy, level);
         });
     });
     bloc.laws.forEach(law => {
         gainsOf(bloc, model, law.key, law.to).forEach((gain, iggyId) => {
-            add(iggyId, model.rules.laws.debate * Math.max(-1, Math.min(1, gain)));
+            pushes[placeOf(iggyId)] += model.rules.laws.debate * Math.max(-1, Math.min(1, gain));
         });
     });
-    [...model.stats, ...model.iggys].forEach(node => add(node.id, bloc.drift[node.id] || 0));
+    nodes.forEach(({ id }, place) => { pushes[place] += bloc.drift[id] || 0; });
     return pushes;
 }
 
@@ -729,7 +744,7 @@ const undecidedOf = (values, model) => clamp01(1 - model.affys.reduce((sum, id) 
 // of them all, so from there on one grows only at the others' expense.
 function targetsOf(bloc, model) {
     const pushes = pushesOf(bloc, model);
-    const targets = new Map([...model.stats, ...model.iggys].map(({ id }) => [id, clamp01(bloc.bases[id] + (pushes.get(id) || 0))]));
+    const targets = new Map(model.nodes.map(({ id }, place) => [id, clamp01(bloc.bases[id] + pushes[place])]));
     const won = model.affys.reduce((sum, id) => sum + targets.get(id), 0);
     if (won > 1) model.affys.forEach(id => targets.set(id, targets.get(id) / won));
     return targets;
@@ -865,7 +880,7 @@ function foundBloc(profile, model, measure) {
         revenueScale: 1,
         moneyScale: 1
     };
-    [...model.stats, ...model.iggys].forEach(node => { bloc.drift[node.id] = 0; });
+    model.nodes.forEach(node => { bloc.drift[node.id] = 0; });
     Object.entries(profile.start || {}).forEach(([key, value]) => {
         if (model.kinds.get(key) === 'stat') values[key] = value;
     });
@@ -965,9 +980,7 @@ function startBloc(bloc, profile, model, measure, usual) {
     // Every stat and iggy approval rests where it starts, given everything that pushes it,
     // and the output starts flat.
     const pushes = pushesOf(bloc, model);
-    [...model.stats, ...model.iggys].forEach(node => {
-        bloc.bases[node.id] = values[node.id] - (pushes.get(node.id) || 0);
-    });
+    model.nodes.forEach(({ id }, place) => { bloc.bases[id] = values[id] - pushes[place]; });
     bloc.outputLevel = 1;
     bloc.levelBase = rules.output.level ? evaluate(rules.output.level, values) : 0;
 }
@@ -1130,7 +1143,7 @@ export function setPolicy(world, model, id, level) {
     if (cost.banned) return { world, error: 'banned' };
     if (cost.capital > bloc.capital) return { world, error: 'capital' };
 
-    const next = structuredClone(world);
+    const next = copyOf(world);
     const nextBloc = next.bloc;
     nextBloc.capital -= cost.capital;
     if (cost.law) nextBloc.laws.push({ key: id, to: target, turnsLeft: lawTurnsOf(bloc, model, id) });
@@ -1153,7 +1166,7 @@ export function setStatute(world, model, id, claimId) {
     const cost = statuteChangeCost(bloc, model, id);
     if (cost > bloc.capital) return { world, error: 'capital' };
 
-    const next = structuredClone(world);
+    const next = copyOf(world);
     next.bloc.capital -= cost;
     next.bloc.laws.push({ key: id, to: claimId, turnsLeft: lawTurnsOf(bloc, model, id) });
     return { world: next, error: null };
@@ -1174,7 +1187,7 @@ export function setGovernment(world, model, ids) {
     if (!cost) return { world, error: null };
     if (cost > bloc.capital) return { world, error: 'capital' };
 
-    const next = structuredClone(world);
+    const next = copyOf(world);
     const nextBloc = next.bloc;
     nextBloc.capital -= cost;
     nextBloc.government = model.iggys.map(iggy => iggy.id).filter(id => wanted.has(id));
@@ -1205,7 +1218,7 @@ export function setStance(world, model, iggyId, stance) {
         return { world, error: 'capital' };
     }
 
-    const next = structuredClone(world);
+    const next = copyOf(world);
     if (stance) next.bloc.stances[iggyId] = stance;
     else delete next.bloc.stances[iggyId];
     // The new stance's clout shows at once; approval follows over the turns.
@@ -1233,7 +1246,7 @@ export function choose(world, model, choiceId) {
     if (!option) return { world, error: 'unknown' };
     if (option.capital < 0 && -option.capital > world.bloc.capital) return { world, error: 'capital' };
 
-    const next = structuredClone(world);
+    const next = copyOf(world);
     takeChoice(next.bloc, model, option);
     next.news.push({ type: 'choice', key: option.id, event: event.id });
     return { world: next, error: null };
@@ -1293,16 +1306,16 @@ function playTurn(world, model, rng, market) {
     // tell how long each claim has been in force. An iggy that has now held all else it claims
     // for long enough can have its regime put to the vote (claimWait).
     const outOfReach = model.regimes.filter(({ id }) => id !== bloc.regime && claimWait(bloc, model, id)?.turns);
-    Object.entries(history).forEach(([key, past]) => {
-        past.push(values[key]);
-        if (past.length > (model.memory.get(key) ?? 0)) past.shift();
-    });
+    for (const key in history) {
+        history[key].push(values[key]);
+        if (history[key].length > (model.memory.get(key) ?? 0)) history[key].shift();
+    }
     outOfReach.filter(({ id }) => !claimWait(bloc, model, id).turns).forEach(({ id }) => report('regime-in-reach', { key: id }));
 
     // Drift: a small random push on every stat and iggy approval that fades turn by
     // turn, so that no bloc ever stands quite still and a mood can last for years.
     const { volatility, decay } = rules.drift;
-    [...model.stats, ...model.iggys].forEach(node => {
+    model.nodes.forEach(node => {
         const size = node.volatility ?? volatility;
         bloc.drift[node.id] = bloc.drift[node.id] * decay + (rng.next() * 2 - 1) * size;
     });
@@ -1319,7 +1332,7 @@ function playTurn(world, model, rng, market) {
     // share of the gap it closes per turn. The affys all have the same one, so their
     // shares of the people never add up to more than all of them.
     const targets = targetsOf(bloc, model);
-    [...model.stats, ...model.iggys].forEach(node => {
+    model.nodes.forEach(node => {
         values[node.id] += (targets.get(node.id) - values[node.id]) * node.speed;
     });
     values.neutrality = undecidedOf(values, model);
@@ -1395,8 +1408,9 @@ function playTurn(world, model, rng, market) {
     }
 
     // Revolutions: a situation with a revolution can overthrow the government while it
-    // lasts (situationsOf), as an affy's zealots can; the first whose chance hits does.
-    for (const { situation, chance } of situationsOf(bloc, model)) {
+    // lasts (revolutionChance), as an affy's zealots can; the first whose chance hits does.
+    for (const situation of model.situations) {
+        const chance = revolutionChance(bloc, situation);
         if (!chance || rng.next() >= chance) continue;
         report('revolution', { key: situation.id });
         return fall('revolution', situation.id);
@@ -1422,14 +1436,30 @@ function playTurn(world, model, rng, market) {
 // nothing unlikely.
 const EVEN_LUCK = { next: () => 0.5 };
 
+// The model for a look ahead (forecast), where no new event comes, without all that can do nothing
+// on the way, as every turn goes over the rest: the events, what an event or an option did once it has
+// faded, and the goals of the other blocs. The default option of a dilemma that waits stays, as the
+// first turn takes it.
+function quietModel(model, { dilemma, values, goals }) {
+    const next = model.eventById.get(dilemma)?.fallback;
+    const isSpent = key => model.fades.has(key) && key !== next && values[key] === 0;
+    return {
+        ...model,
+        events: [],
+        fades: new Map([...model.fades].filter(([key]) => !isSpent(key))),
+        effects: model.effects.filter(({ fromKey }) => !isSpent(fromKey)),
+        goals: model.goals.filter(({ id }) => goals?.[id])
+    };
+}
+
 // The world so many turns on, if the government made no move, luck were even (EVEN_LUCK) and
 // no new event came: where the bloc is heading as things stand, with all that its stats do to
 // each other on the way. Its output stays as far from its trend as the market has it now. A
 // fall on the way, such as a lost election, stops it there. Its news is all that would happen
 // on the way, each item with the turn it would come on.
 export function forecast(world, model, turns) {
-    const ahead = structuredClone(world);
-    const quiet = { ...model, events: [] };
+    const ahead = copyOf(world);
+    const quiet = quietModel(model, ahead.bloc);
     const news = [];
     for (let i = 0; i < turns && !ahead.over; i++) {
         const { bloc } = ahead;
@@ -1448,7 +1478,7 @@ export function forecast(world, model, turns) {
 // output is its trend alone (growthOf). Once the government has fallen, nothing moves.
 export function turn(world, model, rng, market = null) {
     if (world.over) return world;
-    const next = structuredClone(world);
+    const next = copyOf(world);
     next.news = [];
     playTurn(next, model, rng, market);
     next.turn += 1;

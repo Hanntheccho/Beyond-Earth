@@ -307,11 +307,31 @@ export function createModel(files) {
         effects.push({ fromKey: regime.id, toKey: iggy, formula: x => palace.approval * (multiplier - 1) * x, inertia: 0 });
     }));
     statutes.unshift({ ...palace, claims: regimes.map(regime => ({ ...regime, name: regime.claim })) });
-    const claimById = new Map(statutes.flatMap(({ claims }) => claims).map(claim => [claim.id, claim]));
+    const claims = statutes.flatMap(statute => statute.claims);
+    const claimById = new Map(claims.map(claim => [claim.id, claim]));
+    // What a claim to a statute with a hold needs, by id: all else its iggy claims.
+    statutes.forEach(({ hold, claims: own }) => own.forEach(claim => {
+        claim.needs = hold ? claims.filter(({ iggy, statute }) => iggy === claim.iggy && statute !== claim.statute).map(({ id }) => id) : [];
+    }));
 
-    // Whether each effect pushes nothing while its key reads 0, as an event's does until it
-    // happens, so a turn can pass it over (world.js pushesOf).
-    effects.forEach(effect => { effect.restsAtZero = effect.formula(0) === 0; });
+    // Every stat and iggy, in the order a turn goes over them.
+    const nodes = [...stats, ...iggys];
+    // A turn goes over every effect (world.js pushesOf), so each knows ahead:
+    //   restsAtZero  whether it pushes nothing while its key reads 0, as an event's does until
+    //                it happens, so the turn can pass it over
+    //   to           the place among the nodes of the one it pushes, or -1 for one on a part to
+    //                play (ROLES)
+    //   input        a number for what it reads, its key with its inertia, the same for every
+    //                effect that reads the same, so the turn only reads it once
+    const places = new Map(nodes.map(({ id }, index) => [id, index]));
+    const inputs = new Map();
+    effects.forEach(effect => {
+        const read = `${effect.fromKey} ${effect.inertia}`;
+        if (!inputs.has(read)) inputs.set(read, inputs.size);
+        effect.restsAtZero = effect.formula(0) === 0;
+        effect.to = places.get(effect.toKey) ?? -1;
+        effect.input = inputs.get(read);
+    });
 
     // Every effect by the key it reads, for what a policy pushes (world.js policyPush).
     const outgoing = new Map();
@@ -622,6 +642,7 @@ export function createModel(files) {
         events,
         fades,
         effects,
+        nodes,
         outgoing,
         kinds,
         memory,
