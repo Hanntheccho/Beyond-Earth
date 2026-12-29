@@ -28,6 +28,7 @@
 import { createModel, MODEL_FILES } from '../engine/model.js';
 import { choose, createWorld, growthOf, setGovernment, setPolicy, setStance, setStatute, startingBlocs, turn } from '../engine/world.js';
 import { createRng } from '../engine/rng.js';
+import { keepWon, markWon } from './goals-won.js';
 import { holdLoadingScreen } from './loading-screen.js';
 import { keepSaved, saveSoon, savedPart, shortened } from './save.js';
 import { simulation } from './simulation.js';
@@ -42,7 +43,8 @@ const OUTPUT_FEED = 'blocs';
 // { model, world, rng, trail, log, starts, blocNames, currencies, resumed, isChoosing } once loaded:
 // trail maps each key to its recent values, oldest first; log holds the news of the game so
 // far, newest first, each { turn, item } (keepNews); starts each bloc's key to its state at
-// the start of a game; blocNames each bloc's key to its name, and currencies to the
+// the start of a game, with the goals won with it before (goals-won.js) won already; blocNames each
+// bloc's key to its name, and currencies to the
 // currency its market value is given in (its own unit in data/bloc-data.json, or the
 // tree's); resumed is whether the game was taken up again from a save; and isChoosing whether the
 // player has yet to choose a bloc to play.
@@ -95,8 +97,14 @@ function driveMarket() {
     simulation.setGrowth(OUTPUT_FEED, rates);
 }
 
+// Keeps the goals won so far, so every game after this one starts with them.
+function keepGoals() {
+    if (keepWon(game.world.bloc)) game.starts.forEach(bloc => markWon(bloc));
+}
+
 function publish() {
     keepNews();
+    keepGoals();
     driveMarket();
     listeners.forEach(listener => listener(game));
     saveSoon();
@@ -126,6 +134,7 @@ function openGame(model, starts, world, trail, log, { resumed = false, isChoosin
 function startGame(model, starts, blocKey, isChoosing = false) {
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const world = createWorld(model, blocTree, seed, blocKey);
+    markWon(world.bloc);
     const trail = new Map();
     record(trail, world);
     openGame(model, starts, world, trail, [], { isChoosing });
@@ -195,6 +204,8 @@ async function loadGame() {
         const model = createModel(Object.fromEntries(MODEL_FILES.map((name, index) => [name, parts[index]])));
         const starts = startingBlocs(model, blocTree);
         if (!resumeGame(model, starts)) startGame(model, starts, model.rules.playerBloc, true);
+        // Only now, as a saved game takes what is new in the model from them (bringUpToDate).
+        starts.forEach(bloc => markWon(bloc));
         publish();
     } catch (error) {
         console.error('[Game] The game could not be loaded.', error);

@@ -12,11 +12,11 @@
     height: 2em;
 }
 /* In red, the deeper the harder the goal is (--depth), all the way to full for the hardest. One won is
-   lit in green, with its icon dark on it, as the holder's part of a statute's strip is in white
-   (.is-held, factsheet.css). In the light theme, the icons on the deepest ones are light. */
+   lit in green, with its icon dark on it, or light in the light theme, as the holder's part of a
+   statute's strip is in white (.is-held, factsheet.css). */
 .goals-tile > .factsheet-strip-color { opacity: calc(.2 + var(--depth) * .8); }
 .goals-tile.is-positive > img { filter: invert(1); }
-.light-theme .goals-tile:is(.is-positive, .is-veryHard) > img { filter: none; }
+.light-theme .goals-tile.is-positive > img { filter: none; }
 /* The frame of the one open, or pointed at, goes over the color, which would hide an outline, with a
    dark line inside it that sets it off from a lit one. */
 button.goals-tile:is(:hover, :focus-visible, .is-open) { outline: none; }
@@ -28,16 +28,6 @@ button.goals-tile:is(:hover, :focus-visible, .is-open) { outline: none; }
     box-shadow:
         inset 0 0 0 2px var(--clr-body),
         inset 0 0 0 3px var(--clr);
-}
-/* The turns a goal has held so far, of all it takes, along the foot of its tile, over the frame. */
-.goals-tile > .goals-tile-held {
-    z-index: 1;
-    align-self: end;
-    justify-self: stretch;
-    height: 4px;
-    background-color: var(--clr-positive);
-    transform: scaleX(var(--held));
-    transform-origin: left;
 }
 
 /* ------------------------------------------------------------- the one open */

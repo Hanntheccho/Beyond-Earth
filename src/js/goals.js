@@ -5,8 +5,8 @@
 // tile (elements.js detailsOf): its name in a title bar, its line, and all that it takes, a line
 // each, in green what is so already. The box opens over the strip, not under it, as the strip lies at
 // the foot of the popup, and so stays where it was pressed.
-// A tile fills up in green along its foot over the turns that its goal has held, and is lit in green
-// once that is won. The bloc played shows how it stands, and any other how a game with it would start.
+// A tile is lit in green once its goal is won, in every game after it as well (goals-won.js). The bloc
+// played shows how it stands, and any other how a game with it would start.
 import { countdown } from './countdown.js';
 import { detailsOf, element, partNodes, titleBar } from './elements.js';
 import { formatMoney, formatTurnDate, goalIcon, iconMark, keyMark, numberIcon, plainText, regimeMark, turnsText, waitParts, watchedMark } from './game-news.js';
@@ -67,10 +67,14 @@ function takeParts(game, blocKey, bloc, condition, isMet) {
 }
 
 // How long a goal has to hold yet, at the end of its title: all the turns it takes, or while it
-// holds, the ones left, a triangle each; or the date it was won.
-function standing({ model }, { held, won, met }) {
+// holds, the ones left, a triangle each; or the date it was won, or for one won in an earlier game,
+// whose dates are not this one's, that it was.
+function standing({ model }, { held, won, met, isEarlier }) {
     const { hold } = model.rules.goals;
-    if (won !== null) return { info: { text: formatTurnDate(model, won), className: 'is-positive' }, words: `won ${formatTurnDate(model, won)}` };
+    if (won !== null) {
+        const date = formatTurnDate(model, won);
+        return { info: { text: isEarlier ? 'Won' : date, className: 'is-positive' }, words: `won ${isEarlier ? 'in an earlier game, ' : ''}${date}` };
+    }
     if (held && met.every(Boolean)) return { info: countdown(hold - held, 'is-positive'), words: `held for ${held} of ${turnsText(hold)}` };
     return { info: turnsText(hold), words: `has to hold for ${turnsText(hold)}` };
 }
@@ -87,7 +91,7 @@ export function renderGoals(host, game, blocKey, openDetails) {
     strip.setAttribute('role', 'group');
     strip.setAttribute('aria-label', 'Goals');
     const boxes = goals.map(stands => {
-        const { goal, held, won, met } = stands;
+        const { goal, won, met } = stands;
         const { info, words } = standing(game, stands);
         const icon = goalIcon(goal.difficulty);
         const takes = goal.when.map((condition, index) => takeParts(game, blocKey, bloc, condition, met[index]));
@@ -104,11 +108,6 @@ export function renderGoals(host, game, blocKey, openDetails) {
             ].join('\n'))
         });
         tile.setAttribute('aria-label', tile.title);
-        if (won === null && held) {
-            const bar = element('span', 'goals-tile-held');
-            bar.style.setProperty('--held', String(held / model.rules.goals.hold));
-            tile.append(bar);
-        }
         strip.append(tile);
         const details = detailsOf(goal.id, openDetails, strip, () => {
             const title = titleBar(goal.name, { icon, info, title: DIFFICULTY_NAMES[goal.difficulty] });

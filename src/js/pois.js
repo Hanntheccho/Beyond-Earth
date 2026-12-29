@@ -54,7 +54,9 @@ const mainContent = document.getElementById('main-content');
 // it, or null.
 let open = null;
 
-function closePoi(returnFocus = false) {
+// Closes the popup on screen, if there is one; returnFocus: whether the focus goes back to what
+// opened it.
+export function closePoi(returnFocus = false) {
     if (!open) return;
     const { popup, opener, dispose } = open;
     open = null;

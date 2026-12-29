@@ -113,7 +113,8 @@ const SOUNDS = {
     ],
     // A good situation begins: a warm chord swells, and dies away.
     boon: [...warmChord(0.1, 2.8, NEWS_SECONDS, 0.7)],
-    // An election won: a new game's sound, in short and in warm.
+    // An election or a goal won: a new game's sound, in short and in warm. The first of a goal's rings
+    // lands with it (globe.css).
     elected: [
         ...hum([A0, A1], 0.24, 0.62, NEWS_SECONDS, 0.5),
         ...blow([E2, A1], 0.44, 1.4, NEWS_SECONDS + 0.5), ...warmChord(0.1, 3, NEWS_SECONDS + 0.5, 0.05)

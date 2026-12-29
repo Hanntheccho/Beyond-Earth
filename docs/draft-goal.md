@@ -1,6 +1,6 @@
 # Goals to win by
 
-In the game since 2026-12-28, but for the screen that a win brings, which is still to be chosen. How hard each goal is comes from 384 test games, played on that day (see How hard they are).
+In the game since 2026-12-28. How hard each goal is comes from 384 test games, played on that day (see How hard they are).
 
 ## The idea
 
@@ -169,16 +169,16 @@ Games won, of 6 for each goal, and the years it typically took:
 
 ## On the screen
 
-- **Before the game:** right over the play key in the bloc's popup, a tile for each goal, with a pointed banner that has a diamond more for each step up in how hard it is, and in red, from a dim one for the easiest to full red for the hardest. A press on one opens its box, as on any other tile: its name, its line and all that it takes, a line each, in green what is so already. The box opens upward, so the tiles and the play key stay where they are.
-- **While you play:** the popup of your own bloc has the same tiles, as the goals stand now. They are not in the government window, and a panel of their own on the screen was tried and taken out again. Once everything a goal takes is so, its tile fills up in green along its foot, and the turn panel counts down the turns left to the win, in red if it would not last that long as things stand. A press on that row opens the goal in the popup.
-- **When you win one:** its tile is lit in green, and the ticker has it as a headline, which opens it in the popup too. The turn panel goes on as before, so you can play on.
+- **Before the game:** right over the play key in the bloc's popup, a tile for each goal, with a pointed banner that has a diamond more for each step up in how hard it is, and in red, from a dim one for the easiest to full red for the hardest, or in green if you have won it before. A press on one opens its box, as on any other tile: its name, its line and all that it takes, a line each, in green what is so already. The box opens upward, so the tiles and the play key stay where they are.
+- **While you play:** the popup of your own bloc has the same tiles, as the goals stand now. They are not in the government window, and a panel of their own on the screen was tried and taken out again. Once everything a goal takes is so, the turn panel counts down the turns left to the win, in red if it would not last that long as things stand. A press on that row opens the goal in the popup.
+- **When you win one:** rings of its banner close in on the globe, pointing at it: one for an easy goal, two for a medium one, three for a hard one and four for a very hard one. What lies over the globe closes for them, and for a moment only your own emblem is left on it. They stay until the next turn, so you can play on. Its tile is lit in green, and the ticker has it as a headline, which opens it in the popup too.
 
 Names are short, so the turn panel shows them whole beside the turns left.
 
 ## The rules around it
 
 - If a goal stops being true before its year is out, the year starts again.
-- Once won, a goal stays won, whatever comes after.
+- Once won, a goal stays won, whatever comes after, and in every later game with that bloc too: its tile is green from the start, and it is not counted again.
 - None of the 64 is true at the start of a game.
 - If your government falls, the game is over, as before, and the goals you won stay lit.
 - A game saved before this has them too, and counts them from when it is opened again.
@@ -187,15 +187,11 @@ Names are short, so the turn panel shows them whole beside the turns left.
 
 - **Data:** the goals in `blocs.json` and how long one has to hold in `rules.json`, as `data/model/model.md` explains. A goal's conditions are written as an event's are, so a new one needs no code.
 - **Engine:** `goalsOf` and `countGoals` in `src/engine/world.js`. The look ahead counts them too.
-- **Interface:** `src/js/goals.js` makes the tiles and their boxes, for the popup (`pois.js`). The turn panel's row is in `turn.js`.
-
-## Still to decide
-
-**The screen a win brings.** Four drafts: rings of flags round the globe, a card over them, the story of your government so far, or a title over the whole screen.
+- **Interface:** `src/js/goals.js` makes the tiles and their boxes, for the popup (`pois.js`). The turn panel's row is in `turn.js`, and `win.js` brings the rings, which `globe.css` draws. `goals-won.js` keeps what you have won in the browser, apart from the saved game, which the next one replaces.
 
 ## Later
 
-- **The board:** the goals you have won in each bloc, kept from game to game, and shown on the globe.
+- **The board:** the goals you have won with each bloc, all at once, shown on the globe.
 - **Reunifying the Union:** One Flag there is the other candidate for its last goal. The test player reached the line once in 18 games, and could not hold it.
 - **The votes:** if they are reworked (`docs/draft-votes.md`), all of this has to be measured again.
 

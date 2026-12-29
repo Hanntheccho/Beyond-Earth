@@ -38,6 +38,8 @@ export const kindIcon = kind => `assets/kinds/${kind}.svg`;
 // A goal goes by how hard it is (assets/goals), one icon for each of model.js DIFFICULTIES: a
 // pointed banner, with a diamond more for each step up.
 export const goalIcon = difficulty => `assets/goals/${difficulty}.svg`;
+// A ring of that banner, for round the globe once a goal is won (win.js).
+export const goalRing = difficulty => `assets/goals/${difficulty}-ring.svg`;
 // The icons of the derived keys (model.js DERIVED_KEYS): the ones that are one of those
 // numbers go by its own, the debt being the reserves below zero, and neutrality by its own
 // among the affys'. The output, which brings the money in, goes by the reserves' as well, as all of the
@@ -371,8 +373,8 @@ export function describeFall(game) {
     const { model, world } = game;
     const { kind, reason, turn } = world.over;
     const date = formatTurnDate(model, turn);
-    if (kind === 'election') return `Lost the election, ${date}`;
-    if (kind === 'default') return `Defaulted on the debt, ${date}`;
+    if (kind === 'election') return `Lost the ${iconMark(numberIcon('popularity'))}\u00a0election, ${date}`;
+    if (kind === 'default') return `Defaulted on the ${iconMark(numberIcon('reserves'))}\u00a0debt, ${date}`;
     if (kind === 'revolution') return `Overthrown in the ${keyMark(game, world.blocKey, reason)}, ${date}`;
     const iggy = model.iggyById.get(reason);
     const regime = iggy?.seizes && iggy.seizes !== world.bloc.regime ? `, who bring in a ${regimeMark(model, iggy.seizes)}` : '';

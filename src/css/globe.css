@@ -93,9 +93,8 @@
 
 /* Once the government has fallen (body.is-over, end.js), they are rings of hourglasses that have run
    out (--img-over-url, tokens.css), in the color of bad news, the first of them close round the globe,
-   and turn as they did. On the turn that brings it (is-falling), they come down out of the dark, to land as the sound
-   of the fall does (sounds.js NEWS_SECONDS, SINKING_SECONDS). Of the markers and the signs, only the
-   emblem of the bloc that fell is left. */
+   and turn as they did. On the turn that brings it (is-falling), they come down out of the dark, to
+   land as the sound of the fall does (sounds.js NEWS_SECONDS, SINKING_SECONDS). */
 .globe-ring { --over-opacity: .55; }
 .light-theme .globe-ring { --over-opacity: .8; }
 .is-over .globe-canvas.is-loaded ~ .globe-ring { opacity: var(--over-opacity); }
@@ -115,7 +114,81 @@
         animation-timing-function: cubic-bezier(.5, 0, .9, .4);
     }
 }
-.is-over :is(.globe-marker:not(.is-own), .globe-signs) { visibility: hidden; }
+/* On the turn that wins a goal (body.is-won, win.js), rings of its banner (--img-won-url, assets/goals),
+   in the color of good news, take the place of the faint ones: one for the easiest goal, and one more
+   for each step up. The inner one is as close round the globe as at the end of a game. Each of the
+   others is bigger than the one before it by the same share (--ring-step), and fainter by another
+   (--ring-fade), less so than the faint ones are, as they are there to be counted; and it turns the
+   other way, more slowly. Their banners point at the globe, and as the goal is won (is-landing), they
+   close in on it from out of the dark, the inner one first, which lands as the sound of the win does
+   (sounds.js NEWS_SECONDS, elected). */
+.globe-win {
+    --won-opacity: .8;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition-time-emphasis) ease;
+}
+.light-theme .globe-win { --won-opacity: 1; }
+.globe-canvas.is-loaded ~ .globe-win:not(.is-leaving) { opacity: var(--won-opacity); }
+.globe-win > .globe-ring {
+    --ring-fade: .7;
+    --ring-step: 1.28;
+    opacity: 1;
+}
+.globe-win > .globe-ring::before {
+    --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.25 * pow(var(--ring-step), var(--ring)));
+    opacity: pow(var(--ring-fade), var(--ring));
+    background-color: var(--clr-positive);
+    -webkit-mask-image: var(--img-won-url);
+    mask-image: var(--img-won-url);
+    animation-duration: calc(40s + 20s * var(--ring));
+}
+.globe-win > .globe-ring:nth-child(even)::before { animation-direction: reverse; }
+.globe-win.is-landing > .globe-ring { animation: globe-ring-close-in 500ms cubic-bezier(.5, 0, .9, .4) calc(700ms + 180ms * var(--ring)) backwards; }
+@keyframes globe-ring-close-in {
+    from {
+        opacity: 0;
+        scale: 1.6;
+    }
+}
+.is-won .globe-canvas.is-loaded ~ .globe-ring {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--transition-time-emphasis) ease, visibility 0s var(--transition-time-emphasis);
+}
+/* At the end of a game, and for a while as a goal is won, nothing is left on the globe but the emblem of
+   the bloc played (body.is-bare, bare-globe.js). The other markers shrink and fade away, a few at a time
+   (--wait), and come back the same way (is-returning), from wherever they were: by their images, as
+   globe-markers.js moves the markers themselves, and sets their opacity. The signs, which it does the
+   same with, go and come back as one row, over the opacity it gives them. */
+.is-bare .globe-marker:not(.is-own) {
+    visibility: hidden;
+    transition: visibility 0s calc(var(--transition-time-emphasis) + var(--wait, 0ms));
+}
+.is-bare .globe-marker:not(.is-own) img {
+    opacity: 0;
+    scale: .4;
+    transition:
+        opacity var(--transition-time-emphasis) ease-in var(--wait, 0ms),
+        scale var(--transition-time-emphasis) ease-in var(--wait, 0ms);
+}
+.is-returning .globe-marker:not(.is-own) img {
+    transition:
+        opacity var(--transition-time-emphasis) ease-out var(--wait, 0ms),
+        scale var(--transition-time-emphasis) ease-out var(--wait, 0ms);
+}
+:is(.is-bare, .is-returning) .globe-marker:nth-child(4n + 1) { --wait: 150ms; }
+:is(.is-bare, .is-returning) .globe-marker:nth-child(4n + 2) { --wait: 300ms; }
+:is(.is-bare, .is-returning) .globe-marker:nth-child(4n + 3) { --wait: 450ms; }
+.is-bare .globe-signs {
+    visibility: hidden;
+    opacity: 0 !important;
+    transition: opacity var(--transition-time-emphasis) ease-in, visibility 0s var(--transition-time-emphasis);
+}
+.is-returning .globe-signs { transition: opacity var(--transition-time-emphasis) ease-out; }
 
 /* The markers show once the globe has placed them, at its first frame. */
 .globe-marker-layer {

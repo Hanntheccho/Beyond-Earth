@@ -2534,9 +2534,15 @@ async function checkModel() {
         if (kinds.get(iggy?.id) !== 'iggy' || exists(abs(`assets/iggys/${iggy.id}.svg`))) return;
         warn('model', `iggy "${iggy.id}" has no icon, assets/iggys/${iggy.id}.svg, so its rows and chart show a broken image`);
     });
-    // And every goal by one named after how hard it is (goalIcon).
+    // And every goal by one named after how hard it is (goalIcon), which the rings that come round the
+    // globe as it is won are made of (goalRing, win.js), each in a file of its own.
     DIFFICULTIES.forEach(id => {
-        if (!exists(abs(`assets/goals/${id}.svg`))) warn('model', `the difficulty "${id}" has no icon, assets/goals/${id}.svg, so the goals of it show a broken image`);
+        const [icon, ring] = [`assets/goals/${id}.svg`, `assets/goals/${id}-ring.svg`];
+        if (!exists(abs(icon))) warn('model', `the difficulty "${id}" has no icon, ${icon}, so the goals of it show a broken image`);
+        if (!exists(abs(ring))) warn('model', `the difficulty "${id}" has no ring, ${ring}, so none comes round the globe as a goal of it is won`);
+        if (!exists(abs(icon)) || !exists(abs(ring))) return;
+        const banner = /\sd="([^"]+)"/.exec(read(abs(icon)))?.[1];
+        if (banner && !read(abs(ring)).includes(`d="${banner}"`)) warn('assets', `${ring}: its banner is not the one in ${icon}, so the rings of a goal won do not match its icon`);
     });
     regimeIds.forEach(id => {
         if (!exists(abs(`assets/regimes/${id}.svg`))) warn('model', `regime "${id}" has no icon, assets/regimes/${id}.svg, so the top bar and the titles of the blocs under it show a broken image`);
