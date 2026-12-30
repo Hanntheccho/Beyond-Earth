@@ -28,6 +28,7 @@ import { createGauge } from './gauges.js';
 import { headingNote, headingOf } from './heading.js';
 import { amountFormat, percent, points, signedFormat } from './numbers.js';
 import { getPois } from './poi-data.js';
+import { capitalNote } from './factsheet.js';
 import { showGovernmentSection } from './government.js';
 import { tweenFigures } from './tween.js';
 import { budgetOf, capitalChangeOf, capitalTargetOf, cloutShares, voteNeeded } from '../engine/world.js';
@@ -42,7 +43,6 @@ const subtitle = nameKey?.querySelector('.top-bar-sub');
 const gauges = {
     capital: createGauge({
         label: 'Capital', icon: numberIcon('capital'),
-        title: 'Political capital, spent to change policies and the coalition, and what a turn adds to it. Its meter fills toward where it settles at this income',
         does: 'Opens the policies', press: () => showGovernmentSection('policies')
     }),
     reserves: createGauge({
@@ -117,6 +117,7 @@ function show(game) {
         change: signedFormat.format(capitalChangeOf(bloc, model)), per: 'a turn',
         level: bloc.capital > 0 ? bloc.capital / settles : 0
     });
+    gauges.capital.key.title = capitalNote(bloc, model);
 
     // The reserves, or below zero the debt, in red.
     const inDebt = bloc.reserves < 0;

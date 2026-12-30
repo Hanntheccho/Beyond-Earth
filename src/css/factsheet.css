@@ -224,6 +224,58 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
 }
 .factsheet-entry:hover { background-color: color-mix(in srgb, var(--clr-body), transparent 96%); }
 .factsheet-entry.is-open { background-color: var(--factsheet-open); }
+/* A policy's is on one line where two of those fit side by side: its name, its bar, its level, the
+   money and the enact key, each in its own column of the list, as in a table. Where they do not,
+   it is on two short ones, the key after the name and the money after the level, in as many
+   columns as fit. Either has room for the longest name there is. A statute's, whose name is short,
+   is always on one line, with its strip in all the room after that, but for the turns left to the
+   vote on it, if a law is on its way. A line is as tall as any row of the game (--row-height), as
+   the budget's are. */
+.factsheet-entries.is-policies {
+    --factsheet-entry-width: 29ch;
+    column-gap: 2ch;
+}
+.is-policies > .factsheet-entry {
+    grid-template:
+        "name name name enact"
+        "bar level money money" / minmax(0, 1fr) 4ch calc(8ch - 1.6em) 1.6em;
+    align-items: center;
+    padding-block: .5em;
+}
+.is-policies .factsheet-entry-bar { display: contents; }
+.is-policies .factsheet-entry-name { grid-area: name; }
+.is-policies :is(.factsheet-slider, .factsheet-bar, .factsheet-entry-vote) { grid-area: bar; }
+.is-policies .factsheet-entry-level { grid-area: level; }
+.is-policies .factsheet-entry-figure {
+    grid-area: money;
+    justify-self: end;
+}
+.is-policies .factsheet-enact { grid-area: enact; }
+.is-statutes > .factsheet-entry {
+    grid-template-columns: 16ch minmax(0, 1fr) 1.6em;
+    align-content: center;
+    align-items: center;
+    min-height: var(--row-height);
+    padding-block: 0;
+    border-bottom: var(--border-thin);
+}
+.is-statutes > .factsheet-entry:has(.factsheet-entry-vote) { grid-template-columns: 16ch auto minmax(0, 1fr) 1.6em; }
+.is-statutes .factsheet-entry-bar { display: contents; }
+.is-statutes .factsheet-entry-figure { display: none; }
+.is-statutes .factsheet-strip { height: 2em; }
+@container (min-width: 67em) {
+    .factsheet-entries:is(.is-policies, .is-statutes) {
+        --factsheet-entry-width: 54ch;
+        column-gap: var(--space-m);
+    }
+    .is-policies > .factsheet-entry {
+        grid-template: "name bar level money enact" / 25ch minmax(0, 1fr) 4ch 9ch 1.6em;
+        align-content: center;
+        min-height: var(--row-height);
+        padding-block: 0;
+        border-bottom: var(--border-thin);
+    }
+}
 /* The palace, which the other statutes lead to, has a row of its own, over theirs. */
 .factsheet-entry.is-wide { grid-column: 1 / -1; }
 .factsheet-entry-name { min-width: 0; }
@@ -312,8 +364,9 @@ p.factsheet-fact.is-negative { color: var(--clr-negative); }
     flex: none;
     opacity: .6;
 }
-/* The step a policy is in, after its name, in the room that leaves; in the color of how the
-   vote to enter it would go, while its slider is set to another one. */
+/* The claim to a statute in force, or the step a policy is in, after its own name in its details, in
+   the room that leaves; in the color of how the vote on another would go, while that is picked, or
+   the slider set to it. */
 .factsheet-step {
     flex: 1 1 0;
     min-width: 0;
@@ -341,6 +394,7 @@ input[type="range"].factsheet-slider {
     flex: 1;
     width: 100%;
     min-width: 0;
+    margin: 0;
     height: var(--track-height);
     background:
         var(--factsheet-cuts, none),
@@ -349,7 +403,6 @@ input[type="range"].factsheet-slider {
         var(--clr-border);
     cursor: pointer;
 }
-input[type="range"].factsheet-slider:disabled { cursor: default; opacity: .5; }
 /* Each engine's own track and thumb, as the shared range input's (controls.css), which
    these outrank. */
 input[type="range"].factsheet-slider::-moz-range-track { background: transparent; }
@@ -633,8 +686,8 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
     outline-offset: 1px;
 }
 .factsheet-sign-key:is(:hover, :focus-visible) > .factsheet-sign { opacity: 1; }
-/* A law on its way, before the bar of its policy or the strip of its statute: the turns left to
-   its vote, and its sign. */
+/* A law on its way, in place of the bar of its policy, or before the strip of its statute: the
+   turns left to its vote, and its sign. */
 .factsheet-entry-vote {
     display: flex;
     flex: none;
@@ -673,6 +726,8 @@ input[type="range"].factsheet-slider::-moz-range-thumb {
 .factsheet-details-body > [hidden] + .factsheet-flow,
 .factsheet-effects-line + .factsheet-effects-line { margin-top: var(--gap-s); }
 .factsheet-details-label { color: var(--clr-p); }
+/* A statute's name, then its claim's, or a policy's, then its step's (.factsheet-step). */
+.factsheet-details-name { color: var(--clr-body); }
 /* What an event does, the money, the stats and the iggys a line each with no name, as their
    icons tell them apart: each one's icon, name and arrow (flow.js effectChip), wrapping
    closer than the lines stand; and at the end of the first one after the money's, how long
@@ -812,9 +867,12 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
     padding-left: 1ch;
 }
 .is-away .factsheet-pulse { animation-play-state: paused; }
-/* The policies not in force that would move it too (factsheet.js idlePolicies): under the flow, a
-   key that counts them, with the arrow of a title that folds away (.factsheet-fold), and under that,
-   once it is pressed, a chip each, in as many columns as fit. */
+/* The policies not in force, under the others, or those that would move it too, under a flow
+   (factsheet.js idleKey): a key that counts them, with the arrow of a title that folds away
+   (.factsheet-fold), and under that, once it is pressed, an entry each, or a chip each, in as many
+   columns as fit. */
+.factsheet-section-body > .factsheet-idle { padding-top: var(--gap-m); }
+.factsheet-idle > [data-idle] > .factsheet-entries { padding-top: var(--gap-s); }
 .factsheet-idle-key {
     margin-inline: auto;
     color: var(--clr-data);
@@ -842,7 +900,7 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
     grid-template-columns: minmax(0, 1fr) auto 4ch;
     align-items: center;
     gap: 1ch;
-    min-height: 2.4em;
+    min-height: var(--row-height);
     border-bottom: var(--border-thin);
 }
 .factsheet-line > .icon-name { color: var(--clr-body); }
