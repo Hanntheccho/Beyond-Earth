@@ -264,7 +264,11 @@ function fitChanges() {
     changesHost.hidden = fit < Math.min(LEAST_ROWS, changeRows.length);
     panel.classList.toggle('is-full', !changesHost.hidden && fit < changeRows.length);
 }
-if (changesHost) window.addEventListener('resize', fitChanges);
+// The panel changes size with the window, and the rows with the font, once that has loaded.
+if (changesHost) {
+    window.addEventListener('resize', fitChanges);
+    document.fonts.addEventListener('loadingdone', fitChanges);
+}
 
 // ----------------------------------------------------------------- what lies ahead
 
