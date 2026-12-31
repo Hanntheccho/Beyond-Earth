@@ -1,0 +1,85 @@
+/* bloc-rings.css - The rings of the bloc played round the globe (src/js/bloc-rings.js): its stats,
+   and inside them all the clout, split among its iggys. They lie over the globe's canvas and under
+   its markers (globe.css), in the room that the panels docked to the screen leave free round its
+   middle, where the globe is: as far from its edges on either side as the top bar's numbers and
+   the turn panel take. How big the globe and they are there is up to globe-room.js. */
+.bloc-rings {
+    position: absolute;
+    inset: calc(var(--top-bar-height) - var(--panel-cut) + 6px) calc(var(--turn-panel-width) + var(--space-s));
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    contain: strict;
+    font-size: var(--fnt-size-bttn);
+    letter-spacing: .05em;
+    pointer-events: none;
+    will-change: opacity; /* a layer of its own, so the markers that move over it never have it drawn anew */
+    transition: opacity var(--transition-time-emphasis) ease, visibility 0s;
+}
+/* Where the globe is smaller for them, the names are closer to each other. */
+@media (max-height: 640px), (max-width: 1160px) {
+    .bloc-rings { letter-spacing: 0; }
+}
+/* They come with the globe, and fade out for whatever would run into them or hide them: the globe
+   itself, zoomed in (globe.js), the rings of a fall or of a goal won (end.js, win.js), and any window
+   or popup over the globe, until it starts to close. There are none on the first screen (start.js). */
+.globe-canvas:not(.is-loaded) ~ .bloc-rings,
+.is-zoomed > .bloc-rings,
+:is(.is-over, .is-won) .bloc-rings,
+.div-main:has(> :is(.view-window, .poi-popup):not([hidden], .is-closing)) ~ #background-stage .bloc-rings {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--transition-time) ease, visibility 0s var(--transition-time);
+}
+.bloc-rings-face { position: relative; }
+.bloc-rings-face > * { position: absolute; }
+
+/* ------------------------------------------------------------- keys */
+/* Each is as big as all of the rings, cut to its own area of them (clip-path). */
+.bloc-rings-face > :is(svg, .bloc-rings-key, .factsheet-strip-part) {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.bloc-rings-face > button { pointer-events: auto; }
+.bloc-rings-key:is(:hover, :focus-visible) { background-color: var(--clr-pressed-background); }
+
+/* ------------------------------------------------------------- stats */
+/* Their meters, as the others are (.meter, base.css), and over them their names, their values and the
+   signs of their crises and booms; a value and its meter are in the color of the one in force. */
+.bloc-rings path { fill: none; }
+.bloc-rings-meter,
+.bloc-rings-level {
+    stroke: var(--clr-border);
+    stroke-width: var(--track-height);
+}
+.bloc-rings-level { stroke: var(--clr-body); }
+.bloc-rings text {
+    fill: var(--clr-data);
+    text-transform: uppercase;
+}
+.bloc-rings-value {
+    fill: var(--clr-body);
+    font-weight: bold;
+}
+.bloc-rings-level.is-positive { stroke: var(--clr-positive); }
+.bloc-rings-level.is-negative { stroke: var(--clr-negative); }
+.bloc-rings-value.is-positive { fill: var(--clr-positive); }
+.bloc-rings-value.is-negative { fill: var(--clr-negative); }
+/* A sign, and an iggy's icon (below), are moved into place, so moving them never has them drawn
+   anew. */
+.bloc-rings-face > .factsheet-sign-key,
+.bloc-rings .factsheet-strip-part > img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    translate: calc(var(--x) - 50%) calc(var(--y) - 50%);
+}
+
+/* ------------------------------------------------------------- clout */
+/* The parts of its strip (.factsheet-strip-part, factsheet.css), bent round the globe, in softer
+   colors, as they lie on the page itself rather than in a window. */
+.bloc-rings .factsheet-strip-part { font-size: var(--fnt-size-data); }
+.bloc-rings .factsheet-strip-part.is-negative { color: var(--clr-negative); }
+.bloc-rings .factsheet-strip-color { background-color: color-mix(in srgb, currentColor 70%, transparent); }
+.bloc-rings .factsheet-strip-part:is(:hover, :focus-visible) > .factsheet-strip-color { opacity: .8; }

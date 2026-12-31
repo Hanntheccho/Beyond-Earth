@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="src/css/top-bar.css">
     <link rel="stylesheet" href="src/css/turn-panel.css">
     <link rel="stylesheet" href="src/css/globe.css">
+    <link rel="stylesheet" href="src/css/bloc-rings.css">
     <link rel="stylesheet" href="src/css/treemap.css">
     <link rel="stylesheet" href="src/css/ledger.css">
     <link rel="stylesheet" href="src/css/ticker.css">
@@ -313,7 +314,7 @@
         <div class="ticker-news" role="group" aria-label="Headlines"></div>
     </div>
 
-    <!-- Globe: the map behind everything, its hotspot markers and the turning rings round it, each bigger than the one before it (globe.js, globe.css), always live, under the vignette, which darkens them and nothing else (vfx.css). The rings lie under the canvas, but after it in the markup, as globe.css shows them once the canvas has loaded. Drawn behind the content by its z-index, but last in the markup, so the Tab key reaches the header and the view windows first. The canvas takes the keys while it has the focus -->
+    <!-- Globe: the map behind everything, its hotspot markers, the rings of the bloc played, and round them, a faint one that turns, with two more for the end of a game (globe.js, globe.css, bloc-rings.css), always live, under the vignette, which darkens them and nothing else (vfx.css). The turning rings lie under the canvas, but after it in the markup, as globe.css shows them once the canvas has loaded. Drawn behind the content by its z-index, but last in the markup, so the Tab key reaches the header and the view windows first. The canvas takes the keys while it has the focus -->
     <section id="background-stage" aria-label="Global Visualization">
         <div class="globe-preview">
             <canvas id="map" class="globe-canvas" data-view="lon=-30&lat=15" tabindex="0" role="application" aria-label="Globe: arrow keys turn it, + and - zoom, Home zooms out"></canvas>
@@ -321,6 +322,8 @@
                 <!-- The signs of the player's situations, under its bloc's marker, which they follow (globe-signs.js) -->
                 <div class="globe-signs is-away" role="group" aria-label="Your bloc's situations"></div>
             </div>
+            <!-- The rings of the bloc played, which bloc-rings.js draws: its stats, and inside them its iggys, by their clout; each opens the government window on what it shows -->
+            <div class="bloc-rings" role="group" aria-label="Your bloc's stats and iggys"></div>
             <div class="globe-ring" aria-hidden="true"></div>
             <div class="globe-ring is-middle" aria-hidden="true"></div>
             <div class="globe-ring is-outer" aria-hidden="true"></div>

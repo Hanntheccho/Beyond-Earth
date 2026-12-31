@@ -1,5 +1,6 @@
 // bare-globe.js - The globe with nothing left on it but the emblem of the bloc played: the other
 // markers and the signs under it (globe-markers.js, globe-signs.js) fade out (body.is-bare, globe.css),
+// however far it is zoomed in,
 // from the fall of a government until it is left behind (end.js), and for a while as a goal is won
 // (win.js), and then back in (body.is-returning).
 

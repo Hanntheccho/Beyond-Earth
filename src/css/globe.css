@@ -1,7 +1,7 @@
 /* globe.css - Globe preview, markers and rings (see src/js/globe.js, globe-markers.js).
    The preview is a stack of its own, under everything else on the page: the canvas, the
-   rings round the globe under it, the marker layer over it, and the vignette over them
-   all (vfx.css). */
+   ring that turns round the globe under it, those of the bloc played over it (bloc-rings.css), then
+   the marker layer, and the vignette over them all (vfx.css). */
 
 .globe-preview {
     position: fixed;
@@ -41,29 +41,34 @@
 }
 .globe-canvas.dragging { cursor: grabbing; }
 
-/* The rings round the globe, faint, one element each, from the inner one out: the canvas
-   over them is clear past the globe's edge. Each draws circle.svg (--img-ring-url,
-   tokens.css) as its mask, in the body color of either theme, its lines growing with it.
-   It is centered in its box, the whole screen, which cuts it off where it outgrows it.
-   Each is bigger than the one before it, fainter, as it keeps only a share
-   of that one's opacity, the same for each (--ring-fade), and turns the other way, more
-   slowly; with reduced motion they stand still (reduced-motion.css). All are sized from
-   the globe's radius on screen, which globe.js keeps in --globe-radius, so they grow and
-   shrink with the zoom, and fade in with the globe, once the land mask is drawn. Each
-   ring's own fade is on its drawing, so it adds to that fade-in on its box. */
+/* A faint ring turns round the globe: the canvas over it is clear past the globe's edge. It draws
+   circle.svg (--img-ring-url, tokens.css) as its mask, in the body color of either theme, centered in
+   its box, the whole screen, which cuts it off where it outgrows it. The room in its middle
+   (--ring-hole, as a share of its width) is just what the rings of the bloc played take
+   (bloc-rings.css), as far out from the globe as those reach (--rings-reach, globe.js), and it is as
+   big where there are none, as on the first screen, so a game starts within it. It is sized from the
+   globe's radius on screen, which globe.js keeps in --globe-radius, and fades in with the globe, once
+   the land mask is drawn; with reduced motion it stands still (reduced-motion.css). As every ring round
+   the globe, the ones below too, it is there while the globe is at its smallest, and fades out as it is
+   zoomed in (is-zoomed, globe.js). Two more of its kind (is-middle, is-outer) come only with the end
+   of a game (below). */
 .globe-ring {
-    --ring-fade: .5;
     position: absolute;
     inset: 0;
     z-index: 0;
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transition: opacity var(--transition-time-emphasis) ease;
+    transition: opacity var(--transition-time-emphasis) ease, visibility 0s var(--transition-time-emphasis);
 }
-.globe-canvas.is-loaded ~ .globe-ring { opacity: var(--opacity-faint); }
-/* Each ring's width (--ring-size) is a multiple of the globe's on screen; it is as tall. */
+body:not(.is-over, .is-won) .globe-preview:not(.is-zoomed) > .globe-canvas.is-loaded ~ .globe-ring:not(.is-middle, .is-outer) {
+    opacity: var(--opacity-faint);
+    visibility: visible;
+    transition-delay: 0s;
+}
 .globe-ring::before {
-    --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.6);
+    --ring-hole: .626;
+    --ring-size: calc((var(--globe-radius, 0px) + var(--rings-reach, 0px) + var(--gap-s)) * 2 / var(--ring-hole));
     content: "";
     position: absolute;
     top: 50%;
@@ -74,38 +79,46 @@
     background-color: var(--clr-body);
     -webkit-mask: var(--img-ring-url) center / contain no-repeat;
     mask: var(--img-ring-url) center / contain no-repeat;
-    animation: globe-ring-turn 40s linear infinite;
-}
-.globe-ring.is-middle::before {
-    --ring-size: calc(var(--globe-radius, 0px) * 2 * 2.2);
-    opacity: var(--ring-fade);
-    animation-duration: 60s;
-    animation-direction: reverse;
-}
-.globe-ring.is-outer::before {
-    --ring-size: calc(var(--globe-radius, 0px) * 2 * 2.8);
-    opacity: calc(var(--ring-fade) * var(--ring-fade));
-    animation-duration: 80s;
+    animation: globe-ring-turn 80s linear infinite;
 }
 @keyframes globe-ring-turn {
     to { rotate: 1turn; }
 }
 
-/* Once the government has fallen (body.is-over, end.js), they are rings of hourglasses that have run
-   out (--img-over-url, tokens.css), in the color of bad news, the first of them close round the globe,
-   and turn as they did. On the turn that brings it (is-falling), they come down out of the dark, to
-   land as the sound of the fall does (sounds.js NEWS_SECONDS, SINKING_SECONDS). */
-.globe-ring { --over-opacity: .55; }
+/* Once the government has fallen (body.is-over, end.js), all three are rings of hourglasses that have
+   run out (--img-over-url, tokens.css), in the color of bad news, the first of them close round the
+   globe. Each of the others is bigger than the one before it, a multiple of the globe on screen, and
+   fainter, as it keeps only a share of that one's opacity, the same for each (--ring-fade); and it
+   turns the other way, more slowly. On the turn that brings it (is-falling), they come down out of the
+   dark, to land as the sound of the fall does (sounds.js NEWS_SECONDS, SINKING_SECONDS). */
+.globe-ring {
+    --over-opacity: .55;
+    --ring-fade: .5;
+}
 .light-theme .globe-ring { --over-opacity: .8; }
-.is-over .globe-canvas.is-loaded ~ .globe-ring { opacity: var(--over-opacity); }
+.is-over .globe-preview:not(.is-zoomed) > .globe-canvas.is-loaded ~ .globe-ring {
+    opacity: var(--over-opacity);
+    visibility: visible;
+    transition-delay: 0s;
+}
 .is-over .globe-ring::before {
+    --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.25);
     background-color: var(--clr-negative);
     -webkit-mask-image: var(--img-over-url);
     mask-image: var(--img-over-url);
+    animation-duration: 40s;
 }
-.is-over .globe-ring:not(.is-middle, .is-outer)::before { --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.25); }
-.is-over .globe-ring.is-middle::before { --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.6); }
-.is-over .globe-ring.is-outer::before { --ring-size: calc(var(--globe-radius, 0px) * 2 * 2.05); }
+.is-over .globe-ring.is-middle::before {
+    --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.6);
+    opacity: var(--ring-fade);
+    animation-duration: 60s;
+    animation-direction: reverse;
+}
+.is-over .globe-ring.is-outer::before {
+    --ring-size: calc(var(--globe-radius, 0px) * 2 * 2.05);
+    opacity: calc(var(--ring-fade) * var(--ring-fade));
+    animation-duration: 80s;
+}
 .is-falling .globe-ring { animation: globe-ring-land 1.9s both; }
 @keyframes globe-ring-land {
     0%, 37% {
@@ -115,7 +128,7 @@
     }
 }
 /* On the turn that wins a goal (body.is-won, win.js), rings of its banner (--img-won-url, assets/goals),
-   in the color of good news, take the place of the faint ones: one for the easiest goal, and one more
+   in the color of good news, take the place of the bloc's own: one for the easiest goal, and one more
    for each step up. The inner one is as close round the globe as at the end of a game. Each of the
    others is bigger than the one before it by the same share (--ring-step), and fainter by another
    (--ring-fade), less so than the faint ones are, as they are there to be counted; and it turns the
@@ -132,11 +145,12 @@
     transition: opacity var(--transition-time-emphasis) ease;
 }
 .light-theme .globe-win { --won-opacity: 1; }
-.globe-canvas.is-loaded ~ .globe-win:not(.is-leaving) { opacity: var(--won-opacity); }
+.globe-preview:not(.is-zoomed) > .globe-canvas.is-loaded ~ .globe-win:not(.is-leaving) { opacity: var(--won-opacity); }
 .globe-win > .globe-ring {
     --ring-fade: .7;
     --ring-step: 1.28;
     opacity: 1;
+    visibility: visible;
 }
 .globe-win > .globe-ring::before {
     --ring-size: calc(var(--globe-radius, 0px) * 2 * 1.25 * pow(var(--ring-step), var(--ring)));
@@ -154,26 +168,23 @@
         scale: 1.6;
     }
 }
-.is-won .globe-canvas.is-loaded ~ .globe-ring {
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity var(--transition-time-emphasis) ease, visibility 0s var(--transition-time-emphasis);
-}
-/* At the end of a game, and for a while as a goal is won, nothing is left on the globe but the emblem of
-   the bloc played (body.is-bare, bare-globe.js). The other markers and the signs fade out, and then back
-   in (is-returning), just as all of them do while the globe is dragged (.dragging, below): the markers by
-   their images, as globe-markers.js sets their own opacity, and the row of signs over the one it gives
-   it. */
-.is-bare :is(.globe-marker:not(.is-own), .globe-signs) {
+/* While a bloc is played, the globe at its smallest is that bloc's, with its rings and its emblem: the
+   other markers fade in as it is zoomed in, when the rings go, and out again as it is zoomed out. At the
+   end of a game, and for a while as a goal is won, nothing is left on the globe but that emblem, whatever
+   the zoom (body.is-bare, bare-globe.js): the signs fade out too, and then back in (is-returning). They
+   all go just as they do while the globe is dragged (.dragging, below): the markers by their images, as
+   globe-markers.js sets their own opacity, and the row of signs over the one it gives it. */
+:is(body:not(.is-choosing) .globe-preview:not(.is-zoomed), .is-bare) .globe-marker:not(.is-own),
+.is-bare .globe-signs {
     visibility: hidden;
     transition: visibility 0s var(--transition-time-quick), opacity var(--transition-time-quick) ease;
 }
 .is-bare .globe-signs { opacity: 0 !important; }
-.is-bare .globe-marker:not(.is-own) img {
+:is(body:not(.is-choosing) .globe-preview:not(.is-zoomed), .is-bare) .globe-marker:not(.is-own) img {
     opacity: 0;
-    transition: opacity var(--transition-time-quick) ease;
+    transition-duration: var(--transition-time-quick);
 }
-.is-returning :is(.globe-marker:not(.is-own) img, .globe-signs) { transition: opacity var(--transition-time-emphasis) ease; }
+.is-returning .globe-signs { transition: opacity var(--transition-time-emphasis) ease; }
 
 /* The markers show once the globe has placed them, at its first frame. */
 .globe-marker-layer {
@@ -252,14 +263,22 @@
     height: 100%;
     object-fit: contain;
     opacity: .2;
+    transition: opacity var(--transition-time-emphasis) ease;
 }
-.globe-marker img:hover { opacity: 1; }
+/* Pointed at, it is lit at once, and fades from there. */
+.globe-marker img:hover {
+    opacity: 1;
+    transition: none;
+}
 /* The player's bloc is lit all along (own-bloc.js), over the markers round it. */
 .globe-marker.is-own img { opacity: 1; }
 .globe-marker.is-own { z-index: 2; }
 /* A marker torn along with the globe (glitch.js) flares up to full sight, like a
    spike in the signal. One glitching on its own keeps its faint look. */
-.globe-marker.is-flaring img { opacity: 1; }
+.globe-marker.is-flaring img {
+    opacity: 1;
+    transition: none;
+}
 .globe-marker:hover,
 .globe-marker:focus-visible { z-index: 3; }
 

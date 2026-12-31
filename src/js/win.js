@@ -1,6 +1,6 @@
 // win.js - A goal won (blocs.json goals, world.js): on the turn that brings it, rings of its banner
-// close in on the globe, pointing at it, in place of the faint ones that turn there (.globe-win,
-// globe.css): one for the easiest, and one more for each step up in how hard it is, the inner one
+// close in on the globe, pointing at it, in place of the bloc's own (.globe-win,
+// globe.css; bloc-rings.js): one for the easiest, and one more for each step up in how hard it is, the inner one
 // first. They stay until the next turn is played, as the game goes on. What lies over the globe closes,
 // so it does not hide them, but for an event of the same turn; and for a while, or until that turn,
 // nothing is left on the globe but the emblem of the bloc played (bare-globe.js).

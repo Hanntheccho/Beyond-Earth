@@ -33,6 +33,7 @@ import './js/turn.js';
 import './js/tooltips.js';
 import './js/ticker.js';
 import './js/globe-signs.js';
+import './js/bloc-rings.js';
 import './js/start.js';
 import './js/end.js';
 import './js/win.js';

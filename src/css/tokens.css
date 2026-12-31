@@ -83,8 +83,8 @@
     --img-filter: none; /* the light theme inverts the icons and background art */
     --img-url: url("../../be-icon.svg");
     --img-url-alt: url("../../be-icon-alt.svg");
-    --img-ring-url: url("../../assets/interface/circle.svg"); /* the turning rings round the globe (globe.css) */
-    --img-over-url: url("../../assets/interface/hourglasses.svg"); /* what they turn into at the end of a game */
+    --img-ring-url: url("../../assets/interface/circle.svg"); /* the ring that turns round the globe (globe.css) */
+    --img-over-url: url("../../assets/interface/hourglasses.svg"); /* the ones in its place at the end of a game */
     --stroke-width: 1;
     --stroke-dasharray: 4 4;
 

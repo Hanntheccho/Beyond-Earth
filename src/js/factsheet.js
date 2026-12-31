@@ -809,6 +809,22 @@ function standingOf(ctx, id) {
     };
 }
 
+// How a stat stands, for its gauge (statsSection) and for its place round the globe (ringLooks):
+// { value, state, line, heading, notes, title, signs }: its value, what standingOf has on it, where
+// it is heading (heading.js), what there is to know about it, in words, and the same after what it
+// is, for its tooltip, and the signs of its crisis and its boom, of the situations that count for
+// now (situationsNow), as keys that open them (show).
+function statLook(ctx, stat, situations, show) {
+    const { state, line, notes: standing } = standingOf(ctx, stat.id);
+    const heading = ctx.heading(stat.id, { trend: stat.trend });
+    const notes = [NATURE_NOTES[natureOf(stat)], ...standing, creepNote(stat), headingNote(heading)].filter(Boolean).join(' ');
+    return {
+        value: ctx.bloc.values[stat.id], state, line, heading, notes,
+        title: plainText(`${ctx.marks(stat.desc)} ${notes}`),
+        signs: situations.filter(({ situation }) => situation.key === stat.id).map(item => signKey(item, id => show('situations', id)))
+    };
+}
+
 // The bloc's stats, in the model's order, in gauges, and in the title bar how many of them
 // got better last turn, and worse, after a line that goes up or down: the value, and how far it
 // moved last turn, in the color of what that means for the stat. The value and the meter are in
@@ -819,7 +835,7 @@ function standingOf(ctx, id) {
 // unless it is heading nowhere. A press on one opens what it is, what moves it, and what it moves.
 // The affys have a section of their own.
 function statsSection(ctx, { openDetails, show }) {
-    const { model, bloc } = ctx;
+    const { model } = ctx;
     const stats = model.stats.filter(stat => !model.affys.includes(stat.id));
     const moving = ctx.isPlayer && !ctx.isPreview ? stats : [];
     const now = situationsNow(ctx);
@@ -829,15 +845,11 @@ function statsSection(ctx, { openDetails, show }) {
         return signed(names, isGood, isGood ? 'rising' : 'falling', `${plural(names.length, 'stat')} ${isGood ? 'better' : 'worse'} than last turn`);
     });
     return [listed({ ...SECTION_TITLES.stats, info }, 'factsheet-gauges', stats.flatMap(stat => {
-        const value = bloc.values[stat.id];
-        const { state, line, notes: standing } = standingOf(ctx, stat.id);
-        const signs = now.filter(({ situation }) => situation.key === stat.id).map(item => signKey(item, id => show('situations', id)));
-        const heading = ctx.heading(stat.id, { trend: stat.trend });
-        const notes = [NATURE_NOTES[natureOf(stat)], ...standing, creepNote(stat), headingNote(heading)].filter(Boolean).join(' ');
+        const { value, state, line, heading, notes, title, signs } = statLook(ctx, stat, now, show);
         const { node, key: opener, fill } = createGauge({
             label: stat.name,
             icon: kindIcon('stat'),
-            title: plainText(`${ctx.marks(stat.desc)} ${notes}`),
+            title,
             does: 'Opens what moves it',
             press: () => details.toggle()
         });
@@ -1294,6 +1306,50 @@ function iggyDetails(ctx, iggy, { approval, heading, mood, tier, risk, isInside,
     ];
 }
 
+// How all the clout is split among the iggys, in the bloc as it is, or as a move on the iggy aimed
+// would leave it (after): { now, then, risky, looks }: each one's share before and after
+// (cloutShares, world.js), those that may revolt, and how each one's part looks, as [id, look]
+// (strip.js setPart). The coalition's come first, and deeper, and those that may revolt are in red;
+// the parts keep that order whatever the move, and on the aimed iggy's is the share it would have, if
+// that changes, in the color of the way it goes. One whose clout is too little for any say, or would
+// be, is dimmed.
+function cloutSplit(ctx, after = ctx.bloc, aimed = null) {
+    const { model, bloc } = ctx;
+    const [now, then] = [bloc, after].map(state => cloutShares(state, model));
+    const ids = [...now.keys()].sort((a, b) => bloc.government.includes(b) - bloc.government.includes(a) || now.get(b) - now.get(a));
+    const risky = ids.filter(id => revoltChance(after, model, id) > 0);
+    const looks = ids.map((id, place) => {
+        const share = then.get(id);
+        const isIn = after.government.includes(id);
+        const isDimmed = cloutTier(share, model) === 'marginal';
+        const moved = id === aimed && Math.abs(share - now.get(id)) >= STILL ? toneOf(share - now.get(id)) : null;
+        return [id, {
+            share, order: place, isAimed: id === aimed, isDimmed,
+            depth: isIn || moved ? 1 : 0,
+            tone: moved ?? (risky.includes(id) ? 'negative' : ''),
+            figure: moved ? percent(share) : '',
+            title: `${ctx.name(id)}: ${percent(share)} of all clout${isDimmed ? ', too little for any say' : ''}${isIn ? ', in the coalition' : ''}${risky.includes(id) ? ', and may revolt' : ''}`
+        }];
+    });
+    return { now, then, risky, looks };
+}
+// What a part's key says to a screen reader, after its title.
+const PART_OPENS = 'Opens who they are and what moves their approval';
+
+// The stats of the bloc played, but its affys, and its iggys, as its sections have them, for the
+// rings round the globe (bloc-rings.js): { stats, iggys }, each stat's { id, name }, with how it
+// stands (statLook), and each iggy's { id, icon, look, label }, with the look of its part of the
+// clout (cloutSplit). show: what opens one of the sections on something in it (government.js).
+export function ringLooks(game, show) {
+    const { model, world } = game;
+    const ctx = blocContext(world.blocKey, game, { controls: false, isPreview: false });
+    const situations = situationsNow(ctx);
+    return {
+        stats: model.stats.filter(({ id }) => !model.affys.includes(id)).map(stat => ({ id: stat.id, name: stat.name, ...statLook(ctx, stat, situations, show) })),
+        iggys: cloutSplit(ctx).looks.map(([id, look]) => ({ id, icon: iggyIcon(id), look, label: `${look.title}. ${PART_OPENS}` }))
+    };
+}
+
 // The iggys, live (LIVE_PARTS): how all the clout is split among them, in a strip
 // (strip.js), and under it the iggys, each an entry, which its part of the strip opens too. Both
 // stay on show, and are filled anew (update) every time the sheet is, and at once after a press on
@@ -1324,34 +1380,17 @@ function iggysPart(blocKey, view) {
         part.classList.toggle('is-open', isOpen);
     }
 
-    // Shows how the clout is split: in the bloc as it is, the coalition's iggys first, and
-    // deeper, and those that may revolt in red; or as a move on the iggy aimed would leave it
-    // (after), while the key that makes it is pointed at, with the parts in the same order,
-    // and on the iggy's the share it would have, if that changes, in the color of the way it
-    // goes. An iggy whose clout is too little for any say, or would be, is dimmed there, and has
-    // no banner in its entry (is-marginal). The title bar sums up how many may revolt, after the warning, and
+    // Shows how the clout is split (cloutSplit): in the bloc as it is, or as a move on the iggy aimed
+    // would leave it (after), while the key that makes it is pointed at. An iggy whose clout is too
+    // little for any say, or would be, has no banner in its entry (is-marginal). The title bar sums
+    // up how many may revolt, after the warning, and
     // the share of all clout the coalition holds, by its icon; and while a key is pointed at,
     // before that, the legitimacy and the popularity its move would leave, each, as that share,
     // by its icon, then how far it would move, in the color of the way it goes.
     function showClout(after = ctx.bloc, aimed = null) {
         const { model, bloc } = ctx;
-        const [now, then] = [bloc, after].map(state => cloutShares(state, model));
-        const ids = [...now.keys()].sort((a, b) => bloc.government.includes(b) - bloc.government.includes(a) || now.get(b) - now.get(a));
-        const isIn = id => after.government.includes(id);
-        const isMarginal = id => cloutTier(then.get(id), model) === 'marginal';
-        ids.forEach(id => rows.get(id).nodes[0].classList.toggle('is-marginal', isMarginal(id)));
-        const risky = ids.filter(id => revoltChance(after, model, id) > 0);
-        const looks = ids.map((id, place) => {
-            const share = then.get(id);
-            const moved = id === aimed && Math.abs(share - now.get(id)) >= STILL ? toneOf(share - now.get(id)) : null;
-            return [id, {
-                share, order: place, isAimed: id === aimed, isDimmed: isMarginal(id),
-                depth: isIn(id) || moved ? 1 : 0,
-                tone: moved ?? (risky.includes(id) ? 'negative' : ''),
-                figure: moved ? percent(share) : '',
-                title: `${ctx.name(id)}: ${percent(share)} of all clout${isMarginal(id) ? ', too little for any say' : ''}${isIn(id) ? ', in the coalition' : ''}${risky.includes(id) ? ', and may revolt' : ''}`
-            }];
-        });
+        const { now, then, risky, looks } = cloutSplit(ctx, after, aimed);
+        looks.forEach(([id, { isDimmed }]) => rows.get(id).nodes[0].classList.toggle('is-marginal', isDimmed));
         const support = aimed ? [bloc, after].map(state => supportOf(state, model)) : null;
         const state = JSON.stringify([looks, support]);
         if (state === shown) return;
@@ -1381,7 +1420,7 @@ function iggysPart(blocKey, view) {
             });
             strip.append(...parts.values());
         }
-        looks.forEach(([id, { title }]) => parts.get(id).setAttribute('aria-label', `${title}. Opens who they are and what moves their approval`));
+        looks.forEach(([id, { title }]) => parts.get(id).setAttribute('aria-label', `${title}. ${PART_OPENS}`));
     }
 
     // An iggy's entry ({ nodes, update }), by its banner: its symbol on a faint cloth, as on a

@@ -4,8 +4,8 @@
 // window is open: the market the MondayMarket key in the ticker, the government window the
 // bloc's name in the top bar (top-bar.js). A press on it opens the window, brings it in
 // front if it is open behind another, and closes it if it is the one in front. The top
-// bar's numbers, the turn panel's rows (turn.js) and the ticker's stats and headlines
-// (ticker.js) open the government window on one of its sections (openView, through
+// bar's numbers, the turn panel's rows (turn.js), the ticker's stats and headlines
+// (ticker.js) and what is on and round the globe (globe-signs.js, bloc-rings.js) open the government window on one of its sections (openView, through
 // government.js), the names of the feeds in its budget the market on theirs (through
 // feed-panels.js), events.js opens and closes the event window (openView, closeView), and the
 // close key at the top of a window's thick left border closes it. A window that opens comes in front of every floating

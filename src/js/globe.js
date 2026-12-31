@@ -7,20 +7,24 @@ import { getLocalization } from './loc.js';
 import { holdLoadingScreen, pageShown } from './loading-screen.js';
 import { DRAG_THRESHOLD_PX } from './drag.js';
 import { subscribeGame } from './game.js';
+import { globeRoom, RINGS_REACH } from './globe-room.js';
 /*
  * Interactive Earth globe renderer.
  * Adapted from MIT-licensed source.
  *
  * Rendering: an orthographic globe, drawn as one square around it. The fragment shader
  * inverts the projection to find the lon/lat under each pixel, then reads a land and sea
- * mask, tints the land and draws the coastline and graticule. Zooming scales the globe.
+ * mask, tints the land and draws the coastline and graticule. Zooming scales the globe,
+ * which starts at its smallest, as big as the screen has room for (globe-room.js).
  *
  * Split across: globe-shaders.js (GLSL), globe-gl.js (GL and image helpers),
  * globe-markers.js (hotspot buttons). This file owns the view, render loop and input.
  *
  * The globe stands still until it is dragged, except that it swings smoothly to the
  * marker of the bloc played (game.js) when a game starts or the page loads, and after
- * every turn played; not while the player is choosing one (start.js).
+ * every turn played; not while the player is choosing one (start.js). At its smallest, it has
+ * rings round it, the bloc's own above all (bloc-rings.js), and that bloc's emblem alone; zoomed in,
+ * the other markers (is-zoomed, globe.css).
  *
  * The land mask starts downloading as soon as this module runs, and the loading
  * screen waits until it is ready to draw.
@@ -128,8 +132,10 @@ function main() {
   // How long the globe takes to swing to the marker of the bloc played.
   const FOCUS_MS = 1200; // ms
 
-  const sMin = 240 / DEG_R; // the globe fit
+  let sMin = 0; // the globe at its smallest (globe-room.js), resolved on each resize
   const sMax = 7;
+  // From this many times that, the globe counts as zoomed in.
+  const ZOOMED = 1.02;
   const wrapLon = (x) => ((((x + 180) % 360) + 360) % 360) - 180;
 
   function clampView() {
@@ -144,7 +150,10 @@ function main() {
     vh = canvas.clientHeight;
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
-    if (view.s === 0) view.s = sMin;
+    // A globe at its smallest stays so on a screen of another size.
+    const isSmallest = view.s <= sMin;
+    sMin = globeRoom().radius / DEG_R;
+    if (isSmallest) view.s = sMin;
     clampView();
     dirty = true;
   }
@@ -153,9 +162,12 @@ function main() {
 
   // ------------------------------------------------------------- render
 
-  // The rings round the globe (globe.css) are sized from the globe's radius on screen, in
-  // CSS px, which the preview keeps for them in --globe-radius, set only when it changes.
+  // The rings that turn round the globe (globe.css) are sized from the globe's radius on screen, in
+  // CSS px, which the preview keeps for them in --globe-radius, set only when it changes, and from how
+  // far out the rings of the bloc played go (--rings-reach). None of them has room once the globe is
+  // zoomed in (is-zoomed).
   const stage = canvas.parentElement;
+  stage.style.setProperty('--rings-reach', `${RINGS_REACH}px`);
   let stageRadius = 0;
 
   function draw() {
@@ -166,6 +178,7 @@ function main() {
       stageRadius = radius;
       stage.style.setProperty('--globe-radius', `${radius}px`);
     }
+    stage.classList.toggle('is-zoomed', view.s > sMin * ZOOMED);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u.uViewport, canvas.width, canvas.height);
     gl.uniform2f(u.uCenter, view.lon, view.lat);
@@ -305,11 +318,12 @@ function main() {
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
 
-  // The markers and the signs lie over the globe, and the wheel zooms it over them just the same.
-  [canvas, markerLayer].forEach((node) => node.addEventListener('wheel', (ev) => {
+  // The markers, the signs and the rings of the bloc played lie over the globe, and the wheel zooms
+  // it over them just the same.
+  stage.addEventListener('wheel', (ev) => {
     ev.preventDefault();
     zoomBy(Math.exp(-ev.deltaY * 0.0016));
-  }, { passive: false }));
+  }, { passive: false });
 
   canvas.addEventListener('dblclick', () => zoomBy(1.7));
 
@@ -340,10 +354,12 @@ function main() {
   let poisLoaded = false;
   // The focus waits for the loading screen to go, so the first one is seen.
   let pageOpen = false;
-  // The bloc to focus on, waiting for its marker, the land mask and the page; and the
-  // bloc and game turn last focused on, so the moves within a turn leave the view be.
+  // The bloc to focus on, waiting for its marker, the land mask and the page, and whether the
+  // globe zooms all the way out on the way there; and the game and its turn last focused on, so the
+  // moves within a turn leave the view be.
   let focusPending = null;
-  let focusedBloc = null;
+  let focusZoomsOut = false;
+  let focusedGame = null;
   let focusedTurn = null;
 
   // Swings the globe to the bloc waiting, the short way round, once it can be seen. A
@@ -357,15 +373,17 @@ function main() {
       return;
     }
     focusPending = null;
+    const s = focusZoomsOut ? sMin : view.s;
     if (reducedMotion.matches) {
       zoomAnim = null;
+      view.s = s;
       view.lon = target.lon;
       view.lat = target.lat;
       clampView();
       dirty = true;
       return;
     }
-    animateZoomTo(view.s, view.lon + wrapLon(target.lon - view.lon), target.lat, FOCUS_MS);
+    animateZoomTo(s, view.lon + wrapLon(target.lon - view.lon), target.lat, FOCUS_MS);
   }
 
   pageShown.then(() => {
@@ -375,9 +393,12 @@ function main() {
 
   subscribeGame((game) => {
     if (game.isChoosing) return;
-    const { blocKey, turn } = game.world;
-    if (blocKey === focusedBloc && turn === focusedTurn) return;
-    focusedBloc = blocKey;
+    const { blocKey, turn, over, news } = game.world;
+    if (game === focusedGame && turn === focusedTurn) return;
+    // The rings round the globe are there while it is at its smallest (globe.css): the bloc's, for the
+    // start of its game, and those of a goal won or of a fall.
+    focusZoomsOut = game !== focusedGame || Boolean(over) || news.some(({ type }) => type === 'goal-won');
+    focusedGame = game;
     focusedTurn = turn;
     focusPending = blocKey;
     focusBloc();

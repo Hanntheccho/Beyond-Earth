@@ -7,8 +7,8 @@
 // it, whose preview of the bloc has some of the same sections, in brief. Each folds away
 // under its title, and has a key down the window's thick left border that goes to it, over the one
 // that goes back to where the window was (section-keys.js). The top bar's numbers (top-bar.js), the
-// turn panel's rows (turn.js), the ticker's stats and headlines (ticker.js) and the signs on the
-// globe (globe-signs.js) each open it on the section that explains what they show, scrolled to it,
+// turn panel's rows (turn.js), the ticker's stats and headlines (ticker.js), and the signs on the
+// globe and the rings round it (globe-signs.js, bloc-rings.js) each open it on the section that explains what they show, scrolled to it,
 // and open the very thing they name there, if they name one (showGovernmentSection).
 import { renderFactsheet, SECTION_TITLES } from './factsheet.js';
 import { subscribeGame } from './game.js';
