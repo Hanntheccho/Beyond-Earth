@@ -76,8 +76,8 @@ function chipList(className, pushes, label, chip) {
     return list;
 }
 
-// Pushes there is nothing of now, such as those of the policies not in force: a chip each, in the
-// order of an arm of a flow, but with no links, as those are what pushes.
+// Pushes there is nothing of now, such as those of the policies and the claims not in force: a chip
+// each, in the order of an arm of a flow, but with no links, as those are what pushes.
 export const unlinked = (pushes, label) => chipList('factsheet-unlinked', inOrder(pushes), label, effectChip);
 
 // ----------------------------------------------------------------- flows

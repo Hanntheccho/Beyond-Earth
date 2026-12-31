@@ -83,3 +83,4 @@
 .bloc-rings .factsheet-strip-part.is-negative { color: var(--clr-negative); }
 .bloc-rings .factsheet-strip-color { background-color: color-mix(in srgb, currentColor 70%, transparent); }
 .bloc-rings .factsheet-strip-part:is(:hover, :focus-visible) > .factsheet-strip-color { opacity: .8; }
+

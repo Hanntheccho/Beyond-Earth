@@ -18,3 +18,4 @@ export function globeRoom() {
     const radius = Math.min(GLOBE_RADIUS, reach - RINGS_REACH);
     return radius < LEAST_RADIUS ? { radius: GLOBE_RADIUS, hasRings: false } : { radius, hasRings: true };
 }
+

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- stamp.svg - The key that counts what would move a stat or an iggy's approval too, once it is
+     enacted (src/js/factsheet.js): the stamp of the enact key, over the line it leaves, without
+     its frame (enact.svg). It stands upright and nearly solid, so it has room round it in its box,
+     to look no heavier than the icons of the policies and the statutes. -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="80"
+   height="80"
+   viewBox="10 10 80 80"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <path
+     id="stamp"
+     style="fill:#ffffff"
+     d="M 41,20 H 59 V 38 H 80 V 58 H 20 V 38 H 41 Z M 20,66 H 80 V 80 H 20 Z" />
+</svg>
+

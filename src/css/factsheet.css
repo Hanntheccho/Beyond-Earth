@@ -868,8 +868,8 @@ button.factsheet-chip:is(:hover, :focus-visible) .factsheet-chip-name {
     padding-left: 1ch;
 }
 .is-away .factsheet-pulse { animation-play-state: paused; }
-/* The policies not in force, under the others, or those that would move it too, under a flow
-   (factsheet.js idleKey): a key that counts them, with the arrow of a title that folds away
+/* The policies not in force, under the others, or what would move it too, once enacted, under a
+   flow (factsheet.js idleKey): a key that counts them, with the arrow of a title that folds away
    (.factsheet-fold), and under that, once it is pressed, an entry each, or a chip each, in as many
    columns as fit. */
 .factsheet-section-body > .factsheet-idle { padding-top: var(--gap-m); }

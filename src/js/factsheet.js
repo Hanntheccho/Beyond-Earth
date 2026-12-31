@@ -26,7 +26,8 @@
 //               else where the crisis begins, and another where it is heading; a press on one
 //               opens what it is, and what moves it and what it moves, as a flow (below), as all
 //               that opens under its line, one at a time (elements.js detailsOf); the policies
-//               not in force that would move it too are under that, behind a key that counts them
+//               and the statutes that would move it too, once enacted, are under that, behind a
+//               key that counts them
 //   affys       how the bloc's people split between the affys and the undecided, in a
 //               strip like a vote's, the opposed affys across from each other and the
 //               undecided in the middle, each by the name of its movement in the bloc, as
@@ -174,6 +175,8 @@ const MOVE_MS = 700;
 // move on their own (factsheet.css).
 const ENACT_ICON = 'assets/btn/enact.svg';
 const ENACT_PARTS = ['frame', 'line', 'stamp'];
+// Its stamp alone, on the key that counts what would move something too, once enacted (idleMovers).
+const STAMP_ICON = 'assets/btn/stamp.svg';
 
 // A growth a turn, in percent, which is small.
 const growthFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
@@ -281,7 +284,7 @@ function blocContext(blocKey, game, { controls, isPreview, shows = () => null, o
         // function, or null.
         shows,
         opens,
-        // The ids of what shows the policies not in force that its key counts (idleKey).
+        // The ids of what shows what is not in force, behind the key that counts it (idleKey).
         idleShown,
         // An amount of the bloc's money, in its currency, and its figure and currency apart.
         money: (amount, signed = false) => formatMoney(game, blocKey, amount, signed),
@@ -567,8 +570,10 @@ function governmentPushes({ model, bloc, shows }, id) {
 // What pushes a stat or an iggy's approval, by that one's trend: through the effects that reach it,
 // the stats and the numbers the engine works out (model.js DERIVED_KEYS), the policies in force, the
 // claims in force, and the situations and the events while they last; and an iggy's, by what the
-// government does itself (governmentPushes). The policies not in force, which would push it too,
-// come apart: { movers, idle }.
+// government does itself (governmentPushes). What would push it too, once enacted, comes apart:
+// { movers, idle }: the policies not in force, and the claims not in force, each by all that handing
+// its statute over would change, as the one in force goes then, with its own push. The palace's are
+// left out, as a regime moves things by what it decrees (claimFlow).
 function moversOf(ctx, key, trend = 'positive') {
     const { model, bloc } = ctx;
     const pushes = new Map();
@@ -577,25 +582,33 @@ function moversOf(ctx, key, trend = 'positive') {
     });
     // An affy's policy pleases and angers the iggys by their ideology as well.
     if (model.iggyById.has(key)) model.policies.forEach(({ id }) => pushes.set(id, policyPush(bloc, model, id, key, 1)));
+    const claims = model.statutes.filter(({ id }) => id !== PALACE).flatMap(statute => {
+        const held = claimOf(bloc, model, statute.id);
+        return statute.claims.filter(claim => claim !== held).map(({ id }) => [id, (pushes.get(id) ?? 0) - (pushes.get(held.id) ?? 0)]);
+    });
     const isPolicy = from => model.policyById.has(from);
     const passes = from => ['claim', 'situation', 'event', 'choice'].includes(model.kinds.get(from));
     const isIdle = ([from]) => isPolicy(from) && !bloc.values[from];
-    const all = [...pushes].filter(([from, push]) => Math.abs(push) >= NOTICEABLE_PUSH && (bloc.values[from] > 0 || !passes(from)));
+    const isNoticeable = ([, push]) => Math.abs(push) >= NOTICEABLE_PUSH;
+    const all = [...pushes].filter(isNoticeable).filter(([from]) => bloc.values[from] > 0 || !passes(from));
     const made = list => list.map(([from, push]) => {
         const value = bloc.values[from];
         return pushOf(ctx, from, push, trend, isPolicy(from) ? shareOf(ctx, from, key, value) : Math.min(1, value));
     });
     const own = model.iggyById.has(key) ? governmentPushes(ctx, key) : [];
-    return { movers: [...made(all.filter(item => !isIdle(item))), ...own], idle: made(all.filter(isIdle)) };
+    return {
+        movers: [...made(all.filter(item => !isIdle(item))), ...own],
+        idle: made([...all.filter(isIdle), ...claims.filter(isNoticeable)])
+    };
 }
 
-// What the policies under a flow are (idlePolicies), in words.
-const IDLE_NOTE = 'Policies not in force, which would move it too';
+// What is under a flow (idleMovers), in words.
+const IDLE_NOTE = 'Policies and statutes that would move it too, once enacted';
 
-// A key that counts policies not in force, and under it, once it is pressed, and until it is again,
-// what shows them (content). id: what the sheet remembers them by, across renders (idleShown,
-// data-idle); note: what they are, in words.
-function idleKey({ idleShown }, id, count, content, note) {
+// A key that counts what is not in force, after its icon, and under it, once it is pressed, and until
+// it is again, what shows that (content). id: what the sheet remembers it by, across renders
+// (idleShown, data-idle); note: what it counts, in words.
+function idleKey({ idleShown }, { id, icon, count, note }, content) {
     const box = element('div');
     box.dataset.idle = id;
     box.append(content);
@@ -608,7 +621,7 @@ function idleKey({ idleShown }, id, count, content, note) {
         if (isOpen) openUnder(opener, box);
         else unfold(box, false);
     });
-    opener.append(iconImage(kindIcon('policy')), element('span', '', `${count} more`));
+    opener.append(iconImage(icon), element('span', '', `${count} more`));
     opener.title = note;
     show(idleShown.has(id));
     settle(box, idleShown.has(id));
@@ -617,9 +630,12 @@ function idleKey({ idleShown }, id, count, content, note) {
     return node;
 }
 
-// The policies not in force that would move a stat, or an iggy's approval, too, by its id: under its
-// flow, which has only what is there to push (unlinked, flow.js), behind a key (idleKey).
-const idlePolicies = (ctx, id, pushes) => (pushes.length ? [idleKey(ctx, id, pushes.length, unlinked(pushes, IDLE_NOTE), IDLE_NOTE)] : []);
+// The policies and the claims to statutes that would move a stat, or an iggy's approval, too, once
+// enacted (moversOf), by its id: under its flow, which has only what is there to push (unlinked,
+// flow.js), behind a key (idleKey).
+const idleMovers = (ctx, id, pushes) => (pushes.length
+    ? [idleKey(ctx, { id, icon: STAMP_ICON, count: pushes.length, note: IDLE_NOTE }, unlinked(pushes, IDLE_NOTE))]
+    : []);
 
 // The lines of what an event does: a line of chips each, with no name, as the icons tell
 // money, a stat and an iggy apart; an empty one is left out.
@@ -769,7 +785,7 @@ function creepNote(stat) {
 
 // What a press on a stat's gauge opens, or on a part of the affys' strip: what it is,
 // what there is to know about it (notes), what moves it, and what it moves, by the effects and by the
-// rules (ruledPushes), and the policies that would move it too (idlePolicies). trend: what more of it
+// rules (ruledPushes), and what would move it too, once enacted (idleMovers). trend: what more of it
 // means (toneOf).
 function statDetails(ctx, id, { desc, notes, trend }) {
     const { stats, iggys } = pushesFrom(ctx, id);
@@ -783,7 +799,7 @@ function statDetails(ctx, id, { desc, notes, trend }) {
             { pushes: [...stats, ...ruledPushes(ctx, id), ...iggyPushes(ctx, iggys, NOTICEABLE_PUSH)], label: 'Moves' },
             { sum: measureOf(ctx, id) }
         ),
-        ...idlePolicies(ctx, id, idle)
+        ...idleMovers(ctx, id, idle)
     ];
 }
 
@@ -1283,8 +1299,8 @@ function iggyStanding(ctx, iggy, share) {
 // Where an iggy's approval is heading, in words.
 const approvalNote = heading => headingNote(heading, 'they are', `\u00a0${APPROVAL}`);
 
-// What a press on an iggy opens: who they are, how they stand, what moves their approval, and the
-// policies that would move it too (idlePolicies).
+// What a press on an iggy opens: who they are, how they stand, what moves their approval, and what
+// would move it too, once enacted (idleMovers).
 function iggyDetails(ctx, iggy, { approval, heading, mood, tier, risk, isInside, leaning }) {
     const { movers, idle } = moversOf(ctx, iggy.id);
     return [
@@ -1302,7 +1318,7 @@ function iggyDetails(ctx, iggy, { approval, heading, mood, tier, risk, isInside,
             { pushes: movers.filter(item => item.push < 0), into: true, label: 'Lowered by' },
             { sum: measureOf(ctx, iggy.id) }
         ),
-        ...idlePolicies(ctx, iggy.id, idle)
+        ...idleMovers(ctx, iggy.id, idle)
     ];
 }
 
@@ -2099,7 +2115,9 @@ function policiesSection(ctx, view) {
         return list;
     };
     const section = titled({ ...SECTION_TITLES.policies, info }, listOf(inForce));
-    if (ctx.isPlayer && idle.length) section.append(idleKey(ctx, 'policies', idle.length, listOf(idle), 'The policies not in force'));
+    if (ctx.isPlayer && idle.length) {
+        section.append(idleKey(ctx, { id: 'policies', icon: kindIcon('policy'), count: idle.length, note: 'The policies not in force' }, listOf(idle)));
+    }
     return [section];
 }
 
@@ -2393,9 +2411,9 @@ function eventSection(ctx) {
 // ----------------------------------------------------------------- the sheet
 
 // The sections made anew on every render, from a bloc's context. view: what the sheet
-// keeps across renders: what has its details open (openDetails), what shows the policies not in
-// force that its key counts (idleShown), the policy or the statute whose change was just enacted, for the
-// next render alone (enacted), and the side of the budget whose lines show alone, if one does
+// keeps across renders: what has its details open (openDetails), what shows what is not in force,
+// behind the key that counts it (idleShown), the policy or the statute whose change was just enacted,
+// for the next render alone (enacted), and the side of the budget whose lines show alone, if one does
 // (budgetSide).
 const MADE = {
     event: ctx => eventSection(ctx),
