@@ -158,6 +158,15 @@ body::after {
         linear-gradient(var(--meter-color), var(--meter-color)) left / calc(var(--level) * 100%) 100% no-repeat,
         var(--clr-border);
 }
+/* One that shows how far something moved is filled from its middle, to the right for a rise and
+   to the left for a fall. */
+.meter.is-signed > .meter-track {
+    --low: calc(min(var(--level), .5) * 100%);
+    --high: calc(max(var(--level), .5) * 100%);
+    background:
+        linear-gradient(to right, transparent var(--low), var(--meter-color) var(--low) var(--high), transparent var(--high)),
+        var(--clr-border);
+}
 
 /* ------------------------------------------------------------- countdowns */
 /* A countdown (countdown.js): a small triangle for each turn left, pointing on, in the text
@@ -197,7 +206,7 @@ body::after {
 .inline-kept { white-space: nowrap; }
 /* A letter-spaced line widens the space between an amount and its icon twice, after the amount and
    after the space itself, so there it gives both back. */
-:is(.title-bar-info, .turn-date-count, .ticker-headline) .inline-kept { word-spacing: calc(-2 * var(--letter-spacing)); }
+:is(.title-bar-info, .ticker-headline) .inline-kept { word-spacing: calc(-2 * var(--letter-spacing)); }
 
 /* ------------------------------------------------------------- what folds away */
 /* A box as it opens or closes (unfold.js): what does not fit in it yet is cut off, and the

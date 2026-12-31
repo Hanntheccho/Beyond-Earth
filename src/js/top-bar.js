@@ -4,7 +4,8 @@
 // whole coalition in its title), over the bloc's icon (its POI's, data/pois.json), faint:
 // the government window's key, which opens and closes it (view-toggle.js). Then its
 // numbers, each a gauge (gauges.js) that opens the government window scrolled to the
-// section explaining it (government.js showGovernmentSection):
+// section explaining it (government.js showGovernmentSection). They go by their icons, as the
+// bar is too thin for their names, which are in their tooltips:
 //   capital     political capital, and what a turn adds;    the policies
 //               its meter fills toward where it settles
 //   reserves    money in hand, or the debt below zero, and  the budget
@@ -47,12 +48,12 @@ const gauges = {
     }),
     reserves: createGauge({
         label: 'Reserves', icon: numberIcon('reserves'),
-        title: 'Money in hand, or the debt once it runs out, and what the budget adds or takes each turn. Its meter is the debt\'s share of the limit your government defaults at',
+        title: 'Reserves: money in hand, or the debt once it runs out, and what the budget adds or takes each turn. The meter is the debt\'s share of the limit your government defaults at',
         does: 'Opens the budget', press: () => showGovernmentSection('budget')
     }),
     legitimacy: createGauge({
         label: 'Legitimacy', icon: numberIcon('legitimacy'),
-        title: 'How firmly the coalition holds power, by its share of all clout and its own approval, and how far that moved last turn',
+        title: 'Legitimacy: how firmly the coalition holds power, by its share of all clout and its own approval, and how far that moved last turn',
         does: 'Opens the iggys', press: () => showGovernmentSection('iggys')
     }),
     popularity: createGauge({
@@ -120,12 +121,11 @@ function show(game) {
     gauges.capital.key.title = capitalNote(bloc, model);
 
     // The reserves, or below zero the debt, in red.
-    const inDebt = bloc.reserves < 0;
-    const { figure, unit } = moneyParts(game, blocKey, Math.abs(bloc.reserves));
+    const { figure, unit } = moneyParts(game, blocKey, bloc.reserves);
     gauges.reserves.fill({
-        label: inDebt ? 'Debt' : 'Reserves', value: figure, unit,
+        value: figure, unit,
         change: moneyParts(game, blocKey, budgetOf(bloc, model).balance, true).figure, per: 'a turn',
-        level: values.debt, state: inDebt ? 'negative' : ''
+        level: values.debt, state: bloc.reserves < 0 ? 'negative' : ''
     });
 
     gauges.legitimacy.fill({
@@ -144,7 +144,7 @@ function show(game) {
         state: votes && values.popularity < least ? 'negative' : ''
     });
     gauges.popularity.key.title = plainText([
-        `Every iggy's approval, weighted by clout, and how far it moved last turn${votes ? `. It is the vote: winning an election takes ${percent(least)}` : ''}`,
+        `Popularity: every iggy's approval, weighted by clout, and how far it moved last turn${votes ? `. It is the vote: winning an election takes ${percent(least)}` : ''}`,
         headingNote(heading)
     ].filter(Boolean).join('\n'));
 }

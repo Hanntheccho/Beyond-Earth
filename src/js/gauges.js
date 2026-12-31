@@ -9,12 +9,11 @@ import { createMeter, paint } from './meter.js';
 // A gauge: { node, key, fill }, its element, its key, or null without one, and what fills it anew.
 // options:
 //   icon      its icon's path, if any
-//   label     its name, which fill can change
+//   label     its name
 //   title     its tooltip, its key's if it has one
 //   press     what a press on it runs, if anything, which gives the gauge its key; and does,
 //             what that does, in words, for a screen reader
 // fill() takes, each one left out for what the gauge goes without:
-//   label     its name anew
 //   value     its value, as text, and unit, after it, which can hold marks (game-news.js)
 //   change    how far it moves, as text; tone, "positive", "negative" or "neutrale", the
 //             color of that, its sign's by default; and per, over what, for a screen reader
@@ -61,8 +60,7 @@ export function createGauge({ icon = '', label = '', title = '', does = '', pres
     if (key) [figures, labelEl].forEach(part => part.setAttribute('aria-hidden', 'true'));
     let meter = null;
 
-    function fill({ label: name, value, unit = '', change = '', tone, per = '', level = null, nature = '', line = null, heading = null, state = '', signs = [] }) {
-        if (name !== undefined) labelEl.textContent = name;
+    function fill({ value, unit = '', change = '', tone, per = '', level = null, nature = '', line = null, heading = null, state = '', signs = [] }) {
         signsEl.replaceChildren(...signs);
         valueEl.textContent = value;
         unitEl.replaceChildren(...iconText(unit));
@@ -76,7 +74,7 @@ export function createGauge({ icon = '', label = '', title = '', does = '', pres
             }
             meter.fill({ level, tone: state || nature, line, heading });
         }
-        key?.setAttribute('aria-label', `${labelEl.textContent}: ${value}${unit ? ` ${plainText(unit)}` : ''}${change ? `, ${change} ${per}`.trimEnd() : ''}${heading ? `, heading for ${heading.value}` : ''}. ${does}`);
+        key?.setAttribute('aria-label', `${label}: ${value}${unit ? ` ${plainText(unit)}` : ''}${change ? `, ${change} ${per}`.trimEnd() : ''}${heading ? `, heading for ${heading.value}` : ''}. ${does}`);
         return node;
     }
     return { node, key, fill };

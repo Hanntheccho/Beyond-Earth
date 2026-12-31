@@ -1,15 +1,18 @@
-/* turn-panel.css - The turn panel (src/js/turn.js): what comes next, in the bottom right
-   corner of the screen, docked to its edges at the end of the ticker (ticker.css): the
-   date, what lies ahead, and the turn key at its foot, which stays put as the list over it
-   grows and shrinks. Its cut corners, and the texture of its thick right border, are in
-   panels.css. The floating boxes lie over it when moved there (--z-floating). */
+/* turn-panel.css - The turn panel (src/js/turn.js): how time goes by, down the right edge of the
+   screen, docked to it at the end of the ticker (ticker.css): what has changed the most, the date,
+   what lies ahead, and the turn key at its foot, which stays put as the lists over it grow and
+   shrink, up to the room under the top bar. Its cut corners, and the texture of its thick right
+   border, are in panels.css. The floating boxes lie over it when moved there (--z-floating). */
 .turn-panel {
     position: fixed;
     right: 0;
     bottom: 0;
     z-index: var(--z-header);
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
     width: var(--turn-panel-width);
+    max-height: calc(100% - var(--top-bar-room));
     padding: var(--gap-m);
     border: var(--border);
     border-right-width: var(--border-left);
@@ -18,64 +21,84 @@
     box-shadow: var(--box-shadow);
     font-size: var(--fnt-size-bttn);
 }
+/* With more in it than it has room for, it is as tall as it may be, whatever is left out. */
+.turn-panel.is-full { height: 100%; }
+.turn-panel > .title-bar,
+.turn-panel > .turn-key { flex: none; }
 
-/* ------------------------------------------------------------- date */
-/* Set in from the left, clear of the panel's cut corner. */
-.turn-date {
+/* ------------------------------------------------------------- lists */
+/* What has changed, under its title, and what lies ahead, under the date. The first has the room
+   that the rest of the panel leaves it, and shows the rows that fit there (fitChanges in
+   turn.js). */
+.turn-changes {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: 0 0 var(--gap-s) var(--gap-s);
-    color: var(--clr-data);
-    letter-spacing: var(--letter-spacing);
-    text-transform: uppercase;
+    flex: 1 99999 auto;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: var(--gap-s);
 }
-.turn-date-value {
-    color: var(--clr-body);
-    font-size: var(--fnt-size-h2);
-    font-weight: bold;
-    line-height: 1.1;
+.turn-changes > .title-bar { flex: none; }
+.turn-list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
 }
-/* Its icon is white, so it steps back with the number. */
-.turn-date-count .inline-icon { opacity: .6; }
-
-/* ------------------------------------------------------------- what lies ahead */
-/* A row for each thing, over the panel's full width: what it is, cut short with an
-   ellipsis if it must be (its tooltip tells it whole), the turns left to it (.countdown,
-   base.css), and how it stands. In red, what would bring the government down, and a dilemma,
-   which holds the turn up; and the turns left to a situation on its way, as in the fact
-   sheets, or to an election that would be won, in the color of what that means. */
+.turn-list > .turn-row { flex: none; }
 .turn-ahead {
-    margin: 0 calc(var(--gap-m) * -1);
-    padding: 6px 0 var(--gap-s);
-    border-top: var(--border-thin);
+    flex: 0 1 auto;
+    min-height: 0;
+    padding-bottom: var(--gap-s);
+    overflow: hidden;
 }
+
+/* A row of either, over the panel's full width: the icon of what it is about, as big as the
+   title's; its name, cut short with an ellipsis if it must be (its tooltip tells it whole),
+   and a number at its end; and under the name, how far it moved, a bar from its middle (.meter,
+   base.css), or the turns left to it (.countdown). In red, what would bring the government
+   down, and a dilemma, which holds the turn up; and the turns left to a situation on its way, as
+   in the fact sheets, or to an election that would be won, in the color of what that means. */
+.turn-list,
+.turn-ahead { margin-inline: calc(var(--gap-m) * -1); }
 .turn-row {
+    --icon-size: calc(var(--fnt-size-text) * 1.4);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 5ch;
+    grid-template-columns: var(--icon-size) minmax(0, 1fr) auto;
+    align-content: center;
     align-items: center;
-    gap: 10px;
+    gap: 1px calc(var(--fnt-size-text) * .36); /* as far from the icon as the title's name is from its own */
+    box-sizing: border-box;
     width: 100%;
-    padding: 2px var(--gap-m);
+    min-height: var(--row-height);
+    padding: 0 var(--gap-m);
     color: var(--clr-body);
 }
-.turn-row-what {
+.turn-row > img {
+    grid-row: 1 / span 2;
+    width: 100%;
+    height: var(--icon-size);
+    object-fit: contain;
+}
+.turn-row > :is(.meter, .countdown) { grid-column: 2 / -1; }
+/* The turns take more room than a bar, and more still between one row and the next, so they are
+   told to be of the name over them. */
+.turn-ahead > .turn-row {
+    row-gap: 2px;
+    padding-block: 3px;
+}
+/* The mark in a bar's middle stays clear of the names. */
+.turn-row > .meter::before { height: calc(var(--track-height) * 2); }
+.turn-row-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-.turn-row-when { display: flex; }
-/* A goal's name has the room of how it stands as well, so it is never cut short. */
-.turn-row.is-wide { grid-template-columns: minmax(0, 1fr) auto; }
-.turn-row.is-wide > .turn-row-stands { display: none; }
-.turn-row-stands {
-    color: var(--clr-data);
-    text-align: right;
-}
-.turn-row-when.is-positive { color: var(--clr-positive); }
-.turn-row-when.is-negative { color: var(--clr-negative); }
+.turn-row-number { color: var(--clr-data); }
+:is(.turn-row-number, .turn-row > .countdown).is-positive { color: var(--clr-positive); }
+:is(.turn-row-number, .turn-row > .countdown).is-negative { color: var(--clr-negative); }
 .turn-row.is-bad,
-.turn-row.is-bad > .turn-row-stands { color: var(--clr-negative); }
+.turn-row.is-bad > .turn-row-number { color: var(--clr-negative); }
 .turn-row:hover,
 .turn-row:focus-visible { background-color: var(--clr-pressed-background); }
 .turn-row:focus-visible {

@@ -81,15 +81,18 @@ function keepNews() {
     game.log = [...latest, ...game.log.filter(entry => entry.turn !== now)].slice(0, LOG_LENGTH);
 }
 
-// How far one of the bloc played's values, or its capital or reserves, has moved since the
-// turn before: the last of its trail is where it stood as this turn began (record).
-export function lastMove(key) {
+// How far one of the bloc played's values, or its capital or reserves, has moved over that many
+// turns, or since its past starts, if that is less: the last of its trail is where it stood as
+// this turn began (record).
+export function moveOver(key, turns) {
     if (!game) return 0;
     const { bloc } = game.world;
     const past = game.trail.get(key) ?? [];
     const now = key in bloc.values ? bloc.values[key] : bloc[key];
-    return now - (past.at(-2) ?? past.at(-1) ?? now);
+    return now - (past.at(-1 - turns) ?? past[0] ?? now);
 }
+// The same since the turn before.
+export const lastMove = key => moveOver(key, 1);
 
 // The market's growth for the turns to come: the bloc played's, from its economy, and
 // none once its government has fallen; every other bloc's none.

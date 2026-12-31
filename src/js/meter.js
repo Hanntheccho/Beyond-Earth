@@ -11,7 +11,8 @@ export const paint = (node, tone) => TONES.forEach(name => node.classList.toggle
 const share = value => Math.min(1, Math.max(0, value)).toFixed(3);
 
 // A meter: { node, fill }, its element and what fills it anew; className: the class that says
-// where it goes. fill() takes, each one but the level left out for what it goes without, and
+// where it goes, and is-signed for one that shows how far something moved, which is filled from its
+// middle, to the right for a rise and to the left for a fall. fill() takes, each one but the level left out for what it goes without, and
 // returns the element:
 //   level     how full it is, from 0 to 1
 //   tone      what colors it, "positive", "negative" or "neutrale"; the text color without one

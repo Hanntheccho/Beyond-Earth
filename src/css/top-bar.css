@@ -81,7 +81,8 @@
 
 /* ------------------------------------------------------------- numbers */
 /* Their strip runs from the name down to where the name's corner is cut. The gauges' side
-   padding narrows with the screen. */
+   padding narrows with the screen. They go by their icons alone, on the middle of the room over
+   their meters. */
 .top-bar-items {
     display: flex;
     flex: 0 1 auto;
@@ -99,7 +100,11 @@
 .top-bar-items > .gauge {
     --gauge-pad: clamp(var(--gap-s), 1.2vw, 18px);
     flex: 0 1 auto;
+    align-items: center;
+    padding-bottom: calc(var(--track-height) * 2);
 }
+.top-bar-items > .gauge > img { grid-row: 1; }
+.top-bar-items .gauge-label { display: none; }
 .top-bar-items > .gauge + .gauge { border-left: var(--border-thin); }
 @media (max-width: 900px) {
     .top-bar-items > .gauge > img { display: none; }

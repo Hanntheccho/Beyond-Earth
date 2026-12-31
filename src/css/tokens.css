@@ -56,8 +56,9 @@
        beside and the top bar (top-bar.css) ends short of. */
     --options-key-width: 88px;
     /* The top bar's height (top-bar.css), and the room it takes at the top of the screen,
-       with a gap below it. The content (layout.css) starts under it. */
-    --top-bar-height: 84px;
+       with a gap below it. The content (layout.css) starts under it, and the turn panel
+       (turn-panel.css) grows no taller than up to it. */
+    --top-bar-height: 64px;
     --top-bar-room: calc(var(--top-bar-height) + var(--space-s));
     /* The turn panel's width (turn-panel.css), which the ticker (ticker.css) runs up to. */
     --turn-panel-width: 300px;
