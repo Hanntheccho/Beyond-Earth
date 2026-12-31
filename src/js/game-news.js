@@ -355,8 +355,8 @@ export const NEWS_SECTIONS = {
     'partner-left': 'iggys',
     'situation-started': 'situations',
     'situation-ended': 'situations',
-    event: 'events',
-    choice: 'events',
+    event: 'situations',
+    choice: 'situations',
     revolt: 'government',
     revolution: 'government',
     default: 'government'

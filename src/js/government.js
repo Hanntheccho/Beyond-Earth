@@ -2,7 +2,7 @@
 // like the market: view-toggle.js opens and closes it, view-window.js moves it). It holds
 // the bloc the player governs on one page, with the player's controls: the sections of
 // its fact sheet (factsheet.js) in GOVERNMENT_SECTIONS: its government, its stats, how its
-// people split between the affys, the situations it is in and the events still felt, its
+// people split between the affys, the situations it is in, with the events still felt, its
 // iggys, statutes, policies and budget, over the bloc's icon, faint, as its POI's popup has
 // it, whose preview of the bloc has some of the same sections, in brief. Each folds away
 // under its title, and has a key down the window's thick left border that goes to it, over the one
@@ -18,13 +18,12 @@ import { openView } from './view-toggle.js';
 
 // The fact sheet's sections the window shows; the sheet keeps them in its own order
 // (factsheet.js SECTIONS).
-export const GOVERNMENT_SECTIONS = ['government', 'stats', 'affys', 'situations', 'events', 'iggys', 'statutes', 'policies', 'budget'];
+export const GOVERNMENT_SECTIONS = ['government', 'stats', 'affys', 'situations', 'iggys', 'statutes', 'policies', 'budget'];
 
 const view = document.getElementById('government-view');
 const sheet = view?.querySelector('[data-government-sheet]');
 
-// The keys down the window's thick left border (section-keys.js). A section that is not there, as
-// when no event is felt, has its key disabled.
+// The keys down the window's thick left border (section-keys.js).
 const keys = view ? mountSectionKeys(view, GOVERNMENT_SECTIONS.map(id => ({ id, ...SECTION_TITLES[id] })), {
     show: section => shown?.show(section),
     back: () => shown?.back()

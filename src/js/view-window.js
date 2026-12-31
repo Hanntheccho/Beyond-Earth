@@ -1,6 +1,6 @@
 // view-window.js - Moves the view windows over the globe (.view-window, layout.css): the
-// market and the government window. Each opens at its own spot, centered between the top
-// bar and the ticker; the page never scrolls (base.css). Dragging a window from anywhere
+// market and the government window. Each opens at its own spot, between the top bar and
+// the ticker (layout.css); the page never scrolls (base.css). Dragging a window from anywhere
 // on it but its keys, links and scrollbar (drag.js) moves it anywhere within the screen's
 // edges, over the top bar, the header's toggle keys, the turn panel and the ticker too
 // (layout.css); in a direction where it is bigger than the screen, it stays at the edge. A

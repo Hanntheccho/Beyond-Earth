@@ -38,10 +38,10 @@
 //               begins or ends, and where it is heading, so the second past the first is a
 //               change to come; and a sign for how it stands, to come, in force or on its way
 //               out; it opens on what it is, where it begins and ends, how likely it is to
-//               bring the government down, and what it moves, as a flow
-//   events      the events still felt and the options chosen in dilemmas, until what
-//               they do has faded: how much of it is left, and the turns it has to go;
-//               each opens on what it is and what it moves, as a flow
+//               bring the government down, and what it moves, as a flow. After them, by an
+//               icon of their own, come the events still felt and the options chosen in
+//               dilemmas, until what they do has faded: how much of it is left, and the turns
+//               it has to go; each opens on what it is and what it moves, as a flow
 //   iggys       how all the clout is split between the iggys, in a strip like the
 //               affys', the coalition's first and deeper, each part of which opens its
 //               iggy; then each iggy by its banner, down for the coalition's, whose
@@ -82,7 +82,7 @@
 //   A bloc's preview (POI_SECTIONS, isPreview) is for choosing one to play: how it stands,
 //   at a glance, and not how it moves. It has the government's numbers and its coalition; the
 //   stats; how its people split between the affys; the situations it starts in or near,
-//   without their bars; the iggys, with the strip of their clout, and without their keys;
+//   without their bars, or any events; the iggys, with the strip of their clout, and without their keys;
 //   and who holds its statutes, by their icons. A press on a stat, an affy, a
 //   situation, an iggy or a statute still opens the rest. Its policies and its budget are left
 //   to the government window.
@@ -129,7 +129,7 @@ import {
     stepOf, supportOf, takesLaw, voteNeeded, whoIs
 } from '../engine/world.js';
 
-export const SECTIONS = ['event', 'government', 'stats', 'affys', 'situations', 'events', 'iggys', 'statutes', 'policies', 'budget'];
+export const SECTIONS = ['event', 'government', 'stats', 'affys', 'situations', 'iggys', 'statutes', 'policies', 'budget'];
 // What a POI popup shows of a bloc, as a preview (isPreview): some of the government window's
 // sections (government.js GOVERNMENT_SECTIONS), in the same order, each brought down to how
 // the bloc stands.
@@ -142,7 +142,6 @@ export const SECTION_TITLES = {
     stats: { text: 'Stats', icon: kindIcon('stat') },
     affys: { text: 'Affys', icon: kindIcon('affy') },
     situations: { text: 'Situations', icon: kindIcon('situation') },
-    events: { text: 'Events', icon: kindIcon('event') },
     iggys: { text: 'Iggys', icon: kindIcon('iggy') },
     statutes: { text: 'Statutes', icon: kindIcon('statute') },
     policies: { text: 'Policies', icon: kindIcon('policy') },
@@ -153,7 +152,7 @@ export const SECTION_TITLES = {
 // which are listed nowhere but for the undecided, the one that explains each, as the top bar has it
 // (top-bar.js).
 const KIND_SECTIONS = {
-    stat: 'stats', situation: 'situations', event: 'events', choice: 'events', iggy: 'iggys', claim: 'statutes', policy: 'policies'
+    stat: 'stats', situation: 'situations', event: 'situations', choice: 'situations', iggy: 'iggys', claim: 'statutes', policy: 'policies'
 };
 const DERIVED_SECTIONS = { neutrality: 'affys', legitimacy: 'iggys', popularity: 'iggys', debt: 'budget', output: 'budget' };
 
@@ -1031,13 +1030,18 @@ function dangerLine(ctx, entry) {
 // end of a bad one, and in red for bad. It opens what it is, where it begins and ends, how likely
 // it is to bring the government down (dangerLine), and what it moves. The bad ones the bloc is in
 // come first, then the good ones, then those on their way, the soonest first, then those no more
-// than near; the title bar counts the bad ones and the good ones in force, then the bad ones
-// looming and the good ones in reach (tally).
+// than near; and after them all, but in a preview, the events still felt (feltEvents). The title bar
+// counts the bad ones and the good ones in force, then the bad ones looming and the good ones in
+// reach (tally), then the events, by their icon.
 function situationsSection(ctx, openDetails) {
     const { model, bloc } = ctx;
     const items = situationsInOrder(ctx);
-    const info = [true, false].flatMap(inForce => [false, true].map(good => tally(items, inForce, good, ({ name }) => name,
-        count => `${plural(count, `${good ? 'good' : 'bad'} situation`)} ${inForce ? 'in force' : good ? 'in reach' : 'looming'}`)));
+    const felt = ctx.isPreview ? [] : feltEvents(ctx);
+    const info = [
+        ...[true, false].flatMap(inForce => [false, true].map(good => tally(items, inForce, good, ({ name }) => name,
+            count => `${plural(count, `${good ? 'good' : 'bad'} situation`)} ${inForce ? 'in force' : good ? 'in reach' : 'looming'}`))),
+        felt.length ? labelled(element('span', '', `${iconMark(kindIcon('event'))}\u00a0${felt.length}`), `${plural(felt.length, 'event')} still felt: ${felt.map(({ item }) => item.name).join(', ')}`) : null
+    ];
     const nodes = items.flatMap(item => {
         const { situation, active, level, near, turns } = item;
         const what = watchedMark(ctx.game, ctx.blocKey, situation.key);
@@ -1083,49 +1087,48 @@ function situationsSection(ctx, openDetails) {
         if (line) line.title = plainText(story.join('\n'));
         return made;
     });
+    nodes.push(...felt.flatMap(event => eventNodes(ctx, event, openDetails)));
     if (!nodes.length) nodes.push(element('p', 'factsheet-empty', 'None for now'));
     return [listed({ ...SECTION_TITLES.situations, info }, 'factsheet-entries', nodes)];
 }
 
 // The events the bloc still feels (world.js), until what they do has faded: each event, and
-// each option chosen in a dilemma, the one with the most left first, an entry with what it
-// is (an event, a dilemma, or the dilemma an option was chosen in), how much of it is left,
-// and the turns it has to go; it opens what it is and what it moves. One that pushes nothing
-// has nothing to show, and the section is left out while nothing is felt.
-function eventsSection(ctx, openDetails) {
-    const { model, bloc } = ctx;
-    const felt = [...model.fades.keys()]
+// each option chosen in a dilemma, as { item, left }, with how much of it is left, the one with
+// the most first. One that pushes nothing has nothing to show.
+function feltEvents({ model, bloc }) {
+    return [...model.fades.keys()]
         .filter(key => bloc.values[key] > 0 && model.outgoing.has(key))
         .map(key => ({ item: model.eventById.get(key) ?? model.choiceById.get(key), left: bloc.values[key] }))
         .sort((a, b) => b.left - a.left);
-    if (!felt.length) return [];
-    const info = labelled(element('span', '', String(felt.length)), `${plural(felt.length, 'event')} still felt: ${felt.map(({ item }) => item.name).join(', ')}`);
-    return [listed({ ...SECTION_TITLES.events, info }, 'factsheet-entries', felt.flatMap(({ item, left }) => {
-        const turns = Math.max(1, Math.round(left * item.lasts));
-        const figure = element('span', 'factsheet-entry-figure');
-        figure.append(countdown(turns));
-        const { icon, beside, title: whose } = looksOf(ctx, item.id);
-        return entry(openDetails, {
-            id: item.id,
-            icon,
-            name: item.name,
-            title: 'What it is, and what it moves while it fades',
-            beside: beside ? [labelled(element('span', 'factsheet-beside', beside), whose)] : [],
-            figure: labelled(figure, `What it does has faded in ${plural(turns, 'turn')}`),
-            // A choice knows its dilemma (model.js); an event has its options, if it is one.
-            of: item.event ? ctx.mark(item.event) : item.options.length ? 'Dilemma' : 'Event',
-            gauge: bar({ level: left, tone: item.good ? 'positive' : '' }),
-            level: percent(left),
-            fill: () => {
-                const { stats, iggys } = pushesFrom(ctx, item.id);
-                return [
-                    element('p', 'factsheet-details-label', ctx.marks(item.desc)),
-                    element('p', 'factsheet-details-change', `At ${percent(left)} of its strength, it fades over ${turnsText(item.lasts)}: ${turnsText(turns)} to go.`),
-                    outflow(icon, left, stats, iggyPushes(ctx, iggys))
-                ];
-            }
-        }).nodes;
-    }))];
+}
+
+// One of them, an entry with what it is (an event, a dilemma, or the dilemma an option was chosen
+// in), how much of it is left, and the turns it has to go; it opens what it is and what it moves.
+function eventNodes(ctx, { item, left }, openDetails) {
+    const turns = Math.max(1, Math.round(left * item.lasts));
+    const figure = element('span', 'factsheet-entry-figure');
+    figure.append(countdown(turns));
+    const { icon, beside, title: whose } = looksOf(ctx, item.id);
+    return entry(openDetails, {
+        id: item.id,
+        icon,
+        name: item.name,
+        title: 'What it is, and what it moves while it fades',
+        beside: beside ? [labelled(element('span', 'factsheet-beside', beside), whose)] : [],
+        figure: labelled(figure, `What it does has faded in ${plural(turns, 'turn')}`),
+        // A choice knows its dilemma (model.js); an event has its options, if it is one.
+        of: item.event ? ctx.mark(item.event) : item.options.length ? 'Dilemma' : 'Event',
+        gauge: bar({ level: left, tone: item.good ? 'positive' : '' }),
+        level: percent(left),
+        fill: () => {
+            const { stats, iggys } = pushesFrom(ctx, item.id);
+            return [
+                element('p', 'factsheet-details-label', ctx.marks(item.desc)),
+                element('p', 'factsheet-details-change', `At ${percent(left)} of its strength, it fades over ${turnsText(item.lasts)}: ${turnsText(turns)} to go.`),
+                outflow(icon, left, stats, iggyPushes(ctx, iggys))
+            ];
+        }
+    }).nodes;
 }
 
 // ----------------------------------------------------------------- iggys
@@ -2361,7 +2364,6 @@ const MADE = {
     stats: (ctx, view) => statsSection(ctx, view),
     affys: (ctx, view) => affysSection(ctx, view.openDetails),
     situations: (ctx, view) => situationsSection(ctx, view.openDetails),
-    events: (ctx, view) => eventsSection(ctx, view.openDetails),
     statutes: (ctx, view) => statutesSection(ctx, view),
     policies: (ctx, view) => policiesSection(ctx, view),
     budget: (ctx, view) => budgetSection(ctx, view)

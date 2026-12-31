@@ -76,7 +76,8 @@
    their border. A window is as tall as its content, up to --view-window-max-height or
    the room between the top bar and the ticker, and when its content changes it takes its
    new height at once. Each opens centered in that room, its own spot, by its auto margins,
-   or at its left edge when it is wider than the screen, which cuts it off. Dragging a window from anywhere on it but its keys, links
+   or at its left edge when it is wider than the screen, which cuts it off, but for the
+   government window (below). Dragging a window from anywhere on it but its keys, links
    and scrollbar moves it (view-window.js, inline insets), and the one touched last comes
    in front, over the other floating boxes too (front.js). view-toggle.js opens and
    closes the windows (the hidden attribute). Their cut corners and the texture of their
@@ -105,12 +106,14 @@
     user-select: none;
 }
 /* The government window (government.js) is as wide as the screen lets it be without going
-   under the turn panel, and always as tall as it may be, so that it stays put as its
-   sections fold away and unfold; and the event window (events.js) is narrower than the
-   others. */
+   under the turn panel, so it is off the middle of the screen, to the left, by as much as
+   that takes; and it is always as tall as it may be, so that it stays put as its sections
+   fold away and unfold. The event window (events.js) is narrower than the others. */
 .view-window.government-view {
+    left: max(0px, min(50vw - var(--government-window-width) / 2, 100vw - var(--turn-panel-width) - var(--space-s) - var(--government-window-width)));
     width: var(--government-window-width);
     height: min(var(--view-window-max-height), 100%);
+    margin-inline: 0;
 }
 .view-window.event-view { width: var(--event-window-width); }
 .view-window.event-view:has(.factsheet-choices) { width: var(--dilemma-window-width); }
