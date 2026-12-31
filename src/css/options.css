@@ -3,9 +3,9 @@
    input's own look is in controls.css. */
 
 /* ------------------------------------------------------------- key */
-/* As tall as the top bar's numbers, on the other side of the screen, with its thick border
-   against the screen's edge, as the turn panel's is under it; it lights up while the menu
-   is open. Its cut corner, and the texture of that border, are in panels.css. */
+/* As tall as the top bar's numbers, on the other side of the screen, and square but for its thick
+   border, which is against the screen's edge, as the turn panel's is under it; it lights up while
+   the menu is open. Its cut corner, and the texture of that border, are in panels.css. */
 .options-toggle {
     position: fixed;
     top: 0;

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- options.svg - The sign of the options, on their key and in their menu's title: the three strips of the
+     policies' (assets/kinds/policy.svg), each cut at a different point, as sliders are set to one. -->
+
+<svg
+   version="1.1"
+   id="svg1"
+   width="42.426"
+   height="42.426"
+   viewBox="0 0 42.426 42.426"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <g
+     id="strips"
+     style="fill:#ffffff"
+     transform="rotate(45 21.213 21.213)">
+    <rect x="6.213" y="6.213" width="18.75" height="7.5" />
+    <rect x="28.713" y="6.213" width="7.5" height="7.5" />
+    <rect x="6.213" y="17.463" width="7.5" height="7.5" />
+    <rect x="17.463" y="17.463" width="18.75" height="7.5" />
+    <rect x="6.213" y="28.713" width="18.75" height="7.5" />
+    <rect x="28.713" y="28.713" width="7.5" height="7.5" />
+  </g>
+</svg>

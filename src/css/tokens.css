@@ -54,7 +54,7 @@
     --row-height: 2lh;
     /* The options key's width (options.css), its thick border included, which its menu opens
        beside and the top bar (top-bar.css) ends short of. */
-    --options-key-width: 88px;
+    --options-key-width: calc(var(--top-bar-height) - var(--panel-cut) + var(--border-left));
     /* The top bar's height (top-bar.css), and the room it takes at the top of the screen,
        with a gap below it. The content (layout.css) starts under it, and the turn panel
        (turn-panel.css) grows no taller than up to it. */
