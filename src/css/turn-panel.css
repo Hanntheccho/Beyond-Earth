@@ -45,7 +45,9 @@
     min-height: 0;
     overflow: hidden;
 }
-.turn-list > .turn-row { flex: none; }
+/* With some of them left out, the room over is less than a row's: the ones shown share it out, so
+   the last stays as close to the date as ever. */
+.turn-list > .turn-row { flex: 1 0 auto; }
 .turn-ahead {
     flex: 0 1 auto;
     min-height: 0;

@@ -253,7 +253,8 @@ function showChanges() {
 
 // Shows as many of them as the panel has room for, the biggest: with all of them in it, their list
 // has only the room that the rest of the panel leaves it. With some left out, the panel stays as
-// tall as it may be (is-full, turn-panel.css); and with too few for a list, it does without.
+// tall as it may be (is-full, turn-panel.css), and the ones shown share out what room is over; and
+// with too few for a list, it does without.
 function fitChanges() {
     panel.classList.remove('is-full');
     changesHost.hidden = !changeRows.length;
