@@ -54,15 +54,16 @@
 /* What a goal's tile opens there is set as the data side is, or under the briefing, as its text
    (typography.css). */
 .poi-popup.is-briefing .goals .factsheet-details-body {
-    font-size: var(--fnt-size-text);
+    font-size: var(--fnt-size-bttn);
     letter-spacing: calc(var(--letter-spacing) / 2);
     line-height: 1.5;
 }
 
 /* ------------------------------------------------------ inline POI links */
 /* Inline POI links in descriptions ({{id|text}}, see loc.js): plain buttons (.btn-plain
-   in buttons.css) that read as part of the text, undo the inline-block trigger from
-   tooltip.css, and open the linked POI's tooltip. */
+   in buttons.css) that read as part of the text, as big as its keywords (.ph2,
+   typography.css), undo the inline-block trigger from tooltip.css, and open the linked POI's
+   tooltip. */
 .poi-link {
     display: inline;
     color: var(--clr-ph2);
@@ -71,7 +72,7 @@
     text-decoration: underline dotted;
     text-underline-offset: .2em;
     cursor: help;
-    font-size: var(--fnt-size-h3);
+    font-size: var(--fnt-size-text);
     font-weight: bold;
     /* Within the paragraph's line height: buttons lay out as inline-blocks, so a taller
        link would make its whole line taller. */

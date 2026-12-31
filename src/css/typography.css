@@ -5,10 +5,11 @@ a {
     color: inherit;
 }
 
+/* The size of the text in the windows too (factsheet.css). */
 p,
 blockquote {
     margin: 1em 0;
-    font-size: var(--fnt-size-text);
+    font-size: var(--fnt-size-bttn);
     letter-spacing: calc(var(--letter-spacing) / 2);
     line-height: 1.5;
 }
@@ -39,8 +40,8 @@ blockquote > cite::before {
 }
 
 /* A heading within a description (data/loc), like a section's title bar in the windows
-   (.title-bar, layout.css): its name, after its icon, if it has one, then a line that runs
-   on to the end of the row. */
+   (.title-bar, layout.css), and as big over its text: its name, after its icon, if it has
+   one, then a line that runs on to the end of the row. */
 h2 {
     display: flex;
     align-items: center;
@@ -65,27 +66,28 @@ h2 > img {
     height: 1.4em;
 }
 
-/* Keyword highlights (loc.js), strongest first. Their lines are only as tall as the font,
-   within their paragraph's line height, so they never make their line taller. */
+/* Keyword highlights (loc.js), strongest first: the weakest is as big as the text it is in,
+   and each stronger one is a size up. They take no line height of their own, so they never
+   make their line taller. */
 .ph1, .ph2, .ph3 {
     font-weight: bold;
     letter-spacing: var(--letter-spacing);
     text-transform: uppercase;
-    line-height: 1;
+    line-height: 0;
 }
 /* .ph1 is shown in reverse: the base color (--clr-ph1, tokens.css) on a bar in the text color,
-   drawn as a gradient so it can be shorter than the text and centered on it. Its left padding
+   drawn as a gradient so it can be shorter than the word and centered on it. Its left padding
    matches the letter spacing that follows every letter, the last one too, so the word sits
    centered on the bar. */
 .ph1 {
-    font-size: var(--fnt-size-h2);
+    font-size: var(--fnt-size-h3);
     color: var(--clr-ph1);
-    background: linear-gradient(var(--clr-body), var(--clr-body)) center / 100% var(--fnt-size-h3) no-repeat;
+    background: linear-gradient(var(--clr-body), var(--clr-body)) center / 100% var(--fnt-size-text) no-repeat;
     padding-left: var(--letter-spacing);
     font-weight: normal;
 }
 .ph2 {
-    font-size: var(--fnt-size-h3);
+    font-size: var(--fnt-size-text);
     color: var(--clr-ph2);
 }
 .ph3 {
